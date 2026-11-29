@@ -47,7 +47,7 @@ S3 Files と FSx for ONTAP の S3 Access Points は、どちらも同じデー�
 | 1 | Access Point → バケット（`CopyObject`）→ S3 Files で読む | 64 B | 1.516 / 1.517 / 1.517 秒 | 1.568 / 1.575 / 1.623 秒 | 10 |
 | 2 | 同上 | 8 MiB | 1.014 / 1.517 / 1.517 秒 | 1.117 / 1.601 / 1.609 秒 | 10 |
 | 3 | 同上、`aws s3 cp`（マルチパートのコピー） | 1 GiB | 1.516 秒 | 6.973 秒（読み出しと SHA-256 の計算を含む） | 1 |
-| 4 | S3 Files で書く → バケットの `GetObject` で読める | 64 B | p50 63.578 / p90 65.626 / max 65.626 秒 | - | 5 |
+| 4 | S3 Files で書く → バケットの `GetObject` で読める | 64 B | min 62.033 / p50 63.578 / max 65.626 秒（n = 5 のため p90 は max と同じ） | - | 5 |
 
 - 1 と 2 のコピーの API そのものは、64 B で p50 0.075 秒、8 MiB で p50 0.192 秒でした。1 GiB の `aws s3 cp` は 4.65 秒でした
 - 4 の値は、S3 Files のドキュメントにある「60 秒間書き込みがないとエクスポートを始める」（[同期](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-files-synchronization.html)）と合います。CloudWatch の `AWS/S3/Files` の `ExportAge`（Maximum）は 61.887〜65.509 秒で、クライアント側の値とほぼ一致しました
@@ -59,7 +59,7 @@ S3 Files と FSx for ONTAP の S3 Access Points は、どちらも同じデー�
 | 方向 | コピーの指定 | 読んだ側の所有者とモード | 出典 |
 |---|---|---|---|
 | ボリューム → バケット → S3 Files | 既定（メタデータを写す） | `root:root`、`0644`（コピー元のファイルは 1234:5678、640） | 実測、10 + 10 件 |
-| ボリューム → バケット → S3 Files | `--metadata-directive REPLACE --metadata file-owner=1234,file-group=5678,file-permissions=0100640` | `1234:5678`、`0640` | 実測、1 件 |
+| ボリューム → バケット → S3 Files | `--metadata-directive REPLACE --metadata file-owner=1234,file-group=5678,file-permissions=0100640` | `1234:5678`、`0640` | 実測、1 件（1 回の観測。再現は未確認） |
 | S3 Files → バケット → ボリューム | 既定 | NFS の `stat` で `0:1`、`0644`。Access Point に設定したファイルシステムユーザー（UNIX の root）による | 実測、5 件 |
 
 - Access Point の `HeadObject` は、ボリュームのファイルの所有者やモードをメタデータとして返しません。そのため、そのまま写すと S3 Files は、POSIX のメタデータがないオブジェクトの既定値（ファイルは `root:root`、`0644`）を使います（[POSIX permissions in S3 Files](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-files-posix-permissions.html)）
@@ -85,8 +85,8 @@ S3 Files と FSx for ONTAP の S3 Access Points は、どちらも同じデー�
 |---|---|
 | リージョン | ap-northeast-1 |
 | 検証日 | 2026-11-25（UTC） |
-| コピー元のボリューム | FSx for ONTAP 第 1 世代 `SINGLE_AZ_1`、128 MBps、ONTAP 9.19.1P4、UNIX セキュリティスタイル。Access Point のネットワークオリジンはインターネット、ファイルシステムユーザーは UNIX の root |
-| コピー先のボリューム | 別の FSx for ONTAP 第 1 世代 `SINGLE_AZ_1`、128 MBps。Access Point の設定は同上 |
+| コピー元のボリューム | FSx for ONTAP 第 1 世代 `SINGLE_AZ_1`、128 MBps、ONTAP 9.19.1P4（パッチの表記は `P4`）、UNIX セキュリティスタイル。Access Point のネットワークオリジンはインターネット、ファイルシステムユーザーは UNIX の root |
+| コピー先のボリューム | 別の FSx for ONTAP 第 1 世代 `SINGLE_AZ_1`、128 MBps、ONTAP 9.19.1P4D1（REST で確認）。Access Point の設定は同上。「[S3 Access Points の書き込みと NFS の読み取り](s3-access-points-write-read-over-nfs-versions.md)」の測定は、このコピー先のファイルシステムで行った |
 | S3 Files | 新しく作った汎用バケット（バージョニング有効、SSE-S3）の全体をスコープにしたファイルシステム。同期設定は既定（`ON_DIRECTORY_FIRST_ACCESS`、`sizeLessThan` 131072、`daysAfterLastAccess` 30） |
 | クライアント | EC2 `t3.large`、Amazon Linux 2023（カーネル 6.18.62）、`amazon-efs-utils` 4.0.0、AWS CLI 2.38.0。S3 Files は NFSv4.2（属性キャッシュ 0 秒）、FSx for ONTAP は NFSv3 でマウント |
 | 測り方 | コピーの API と読み取りを同じ EC2 で実行。0.5 秒ごとに確認、タイムアウト 300 秒 |

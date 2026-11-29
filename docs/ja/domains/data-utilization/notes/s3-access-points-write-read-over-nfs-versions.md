@@ -101,9 +101,9 @@ Access Point のファイルシステムユーザーは UNIX の root です。�
 - 8 MiB の「中身」の p50 の 36.4〜38.6 ms は、8 MiB を SMB で読み出して SHA-256 を計算する時間を含みます
 - SMB の版、`cache=` の値、ボリュームのスタイルによる差は、ms の範囲でした。NFS の既定のマウントの値（`stat` p50 0.4 ms、64 B の中身 p50 1.5〜1.6 ms）と同じ桁です
 - AD に参加した SVM の記録が、別に 2 件あります。S3-Burst-on-ONTAP-Files の[全方向の可視性比較](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/verification/cross-protocol-directions.md)にある測定です
-  - 2026-08-09（UTC）: `PutObject` から、元のボリュームを NFSv3（`actimeo=0`）で直接読むまでが p50 3 ms でした
+  - 2026-08-09（UTC）: `PutObject` から、元のボリューム（UNIX ボリューム）を NFSv3（`actimeo=0`）で直接読むまでが p50 3 ms でした。記録の環境の表に Active Directory の記載はありません
   - 2026-08-10（UTC）: AD に参加した SVM（AWS Managed Microsoft AD）の FlexCache ボリューム（別のボリュームのデータをキャッシュとして持つボリューム）を通して、`PutObject` から SMB（3.0、`cache=none`）で読めるまでが p50 7 ms、p90 8 ms、max 9 ms（30 回）でした。並行して測った NFS（`actimeo=0`）は p50 7 ms でした
-  - このノートの測定は AD に参加した SVM を使っていません。S3-Burst の 2 件は AD に参加した SVM での測定で、1 件目は元のボリュームを NFSv3 で直接読み、2 件目は FlexCache ボリュームを通して SMB で読んでいます。環境と測り方が違うので、値は比べません
+  - このノートの測定は AD に参加した SVM を使っていません。S3-Burst の 2 件目だけが AD に参加した SVM での測定で、FlexCache ボリュームを通して SMB で読んでいます。1 件目は元のボリュームを NFSv3 で直接読んでいます。環境と測り方が違うので、値は比べません
 
 ### SMB での既存のファイルの上書き
 
@@ -167,6 +167,7 @@ NFSv3 の既定のマウントで 27.9 秒かかった型は、SMB では出ま�
 | 項目 | 値 |
 |---|---|
 | ONTAP バージョン | 9.19.1P4D1 |
+| ファイルシステム | 1 台。同じ日に測った「[S3 Files とコピーでつなぐ](s3-files-and-access-points-bridged-by-copy.md)」のコピー先のファイルシステムと同じもの |
 | リージョン | ap-northeast-1 |
 | 構成 | FSx for ONTAP 第 1 世代 `SINGLE_AZ_1`、128 MBps。NFS の測定は UNIX ボリューム、SMB の測定は UNIX ボリュームと NTFS ボリュームの 2 つ（下の行）。どれにも S3 Access Points を付けた。ネットワークオリジンはインターネット。ファイルシステムユーザーは、UNIX ボリュームでは UNIX の root、NTFS ボリュームでは SMB サーバーのローカルの Windows ユーザー。SVM の NFS は v3、v4.0、v4.1、v4.2 が有効 |
 | クライアント | EC2（ap-northeast-1a）、Amazon Linux 2023、カーネル 6.18.62、nfs-utils 2.5.4、boto3 1.40.31。`PutObject` と NFS の読み取りは同じ EC2 で、同じ時計を使った |

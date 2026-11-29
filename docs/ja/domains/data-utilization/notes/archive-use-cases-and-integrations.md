@@ -220,7 +220,7 @@ Access Points 経由でファイルを消すと、ボリュームの外の仕組
 | ボリュームのスナップショット | ファイルを消しても、使用量は約 800 MiB しか減らなかった。スナップショットの使用量が 224 MiB から 1,253 MiB に増え、そのスナップショットを消すと使用量は元の水準に戻った（ランダムデータの 1 GiB、ストレージ効率化ありのボリューム、1 回） | 実測（[比較資料](../../../reference/comparison/archive-tiering-library-options.md#部品ごとに確かめたこと)） |
 | スナップショットからの復元 | 消したファイルは、スナップショットが保持している間、`.snapshot/<name>/<path>` を S3 Access Points で読める（FSx-for-ONTAP-Cyber-Resilience-Patterns の記録 E-061、実測。[削除の依頼と残るコピー](https://github.com/Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns/blob/main/docs/data-protection/deletion-requests-and-retained-copies.md)）。このパターンの削除のあとで確かめたのではない | 実測（他の Spoke。このパターンの経路では未実施） |
 | SnapMirror の宛先 | 転送はスナップショットの単位なので、次の更新で削除が宛先に伝わると考えられる。宛先側の古いスナップショットには残る。測っていない | 推測 |
-| AWS Backup（ボリューム） | ボリューム単位のバックアップが消す前の安全網になる。戻すのはボリューム単位で、戻し先は新しいボリューム | 文書（A2 と同じ FSx for ONTAP のユーザーガイドのバックアップの節） |
+| AWS Backup（ボリューム） | ボリューム単位のバックアップが消す前の安全網になる。戻すのはボリューム単位で、戻し先は新しいボリューム | 文書（A2 と同じ FSx for ONTAP のユーザーガイドのバックアップの節。復元は [AWS Backup の復元のページ](https://docs.aws.amazon.com/aws-backup/latest/devguide/restoring-fsx.html)が、名前と接合パスと大きさを指定して作る形で記載） |
 
 既存のスナップショットポリシーと SnapMirror 関係があるボリュームでは、パターンを回す前に、検証用のボリュームで「消す、スナップショットから戻せるか、宛先に何が出るか」を 1 回ずつ確かめます。スナップショットの保持期間は、ボリュームの容量が戻る時期を決めます。
 
