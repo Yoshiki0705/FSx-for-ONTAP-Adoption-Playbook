@@ -142,6 +142,7 @@ FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	docs/file-portal-amplify-gen2.m
 FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	docs/guides/flexclone-serverless-patterns-en.md	retraction	FlexClone gives each researcher an independent writable copy
 FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	docs/guides/flexclone-serverless-patterns.md	retraction	共通データは物理的に 1 コピーのみ保持
 FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	docs/ja/cost-measurement.md	retraction	Cost Explorer
+FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	docs/ja/fsx-ontap-2026-11-updates.md	retraction	クローンを作る 1 呼び出しだけ Lambda にした
 FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	docs/ja/multi-tenant-design.md	retraction	テナント ID をパーティションキーにする
 FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	docs/ja/saas-to-fsx-ontap-migration.md	retraction	の可否は確認できていません。REST API と OAuth 2.0 の存在は確認済みです
 FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	docs/ja/saas-to-fsx-ontap-migration.md	retraction	常にエージェントと Basic モードが必要です

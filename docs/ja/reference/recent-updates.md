@@ -77,6 +77,7 @@ lang: ja
 | SVM ピアを作る側と、パスフレーズのシークレットの KMS キーは、ドキュメントと実機の挙動を並べて確かめる | [コンソールの SnapMirror は、SVM ピアを宛先側から作らないと関係を作れない](../domains/data-protection/notes/console-snapmirror-needs-the-svm-peer-on-the-destination-side.md) |
 | 別のクラスターとの SVM ピアには、File copy と LUN copy を許可できない（ドキュメントに記載はなく、実機で確かめた） | [LUN copy と file copy は同じファイルシステム内の SVM 間コピーで、SnapMirror の機能ではない](../playbooks/03-migrate/notes/lun-copy-and-file-copy-stay-inside-one-file-system.md) |
 | クローンを API で作り、S3 Access Points をアタッチできる（アタッチはドキュメントに記載がなく、コンソールで確かめた） | [コンソールで作ったクローンは API に即座に現れ、S3 Access Points まで約 93 秒](../domains/data-utilization/notes/a-console-clone-attaches-s3-access-points-in-minutes.md) |
+| クローンと S3 Access Points の作成・削除、スナップショットと SnapMirror のポリシーを、ONTAP の資格情報も VPC も使わずに CloudFormation と Step Functions で組める。CloudFormation で作った SnapMirror 関係は `UNINITIALIZED` で、更新の操作で初期化する | [2026-11 アップデートと反映案（実装は Serverless Patterns）](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/blob/main/docs/ja/fsx-ontap-2026-11-updates.md) |
 
 出典: [What's New（2026-11-23）](https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-fsx-for-netapp-ontap-additional-resources/)、[API リファレンスの操作一覧](https://docs.aws.amazon.com/fsx/latest/APIReference/API_Operations.html)、[SnapMirror によるレプリケーション](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/scheduled-replication.html)。ユーザーガイドのドキュメント履歴には、2026-11-24 の時点でこの項目がありません。
 
