@@ -3,7 +3,7 @@ title: S3 Files のバケットと FSx for ONTAP のボリュームをサーバ�
 lifecycle: [design, operate]
 domains: [data-utilization]
 evidence: verified
-verified_on: 2026-11-25
+verified_on: 2026-11-30
 region: ap-northeast-1
 lang: ja
 ---
@@ -12,10 +12,11 @@ lang: ja
 
 ## 結論
 
-データの正本を Amazon S3 のバケットに置き Amazon S3 Files でファイルとして読む構成と、正本を Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）のボリュームに置き S3 Access Points で S3 API から読む構成は、S3 Access Points のサーバー側コピーで、選んだファイルだけを行き来させられます。2026-11-25 に東京リージョンで 1 回ずつ（反復は下の表）確かめた結果は次のとおりです。
+データの正本を Amazon S3 のバケットに置き Amazon S3 Files でファイルとして読む構成と、正本を Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）のボリュームに置き S3 Access Points で S3 API から読む構成は、S3 Access Points のサーバー側コピーで、選んだファイルだけを行き来させられます。2026-11-25 に東京リージョンで 1 回ずつ（反復は下の表）確かめた結果は次のとおりです（バケットからボリュームへのコピーの所要時間と、メタデータの追加の確認は 2026-11-30）。
 
 - ボリュームの Access Point からバケットへ `CopyObject` したファイルは、S3 Files のマウントで p50 約 1.5 秒（64 B）、p50 約 1.1 秒（8 MiB）で読めました
-- S3 Files で書いたファイルがバケットに出るまでは p50 約 64 秒で、S3 Files のエクスポートの待ち（約 60 秒）がそのまま乗ります。その後のバケットからボリュームへのコピーにかかった時間は記録していません。逆向き（ボリュームからバケット）の 64 B の `CopyObject` は 21 回とも 0.07〜0.35 秒でした
+- S3 Files で書いたファイルがバケットに出るまでは p50 約 64 秒で、S3 Files のエクスポートの待ち（約 60 秒）がそのまま乗ります。その後のバケットからボリュームへのコピーにかかった時間は、この測定では記録していません。別に 2026-11-30 に測った、汎用バケットから Access Point への `CopyObject` は、64 B で 71〜281 ms、1 GiB で 11.6〜19.8 秒でした（下の表）。逆向き（ボリュームからバケット）の 64 B の `CopyObject` は 21 回とも 0.07〜0.35 秒でした
+- バケットからボリュームへ `CopyObject` したときの `Content-Type` とユーザー定義のメタデータは、Access Point の `HeadObject` で返りました。`file-owner`、`file-group`、`file-permissions` を付けても、NFS で見る所有者とモードは変わりませんでした（2026-11-30）
 - ファイルの所有者とモードは、既定では写りません。S3 Files 側では `root:root`、`0644`、FSx for ONTAP 側では Access Point に設定したファイルシステムユーザーになります。バケットへ写すときに S3 Files のメタデータ（`file-owner`、`file-group`、`file-permissions`）を付ければ、S3 Files 側の所有者とモードは指定した値になりました
 
 コピーはファイル単位の複製です。どちらを正本にするかを決め、もう片方は写しとして扱います。
@@ -54,6 +55,18 @@ S3 Files と FSx for ONTAP の S3 Access Points は、どちらも同じデー�
 - `ImportAge`（Maximum）は 2.01〜6.895 秒でした。`ImportAge` は 1 回ごとの反映時間と対応していないので、1〜3 の対照には使っていません
 - 4 で写ったオブジェクトを、バケットからボリュームの Access Point へ `CopyObject` すると、NFS でボリュームを読んだ SHA-256 が 5 件とも一致しました
 
+#### 汎用バケットから Access Point への `CopyObject` の所要時間
+
+2026-11-30 に、EC2（boto3）から、汎用バケットのオブジェクトを Access Point へ `CopyObject` した API の所要時間です。コピー先は 128 MBps のファイルシステムのボリュームです。各 5 回で、SHA-256 は NFS で読んで一致しました。
+
+| 大きさ | コピー元のオブジェクト | 所要時間 |
+|---|---|---|
+| 64 B | 単一の PUT | 71.4〜281.0 ms（最初の 1 回が最も遅い 281.0 ms。残り 4 回は 71.4〜79.1 ms） |
+| 1 GiB | 単一の PUT | 11.6〜12.1 秒 |
+| 1 GiB | マルチパート（8 MiB のパート） | 18.1〜19.8 秒 |
+
+マルチパートで書いたコピー元の方が長かった理由は、調べていません。この値は、128 MBps のファイルシステムでの 5 回ずつの観測で、コピー先の MBps を変えた場合は測っていません。
+
 ### 属性の扱い
 
 | 方向 | コピーの指定 | 読んだ側の所有者とモード | 出典 |
@@ -61,11 +74,14 @@ S3 Files と FSx for ONTAP の S3 Access Points は、どちらも同じデー�
 | ボリューム → バケット → S3 Files | 既定（メタデータを写す） | `root:root`、`0644`（コピー元のファイルは 1234:5678、640） | 実測、10 + 10 件 |
 | ボリューム → バケット → S3 Files | `--metadata-directive REPLACE --metadata file-owner=1234,file-group=5678,file-permissions=0100640` | `1234:5678`、`0640` | 実測、1 件（1 回の観測。再現は未確認） |
 | S3 Files → バケット → ボリューム | 既定 | NFS の `stat` で `0:1`、`0644`。Access Point に設定したファイルシステムユーザー（UNIX の root）による | 実測、5 件 |
+| 汎用バケット → ボリューム | `file-owner`、`file-group`、`file-permissions` のユーザー定義メタデータを付ける | NFS の `stat` で `0:1`、`644`。メタデータは `HeadObject` で返るが、所有者とモードは変わらない | 実測（2026-11-30） |
+| 同上、写した後 | HeadObject のメタデータの値で、NFS から `chown` と `chmod` | `1234:5678`、`640`。ETag とメタデータは変わらない | 実測（2026-11-30） |
 
 - Access Point の `HeadObject` は、ボリュームのファイルの所有者やモードをメタデータとして返しません。そのため、そのまま写すと S3 Files は、POSIX のメタデータがないオブジェクトの既定値（ファイルは `root:root`、`0644`）を使います（[POSIX permissions in S3 Files](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-files-posix-permissions.html)）
 - S3 Files がエクスポートしたオブジェクトには、ユーザー定義のメタデータが 8 つ付いていました。`file-owner`、`file-group`、`file-permissions`、`file-mtime`、`file-atime`、`file-btime`、`fs-id`、`user-agent` です。ドキュメントが挙げるのは前の 3 つで、残りは観測した値です
 - この 8 つのメタデータは、ボリュームの Access Point へ写した後も `HeadObject` で返りました。ボリュームの UNIX の所有者とモードには反映されません
-- 所有者とモードを保つ必要があるファイルは、写す前にコピー元の `stat` を記録し、バケットへ写すときに上の 3 つのメタデータを付けます。ボリュームへ写す方向では、写した後に NFS で付け直すか、属性を保つ方法（rsync、AWS DataSync）を使います
+- `Content-Type` とユーザー定義のメタデータは、`CopyObject` の既定（`COPY`）でコピー元の値が保たれ、`--metadata-directive REPLACE --content-type <値>` を付けると指定した値になりました。どちらも Access Point の `HeadObject` で確かめました（2026-11-30）
+- 所有者とモードを保つ必要があるファイルは、写す前にコピー元の `stat` を記録し、バケットへ写すときに上の 3 つのメタデータを付けます。ボリュームへ写す方向では、写した後に NFS で `chown` と `chmod` を付け直すと、指定した値になりました（2026-11-30）。rsync と AWS DataSync は試していません
 
 ### 組み合わせの選び方
 
@@ -84,7 +100,8 @@ S3 Files と FSx for ONTAP の S3 Access Points は、どちらも同じデー�
 | 項目 | 値 |
 |---|---|
 | リージョン | ap-northeast-1 |
-| 検証日 | 2026-11-25（UTC） |
+| 検証日 | 2026-11-25（UTC）。バケットからボリュームへのコピーの所要時間とメタデータは 2026-11-30（UTC） |
+| 追加の測定の環境（2026-11-30） | ap-northeast-1、FSx for ONTAP 第 1 世代 `SINGLE_AZ_1`、128 MBps、ONTAP 9.19.1P4D1、UNIX スタイルのボリュームと、ファイルシステムユーザーが UNIX の root の Access Point。EC2 `t3.large`、Amazon Linux 2023、カーネル 6.18、同じサブネット、boto3 |
 | コピー元のボリューム | FSx for ONTAP 第 1 世代 `SINGLE_AZ_1`、128 MBps、ONTAP 9.19.1P4（パッチの表記は `P4`）、UNIX セキュリティスタイル。Access Point のネットワークオリジンはインターネット、ファイルシステムユーザーは UNIX の root |
 | コピー先のボリューム | 別の FSx for ONTAP 第 1 世代 `SINGLE_AZ_1`、128 MBps、ONTAP 9.19.1P4D1（REST で確認）。Access Point の設定は同上。「[S3 Access Points の書き込みと NFS の読み取り](s3-access-points-write-read-over-nfs-versions.md)」の測定は、このコピー先のファイルシステムで行った |
 | S3 Files | 新しく作った汎用バケット（バージョニング有効、SSE-S3）の全体をスコープにしたファイルシステム。同期設定は既定（`ON_DIRECTORY_FIRST_ACCESS`、`sizeLessThan` 131072、`daysAfterLastAccess` 30） |
