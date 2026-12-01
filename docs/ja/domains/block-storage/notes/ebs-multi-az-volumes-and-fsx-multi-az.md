@@ -26,9 +26,18 @@ lang: ja
 
 **FSx for ONTAP にも制約があります。** 第 2 世代 マルチ AZ の最小構成は月額約 $1,516.03 から、起動ディスクにはできず、ブロックで使うときはクライアント側のマルチパスを自分で構成します。
 
-**書き込みの時間は、この 2 つのどちらを選ぶかを決める材料になりません。** 東京の同一クライアントで測った 4 KiB の同期書き込み（キュー深度 1）は、3 ラウンドの平均で、EBS シングル AZ gp3 が約 0.91 ms、EBS マルチ AZ gp3 が約 2.60 ms、FSx for ONTAP マルチ AZ の iSCSI（マルチパス 2 経路）が約 1.85 ms、同じファイルシステムの NFS が約 1.86 ms でした。どちらのマルチ AZ も 2 つの AZ に同期して書くので、シングル AZ の EBS より長くなります。詳しくは[測定の範囲](#測定の範囲と測っていないこと)に書きます。
+**4 KiB の同期書き込みの時間では、EBS のマルチ AZ ボリュームと FSx for ONTAP マルチ AZ のどちらを選ぶかは決まりません。** 東京の同一クライアントで、キュー深度 1 で測った 3 ラウンドの平均は、次のとおりです。
 
-**FSx for ONTAP を NFS で使う場合は、ブロックでは得られない 2 つの選択肢が加わります。** 読まれないデータを SSD より安い容量プールへ移す階層化と、同じファイルを S3 API で読み書きする S3 Access Points です。[NFS で使う場合に加わる選択肢](#nfs-で使う場合に加わる選択肢)にまとめます。
+| 書き込み先 | 1 回の書き込みの時間 |
+|---|---|
+| EBS シングル AZ `gp3` | 約 0.91 ms |
+| EBS マルチ AZ `gp3` | 約 2.60 ms |
+| FSx for ONTAP マルチ AZ の iSCSI（マルチパス 2 経路） | 約 1.85 ms |
+| FSx for ONTAP マルチ AZ の NFS | 約 1.86 ms |
+
+マルチ AZ どうしの差は約 0.75 ms です。どちらもシングル AZ の EBS よりは長くなります。ただし、FSx for ONTAP のシングル AZ を測っていないので、FSx for ONTAP 側の時間のうち AZ 間の複製が占める分は分かりません。並列度を上げたときの差も測っていません。選び方を分けるのは、共有するホストの数、切り替えを誰が行うか、最小構成の月額、プロトコルです。詳しくは[測定の範囲](#測定の範囲と測っていないこと)に書きます。
+
+**FSx for ONTAP では、EBS にない 2 つの選択肢があります。** 読まれないデータを SSD より安い容量プールへ移す階層化（ブロックとファイルのどちらのボリュームでも設定できる）と、同じファイルを S3 API で読み書きする S3 Access Points（NFS と SMB のボリュームだけ）です。[FSx for ONTAP で加わる選択肢](#fsx-for-ontap-で加わる選択肢)にまとめます。
 
 > **区分**: 測定値は `verified`（2026-12-01、ap-northeast-1、1 環境・各 3 回）、仕様と単価は AWS 公式ドキュメントと Price List API の記載です。**単価の計算は公開単価を使った算術であって、本番の見積りではありません。**
 
@@ -78,7 +87,7 @@ lang: ja
 | リージョン・日付 | ap-northeast-1、2026-12-01 |
 | クライアント | EC2 `t3.small` 1 台、Amazon Linux 2023、`apne1-az4`。4 つの書き込み先を同じインスタンスから測定 |
 | EBS シングル AZ | `gp3` 13 GiB、3,000 IOPS、125 MiB/s、`apne1-az4` |
-| EBS マルチ AZ | `gp3` 12 GiB、3,000 IOPS、125 MiB/s、active `apne1-az4`、standby `apne1-az1` |
+| EBS マルチ AZ | `gp3` 12 GiB、3,000 IOPS、125 MiB/s、active `apne1-az4`、standby `apne1-az1`。この実行では、測定中の複製の状態を記録していません（下の 3 回目の実行で確かめました） |
 | ボリュームの大きさが違う理由 | 同じインスタンスに接続した 2 つのボリュームを、OS から見たサイズで見分けるため。性能は、どちらも 3,000 IOPS、125 MiB/s の指定値 |
 | FSx for ONTAP のファイルシステム | `MULTI_AZ_2`（第 2 世代マルチ AZ）、HA ペア 1 組、SSD 1,024 GiB、スループット容量 384 MBps、preferred `apne1-az4`、standby `apne1-az1`。ONTAP のバージョンは記録していません |
 | FSx for ONTAP の iSCSI | 20 GiB のボリューム（階層化 `NONE`、重複排除と圧縮なし）に 10 GiB の LUN（`os_type` は `linux`）。SVM の iSCSI エンドポイント 2 つへログインし、`dm-multipath` で 2 経路（ALUA の active が 1、enabled が 1）。`/etc/multipath.conf` は空のファイルで、ONTAP の既定値を使用 |
@@ -100,6 +109,7 @@ lang: ja
 - EBS のマルチ AZ ボリュームは、同じ `gp3` のシングル AZ より、1 回の同期書き込みが約 1.7 ms 長くなりました。EBS のドキュメントは、マルチ AZ の書き込み時間を、シングル AZ の書き込み時間に AZ 間の往復時間と少しの複製の処理を足した値と説明しています。
 - FSx for ONTAP では、iSCSI と NFS の差が 0.01 ms 未満でした。この条件では、プロトコルの違いは書き込みの時間にほとんど表れていません。
 - 同じ日の別の実行（同じ構成の別のファイルシステム、NFS だけ、3 ラウンド）では、NFS が 1.971〜1.984 ms でした。ファイルシステムを作り直すと、0.1 ms 程度は変わりえます。
+- 3 回目の実行（同じ構成の EBS の 2 構成だけ、3 ラウンド）では、測定の前に 4 分間マルチ AZ ボリュームへ書き込み、測定中は 5 秒ごとに複製の状態を取得しました。測定区間の 6 回の取得はすべて `in-sync` / `ready` でした。値は、シングル AZ が 0.891〜0.895 ms、マルチ AZ が 2.523〜2.528 ms で、上の表と一致します。
 
 ### 測定の範囲と測っていないこと
 
@@ -127,16 +137,16 @@ lang: ja
 
 ---
 
-## NFS で使う場合に加わる選択肢
+## FSx for ONTAP で加わる選択肢
 
-EBS は、1 台のインスタンスにつなぐブロックデバイスです。FSx for ONTAP をブロック（iSCSI、NVMe/TCP）で使う場合も、同じ形になります。**FSx for ONTAP を NFS（または SMB）で使う場合は、次の 2 つが加わります。** ブロックの LUN の中身は、ファイルとして階層化されることも、S3 API で読まれることもありません（[LUN の中身はファイルプロトコルに現れない](lun-contents-do-not-reach-file-protocols.md)）。
+EBS のマルチ AZ ボリュームは、SSD に置いたブロックデバイスです。FSx for ONTAP マルチ AZ には、次の 2 つが加わります。**階層化はブロック（LUN）とファイルのどちらのボリュームにも設定できます。S3 Access Points は、NFS と SMB のボリュームのファイルだけが対象です。** LUN の中身は S3 API に出ません（[LUN の中身はファイルプロトコルに現れない](lun-contents-do-not-reach-file-protocols.md)）。
 
-| 選択肢 | 何が変わるか | 確認したこと | 向かない場合 |
-|---|---|---|---|
-| 容量プールへの階層化 | ボリュームの階層化ポリシー（`AUTO` なら冷却期間を過ぎた読まれないデータ）に従い、データが SSD から容量プールへ移ります。東京リージョンのマルチ AZ の単価は、SSD $0.300 / GB-月に対し、容量プール $0.0476 / GB-月です（2026-11-01 有効、Price List API、2026-12-01 取得） | `AUTO`、冷却期間 2 日のボリュームを作り、API で設定を読み戻した。データが実際に容量プールへ移るまでは待っていません（冷却期間の満了後、24〜48 時間で移るとドキュメントにあります） | 同じデータを繰り返し読む場合。容量プールから読むと 1,000 件あたり $0.00037 のリクエスト料金がかかり、SSD より遅くなりえます。SSD の料金は確保した容量に課金されるので、SSD の確保容量を小さくしなければ下がりません |
-| S3 Access Points | 同じボリュームのファイルを、S3 API（`GetObject`、`PutObject`、`ListObjectsV2` など）で読み書きできます。データはボリュームに置いたままで、NFS と同時に使えます | NFS で書いた 26 バイトのファイルを S3 Access Points で読み、SHA-256 が NFS 側と一致した。S3 API で書いたオブジェクトが、NFS で同じ内容のファイルとして見えた（所有者は root、グループは daemon）。作成から `AVAILABLE` まで 31.2 秒 | S3 として全機能を使う場合。Versioning、Lifecycle、Object Lock、Event Notifications などは使えません（[S3 Access Points の前提条件と S3 との差分](../../data-utilization/notes/s3-access-point-constraints.md)） |
+| 選択肢 | 使えるボリューム | 何が変わるか | 確認したこと | 向かない場合 |
+|---|---|---|---|---|
+| 容量プールへの階層化 | ブロック（LUN）とファイルの両方。階層化ポリシーはボリューム単位 | 階層化ポリシーに従い、データが SSD から容量プールへ移ります。`AUTO` なら、冷却期間を過ぎた読まれないデータが移ります。東京リージョンのマルチ AZ の単価は、SSD $0.300 / GB-月に対し、容量プール $0.0476 / GB-月です（2026-11-01 有効、Price List API、2026-12-01 取得） | NFS のボリュームに `AUTO`、冷却期間 2 日を設定し、API で読み戻しました。データが容量プールへ移るまでは待っていません（冷却期間の満了から 24〜48 時間で移るとドキュメントにあります）。LUN を置いたボリュームの階層化は試していません | 同じデータを繰り返し読む場合（容量プールの読み取りに 1,000 件あたり $0.00037 のリクエスト料金がかかり、SSD より遅くなりえます）。SSD の確保容量を小さくしない場合（SSD は確保した容量に課金されます）。LUN のデータを階層化する場合は、容量層に 2 分届かないとホストに読み取りエラーが返ると、NetApp の TR-4695 が ONTAP 一般について書いています（[階層化ポリシーの比較](../../../reference/comparison/tiering-policies.md)。FSx for ONTAP で同じかは未確認） |
+| S3 Access Points | NFS と SMB のボリューム | 同じボリュームのファイルを、S3 API（`GetObject`、`PutObject`、`ListObjectsV2` など）で読み書きできます。データはボリュームに置いたままで、NFS と同時に使えます | NFS で書いた 26 バイトのファイルを S3 Access Points で読み、SHA-256 が NFS 側と一致しました。S3 API で書いたオブジェクトが、NFS で同じ内容のファイルとして見えました（所有者は root、グループは daemon）。作成から `AVAILABLE` まで 31.2 秒でした | S3 の全機能を使う場合。Versioning、Lifecycle、Object Lock、Event Notifications などは使えません（[S3 Access Points の前提条件と S3 との差分](../../data-utilization/notes/s3-access-point-constraints.md)） |
 
-**データをファイルとして置けるなら、この 2 つの要否で、EBS のマルチ AZ ボリュームと FSx for ONTAP のどちらを選ぶかが変わりえます。** 1 台のホストが使うデータでも、NFS にすると、読まれないデータの保管料金を下げる経路と、S3 API で読む分析やサーバーレスの処理の経路が加わります。ただし、データベースのようにブロックデバイスを前提にするアプリケーションでは、この 2 つは使えません。
+**データをファイルとして置けるアプリケーションなら、S3 Access Points の要否で選択が変わりえます。** 1 台のホストが使うデータでも、NFS にすると、S3 API で読む分析やサーバーレスの処理から、同じデータを複製せずに使えます。データベースのようにブロックデバイスを前提にするアプリケーションでは、S3 Access Points は使えません。階層化は使えますが、上の読み取りエラーの条件を先に確かめます。
 
 ---
 
@@ -166,9 +176,9 @@ EBS は、1 台のインスタンスにつなぐブロックデバイスです�
 | 複数のホストが同じデータを同時に使い、AZ をまたぐ | FSx for ONTAP マルチ AZ | EBS のマルチ AZ ボリュームは Multi-Attach に対応していません |
 | 同じデータを NFS または SMB でも出す | FSx for ONTAP | EBS はブロックだけです |
 | 同じデータを S3 Access Points でも出す | FSx for ONTAP（NFS または SMB） | EBS はブロックだけです。LUN の中身は S3 API に出ません |
-| 読まれないデータの保管料金を下げたい | FSx for ONTAP（NFS または SMB）と容量プールへの階層化 | 容量プールの単価はマルチ AZ で $0.0476 / GB-月です。SSD の確保容量を小さくする前提です |
+| 読まれないデータの保管料金を下げたい。データ量が SSD の最小構成（1,024 GiB）より十分に大きい | FSx for ONTAP と容量プールへの階層化 | 容量プールの単価はマルチ AZ で $0.0476 / GB-月です。SSD の確保容量を小さくする前提で、データが容量プールへ移ることは、このノートでは確かめていません |
 | Snapshot、FlexClone、SnapMirror を、ストレージ側の機能として使う | FSx for ONTAP | EBS の Snapshot はボリューム単位の EC2 の機能で、FlexClone と SnapMirror に当たる機能は、このノートの範囲では確認していません |
-| Auto Scaling グループやスポットインスタンスから、AZ 障害に備えたストレージを使う | FSx for ONTAP（NFS または SMB でマウント） | EBS のマルチ AZ ボリュームは、どちらにも対応していません。FSx for ONTAP を NFS や SMB でマウントする構成に固有の制約は、ドキュメントで見つけていません。この組み合わせは試していません |
+| Auto Scaling グループやスポットインスタンスから、AZ 障害に備えたストレージを使う | EBS のマルチ AZ ボリュームは使えない。FSx for ONTAP の NFS か SMB が候補 | EBS のマルチ AZ ボリュームは、どちらにも対応していません。FSx for ONTAP を NFS や SMB でマウントする構成に固有の制約は、ドキュメントで見つけていません。この組み合わせは試していません |
 | 1 台用で、容量が小さく、費用を最小にしたい | EBS | 1,024 GiB で比べると、FSx for ONTAP マルチ AZ 第 2 世代の最小構成（月額約 $1,516）は、EBS マルチ AZ gp3（約 $197）の約 7.7 倍です。差額は容量で変わります |
 
 **1 台のホストでブロックだけを使う場合に、判断が分かれるのは、切り替えを自動にしたいかどうかです。** EBS のマルチ AZ ボリュームでは AZ 間の複製を AWS が管理しますが、切り替えの判断と実行は利用者が行います。
@@ -181,13 +191,14 @@ EBS は、1 台のインスタンスにつなぐブロックデバイスです�
 |---|---|---|
 | 1 | `aws ec2 describe-availability-zones` で、使う AZ の ID（`apne1-az4` など）を調べる | AZ 名と AZ ID の対応はアカウントごとに違います |
 | 2 | `create-volume` に `--availability-zone-id` と `--multi-availability-zone-configuration 'ConfigurationType=multi-az-1,StandbyAvailabilityZones=[{AvailabilityZoneId=<standby の AZ ID>}]'` を指定する | マルチ AZ ボリュームが作れること |
-| 3 | インスタンスへ接続し、`describe-volume-status` で `MultiAvailabilityZoneStatusDetails` が `in-sync` / `ready` になるまで待つ | 複製が追いつき、切り替えが可能になった時刻 |
-| 4 | 同じインスタンスに、同じ型のシングル AZ ボリュームも接続する | 比べる対象 |
-| 5 | `dd if=/dev/zero of=/dev/<デバイス> bs=4k count=3000 oflag=direct,dsync` の所要時間を 3,000 で割る | 1 回の同期書き込みの時間。書き込み先のデバイスの内容は消えます |
-| 6 | `failover-volumes` で、現在の active の AZ を指定して切り替える | `describe-volumes` で AZ が入れ替わるまでの時間 |
-| 7 | 検証後に、ボリュームとインスタンスを削除する | 課金の停止 |
+| 3 | 同じ型のシングル AZ ボリュームを作り、2 つのボリュームを active の AZ のインスタンスへ接続する | 比べる対象 |
+| 4 | マルチ AZ ボリュームへ数分間書き込む（例: `dd if=/dev/zero of=/dev/<デバイス> bs=1M count=2048 oflag=direct` を繰り返す） | 複製の状態が進むこと。書き込まない間は `insufficient-data` のままでした |
+| 5 | `describe-volume-status` の `MultiAvailabilityZoneStatusDetails` が `in-sync` / `ready` になるまで待つ | 切り替えが可能になった時刻 |
+| 6 | 2 つのボリュームのそれぞれで、`dd if=/dev/zero of=/dev/<デバイス> bs=4k count=3000 oflag=direct,dsync` の所要時間を 3,000 で割る | 1 回の同期書き込みの時間。測定中も `describe-volume-status` を読み、`in-sync` のままか確かめます |
+| 7 | `failover-volumes` で、現在の active の AZ を指定して切り替える | `describe-volumes` で AZ が入れ替わるまでの時間 |
+| 8 | 検証後に、ボリュームとインスタンスを削除する | 課金の停止 |
 
-**検証用のボリュームでだけ実行してください。** 手順 5 は、書き込み先のデバイスの内容を上書きします。AWS CLI は、`failover-volumes` を含むバージョンが必要です（2.38.3 には含まれていませんでした）。この手順で再現できるのは EBS の 2 構成だけです。FSx for ONTAP は、ボリュームを NFS でマウントし、ファイルに対して同じ `dd` を実行します。
+**検証用のボリュームでだけ実行してください。** 手順 4 と 6 は、書き込み先のデバイスの内容を上書きします。AWS CLI は、`failover-volumes` を含むバージョンが必要です（2.38.3 には含まれていませんでした）。この手順で再現できるのは EBS の 2 構成だけです。FSx for ONTAP は、ボリュームを NFS でマウントし、ファイルに対して同じ `dd` を実行します。
 
 ---
 
