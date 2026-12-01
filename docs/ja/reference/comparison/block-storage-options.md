@@ -17,7 +17,7 @@ lang: ja
 
 **最初の分岐点は、ブロックデバイスを複数のホストから同時に使う必要があるかです。**
 
-必要ないなら Amazon EBS が素直です。1 インスタンスに 1 ボリュームという形がそのまま課金単位で、制御面も EC2 だけで済みます。**単一インスタンスの起動ディスクや、そのインスタンスだけが使うデータ領域に FSx for ONTAP を持ち込む理由はありません。** AZ 障害に備えるときも、2026-11 に提供が始まった EBS のマルチ AZ ボリューム（`gp3` / `io2`）が使えます。ただし切り替えは `FailoverVolumes` を呼ぶ手動操作です。人の操作なしに切り替えたい場合の違いは、[EBS マルチ AZ ボリュームと FSx for ONTAP Multi-AZ の使い分け](../../domains/block-storage/notes/ebs-multi-az-volumes-and-fsx-multi-az.md)にあります。
+必要ないなら Amazon EBS が素直です。1 インスタンスに 1 ボリュームという形がそのまま課金単位で、制御面も EC2 だけで済みます。**単一インスタンスの起動ディスクや、そのインスタンスだけが使うデータ領域に FSx for ONTAP を持ち込む理由はありません。** AZ 障害に備えるときも、2026-11 に提供が始まった EBS のマルチ AZ ボリューム（`gp3` / `io2`）が使えます。ただし切り替えは `FailoverVolumes` を呼ぶ手動操作です。人の操作なしに切り替えたい場合の違いは、[EBS マルチ AZ ボリュームと FSx for ONTAP マルチ AZ の使い分け](../../domains/block-storage/notes/ebs-multi-az-volumes-and-fsx-multi-az.md)にあります。
 
 必要になった時点で、選択肢は Amazon EBS Multi-Attach と FSx for ONTAP のブロックに絞られます。**そしてこの 2 つは共有の意味が違います。** Multi-Attach は 1 ボリュームを最大 16 インスタンスに見せる仕組みで、整合性はホスト側のクラスタファイルシステムが担保します。FSx for ONTAP は LUN を igroup に見せる仕組みで、同じストレージから NFS・SMB も同時に出せ、Snapshot と SnapMirror がストレージ側で動きます。
 
@@ -31,7 +31,7 @@ lang: ja
 | 観点 | Amazon EBS（`gp3` / `io2`） | Amazon EBS Multi-Attach（`io1` / `io2`） | FSx for ONTAP iSCSI | FSx for ONTAP NVMe/TCP |
 |---|---|---|---|---|
 | **同時に接続できるホスト数** | 1 | **最大 16**（Nitro、同一 AZ） | igroup に登録した initiator（AWS は上限を文書化していません） | subsystem に登録した host NQN（同上） |
-| **AZ をまたげるか** | 単独 AZ のボリュームは**いいえ**。**マルチ AZ ボリューム（2026-11〜）は 2 AZ に同期複製**（Multi-Attach とは併用できません） | **いいえ（同一 AZ のみ）** | Multi-AZ なら 2 AZ | Multi-AZ なら 2 AZ |
+| **AZ をまたげるか** | シングル AZ のボリュームは**いいえ**。**マルチ AZ ボリューム（2026-11〜）は 2 AZ に同期複製**（Multi-Attach とは併用できません） | **いいえ（同一 AZ のみ）** | マルチ AZ なら 2 AZ | マルチ AZ なら 2 AZ |
 | **起動ディスクにできるか** | **はい** | **いいえ** | いいえ | いいえ |
 | **整合性の担保** | 単独接続なので不要 | **クラスタファイルシステムが必須**。XFS / EXT4 は非対応。`io2` は NVMe reservation による I/O fencing に対応、`io1` は非対応 | ホスト側のクラスタ機能（WSFC など） | 同左 |
 | **マルチパスの構成** | 不要 | ホスト側 | **必須**。multipath / MPIO をホストに構成します | 必須だが **iSCSI より構成が単純**とされています |
@@ -94,7 +94,7 @@ graph TD
     B2 -->|はい| FSX1["FSx for ONTAP<br/>ファイルとブロックを 1 台で"]
 
     S -->|はい| M1{AZ をまたぐ必要があるか}
-    M1 -->|はい| FSX2["FSx for ONTAP Multi-AZ<br/>Multi-Attach は同一 AZ のみ"]
+    M1 -->|はい| FSX2["FSx for ONTAP マルチ AZ<br/>Multi-Attach は同一 AZ のみ"]
     M1 -->|いいえ| M2{クラスタファイルシステムを<br/>運用できるか}
     M2 -->|できる| M3{Snapshot / 複製 /<br/>クローンをストレージ側で<br/>やりたいか}
     M2 -->|できない| FSX3["FSx for ONTAP<br/>ホスト側クラスタ機能で調停"]
@@ -115,9 +115,9 @@ graph TD
 |---|---|---|
 | 単一の EC2 に 100 GiB のデータ領域 | Amazon EBS `gp3` | 共有もファイル共有も要らず、制御面が 1 つで済みます |
 | 単一の EC2 のデータ領域で、AZ 障害に備える。切り替えは人または自動化で行える | Amazon EBS のマルチ AZ ボリューム | 最小構成が小さく、制御面が EC2 の API だけで済みます。**切り替えは自動ではありません** |
-| 単一の EC2 のデータ領域で、AZ 障害時の切り替えを人の操作なしにしたい | FSx for ONTAP Multi-AZ | 自動フェイルオーバーは FSx for ONTAP にあり、EBS のマルチ AZ ボリュームにはありません |
+| 単一の EC2 のデータ領域で、AZ 障害時の切り替えを人の操作なしにしたい | FSx for ONTAP マルチ AZ | 自動フェイルオーバーは FSx for ONTAP にあり、EBS のマルチ AZ ボリュームにはありません |
 | SQL Server FCI を 2 ノードで、同一 AZ | どちらも成立します | Multi-Attach なら EC2 の制御面だけ。FSx for ONTAP なら Snapshot と SnapMirror がストレージ側に来ます。**運用したい道具で選んでください** |
-| SQL Server FCI を 2 ノードで、AZ をまたぐ | FSx for ONTAP Multi-AZ | **Multi-Attach は同一 AZ のみ**なので選択肢に入りません |
+| SQL Server FCI を 2 ノードで、AZ をまたぐ | FSx for ONTAP マルチ AZ | **Multi-Attach は同一 AZ のみ**なので選択肢に入りません |
 
 ---
 
