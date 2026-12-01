@@ -49,6 +49,7 @@ iSCSI と NVMe/TCP で LUN・namespace を提供するときの設計・構築�
 | 20 | ボリュームを別の SVM へ移すと何が変わり、何が失われるか | [`volume rehost` が変えるのは所有 SVM だけで、中身は変わらない](notes/volume-rehost-changes-ownership-not-contents.md) |
 | 21 | FlexClone のボリュームを別の SVM へ移せるか | **split が前提です。** 容量共有は失われますが、親を触らないという性質は残ります（[FlexClone との排他と split の代償](notes/volume-rehost-changes-ownership-not-contents.md#flexclone-との排他と-split-の代償)） |
 | 22 | 本番に影響を与えずにブロックのデータを分析したい | [ブロックからファイルへ運ぶ経路の比較](../../reference/comparison/block-to-file-routes.md) |
+| 23 | AZ 障害に備える 1 台のホストのブロックは、EBS のマルチ AZ ボリュームと FSx for ONTAP Multi-AZ のどちらか | [EBS マルチ AZ ボリュームと FSx for ONTAP Multi-AZ の使い分け](notes/ebs-multi-az-volumes-and-fsx-multi-az.md) |
 
 ---
 

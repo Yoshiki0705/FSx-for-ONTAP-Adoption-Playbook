@@ -187,6 +187,7 @@ graph TD
 | ノート | [LUN に載せた DB は静止させずに復旧した](../domains/block-storage/notes/a-database-on-luns-recovers-without-quiescing.md) | consistency group の write fence と、DB 自身による復旧 |
 | ノート | [ブロックの監視で見えるものと見えないもの](../domains/block-storage/notes/what-block-monitoring-shows.md) | CloudWatch の次元、1 ボリューム 1 LUN の監視上の理由 |
 | ノート | [EBS が安くなくなる境目は台数ではなく同じデータの複製の数](../domains/block-storage/notes/when-ebs-stops-being-the-cheaper-answer.md) | 公開単価から引いた床の内訳と、総額が入れ替わる条件 |
+| ノート | [EBS マルチ AZ ボリュームと FSx for ONTAP Multi-AZ の使い分け](../domains/block-storage/notes/ebs-multi-az-volumes-and-fsx-multi-az.md) | 同期書き込みレイテンシの実測（東京、3 構成）と、切り替えの手動・自動の差 |
 | 手順 | [ブロックストレージを 30 分で動かす手順](../domains/block-storage/quickstart.md) | 最小構成を実際に作る。実行可能な一式は `examples/block-storage/` |
 | ノート | [デプロイタイプは一度しか決められない](../playbooks/02-design/notes/deployment-type-is-decided-once.md) | HA ペア 6 組の天井がここで決まります |
 | 決定木 | [ブロックプロトコルとレイアウトの決定木](decision-trees/block-protocol-and-layout.md) | 上の判断を 1 枚にまとめたもの |
