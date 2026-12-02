@@ -148,7 +148,7 @@ AWS は、使われない領域が 250 GB を超えるか、保存するデー�
 | # | 手順 | 確認できること |
 |---|---|---|
 | 1 | `aws ec2 describe-volumes --filters Name=volume-type,Values=gp3` で、大きい `gp3` を列挙する | 候補のボリューム |
-| 2 | CloudWatch の `AWS/EBS` 名前空間の `VolumeConsumedBytes`（1 時間ごと）を、そのボリュームで読む | 使った容量。どのボリュームタイプでも出ます |
+| 2 | CloudWatch の `AWS/EBS` 名前空間の `VolumeConsumedBytes`（1 時間ごと）を、そのボリュームで読む | 使った容量。`gp3a` で出ることは確かめました。`gp3` で出るかは確かめていません |
 | 3 | 上の表と同じ式で、`gp3` と `gp3a` の月額を比べる | `gp3a` に変えると下がるか |
 | 4 | 検証用のボリュームで、`aws ec2 modify-volume --volume-type gp3a` を実行する | 無停止で変わるか |
 | 5 | デタッチと再アタッチのあと、`describe-volumes` の `Attachments[].TrimState` が `enabled` か確かめる | TRIM が効く状態か |
