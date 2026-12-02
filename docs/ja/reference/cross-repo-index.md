@@ -526,6 +526,7 @@ lang: ja
 | `docs/ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md` | `S3-Burst-on-ONTAP-Files` | `docs/ja/reference/limits/s3ap-interoperability.md` | `NTFS セキュリティスタイルのボリューム` | `retraction` | NTFS ボリュームに S3 Access Points を取り付けられた実測。このパターンの経路では確かめていない |
 | `docs/ja/reference/comparison/archive-tiering-library-options.md` | `S3-Burst-on-ONTAP-Files` | `docs/ja/reference/limits/s3ap-interoperability.md` | `NTFS セキュリティスタイルのボリューム` | `retraction` | NTFS ボリュームに S3 Access Points を取り付けられた実測。このパターンの経路では確かめていない |
 | `docs/ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md` | `FSx-for-ONTAP-Cyber-Resilience-Patterns` | `docs/data-protection/deletion-requests-and-retained-copies.md` | `Snapshot が残っている間は、データはボリューム上に残る` | `retraction` | 消したファイルが、スナップショットの保持中は S3 Access Points で読めること（E-061）。このパターンの削除のあとでは確かめていない |
+| `docs/ja/reference/recent-updates.md` | `FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns` | `docs/ja/fsx-ontap-2026-11-updates.md` | `クローンを作る 1 呼び出しだけ Lambda にした` | `retraction` | Step Functions のモデルが CloneConfiguration を受け付けない間は、クローンの作成だけ Lambda を使うこと。受け付けるようになれば前提が変わる |
 <!-- cross-repo-table:end -->
 
 ---
