@@ -2,8 +2,9 @@
 title: 使った容量に課金される EBS の gp3a は、使用率が低く大きいボリュームで安くなり、小さいボリュームでは高くなる — FSx for ONTAP の比較の前提も変わる
 lifecycle: [assess, design, optimize]
 domains: [block-storage, cost]
-evidence: documented
-source: https://aws.amazon.com/ebs/pricing/
+evidence: verified
+verified_on: 2026-12-01
+region: ap-northeast-1
 lang: ja
 ---
 # EBS の Adaptive Volumes と TRIM
@@ -23,7 +24,7 @@ lang: ja
 
 **FSx for ONTAP との比較の前提も変わります。** これまで「EBS は確保したサイズに課金される」ことが、FSx for ONTAP の重複排除・圧縮・階層化と並べる比較の前提でした。`gp3a` では、EBS も使った容量に課金されます。ただし、EBS は同じデータの複製を減らす機能を持たないので、同じデータを複数のボリュームに持つ場合の比較は変わりません（[EBS が安くなくなる境目](when-ebs-stops-being-the-cheaper-answer.md)）。
 
-> **区分**: `documented` — 単価は AWS Price List API（東京リージョン、2026-11-01 有効、2026-12-01 取得）、仕様は AWS の公式ページです。**下の月額は公開単価を使った算術で、実際の請求額ではありません。**
+> **区分**: `verified`（2026-12-01、ap-northeast-1）— 作成時の既定値、TRIM の既定値、使った容量の推移。単価と仕様は AWS Price List API（東京リージョン、2026-11-01 有効、2026-12-01 取得）と AWS の公式ページの記載です。**下の月額は公開単価を使った算術で、実際の請求額ではありません。**
 
 ---
 
@@ -86,6 +87,34 @@ gp3a = 0.096 × min(U, 500) + 0.072 × max(U − 500, 0) + 0.006 × I + 0.048 ×
 AWS は、使われない領域が 250 GB を超えるか、保存するデータが 1.5 TB を超えるなら `gp3a`、そうでなければ `gp3` を選ぶよう案内しています。この案内は、`gp3a` を `gp3` の無料分と同じ 3,000 IOPS、125 MB/s で作る前提です。**この案内は、上の算術より `gp3` 寄りです。** 1,024 GiB を 80% 使う場合、使われない領域は約 205 GiB で案内では `gp3` ですが、算術では `gp3a` が月 $3.32 安くなります。差が小さい範囲では、IOPS とスループットの必要量で決めます。
 
 ---
+
+## 東京で確かめたこと
+
+東京リージョン、2026-12-01、AWS の API と CloudWatch で確かめました。`TrimOnAttach` と `TrimState` は、手元の AWS CLI 2.38.3 の `describe-volumes` が返さなかったので、AWS SDK for Python（boto3 1.44.16）で読みました。
+
+| 確かめたこと | 結果 |
+|---|---|
+| `gp3a` を IOPS の指定なしで作成 | 3,000 IOPS、125 MiB/s で作られた |
+| `gp3a` を 500 IOPS で作成（ドキュメントの下限は 1,000） | エラーにならず 3,000 IOPS で作られた（2 回） |
+| `io2a` を 100 IOPS で作成 | 作られた。スループットは指定しない |
+| `TrimOnAttach` | `gp3a` と `io2a` は指定なしで `enabled`、`gp3` は `disabled` |
+| 接続したときの `TrimState`（`gp3a`） | `enabled` |
+| `gp3` から `gp3a` への変更（10 GiB、接続なし） | `modify-volume` がすぐに受け付け、15 秒後に `gp3a` になった |
+| `gp3a` をマルチ AZ で作成 | EC2 の API が拒否した（`UnknownVolumeType`） |
+
+### 使った容量の推移
+
+20 GiB の `gp3a`（1,000 IOPS、125 MiB/s）に XFS を作り、`t3.micro` から書き込みと削除を行いました。CloudWatch の `VolumeConsumedBytes` は 1 時間ごとの値です。
+
+| 段階 | 操作 | ファイルシステムの使用量（`df`） | `VolumeConsumedBytes` |
+|---|---|---|---|
+| 開始 | マウント後 | 1 GiB | — |
+| 1 | 4 GiB を書き込み | 5 GiB | 4.07 GiB |
+| 2 | 6 GiB を追加で書き込み | 11 GiB | 10.07 GiB |
+| 3 | 6 GiB を削除し、`fstrim` を実行 | 5 GiB | 取得できていない |
+
+- 書き込んだ量が、1 時間ごとの `VolumeConsumedBytes` に反映されました。`df` の使用量より約 1 GiB 小さいのは、XFS が作成時に使う領域を、`VolumeConsumedBytes` が数えていないためと考えられますが、確かめていません
+- 段階 3 の値は、ボリュームを `fstrim` の約 1 時間以内に削除したため、CloudWatch に出ませんでした。**`fstrim` で `VolumeConsumedBytes` が下がることは、この確認では測れていません。** ゲスト側の `df` が 5 GiB に戻ったことだけを確認しました
 
 ## TRIM の扱い
 
