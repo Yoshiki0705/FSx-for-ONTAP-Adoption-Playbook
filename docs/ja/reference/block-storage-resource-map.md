@@ -189,6 +189,7 @@ graph TD
 | ノート | [EBS が安くなくなる境目は台数ではなく同じデータの複製の数](../domains/block-storage/notes/when-ebs-stops-being-the-cheaper-answer.md) | 公開単価から引いた床の内訳と、総額が入れ替わる条件 |
 | ノート | [EBS マルチ AZ ボリュームと FSx for ONTAP マルチ AZ の使い分け](../domains/block-storage/notes/ebs-multi-az-volumes-and-fsx-multi-az.md) | 同期書き込みの時間の実測（東京、iSCSI と NFS を含む 4 構成）、切り替えの手動・自動の差、NFS で加わる階層化と S3 Access Points |
 | ノート | [EBS の Adaptive Volumes と TRIM](../domains/block-storage/notes/ebs-adaptive-volumes-and-trim.md) | `gp3` と `gp3a` の月額の算術、TRIM、FSx for ONTAP と比べるときに変わる前提 |
+| 手順 | [EBS マルチ AZ ボリュームの書き込み時間を測るスクリプト](../../../examples/ebs-multi-az/README.md) | シングル AZ のボリュームと並べて、4 KiB の同期書き込みの時間と複製の状態を測る。実機で動かして確かめた |
 | 手順 | [ブロックストレージを 30 分で動かす手順](../domains/block-storage/quickstart.md) | 最小構成を実際に作る。実行可能な一式は `examples/block-storage/` |
 | ノート | [デプロイタイプは一度しか決められない](../playbooks/02-design/notes/deployment-type-is-decided-once.md) | HA ペア 6 組の天井がここで決まります |
 | 決定木 | [ブロックプロトコルとレイアウトの決定木](decision-trees/block-protocol-and-layout.md) | 上の判断を 1 枚にまとめたもの |
