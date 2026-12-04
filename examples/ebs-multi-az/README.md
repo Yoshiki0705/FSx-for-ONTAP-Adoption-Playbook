@@ -38,7 +38,8 @@ aws ec2 create-volume --volume-type gp3 --size 13 --availability-zone-id <ACTIVE
 
 Attach both to a Nitro-based instance in the active AZ. A multi-AZ volume needs a Nitro instance
 type that supports it; the user guide lists the exceptions. You need an AWS CLI that includes the
-multi-AZ options; AWS CLI 2.38.3 did not.
+multi-AZ options: 2.43.2 has `create-volume --multi-availability-zone-configuration`, `failover-volumes`
+and the replication fields of `describe-volume-status`; 2.38.3 had none of them.
 
 ## Measure
 

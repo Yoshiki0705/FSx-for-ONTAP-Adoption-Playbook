@@ -22,7 +22,8 @@ Usage: sample-replication-state.sh --volume-id vol-... [--region REGION]
                                    [--interval SECONDS] [--samples N]
 Output, one line per sample:
   <UTC time> ReplicationDataState=<state> FailoverReadiness=<readiness>
-Stops early, with exit status 0, after the volume has been in-sync and ready for 3 samples in a row.
+Exits 0 as soon as the volume has been in-sync and ready for 3 samples in a row. Exits 1 when the
+samples run out first, and exits 2 when the AWS CLI returned no multi-AZ fields at all.
 USAGE
 }
 
@@ -47,6 +48,7 @@ case "$INTERVAL$SAMPLES" in
 esac
 
 stable=0
+seen=0
 for _ in $(seq 1 "$SAMPLES"); do
   out="$(aws ec2 describe-volume-status --region "$REGION" --volume-ids "$VOLUME_ID" \
     --query 'VolumeStatuses[0].MultiAvailabilityZoneStatusDetails.[ReplicationDataState,FailoverReadiness]' \
@@ -54,6 +56,7 @@ for _ in $(seq 1 "$SAMPLES"); do
   read -r state readiness <<<"$out"
   printf '%s ReplicationDataState=%s FailoverReadiness=%s\n' \
     "$(date -u +%FT%TZ)" "${state:-None}" "${readiness:-None}"
+  [ "${state:-None}" = "None" ] || seen=1
   if [ "${state:-}" = "in-sync" ] && [ "${readiness:-}" = "ready" ]; then
     stable=$((stable + 1))
     [ "$stable" -ge 3 ] && exit 0
@@ -62,3 +65,9 @@ for _ in $(seq 1 "$SAMPLES"); do
   fi
   sleep "$INTERVAL"
 done
+if [ "$seen" -eq 0 ]; then
+  echo "sample-replication-state: no multi-AZ state was returned. Update the AWS CLI: 2.38.3 did not" >&2
+  echo "  return MultiAvailabilityZoneStatusDetails, 2.43.2 did. Or $VOLUME_ID is not a multi-AZ volume." >&2
+  exit 2
+fi
+exit 1
