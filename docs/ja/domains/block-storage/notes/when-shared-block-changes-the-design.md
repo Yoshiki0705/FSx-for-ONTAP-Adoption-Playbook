@@ -69,9 +69,9 @@ intermediate
 | 1 インスタンス専用のデータ領域 | Amazon EBS | 共有の調停もファイル共有も不要で、制御面が EC2 だけで済みます |
 | 一時的な作業領域 | インスタンスストア | 永続性が不要なら最も速く、追加コストがありません |
 | 同一 AZ・2 ノードのクラスタで、Snapshot はホスト側でよい | Amazon EBS Multi-Attach | EC2 の制御面だけで済みます。`io2` なら NVMe reservation による I/O fencing に対応します |
-| 単一 EC2 だが、AZ 障害をまたいでデータを残す必要がある | 容量帯と、下記 4 項目を自前で持つかどうかで決まる | **Amazon EBS には AZ をまたぐネイティブなブロック複製がありません。** EBS 側でこの要件を満たすには、2 つ以上の AZ にアタッチしたボリューム、複製ソフトウェア、フェイルオーバーの仕組みをすべて自前で用意する構成になります。**FSx for ONTAP Multi-AZ は、書き込みを AZ 間で同期複製し、片方の AZ が使えないときに自動フェイルオーバーする、という 2 点を AWS のマネージドサービスとして提供します。** 複製はリアルタイム（同期）で、EBS 側で自前の複製に必要な AZ 間データ転送料も発生しません（スループット容量の料金に含まれます）。**AZ 障害は Multi-AZ の自動フェイルオーバーの発動条件の 1 つとして明記されており、フェイルオーバーは検知から通常 60 秒未満、フェイルバックも通常 60 秒未満で完了します。** どちらが単価で有利かは必要スループット容量に依存し、定数では決まりません |
+| 単一 EC2 だが、AZ 障害をまたいでデータを残す必要がある | 容量帯と、下記 4 項目を自前で持つかどうかで決まる | **Amazon EBS には 2026-11 からマルチ AZ ボリューム（gp3 / io2）があり、書き込みを 2 つの AZ に同期複製して RPO 0 にできます。** スタンバイ AZ にインスタンスは要りません。ただしフェイルオーバーは `FailoverVolumes` を呼ぶ手動操作で、自動では切り替わりません。Multi-Attach、Fast Snapshot Restore、ボリュームコピーには対応せず、シングル AZ のボリュームをその場でマルチ AZ にはできません（Snapshot から作り直します）。東京の単価は gp3 が $0.192/GB-月で、シングル AZ（$0.096）の 2 倍です（2026-12-01 取得）。**1 回の観測**（東京、t3.micro、10 GiB、同一条件のシングル AZ gp3 と比較）では、4 KiB の同期書き込みがシングル AZ で約 0.9 ms、マルチ AZ で約 2.5 ms でした。FSx for ONTAP マルチ AZ との測定を含む使い分けは [EBS マルチ AZ ボリュームと FSx for ONTAP マルチ AZ の使い分け](ebs-multi-az-volumes-and-fsx-multi-az.md) にあります。**FSx for ONTAP マルチ AZ は、書き込みを AZ 間で同期複製し、片方の AZ が使えないときに自動フェイルオーバーする、という 2 点を AWS のマネージドサービスとして提供します。** 複製はリアルタイム（同期）で、EBS 側で自前の複製に必要な AZ 間データ転送料も発生しません（スループット容量の料金に含まれます）。**AZ 障害は マルチ AZ の自動フェイルオーバーの発動条件の 1 つとして明記されており、フェイルオーバーは検知から通常 60 秒未満、フェイルバックも通常 60 秒未満で完了します。** どちらが単価で有利かは必要スループット容量に依存し、定数では決まりません |
 
-自前で持つ側に乗る 4 項目は、待機側 EC2 インスタンスの稼働費用、複製ソフトウェアのライセンスと構築・運用、フェイルオーバーの仕組み（Amazon EBS の SLA には recovery volume への切り替えを行わなかった場合の除外条項があります）、複製が非同期なら生じる RPO です。これらは容量に比例しないため、小さいデータ量ほど「ストレージ単価は EBS 側が有利」という判断とは別に、機構を自前で持つコストが効いてきます。
+EBS のマルチ AZ ボリュームを使わず、複製を自前で組む場合に自前で持つ側に乗る 4 項目は、待機側 EC2 インスタンスの稼働費用、複製ソフトウェアのライセンスと構築・運用、フェイルオーバーの仕組み（Amazon EBS の SLA には recovery volume への切り替えを行わなかった場合の除外条項があります）、複製が非同期なら生じる RPO です。マルチ AZ ボリュームは複製とスタンバイ側のインスタンス費用を EBS 側に移しますが、フェイルオーバーの判断と実行（検知、`FailoverVolumes` の呼び出し、スタンバイ AZ のインスタンスの用意）は引き続き利用者側の仕組みです。これらは容量に比例しないため、小さいデータ量ほど「ストレージ単価は EBS 側が有利」という判断とは別に、機構を持つコストが効いてきます。
 
 **AWS Transform でブロックストレージを移行する場合も、起動ボリュームは EBS のまま残り、データボリュームが iSCSI で接続されます。** この分担は移行後もそのままです。詳細は [直近のアップデートと設計への影響](../../../reference/recent-updates.md) にあります。
 
@@ -99,7 +99,7 @@ FSx for ONTAP の Snapshot は、**すでに確保している SSD 容量を消�
 
 #### FlexClone が実データをコピーしないこと
 
-**本番 LUN の書き込み可能な複製を、実データのコピーなしで作れます。** Amazon EBS では Snapshot から新しいボリュームを作る形になり、コピーが発生します。
+**本番 LUN の書き込み可能な複製を、実データのコピーなしで作れます。** Amazon EBS には 2025-10 から Volume Clones があり、同一 AZ 内なら複製をほぼ即時に作れます（1 回の観測: 東京、10 GiB で、呼び出しから `available` まで 3.9 秒）。クローンは書き込み済みブロックのサイズに応じて課金され、複製先は別のボリュームとして課金されます。AZ をまたぐ複製や別アカウントへの複製は Snapshot 経由です。
 
 AWS は SQL Server の文脈で、**1 TB のデータベースの iSCSI LUN のクローンが通常 5 分以内で完了する**と記載しています。ただしこの数値は構成に依存します。
 
@@ -153,7 +153,7 @@ AWS Storage Blog の [SAN: A million IOPs in AWS from Amazon FSx NetApp ONTAP](h
 
 | 項目 | 内容 |
 |---|---|
-| ファイルシステム数 | **10 台**（Single-AZ）を並列に使用 |
+| ファイルシステム数 | **10 台**（シングル AZ）を並列に使用 |
 | 1 台あたりの構成 | SSD 約 5.3 TB、**プロビジョンド SSD IOPS 80,000**、スループット 2 GB/s |
 | 階層化ポリシー | Snapshot Only。**ブロック I/O はすべて SSD から供給** |
 | クライアント側 | 10 台の iSCSI LUN を **LVM で 1 つの論理ボリュームに束ねて 1 クライアントから使用** |
@@ -214,9 +214,9 @@ AWS Storage Blog の [SAN: A million IOPs in AWS from Amazon FSx NetApp ONTAP](h
 | 1 TB のデータベースの iSCSI LUN クローンが通常 5 分以内であること | [AWS: Using SnapCenter to protect SQL Server workloads](https://aws.amazon.com/blogs/storage/using-netapp-snapcenter-with-amazon-fsx-for-netapp-ontap-to-protect-your-sql-server-workloads) |
 | iSCSI は HA ペア 6 組以下、NVMe/TCP は第 2 世代かつ 6 組以下 | [AWS: Accessing your FSx for ONTAP data](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/supported-fsx-clients.html) |
 | 第三者のクラスタソフトウェアとの組み合わせのサポートが公表されていること（2024-11-28 開始、Linux 版は iSCSI と NFS、Windows 版は iSCSI） | [ベンダー告知](https://sios.jp/news/info/2024/20241128_lk-fsx.html) · [AWS Prescriptive Guidance ブログ](https://aws.amazon.com/jp/blogs/psa/high-availability-solution-with-sios-lifekeeper-and-amazon-fsx-for-netapp-ontap/)（いずれも 2026-09-15 に確認） |
-| AZ 障害をまたぐ要件での EBS 2 AZ 構成と FSx for ONTAP Multi-AZ の単価比較、逆転点が必要スループット容量に依存し定数化できないこと | [別プロジェクトでの容量帯別の再計算手順](https://github.com/Yoshiki0705/VMware-Migration-EC2-ONTAP/blob/main/docs/ja/tco-comparison.md) — 数値はそちらのサンプル構成の定価計算であり、本番の見積りではありません |
-| Multi-AZ の standby が active と別 AZ に配置され書き込みが AZ 間で同期複製されること、AZ 障害が自動フェイルオーバーの発動条件に含まれること、フェイルオーバー・フェイルバックが通常 60 秒未満であること | [AWS: Availability, durability, and deployment options](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/high-availability-AZ.html) |
-| Multi-AZ ファイルシステムの AZ 間複製転送料がスループット容量の価格に含まれること | [AWS: Amazon FSx for NetApp ONTAP Pricing](https://aws.amazon.com/fsx/netapp-ontap/pricing/) |
+| AZ 障害をまたぐ要件での EBS 2 AZ 構成と FSx for ONTAP マルチ AZ の単価比較、逆転点が必要スループット容量に依存し定数化できないこと | [別プロジェクトでの容量帯別の再計算手順](https://github.com/Yoshiki0705/VMware-Migration-EC2-ONTAP/blob/main/docs/ja/tco-comparison.md) — 数値はそちらのサンプル構成の定価計算であり、本番の見積りではありません |
+| マルチ AZ の standby が active と別 AZ に配置され書き込みが AZ 間で同期複製されること、AZ 障害が自動フェイルオーバーの発動条件に含まれること、フェイルオーバー・フェイルバックが通常 60 秒未満であること | [AWS: Availability, durability, and deployment options](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/high-availability-AZ.html) |
+| マルチ AZ ファイルシステムの AZ 間複製転送料がスループット容量の価格に含まれること | [AWS: Amazon FSx for NetApp ONTAP Pricing](https://aws.amazon.com/fsx/netapp-ontap/pricing/) |
 
 ---
 

@@ -47,7 +47,7 @@ intermediate
 
 At the Tokyo region's minimum configuration, **around the point where the copies of a 1 TB dataset exceed about 9** is the rough crossover. The larger the dataset, the smaller this number.
 
-> **Tier**: `documented` — the rates are public values obtained from the AWS Price List API (Tokyo region; FSx for ONTAP effective 2026-07-01 / obtained 2026-09-05, EBS effective 2026-09-01 / obtained 2026-09-05). **The calculation below is arithmetic using public rates, not a measurement.**
+> **Tier**: `documented` — the rates are public values obtained from the AWS Price List API (Tokyo region; FSx for ONTAP effective 2026-07-01 / obtained 2026-09-05, EBS effective 2026-11-01 / obtained 2026-12-01; the `gp3` and `io2` rates are unchanged from 2026-09-01). **The calculation below is arithmetic using public rates, not a measurement.**
 > **Prices are revised.** Re-fetch the current rates for your own region before deciding. The steps are in [Verify it in your environment](#verify-it-in-your-environment).
 
 ---
@@ -69,6 +69,8 @@ Tokyo region (`ap-northeast-1`). **They differ in other regions.**
 | EBS `gp3` extra IOPS (above 3,000) | $0.006 / IOPS-month |
 | EBS `gp3` extra throughput (above 125 MB/s) | $0.048 / MBps-month |
 | EBS `io2` storage | $0.142 / GB-month |
+| EBS `gp3a` consumed storage (new in 2026-11; billed on data stored, $0.072 above 500 GB) | $0.096 / GB-month (no free 3,000 IOPS / 125 MB/s as on `gp3`) |
+| EBS multi-AZ `gp3` storage (new in 2026-11) | $0.192 / GB-month (extra IOPS $0.012, extra throughput $0.096 / MBps-month) |
 | EBS Snapshot (standard) | $0.050 / GB-month |
 | EBS Snapshot (archive) | $0.0125 / GB-month |
 
@@ -144,7 +146,7 @@ On the FSx for ONTAP side, the added cost per copy is calculated as 0 (on the pr
 
 | Not in the rate table | Which side it bears on |
 |---|---|
-| The time to make a copy | FlexClone does not copy actual data. Creating a volume from an EBS Snapshot involves a copy |
+| The time to make a copy | FlexClone does not copy actual data. EBS can copy within one AZ instantly with Volume Clones (billed by written blocks, and the copy is billed as a separate volume). Copies across AZs are created from a Snapshot, which involves a copy |
 | Deduplication / compression | FSx for ONTAP can enable it per volume and reduce the GB provisioned. **The reduction rate depends on the data and is not guaranteed** |
 | Building and operating host-side multipath | **A burden on the FSx for ONTAP side.** Unnecessary for a single EBS attachment |
 | Two control planes | LUNs and igroups are outside the AWS API ([the note](block-objects-are-outside-the-aws-api.md)) |
