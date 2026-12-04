@@ -24,6 +24,7 @@ NAS 上のデータを、コピーを増やさずに分析・AI・アプリケ�
 | **S3 Files のバケットと FSx for ONTAP の間で、選んだファイルを渡したい** | [S3 Files のバケットと FSx for ONTAP のボリュームをサーバー側コピーでつなぐ](notes/s3-files-and-access-points-bridged-by-copy.md) | **属性は既定では写りません。** 反映の待ちは、ボリュームから S3 Files へ約 1.5 秒、S3 Files からボリュームへ約 60 秒 |
 | **S3 Access Points で受け入れたファイルを NFS か SMB で読みたい（プロトコルの版を選びたい）** | [S3 Access Points で書いたファイルを NFS と SMB で読むまで、プロトコルの版とクライアントのキャッシュでどれだけ違うか](notes/s3-access-points-write-read-over-nfs-versions.md) | **新しいファイルは NFS でも SMB でも数 ms で読めました。** NFSv3 の既定のマウントでは新しいディレクトリの最初の 1 件が約 28 秒遅れ、UNIX ボリュームを Linux の既定のオプションで SMB マウントすると、10 ms ごとに開き直す読み方では上書きが 120 秒以内に見えませんでした |
 | **クロスクラウド / クロスリージョンで分析したい** | [クロスクラウド分析でコピーを増やさない](notes/cross-cloud-analytics-without-extra-copies.md) | 書き込みはローカルに寄せ、クロスな依存は読み取り側に。**他クラウド ONTAP との FlexCache は、公式ドキュメントに記載はあるが実機の公開記録がない** |
+| **VPC 外で動くエージェントに、どの経路でデータを読ませるか** | [VPC 外のエージェントからデータへ届く経路](notes/agent-access-routes-after-reinvent-2026.md) | **VPC 外からの直接マウントが告知されたのは S3 Files と EFS だけです。** FSx for ONTAP の記載は告知にありません |
 
 ---
 
@@ -48,6 +49,7 @@ NAS 上のデータを、コピーを増やさずに分析・AI・アプリケ�
 | 15 | S3 Files のバケットと FSx for ONTAP のボリュームの間でファイルを写すと、何が写り、どれだけ待つか | [S3 Files のバケットと FSx for ONTAP のボリュームをサーバー側コピーでつなぐ](notes/s3-files-and-access-points-bridged-by-copy.md) |
 | 16 | S3 Access Points で書いたファイルを NFS と SMB で読むまで、プロトコルの版とクライアントのキャッシュでどれだけ違うか | [S3 Access Points で書いたファイルを NFS と SMB で読むまで](notes/s3-access-points-write-read-over-nfs-versions.md) |
 | 17 | めったに読まれないファイルを S3 Glacier 系へ移して消す流れは、どの業界の用途に合い、どの AWS サービスや製品とつながるか | [ファイルを消して S3 Glacier 系へ移す用途は戻しを待てるデータに限られ、連携できる AWS サービスの多くはバケット側にしか届かない](notes/archive-use-cases-and-integrations.md) |
+| 18 | VPC 外で動くエージェントは、FSx for ONTAP のデータへどの経路で届くか（2026-12 のアップデート後） | [VPC 外のエージェントからデータへ届く経路](notes/agent-access-routes-after-reinvent-2026.md) |
 
 ---
 
