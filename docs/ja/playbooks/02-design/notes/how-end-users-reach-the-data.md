@@ -164,8 +164,11 @@ S3 Access Point の間で完結します。**ただしこのリポジトリで�
 - **「ブラウザ × FSx for ONTAP にマネージドサービスが無い」は、無いことの証明ではありません。**
   Transfer Family web apps は Amazon S3 バケットを対象としており、IAM Identity Center と
   S3 Access Grants に統合されています。FSx for ONTAP の S3 AP を対象にできるという記述は、
-  本ノート作成時点の公式ドキュメントでは確認できませんでした。**サービスは追加されます。**
-  設計を始める前に現行のドキュメントを確認してください。
+  本ノート作成時点の公式ドキュメントでは確認できませんでした。2026-12-04 に `us-east-1` で
+  試したところ、S3 Access Grants は FSx for ONTAP の S3 Access Points（エイリアスと ARN）を
+  場所として登録できませんでした（通常のバケットは登録できました。手順は
+  [VPC 外のエージェントからデータへ届く経路](../../../domains/data-utilization/notes/agent-access-routes-after-reinvent-2026.md)）。
+  **サービスは追加されます。** 設計を始める前に現行のドキュメントを確認してください。
 - Transfer Family 経由の制約（rename / append / 5 GB）は公式ドキュメントの記述です。
   自環境での再現確認は行っていません。**採用を決める前に、実際のクライアントで 1 度試して
   ください。** 特に rename は、クライアントの既定設定に依存します。
