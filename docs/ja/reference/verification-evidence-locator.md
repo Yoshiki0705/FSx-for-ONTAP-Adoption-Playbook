@@ -33,6 +33,8 @@ Spoke は文書の相対パスを、リポジトリ名とともに書いてい�
 | アップロードの境界（単一 `PutObject` と `UploadPart` の 5 GiB、オブジェクト全体の 50 GiB）、マルチパート | [S3 Access Points の制約](../domains/data-utilization/notes/s3-access-point-constraints.md) | Hub のノート。実測の出典は、ノートが挙げる Spoke の検証記録 |
 | Lambda からの読み書き | FSx-for-ONTAP-App-Modernization-Patterns の `docs/ja/stage-3-s3-access-points.md`。FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns の検証記録 | Spoke の実行記録 |
 | Athena、Glue、EMR、Bedrock からの読み取り | FSx-for-ONTAP-Lakehouse-Integrations の `docs/en/compatibility-matrix.md` | Spoke の互換性マトリクス |
-| Transfer Family、File Mover Express、LucidLink、`mixed` ボリュームに S3 Access Points を付けた形 | FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns の `docs/other-results` | 見つからなかった項目の記録。Spoke 側が追うので、先に確かめる |
+| Transfer Family（SFTP） | FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns の `benchmarks/records/2026-12-05-transfer-family-and-awscli-2-43-2.md`（英語版 `.en.md`） | Spoke の実測の記録。範囲は SFTP のみ。5 GiB 以上、FTP、FTPS、AD は未測定 |
+| File Mover Express、LucidLink | FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns の `docs/other-results` | 見つからなかった項目の記録。Spoke 側が追うので、先に確かめる |
+| `mixed` ボリュームに S3 Access Points を付けた形 | [SMB で運用中のボリュームに NFS を足すのに複製は要らない](../domains/multiprotocol-identity/notes/adding-a-protocol-does-not-need-a-clone.md)と AWS の記載。FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns の `docs/other-results` の「測らない項目と理由」 | 測らない項目の記録 |
 
 **ここにない語は、まず Spoke の検索で確かめます。** 一覧は、見つけ損ねた実例（2026-12 初旬）を足した出発点であって、網羅ではありません。
