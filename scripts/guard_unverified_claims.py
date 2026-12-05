@@ -146,8 +146,14 @@ class Route:
     mention: str  # what the paragraph must contain to show the page was consulted
     only_measurement: bool = False  # fire only for a "not measured" claim
     index_pages: tuple[str, ...] = ()  # file names exempt from this route
+    in_spokes: bool = (
+        False  # also fire in a Spoke, where the page is the Hub's, shown as a URL
+    )
 
 
+HUB_BLOB_URL = (
+    "https://github.com/Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook/blob/main/"
+)
 LOCATOR_DOC = "docs/ja/reference/verification-evidence-locator.md"
 LOCATOR_MENTION = "verification-evidence-locator"
 LOCATOR_INDEX_PAGES = ("verification-evidence-locator.md", "cross-repo-index.md")
@@ -177,6 +183,7 @@ TOPIC_ROUTES = (
         LOCATOR_DOC,
         LOCATOR_MENTION,
         index_pages=LOCATOR_INDEX_PAGES,
+        in_spokes=True,
     ),
     Route(
         "size-boundary",
@@ -184,6 +191,7 @@ TOPIC_ROUTES = (
         LOCATOR_DOC,
         LOCATOR_MENTION,
         index_pages=LOCATOR_INDEX_PAGES,
+        in_spokes=True,
     ),
     Route(
         "aws-service",
@@ -193,6 +201,7 @@ TOPIC_ROUTES = (
         LOCATOR_DOC,
         LOCATOR_MENTION,
         index_pages=LOCATOR_INDEX_PAGES,
+        in_spokes=True,
     ),
 )
 
@@ -416,19 +425,26 @@ def evaluate(change: Change, *, repos=None, root: Path | None = None) -> list[Fi
                 continue
             if route.only_measurement and not MEASUREMENT_MARKER.search(lines[index]):
                 continue
-            if root is None or not (root / route.doc).is_file():
+            if root is None:
                 continue
+            instruction = f"read {route.doc} and link it here"
+            if not (root / route.doc).is_file():
+                # Not the Hub. A Spoke has no copy of the page; the guard runs from a copy of the
+                # Hub, so its own tree says whether the page exists to be pointed at.
+                if not (route.in_spokes and (HERE.parents[1] / route.doc).is_file()):
+                    continue
+                instruction = (
+                    f"read {HUB_BLOB_URL}{route.doc} and link it here. A Spoke pins a Hub "
+                    "link to a commit SHA (docs/reference-pins.md), so replace /blob/main/ "
+                    "with /blob/<commit SHA>/"
+                )
             if change.path.replace("\\", "/").endswith(route.index_pages):
                 continue  # the index itself, and the table of citations, say what is unmeasured
             if route.mention in lowered or any(
                 r.name.lower() in lowered for r in repos
             ):
                 continue  # the paragraph names the page, or a Spoke, it relies on
-            findings.append(
-                Finding(
-                    sentence, route.key, [f"read {route.doc} and link it here"], "route"
-                )
-            )
+            findings.append(Finding(sentence, route.key, [instruction], "route"))
     # One finding per (term, sentence); the same term can come up through two sentences.
     unique: dict[tuple[str, str], Finding] = {}
     for finding in findings:
@@ -654,6 +670,59 @@ def selftest() -> int:
             ),
             repos=repos,
             root=hub,
+        )
+        print("routes in a Spoke:")
+        expect(
+            True,
+            "in a Spoke, an SMB claim is routed to the Hub's locator",
+            write("SMB での動作は確認していません。", path=str(spoke / "docs/x.md")),
+            repos=[],
+            root=spoke,
+        )
+        expect(
+            True,
+            "in a Spoke, an aws-service claim in English",
+            write(
+                "Reading it from Lambda is not verified.", path=str(spoke / "docs/x.md")
+            ),
+            repos=[],
+            root=spoke,
+        )
+        expect(
+            False,
+            "in a Spoke, an SMB claim that links the Hub's locator at a commit",
+            write(
+                "SMB での動作は確認していません。[所在](https://github.com/Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook/blob/0123456789abcdef0123456789abcdef01234567/docs/ja/reference/verification-evidence-locator.md)",
+                path=str(spoke / "docs/x.md"),
+            ),
+            repos=[],
+            root=spoke,
+        )
+        expect(
+            False,
+            "in a Spoke, an SMB claim with the route override",
+            write(
+                "SMB での動作は確認していません。\n<!-- spoke-checked: protocol -->\n",
+                path=str(spoke / "docs/x.md"),
+            ),
+            repos=[],
+            root=spoke,
+        )
+        expect(
+            False,
+            "in a Spoke, an SMB sentence that is not an unverified claim",
+            write("SMB 共有を作ります。", path=str(spoke / "docs/x.md")),
+            repos=[],
+            root=spoke,
+        )
+        expect(
+            False,
+            "in a Spoke, the performance route stays off",
+            write(
+                "FlexCache のスループットは未測定です。", path=str(spoke / "docs/x.md")
+            ),
+            repos=[],
+            root=spoke,
         )
         print("block:")
         expect(
