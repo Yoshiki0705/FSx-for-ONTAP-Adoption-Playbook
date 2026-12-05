@@ -693,6 +693,26 @@ def selftest() -> int:
                 print(
                     "  FAIL  Transfer Family row must name the Spoke record and not say 見つからなかった"
                 )
+        print("--list-route-docs:")
+        listed = subprocess.run(
+            [sys.executable, str(HERE), "--list-route-docs"],
+            capture_output=True,
+            text=True,
+            check=False,
+        ).stdout.splitlines()
+        want = list(dict.fromkeys(route.doc for route in TOPIC_ROUTES))
+        if listed == want and want:
+            print(f"  pass  lists all {len(want)} route page(s)")
+        else:
+            failures += 1
+            print(f"  FAIL  --list-route-docs printed {listed}, want {want}")
+        if (HERE.parents[1] / LOCATOR_DOC).is_file():
+            missing = [d for d in listed if not (HERE.parents[1] / d).is_file()]
+            if missing:
+                failures += 1
+                print(f"  FAIL  route page(s) missing from the repository: {missing}")
+            else:
+                print("  pass  every listed page exists in the repository")
         print("routes in a Spoke:")
         expect(
             True,
@@ -1123,6 +1143,11 @@ def selftest() -> int:
 def main() -> int:
     if "--selftest" in sys.argv:
         return selftest()
+    if "--list-route-docs" in sys.argv:
+        # One repo-relative path per line, so a hook that copies this program elsewhere can
+        # copy the pages the routes point at without keeping its own list of them.
+        print("\n".join(dict.fromkeys(route.doc for route in TOPIC_ROUTES)))
+        return 0
     if sys.stdin.isatty():
         print(
             "This is a PreToolUse hook: it expects a JSON event on stdin.\n"
