@@ -69,12 +69,14 @@ lang: ja
 | 切り替えのあとに利用者がすること | 新しい active 側の AZ で、インスタンスの用意、マウント、アプリの起動、トラフィックの向け直し | iSCSI と NVMe/TCP は、クライアント側のマルチパスが経路を切り替える。NFS と SMB は操作不要 |
 | 起動ディスク | **可** | 不可 |
 | 最小の構成 | 1 GiB から | SSD 1,024 GiB とスループット容量 384 MBps（第 2 世代） |
-| 非対応の機能 | Multi-Attach、Fast Snapshot Restore、ボリュームコピー、AWS Fault Injection Service、Auto Scaling グループ、スポットインスタンス | ブロックに固有の制約（HA ペア数の上限など）は[ブロックストレージの選択肢の比較](../../../reference/comparison/block-storage-options.md)にあります |
+| 非対応の機能 | Multi-Attach、Fast Snapshot Restore、ボリュームコピー、TRIM、AWS Fault Injection Service、Auto Scaling グループ、スポットインスタンス | ブロックに固有の制約（HA ペア数の上限など）は[ブロックストレージの選択肢の比較](../../../reference/comparison/block-storage-options.md)にあります |
 | 既存ボリュームからの変更 | **その場では変換できない。** Snapshot から作り直す | デプロイタイプは作成後に変えられない |
 | Snapshot | マルチ AZ の設定は Snapshot と AMI に引き継がれない | 確保済み SSD 容量を消費 |
 | 課金 | シングル AZ の 2 倍（`gp3` ストレージ $0.192 / GB-月） | ファイルシステム単位（SSD $0.300 / GB-月 + スループット容量 $3.148 / MBps-月） |
 
 出典はこの節の末尾の[参照した一次情報](#参照した一次情報)にあります。
+
+**リージョンをまたぐ DR は、別の仕組みで組みます。** EBS のマルチ AZ ボリュームは、同じリージョンの 2 つの AZ に複製する機能です。AWS Elastic Disaster Recovery は、2026-11-30 から EBS のマルチ AZ ボリュームに対応し、`FailoverVolumes` のあとも、同じソースサーバーの複製を standby 側のインスタンスから続けます（[AWS DRS のドキュメント](https://docs.aws.amazon.com/drs/latest/userguide/ebs-multi-az.html)。ルートボリュームとエージェントのファイルのボリュームが、standby 側へ接続されている必要があります）。FSx for ONTAP は、SnapMirror で別のリージョンのファイルシステムへ複製します。どちらも、このノートでは測っていない組み合わせです。
 
 ---
 
@@ -162,7 +164,7 @@ lang: ja
 
 ### 測定の範囲と条件
 
-- 測定のクライアントは 1 台、AZ の組み合わせは `apne1-az4` から `apne1-az1` と `apne1-az2` の 2 つです。AZ の組み合わせで AZ 間の往復時間は変わります。
+- 測定のクライアントは 1 台、AZ の組み合わせは `apne1-az4` から `apne1-az1` と `apne1-az2` の 2 つです。AZ の組み合わせで AZ 間の往復時間は変わります。別の検証（[東京で 3 通りの AZ の組を測った記事](https://dev.classmethod.jp/articles/ebs-multi-az-volumes-az-pair-latency/)）では、`apne1-az1` と `apne1-az2` の間の往復時間が平均 0.55 ms で、ほかの 2 組（約 1.5 ms）より短く、`gp3` のマルチ AZ が足す時間も約 0.65 ms と、ほかの組（約 1.4〜1.5 ms）より短い結果でした。AZ 名と AZ ID の対応はアカウントごとに違うので、AZ ID で指定し、自分の環境で測ります。
 - 2026-12-01 の測定は 1 つのファイルシステム、2026-12-04 の測定は別に作った 2 つのファイルシステムです。同じ構成でも、ファイルシステムを作り直すと 0.1 ms 程度は変わりえます。
 - EBS のキュー深度の測定は、3,000 IOPS を指定したボリュームです。結果は、その指定値の範囲での値です。
 - FSx for ONTAP のフェイルオーバーは、スループット容量の変更に伴う 2 回のフェイルオーバーとフェイルバックです。ノードの障害と AZ 障害は再現していません。
