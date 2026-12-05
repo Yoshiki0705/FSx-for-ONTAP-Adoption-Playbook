@@ -148,6 +148,9 @@ class Route:
     index_pages: tuple[str, ...] = ()  # file names exempt from this route
 
 
+LOCATOR_DOC = "docs/ja/reference/verification-evidence-locator.md"
+LOCATOR_MENTION = "verification-evidence-locator"
+LOCATOR_INDEX_PAGES = ("verification-evidence-locator.md", "cross-repo-index.md")
 TOPIC_ROUTES = (
     Route(
         "performance",
@@ -160,6 +163,36 @@ TOPIC_ROUTES = (
         "performance-evidence-map",
         only_measurement=True,
         index_pages=("performance-evidence-map.md", "cross-repo-index.md"),
+    ),
+    # The three routes below send "unverified" claims about words too common to search for (SMB
+    # appears in hundreds of Spoke files) to one locator page. They fire on any marker line, not
+    # only a measurement marker, because "not confirmed" is how these gaps were written.
+    Route(
+        "protocol",
+        re.compile(
+            r"\bSMB\b|\bNTFS\b|\bWINDOWS\b|`mixed`|"
+            r"(?i:\bmixed[ -](?:security|style|volume)|\bmixed\s*(?:セキュリティ|スタイル|ボリューム)|"
+            r"(?:セキュリティスタイル|security style)[^。.\n]{0,20}\bmixed\b)"
+        ),
+        LOCATOR_DOC,
+        LOCATOR_MENTION,
+        index_pages=LOCATOR_INDEX_PAGES,
+    ),
+    Route(
+        "size-boundary",
+        re.compile(r"\b(?:50|5) ?GiB\b|マルチパート|(?i:\bmultipart\b)"),
+        LOCATOR_DOC,
+        LOCATOR_MENTION,
+        index_pages=LOCATOR_INDEX_PAGES,
+    ),
+    Route(
+        "aws-service",
+        re.compile(
+            r"\bLambda\b|\bAthena\b|\bGlue\b|\bEMR\b|\bBedrock\b|\bTransfer Family\b"
+        ),
+        LOCATOR_DOC,
+        LOCATOR_MENTION,
+        index_pages=LOCATOR_INDEX_PAGES,
     ),
 )
 
@@ -478,6 +511,9 @@ def selftest() -> int:
         (hub / "docs/ja/reference/performance-evidence-map.md").write_text(
             "# Map\n", encoding="utf-8"
         )
+        (hub / "docs/ja/reference/verification-evidence-locator.md").write_text(
+            "# Locator\n", encoding="utf-8"
+        )
         spoke = ss._clone(
             base,
             ss._remote(base, "acme", "Serverless-Patterns"),
@@ -497,6 +533,128 @@ def selftest() -> int:
         def write(text: str, old: str = "", path: str = doc) -> Change:
             return Change(path, text, old)
 
+        print("routes:")
+        expect(
+            True,
+            "an SMB claim of 'not confirmed'",
+            write("SMB での動作は確認していません。"),
+            repos=repos,
+            root=hub,
+        )
+        expect(
+            True,
+            "an NTFS claim in English",
+            write("Behaviour on NTFS volumes is not verified."),
+            repos=repos,
+            root=hub,
+        )
+        expect(
+            True,
+            "a mixed security style claim",
+            write("mixed セキュリティスタイルのボリュームは未検証です。"),
+            repos=repos,
+            root=hub,
+        )
+        expect(
+            True,
+            "a WINDOWS-type user claim",
+            write("WINDOWS 型のユーザーでの動作は未確認です。"),
+            repos=repos,
+            root=hub,
+        )
+        expect(
+            True,
+            "a 50 GiB boundary claim",
+            write("50 GiB のアップロード境界は未測定です。"),
+            repos=repos,
+            root=hub,
+        )
+        expect(
+            True,
+            "a multipart claim",
+            write("マルチパートアップロードは未検証です。"),
+            repos=repos,
+            root=hub,
+        )
+        expect(
+            True,
+            "a Lambda claim",
+            write("Lambda からの読み書きは確認していません。"),
+            repos=repos,
+            root=hub,
+        )
+        expect(
+            True,
+            "an Athena and Bedrock claim",
+            write("Athena や Bedrock からの読み取りは未確認です。"),
+            repos=repos,
+            root=hub,
+        )
+        expect(
+            True,
+            "Transfer Family in English",
+            write("Transfer Family has not been verified with this setup."),
+            repos=repos,
+            root=hub,
+        )
+        expect(
+            False,
+            "an SMB claim that links the locator",
+            write(
+                "SMB での動作は確認していません。所在は [locator](verification-evidence-locator.md) を参照。"
+            ),
+            repos=repos,
+            root=hub,
+        )
+        expect(
+            False,
+            "an SMB claim that names the Spoke it relies on",
+            write(
+                "SMB での動作は確認していません。記録は Serverless-Patterns 側にあります。"
+            ),
+            repos=repos,
+            root=hub,
+        )
+        expect(
+            False,
+            "an SMB claim with the route override",
+            write(
+                "SMB での動作は確認していません。\n<!-- spoke-checked: protocol -->\n"
+            ),
+            repos=repos,
+            root=hub,
+        )
+        expect(
+            False,
+            "an SMB statement that says nothing is unverified",
+            write("SMB 共有を作ります。"),
+            repos=repos,
+            root=hub,
+        )
+        expect(
+            False,
+            "an unverified claim with no routed word",
+            write("この設定の効果は確認していません。"),
+            repos=repos,
+            root=hub,
+        )
+        expect(
+            False,
+            "a lowercase word that is not the mixed security style",
+            write("mixed workloads は確認していません。"),
+            repos=repos,
+            root=hub,
+        )
+        expect(
+            False,
+            "the locator page itself lists what was not found",
+            write(
+                "Transfer Family の再現は確認していません。",
+                path=str(hub / "docs/ja/reference/verification-evidence-locator.md"),
+            ),
+            repos=repos,
+            root=hub,
+        )
         print("block:")
         expect(
             True,
