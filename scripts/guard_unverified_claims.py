@@ -671,6 +671,28 @@ def selftest() -> int:
             repos=repos,
             root=hub,
         )
+        print("the locator's Transfer Family row:")
+        real = HERE.parents[1] / LOCATOR_DOC
+        if real.is_file():
+            rows = [
+                ln
+                for ln in real.read_text(encoding="utf-8").splitlines()
+                if ln.startswith("| Transfer Family")
+            ]
+            ok = (
+                len(rows) == 1
+                and "2026-12-05-transfer-family-and-awscli-2-43-2.md" in rows[0]
+                and "見つからなかった" not in rows[0]
+            )
+            if ok:
+                print(
+                    "  pass  Transfer Family row points at the record, not 'not found'"
+                )
+            else:
+                failures += 1
+                print(
+                    "  FAIL  Transfer Family row must name the Spoke record and not say 見つからなかった"
+                )
         print("routes in a Spoke:")
         expect(
             True,
