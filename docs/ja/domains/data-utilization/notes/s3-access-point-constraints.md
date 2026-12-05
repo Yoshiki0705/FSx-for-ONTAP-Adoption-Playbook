@@ -463,6 +463,36 @@ NetApp が文書化している [NAS バケット構成の削除手順](https://
 
 ---
 
+### Transfer Family 経由の制約と 1 回の実測
+
+AWS Transfer Family から FSx for ONTAP の S3 Access Points を使うときの制約です。**rename と append の非対応は、Transfer Family 経由の使い方に限った記述として扱います。** FSx for ONTAP の [Access point compatibility](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/access-points-for-fsxn-object-api-support.html) は S3 操作の一部だけを載せた表で、rename や append に当たる項目はありません（2026-12-04 に全文を読んで確認）。Transfer Family のガイドの Overview は、完全な制限の一覧としてこの表を指していますが、表には両操作の記載がありません。S3 Access Points 全般の制約としては書きません。
+
+出典は [Access your FSx for NetApp ONTAP file systems with Transfer Family](https://docs.aws.amazon.com/transfer/latest/userguide/fsx-s3-access-points.html) です。2026-12-04（日本時間）に全文を読みました。
+
+| 制約 | ガイドの節 | 設計への影響 |
+|---|---|---|
+| rename と append を含む一部のファイル操作が非対応 | Overview の Important | 一時名でアップロードして rename するクライアント、追記でログを送る運用は成立しません |
+| ネットワーク起点が VPC の Access Point は、Transfer Family からの要求を拒否する（要求は VPC ではなく Transfer Family の基盤から来る） | Creating an S3 access point for FSx for ONTAP の Note | インターネット起点の Access Point を使います。ガイドによれば、通信は AWS のバックボーンの中にとどまります。`NetworkOrigin` は作成後に変えられないので、設計時に決めます |
+| 一時名でのアップロード、一時ファイルでの再開、rename を使う atomic なアップロード、追記モードを、クライアント側で無効にする。WinSCP は、一時名のアップロードを無効にしないとアップロードが失敗する | Configuring file transfer clients | クライアントの既定設定では失敗する経路です。利用者への案内に設定手順を含めます |
+| ホームディレクトリの対応づけには Access Point のエイリアスだけが使える。ARN と仮想ホスト形式の URI は使えない（IAM ポリシーの Resource には ARN を書く） | 「Using S3 access point aliases」、Creating an IAM role | エイリアスと ARN の置き場所が違います |
+| ONTAP 9.17.1 以降。ファイルシステムと Access Point は、同じリージョンと同じアカウント | Prerequisites | 本ノート冒頭の前提と同じです |
+
+**アップロードの大きさについて、ガイドは数値を書いていません。** トラブルシューティングの節は、ファイルの大きさを FSx for ONTAP のアップロード上限の範囲に収めるよう求め、FSx for ONTAP の Access point compatibility を指しています。その表の記載は「アップロードは 1 オブジェクト 50 GiB まで、ダウンロードはそれより大きくてもよい」です。Transfer Family 経由の上限が「5 GB」だとする記述は、2026-12-04 に読んだガイドに見つかりませんでした。出典を確認できていない数値なので、本リポジトリは書きません。
+
+#### 1 回の実測（SFTP のみ）
+
+[FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns の記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-12-05-transfer-family-and-awscli-2-43-2.md)（英語版は同じパスで拡張子が `.en.md`）の転記です。条件は、2026-12-05、ap-northeast-1、第 1 世代 `SINGLE_AZ_1`（スループット容量 128 MBps、SSD 1,024 GiB）、UNIX の `root` を使うファイルシステムユーザー、インターネット起点と VPC 起点の Access Point を 1 つずつ、Mac の OpenSSH の `sftp` を 1 接続で使い、各操作を 1 回ずつ、です。サンプル測定で、性能は測っていません。
+
+| 操作 | 結果 |
+|---|---|
+| アップロード、取得（SHA-256 一致）、削除、ディレクトリの作成と削除、既存のキーへの上書き | 成功 |
+| rename、一時名でアップロードしてからの rename、追記（`reput`） | `Operation unsupported` で失敗。一時名でのアップロードでは、一時名のファイルがボリュームに残る |
+| VPC 起点の Access Point の一覧とアップロード | `Permission denied` |
+
+**測っていないこと**（記録が挙げる空白です）: 5 GiB 以上のアップロード、FTP と FTPS、AD の認証、OpenSSH 以外のクライアント（WinSCP を含む）、サービスの裏で S3 API が返したエラー（CloudTrail は読んでいません）、並列の転送と性能。ガイドの記述と同じ結果でしたが、1 回の実測なので、**採用を決める前に自環境の実際のクライアントで 1 度試してください。**
+
+---
+
 ### 判断フロー
 
 ```mermaid
@@ -514,6 +544,8 @@ graph TD
 | S3 AP 使用時のボリューム数上限、AP 数のクォータ | [AWS: Quotas](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/limits.html) |
 | `StorageClass` が `FSX_ONTAP`、対応 API 操作の一覧の所在 | [AWS: Using access points](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/access-points-for-fsxn-usage-examples.html) |
 | `Presign` が Supported であること、条件付き書き込み / Object Versioning / Object Lifecycle / Object Lock / Object Annotations / Requester Pays / Static Website Hosting / MFA delete / `RestoreObject` / バケット設定の読み取り系が非対応であること、`CopyObject` と `UploadPartCopy` が同一 Access Point 内の同一リージョンコピーに限られること、ETag が MD5 ダイジェストでないこと、チェックサムが保存も返却もされずダウンロード時の検証に使われないこと、50 GiB がアップロードの上限でダウンロードには上限がないこと、表が partial list であること | [AWS: Access point compatibility](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/access-points-for-fsxn-object-api-support.html)（2026-09-14 に全文確認） |
+| Transfer Family 経由の制約（rename と append の非対応、VPC 起点の拒否、クライアント設定、エイリアス） | [AWS: Access your FSx for NetApp ONTAP file systems with Transfer Family](https://docs.aws.amazon.com/transfer/latest/userguide/fsx-s3-access-points.html) |
+| Transfer Family の 1 回の実測（SFTP のみ） | [FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns の記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-12-05-transfer-family-and-awscli-2-43-2.md) |
 | オブジェクトサイズ上限と判定タイミング（実測であり、AWS ドキュメントの記載ではありません） | [FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns) |
 
 ---

@@ -128,6 +128,9 @@ FSx-for-ONTAP-Observability-integrations	terraform/fsxn-monitoring-dashboard/REA
 FSx-for-ONTAP-Observability-integrations	terraform/fsxn-monitoring-dashboard/README.md	retraction	Create, a plan with no changes, a tag value change, removal of all tags, and destroy all succeeded.
 FSx-for-ONTAP-Observability-integrations	terraform/fsxn-monitoring-dashboard/examples/basic/iam-policy.json	retraction	alarm:fsxn-monitoring-*
 FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-11-24-client-tools-stage3.md	retraction	を付けて送り、
+FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-05-transfer-family-and-awscli-2-43-2.md	retraction	Transfer Family で 5 GiB 以上のアップロードをしたときの動作。
+FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-05-transfer-family-and-awscli-2-43-2.md	retraction	ネットワーク起点が VPC のアクセスポイントは、Transfer Family のユーザーからは一覧もアップロードも
+FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-05-transfer-family-and-awscli-2-43-2.md	retraction	リネーム、一時名のアップロードからのリネーム、追記は
 FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	docs/server-side-copy.md	reread	5 GB を超えるオブジェクトは未対応と書く
 FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	docs/agent/evidence-ledger.json	retraction	AWS HealthOmics provides no documented mechanism to mount
 FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	docs/agent/evidence-ledger.json	retraction	AWS HealthOmics run inputs and outputs must be Amazon S3 URIs

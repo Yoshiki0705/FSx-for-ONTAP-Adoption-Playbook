@@ -19,7 +19,7 @@ lang: ja
 ## このノートが答えないこと
 
 - ブラウザ × FSx for ONTAP にマネージドサービスが無いことの証明（確認できていないだけ、サービスは追加される）
-- Transfer Family 経由の制約（rename / append / 5 GB）の自環境での再現
+- Transfer Family 経由の制約（rename / append / VPC 起点の拒否）の、自環境での再現。1 回の実測（SFTP のみ）は[制約ノート](../../../domains/data-utilization/notes/s3-access-point-constraints.md#transfer-family-経由の制約と-1-回の実測)にあります
 
 ## 前提レベル
 
@@ -78,7 +78,8 @@ SFTP / FTPS / FTP は「設定だけ」で済みますが、**ファイル操作
 |---|---|
 | **rename が非対応** | 一時ファイル名でアップロードして最後に rename するクライアントは失敗します |
 | **append が非対応** | 追記でログを送る運用は成立しません |
-| **アップロードは 5 GB まで** | これを超えるファイルは別経路が必要です |
+| **VPC 起点の S3 AP は拒否される** | 要求は VPC ではなく Transfer Family の基盤から来ます。インターネット起点の S3 AP を使います |
+| アップロードの大きさ | Transfer Family のガイドに数値はなく、FSx for ONTAP 側の上限（アップロードは 1 オブジェクト 50 GiB まで）を参照するよう書かれています。大きいファイルは自環境で試します |
 | S3 AP の作成時はファイルシステムと同一リージョン・同一アカウント | 他アカウントのボリュームには作成できません。作成済み AP のクロスアカウント利用は、AP ポリシーと呼び出し元の identity-based ポリシーの両方で許可します |
 
 **最も踏みやすいのは rename です。** WinSCP は既定で一時ファイル名を使うため、AWS のドキュメントは
@@ -86,9 +87,9 @@ SFTP / FTPS / FTP は「設定だけ」で済みますが、**ファイル操作
 つまり **「クライアントの既定設定では失敗する」** 経路であり、利用者への案内文にこの 1 行を
 含めるかどうかで問い合わせ件数が変わります。
 
-> S3 AP を直接 S3 API で叩く場合のサイズ上限は、Transfer Family 経由の 5 GB とは別の値です
-> （単一 `PutObject` と `UploadPart` が 5 GiB、オブジェクト全体が 50 GiB）。**同じ「5」でも
-> 単位と適用箇所が違うため、どちらの経路の話かを常に明示してください。**
+> S3 AP を直接 S3 API で叩く場合のサイズ上限は、単一 `PutObject` と `UploadPart` が 5 GiB、
+> オブジェクト全体が 50 GiB です。Transfer Family 経由の上限は、ガイドが数値を書いていないため
+> 未確認です。**どちらの経路の話かを常に明示してください。**
 > 出典: [S3 AP の制約ノート](../../../domains/data-utilization/notes/s3-access-point-constraints.md)
 
 なお、**S3 AP を後から付けても NFS / SMB の挙動は変わりません。** 既存のファイルプロトコル
@@ -169,8 +170,9 @@ S3 Access Point の間で完結します。**ただしこのリポジトリで�
   場所として登録できませんでした（通常のバケットは登録できました。手順は
   [VPC 外のエージェントからデータへ届く経路](../../../domains/data-utilization/notes/agent-access-routes-after-reinvent-2026.md)）。
   **サービスは追加されます。** 設計を始める前に現行のドキュメントを確認してください。
-- Transfer Family 経由の制約（rename / append / 5 GB）は公式ドキュメントの記述です。
-  自環境での再現確認は行っていません。**採用を決める前に、実際のクライアントで 1 度試して
+- Transfer Family 経由の制約（rename / append / VPC 起点の拒否）は公式ドキュメントの記述です。
+  このリポジトリでは再現していません。別のリポジトリの 1 回の実測（SFTP のみ、各操作 1 回）は
+  [制約ノート](../../../domains/data-utilization/notes/s3-access-point-constraints.md#transfer-family-経由の制約と-1-回の実測)に転記しています。**採用を決める前に、実際のクライアントで 1 度試して
   ください。** 特に rename は、クライアントの既定設定に依存します。
 - 4 経路の分類は、読者が選択肢を漏らさないための整理です。分類自体に出典はありません。
 
@@ -180,7 +182,7 @@ S3 Access Point の間で完結します。**ただしこのリポジトリで�
 
 | 内容 | 出典 |
 |---|---|
-| Transfer Family と FSx for ONTAP の統合、dual-layer authorization、rename / append 非対応、5 GB 上限、WinSCP の設定 | [Access your FSx for NetApp ONTAP file systems with Transfer Family](https://docs.aws.amazon.com/transfer/latest/userguide/fsx-s3-access-points.html) |
+| Transfer Family と FSx for ONTAP の統合、dual-layer authorization、rename / append 非対応、VPC 起点の拒否、WinSCP の設定 | [Access your FSx for NetApp ONTAP file systems with Transfer Family](https://docs.aws.amazon.com/transfer/latest/userguide/fsx-s3-access-points.html) |
 | S3 AP の認可モデルとファイルシステムユーザー identity | [Managing access point access](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/s3-ap-manage-access-fsxn.html) |
 | Transfer Family web apps の対象と構成 | [Transfer Family web apps](https://docs.aws.amazon.com/transfer/latest/userguide/web-app.html) |
 
