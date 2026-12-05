@@ -9,6 +9,8 @@ version needs to know what changed. **Record demotions of an `evidence` tier her
 
 ### Fixed
 
+- **`guard_unverified_claims` now routes "unverified" claims about SMB, NTFS, `WINDOWS`, `mixed` security style, the 5 GiB and 50 GiB upload boundaries, multipart, Lambda, Athena, Glue, EMR, Bedrock and Transfer Family to a new locator page, [verification-evidence-locator](docs/ja/reference/verification-evidence-locator.md).** These words appear in too many Spoke files for the term search, so a Spoke's recorded results on them were never surfaced and a paragraph could say "not confirmed" over measured work. The routes fire only on a line that carries an unverified marker, and the paragraph clears them by linking the page, naming a Spoke, or `spoke-checked: protocol | size-boundary | aws-service`. The self-test covers both directions. The product-shaped-term rule is unchanged.
+
 - **`retraction` names the verdict, not the cause, and the failure message offered "moved or
   retracted" as though those were the only two.** Four things produce the same vanished probe:
   withdrawn, moved, reworded, or — where the probe carries an absence ("not in the specification
