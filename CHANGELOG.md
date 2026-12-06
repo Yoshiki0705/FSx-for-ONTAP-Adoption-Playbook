@@ -664,6 +664,10 @@ version needs to know what changed. **Record demotions of an `evidence` tier her
 
 ### Added
 
+- **An English version of the file-protocol resource map**, `docs/en/reference/file-protocol-resource-map.md`, with the same section structure as the Japanese file. Links to notes that exist only in Japanese carry the `(日本語)` marker, and the English citations of sibling-repository documents are registered in the citation index.
+- **A weekly `source-freshness.yml` workflow** runs `make source-freshness-external`. The offline half of that check runs only inside `make all`, which runs only when somebody commits, so a 30-day row could pass its interval unnoticed. A failed run means a tracked row is past its interval or a URL no longer resolves.
+- **Two tracked sources** in `external-sources.md`: the AWS Interconnect Regional Availability page and the Oracle announcement of OCI NetApp Storage Service, both with a 30-day interval.
+
 - **Registered `docs/{ja,en}/reference/gcp-to-fsx-ontap-peering-and-replication-open-items.md` in the external-anchor contract** (`tools/check_anchor_contract.py`, path-only). `S3-Burst-on-ONTAP-Files` cites these as the Hub-side record of the FSx-for-ONTAP-origin → GCNV-ONTAP-mode-cache FlexCache peering direction; its gate refuses an unlisted citation target, so the path is registered here before the citation is written there.
 - **A search of the sibling repositories' committed work, and a guard that stops a write from calling investigated work unverified.**
   Twice, a note here called something unverified or unmeasured while a sibling repository had already investigated it (NFS, SMB, block and S3 Access Points performance; then HealthOmics with S3 Access Points). The writer was an agent with no way to know, and the only safeguard was the maintainer remembering.
@@ -3227,6 +3231,8 @@ version needs to know what changed. **Record demotions of an `evidence` tier her
   payload the guard cannot read.
 
 ### Changed
+
+- **The availability timeline in the file-protocol resource map now covers 2026-09 to 2026-11.** It adds the Oracle announcement of OCI NetApp Storage Service (announced, not available, GA planned within 12 months, no Region published) and the general availability of AWS Interconnect – multicloud with Microsoft Azure (us-east-1, ap-southeast-2, eu-central-1). The 2026-08 row said a preview should not be a design premise; it now says that row was a preview and points to the GA row. Region pairs are not written into the Hub; the route table points to the AWS page and to the Spoke table that is checked against it.
 
 - **Two of the three unmeasured SMB items were measured upstream, and one of the two does not reduce
   to a number.** Three documents said all three were unmeasured; they now say two are measured, one

@@ -530,6 +530,16 @@ lang: ja
 | `docs/ja/reference/comparison/archive-tiering-library-options.md` | `S3-Burst-on-ONTAP-Files` | `docs/ja/reference/limits/s3ap-interoperability.md` | `NTFS セキュリティスタイルのボリューム` | `retraction` | NTFS ボリュームに S3 Access Points を取り付けられた実測。このパターンの経路では確かめていない |
 | `docs/ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md` | `FSx-for-ONTAP-Cyber-Resilience-Patterns` | `docs/data-protection/deletion-requests-and-retained-copies.md` | `Snapshot が残っている間は、データはボリューム上に残る` | `retraction` | 消したファイルが、スナップショットの保持中は S3 Access Points で読めること（E-061）。このパターンの削除のあとでは確かめていない |
 | `docs/ja/reference/recent-updates.md` | `FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns` | `docs/ja/fsx-ontap-2026-11-updates.md` | `クローンを作る 1 呼び出しだけ Lambda にした` | `retraction` | Step Functions のモデルが CloneConfiguration を受け付けない間は、クローンの作成だけ Lambda を使うこと。受け付けるようになれば前提が変わる |
+| `docs/ja/reference/file-protocol-resource-map.md` | `S3-Burst-on-ONTAP-Files` | `docs/ja/multi-cloud-connectivity.md` | `この表は人手で維持しない。` | `retraction` | AWS Interconnect – multicloud のリージョンの組の表を、AWS のページとの差で検査していること。**検査があることを指す文**なので、検査が外れて人手の保守に戻れば発火します。**検査は差を報告するだけで、表の更新は人手です** |
+| `docs/en/reference/file-protocol-resource-map.md` | `S3-Burst-on-ONTAP-Files` | `docs/en/multi-cloud-connectivity.md` | `This table is not maintained by hand.` | `retraction` | 同上（EN 版） |
+| `docs/en/reference/file-protocol-resource-map.md` | `S3-Burst-on-ONTAP-Files` | `docs/ja/verification/throughput-iops-concurrency.md` | `性能仕様表には NVMe キャッシュの列が**ありません**` | `retraction` | 同上（EN 版） |
+| `docs/en/reference/file-protocol-resource-map.md` | `S3-Burst-on-ONTAP-Files` | `docs/ja/verification/throughput-iops-concurrency.md` | `ONTAP に直接聞いて決着させました` | `retraction` | 同上（EN 版） |
+| `docs/en/reference/file-protocol-resource-map.md` | `FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns` | `docs/errata-fpolicy-s3ap-coverage.md` | `書き込みが S3 Access Point 経由で届く場合には成り立たない` | `retraction` | 同上（EN 版） |
+| `docs/en/reference/file-protocol-resource-map.md` | `FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns` | `docs/support-matrix-fsx-ontap-flexcache-s3ap.md` | `ONTAP バージョンだけでは判断できない` | `retraction` | 同上（EN 版） |
+| `docs/en/reference/file-protocol-resource-map.md` | `S3-Burst-on-ONTAP-Files` | `docs/ja/verification/perf-matrix-results.md` | `つまりこの幅からバージョンの優劣は読めない。` | `retraction` | 同上（EN 版） |
+| `docs/en/reference/file-protocol-resource-map.md` | `S3-Burst-on-ONTAP-Files` | `docs/ja/verification/perf-matrix-results.md` | `この 1 点を根拠に本番構成を` | `retraction` | 同上（EN 版） |
+| `docs/en/reference/file-protocol-resource-map.md` | `S3-Burst-on-ONTAP-Files` | `docs/ja/verification/protocol-matrix-efs-vs-ontap.md` | `v4.0 でも 16 本開き` | `retraction` | 同上（EN 版） |
+| `docs/en/reference/file-protocol-resource-map.md` | `S3-Burst-on-ONTAP-Files` | `docs/ja/verification-status.md` | `これは既定値での上限で、ファイルシステムの上限ではない` | `retraction` | 同上（EN 版） |
 <!-- cross-repo-table:end -->
 
 ---

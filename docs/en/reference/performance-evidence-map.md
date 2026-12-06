@@ -17,7 +17,7 @@ lang: en
 
 **The performance measurements for Amazon FSx for NetApp ONTAP are scattered across separate Spoke repositories, one per topic.** NFS and block are in S3-Burst-on-ONTAP-Files, S3 Access Points latency is in several Spokes, ListObjectsV2 is in Lakehouse-Integrations — the result for one topic is not necessarily in one place.
 
-**This index lays the protocols and topics out vertically and records only the location of each result document, the Spoke-side stage wording, and the kind of environment it was measured in.** Where [the file-protocol resource map](../../ja/reference/file-protocol-resource-map.md) (日本語) and [the block-storage resource map](../../ja/reference/block-storage-resource-map.md) (日本語) index primary sources, this one indexes the **measurement records**.
+**This index lays the protocols and topics out vertically and records only the location of each result document, the Spoke-side stage wording, and the kind of environment it was measured in.** Where [the file-protocol resource map](file-protocol-resource-map.md) and [the block-storage resource map](../../ja/reference/block-storage-resource-map.md) (日本語) index primary sources, this one indexes the **measurement records**.
 
 **This index carries no performance values.** MB/s, IOPS, ratios, p99 and the like are misread when separated from the environment they were measured in. The numbers live in each row's linked document, alongside the conditions.
 
@@ -156,7 +156,7 @@ How these variables moved the measured values is in [A single connection measure
 ## Related documents
 
 - [Domain — Performance](../domains/performance/README.md) — the performance domain hub
-- [File-protocol resource map](../../ja/reference/file-protocol-resource-map.md) (日本語) — index of file-side primary sources
+- [File-protocol resource map](file-protocol-resource-map.md) — index of file-side primary sources
 - [Block-storage resource map](../../ja/reference/block-storage-resource-map.md) (日本語) — index of block-side primary sources
 - [Cross-repository citation index](../../ja/reference/cross-repo-index.md) (日本語) — how Spoke measurements are cited, and the division of labour
 - [Working out what a measured throughput figure actually measured](../../ja/reference/decision-trees/measured-throughput-triage.md) (日本語) — isolating the ceiling

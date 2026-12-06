@@ -165,10 +165,12 @@ ONTAP-Edge-to-Cloud-AI	docs/en/agentic-ai-on-aws.md	retraction	The source of tru
 ONTAP-Edge-to-Cloud-AI	docs/en/iot-greengrass-flexcache-integration.md	retraction	In write-back mode, data commits to stable storage at the edge cache first.
 ONTAP-Edge-to-Cloud-AI	docs/ja/agentic-ai-on-aws.md	retraction	真実の源は AI の外にあります
 ONTAP-Edge-to-Cloud-AI	docs/ja/iot-greengrass-flexcache-integration.md	retraction	write-back モードではデータはまずエッジ側キャッシュの安定ストレージにコミットされる
+S3-Burst-on-ONTAP-Files	docs/en/multi-cloud-connectivity.md	retraction	This table is not maintained by hand.
 S3-Burst-on-ONTAP-Files	docs/en/reference/limits/s3ap-interoperability.md	retraction	The sha256 of a 256 MiB file matched the parent
 S3-Burst-on-ONTAP-Files	docs/ja/architecture.md	retraction	すべての HiL 環境がこうだという主張ではない。
 S3-Burst-on-ONTAP-Files	docs/ja/deployment/onprem-terraform.md	retraction	クラスタピアと SVM ピアが先に必要です。
 S3-Burst-on-ONTAP-Files	docs/ja/design-first-decisions.md	retraction	取り消せない。**保持期間を明示した指示がない限り有効化しない**
+S3-Burst-on-ONTAP-Files	docs/ja/multi-cloud-connectivity.md	retraction	この表は人手で維持しない。
 S3-Burst-on-ONTAP-Files	docs/ja/performance-expectations.md	retraction	記録の側が正で、ここは索引
 S3-Burst-on-ONTAP-Files	docs/ja/poc-checklist.md	retraction	測ったあとに合否を決めると、出た数値が合格になる。
 S3-Burst-on-ONTAP-Files	docs/ja/reference/comparison/finops-performance-test-patterns.md	retraction	実際の請求ではない

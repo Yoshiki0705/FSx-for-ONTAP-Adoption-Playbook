@@ -95,7 +95,8 @@
       "category": "workload",
       "scope": "hub",
       "targets": [
-        {"path": "docs/ja/reference/file-protocol-resource-map.md", "anchor": "nfsv4x-の版と機能差"}
+        {"path": "docs/ja/reference/file-protocol-resource-map.md", "anchor": "nfsv4x-の版と機能差"},
+        {"path": "docs/en/reference/file-protocol-resource-map.md", "anchor": "nfsv4x-versions-and-feature-differences"}
       ],
       "rationale": "Read-first column of the workload entry map row for Linux workloads over NFS."
     },

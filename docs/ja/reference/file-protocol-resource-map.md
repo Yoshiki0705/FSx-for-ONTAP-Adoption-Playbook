@@ -159,7 +159,8 @@ graph TD
 | 種類 | リソース | 論点 |
 |------|----------|------|
 | 経路 | [AWS: Getting started with AWS Interconnect – multicloud](https://docs.aws.amazon.com/interconnect/latest/userguide/getting-started.html) | **Transit Gateway と virtual private gateway はどちらもリージョン単位**で、そのリージョンを担当する接続が必要 |
-| 提供状況 | [AWS: Regional availability（AWS Interconnect）](https://docs.aws.amazon.com/interconnect/latest/userguide/region-availability.html) | 利用できるリージョン。**記憶で書かず、設計のたびに引いてください** |
+| 提供状況 | [AWS: Regional availability（AWS Interconnect）](https://docs.aws.amazon.com/interconnect/latest/userguide/region-availability.html) | **相手のクラウドごとに、使えるリージョンの組と、GA か preview かが違います。** 組の数は増えるので記憶で書かず、設計のたびに引いてください。同じページに、別のサービスである AWS Interconnect – last mile の節もあります |
+| 提供状況（検査つきの整理） | [S3-Burst-on-ONTAP-Files: 他クラウドとの接続経路](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/multi-cloud-connectivity.md) | 上の AWS のページとの差を週次で検査する表と、Google Cloud・Azure・OCI ごとの接続の選択肢。**検査は差を Issue で報告するだけで、表の更新は人手です。組の一覧は AWS のページを正としてください** |
 | 暗号化 | [AWS: MAC Security in Direct Connect](https://docs.aws.amazon.com/directconnect/latest/UserGuide/MACsec.html) | MACsec の対応は 10 Gbps と 100 Gbps の接続に限られること |
 | 手順 | [AWS: Getting started with MACsec](https://docs.aws.amazon.com/directconnect/latest/UserGuide/direct-connect-mac-sec-getting-started.html) | CKN / CAK の設定手順 |
 
@@ -286,13 +287,17 @@ graph TD
 
 **この節は `block-storage-resource-map.md` にはありません。** 提供開始・GA・Preview の告知は一次情報でも製品ページでも料金でもないので、節を分けました。
 
+**Interconnect と OCI NetApp Storage Service の行は 2026-12-06 に確認しました。** 告知は AWS の What's New が中心で、2026-09 の行だけは Oracle の発表です。この 2 つの行の再確認は [外部情報ソースの追跡](external-sources.md) の表で期限を持ち、期限が来ると週次の検査が知らせます。
+
 | 日付 | リソース | 論点 |
 |---|----------|------|
 | 2026-04 | [Amazon S3 Files](https://aws.amazon.com/about-aws/whats-new/2026/04/amazon-s3-files/) | **GA 時点で 34 リージョン。** 供出元は ap-northeast-1 で作成・マウント・削除まで実施しています |
-| 2026-04 | [AWS Interconnect – multicloud の GA](https://aws.amazon.com/about-aws/whats-new/2026/04/aws-announces-ga-AWS-interconnect-multicloud/) | GA の範囲 |
+| 2026-04 | [AWS Interconnect – multicloud の GA](https://aws.amazon.com/about-aws/whats-new/2026/04/aws-announces-ga-AWS-interconnect-multicloud/) | **GA 時点の提携先は Google Cloud だけです。** Microsoft Azure と OCI は 2026 年後半と告知されました |
 | 2026-05 | [同 — OCI の preview](https://aws.amazon.com/about-aws/whats-new/2026/05/aws-announces-AWS-interconnect-multicloud-oci-preview/) | preview の開始 |
-| 2026-07 | [同 — OCI の GA](https://aws.amazon.com/about-aws/whats-new/2026/07/aws-announces-AWS-interconnect-multicloud-OCI-GA/) | **preview から GA までの間隔がここで読めます** |
-| 2026-08 | [同 — Microsoft Azure の preview](https://aws.amazon.com/about-aws/whats-new/2026/08/aws-announces-AWS-interconnect-multicloud-microsoft-azure-preview/) | **preview 段階のものを設計の前提に置かないでください** |
+| 2026-07 | [同 — OCI の GA](https://aws.amazon.com/about-aws/whats-new/2026/07/aws-announces-AWS-interconnect-multicloud-OCI-GA/) | **preview から GA までの間隔がここで読めます**（2026-05 から 2026-07）。GA 時点のリージョンの組は 1 つ（us-east-1 と OCI の Ashburn）です |
+| 2026-08 | [同 — Microsoft Azure の preview](https://aws.amazon.com/about-aws/whats-new/2026/08/aws-announces-AWS-interconnect-multicloud-microsoft-azure-preview/) | **この時点は preview です。** GA は次の 2026-11 の行で、preview で挙がった 4 リージョンのうち GA に入らなかったものがあります。preview 段階のものを設計の前提に置かないでください |
+| 2026-09 | [Oracle: OCI NetApp Storage Service の発表](https://www.oracle.com/news/announcement/netapp-and-oracle-to-launch-fully-managed-cloud-storage-service-for-demanding-ai-and-enterprise-workloads-2026-09-29/) | **発表だけで、まだ提供されていません。** GA は「今後 12 か月以内」の計画で、リージョンは公表されていません。Oracle は、将来の製品に関する免責（提供の約束ではない）を付けています。限られた利用者向けに preview 中とする報道が 1 件ありますが、発表文には書かれていません。**設計の前提に置かず、図には「計画」と明記したときだけ載せてください** |
+| 2026-11 | [同 — Microsoft Azure の GA](https://aws.amazon.com/about-aws/whats-new/2026/11/aws-announces-AWS-interconnect-multicloud-azure-ga/) | **GA のリージョンは us-east-1、ap-southeast-2、eu-central-1 の 3 つです。** これで AWS から Google Cloud、Azure、OCI の 3 社に、同じ手順で接続できます。各社のリージョンの組は、[到達経路の節](#aws-外からの到達経路の一次情報)の提供状況の行から引いてください |
 | 2024-12 | [AWS Direct Connect ロケーション（大阪）](https://aws.amazon.com/about-aws/whats-new/2024/12/aws-direct-connect-location-osaka-japan/) | ロケーションの追加 |
 
 ---
@@ -386,3 +391,6 @@ graph TD
 ---
 
 [🏠 リポジトリトップ](../../../README.md) | [Reference](README.md)
+<!-- lang-switcher:start -->
+🌐 [日本語](file-protocol-resource-map.md) | [English](../../en/reference/file-protocol-resource-map.md) | [🏠 リポジトリトップ](../../../README.md)
+<!-- lang-switcher:end -->
