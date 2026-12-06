@@ -107,7 +107,7 @@ graph TD
 | 誰として評価されるか | Access Point 作成時に指定した **UNIX ユーザーまたは Windows ユーザー 1 つ**。呼び出し元の IAM プリンシパルとは無関係です |
 | 元のファイル ACL | **引き継がれません。** 「その ID が見えるもの」が見える範囲になります |
 | ID の変更 | **できません。** Access Point の作り直しになります。用途ごとに Access Point を分ける設計になります |
-| AD 参加済み SVM | AWS は Windows ID が参加済みドメインで解決できることと、名前サービス到達不能時に `MISCONFIGURED` になりうることを記載しています。全データ操作の DC 依存と、AD 到達不能時の `HeadBucket` 成功は完全な公開記録がなく `open` です |
+| AD 参加済み SVM | AWS は Windows ID が参加済みドメインで解決できることと、名前サービス到達不能時に `MISCONFIGURED` になりうることを記載しています。ドメインコントローラーに届かないとき、データ操作は約 3〜5 分後から `InvalidBucketState` で失敗し、`HeadBucket` は成功と 409 を交互に返しました（[1 つの環境の測定](../../domains/multiprotocol-identity/notes/ad-unreachable-s3-access-point-errors.md)） |
 
 **この段があるおかげで、IAM より硬い制限が書けます。** 読み取り専用の ID を紐づけると、
 **Layer 1 の設定を変えても書き込みは通りません。** ポリシー 1 行の変更で書けるようになる状態を
@@ -132,7 +132,7 @@ graph TD
 | `ListBucket` は通るが `GetObject` が落ちる | Layer 2 | 対象パスの実効権限。`Resource` の粒度も併せて確認します |
 | IAM で許可しているのに落ちる | Layer 2 | Access Point に紐づく ID の権限 |
 | エラー本文が修飾のない `Access Denied` だけ | **Layer 2** | ファイル権限。**ポリシーを探しても原因はありません**（[実測](../../domains/security-governance/notes/access-point-authorization-layers.md#accessdenied-のメッセージによる層の切り分け)） |
-| `HeadBucket` は成功するがデータ操作が落ちる | Layer 2 を含むエンドツーエンド経路 | ファイルシステム ID の解決と対象パスの権限。AD 到達不能が原因という既存主張は `open` です |
+| `HeadBucket` は成功するがデータ操作が落ちる | Layer 2 を含むエンドツーエンド経路 | ファイルシステム ID の解決と対象パスの権限。ドメインコントローラーに届かない場合は `InvalidBucketState` になる（[測定](../../domains/multiprotocol-identity/notes/ad-unreachable-s3-access-point-errors.md)） |
 
 ---
 

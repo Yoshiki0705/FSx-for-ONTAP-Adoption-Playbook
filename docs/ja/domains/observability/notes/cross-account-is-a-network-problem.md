@@ -137,7 +137,7 @@ Transit Gateway は AWS のリージョン内の構成要素です。オンプ�
 | 順序 | 何が壊れるか | どう見えるか |
 |---|---|---|
 | 1 | **到達性** | VPC 外から入る通信を私設経路に限定するのにインターフェイスエンドポイントが無い場合などは、無言のタイムアウトになります。VPC 内で発生した通信はゲートウェイエンドポイントを利用でき、`Internet` origin はポリシーが許可すれば公開 S3 エンドポイントから到達できます |
-| 2 | **認可** | **IAM の問題として誤って報告される場合があります。** ポリシーが 1 つも存在しないのに `AccessDenied ... explicit deny in a resource-based policy` が返る形が該当します。`HeadBucket` の成功だけではデータ操作の認可を確認できません。AD 到達不能時の挙動は `open` です |
+| 2 | **認可** | **IAM の問題として誤って報告される場合があります。** ポリシーが 1 つも存在しないのに `AccessDenied ... explicit deny in a resource-based policy` が返る形が該当します。`HeadBucket` の成功だけではデータ操作の認可を確認できません。AD 参加 SVM でドメインコントローラーに届かないときは、`AccessDenied` ではなく `InvalidBucketState` が返りました（[測定](../../multiprotocol-identity/notes/ad-unreachable-s3-access-point-errors.md)） |
 | 3 | スループット | **観測されていません** |
 
 **pull 経路はネットワークの変更、push 経路（FPolicy）はアーキテクチャの変更です。** この順に書くのは、

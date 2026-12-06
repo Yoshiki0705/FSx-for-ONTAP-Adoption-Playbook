@@ -18,7 +18,7 @@ lang: ja
 
 ## このノートが答えないこと
 
-- AD 参加 SVM の全データ操作が常に DC 到達性を要するか、AD 到達不能時に `HeadBucket` だけ成功するか（`open`）
+- AD 参加 SVM がドメインコントローラーに届かないときの挙動の詳細（[別ノート](../../multiprotocol-identity/notes/ad-unreachable-s3-access-point-errors.md)にあります）
 - 端末からの到達の自環境での実測値
 
 ## 前提レベル
@@ -92,13 +92,13 @@ S3 リクエストの名前解決が変わるため、**この検証のためだ
 
 ---
 
-### AD 参加 SVM に関する未解決の範囲
+### AD 参加 SVM がドメインコントローラーに届かないときの挙動
 
 AWS は、Windows の `FileSystemIdentity` が参加済み Active Directory ドメインで解決できることと、ID を解決できない場合や名前サービスが到達不能な場合に Access Point が `MISCONFIGURED` になりうることを記載しています。
 
-一方、**AD 参加済み SVM の全データ操作が常にドメインコントローラ到達性を必要とすることと、AD 到達不能時にも `HeadBucket` だけが成功することは、このリポジトリに読者が再現できる完全な環境・手順・対照実験がなく、公開一次情報にも同じ範囲の記載を確認できませんでした。** ここでは `open` とします。`ListObjectsV2` や `GetObject` はファイル権限を含むエンドツーエンド確認には使えますが、失敗原因を AD と断定するには別の切り分けが必要です。
+一方、ドメインコントローラーに届かないときの挙動は、1 つの環境で測っています（2026-12-06、ap-northeast-1、ONTAP 9.19.1P4D1、AWS Managed Microsoft AD）。ドメインコントローラー用のセキュリティグループのインバウンドルールをすべて取り消すと、約 3〜5 分後から、AD 参加 SVM の Access Point で `ListObjectsV2`、`GetObject`、`PutObject` が `InvalidBucketState` で失敗しました。`HeadBucket` は成功と `409 Conflict` を交互に返しました。AD に参加しない SVM の Access Point は動き続けました。経過、環境、測っていない範囲は[別ノート](../../multiprotocol-identity/notes/ad-unreachable-s3-access-point-errors.md)にあります。`HeadBucket` は健全性の確認に使えないので、`ListObjectsV2` や `GetObject` などのデータ操作で確認します。
 
-`examples/client-access/` は AD に参加しないため、この未解決事項は検証範囲に含みません。
+`examples/client-access/` は AD に参加しないため、この測定はこの例の範囲に含みません。
 
 ---
 
@@ -109,7 +109,7 @@ AWS は、Windows の `FileSystemIdentity` が参加済み Active Directory ド�
 | S3 なので端末から常にインターネット経由で使える | Internet origin ではポリシー次第で可能です。VPC origin または私設経路限定では、呼び出し元の場所に合う VPC エンドポイントが必要です |
 | ゲートウェイエンドポイントを作れば VPN からも届く | **VPN / Direct Connect / Transit Gateway / ピアリング経由の流入はルーティングされません** |
 | インターフェースエンドポイントを作れば自動的に使われる | **名前解決がそこに向いている必要があります。** Private DNS かエンドポイント固有の DNS 名です |
-| `HeadBucket` が通ったのでファイル権限まで正常 | `HeadBucket` だけではファイル操作まで確認できません。データ操作でエンドツーエンド確認します。AD 到達不能時だけ成功するという既存主張は `open` です |
+| `HeadBucket` が通ったのでファイル権限まで正常 | `HeadBucket` だけではファイル操作まで確認できません。データ操作でエンドツーエンド確認します。AD に参加した SVM でドメインコントローラーに届かない間は、`HeadBucket` が 409 を返す場合もありました（[測定](../../multiprotocol-identity/notes/ad-unreachable-s3-access-point-errors.md)） |
 | IAM で許可すれば書き込める | **Access Point に紐づくファイルシステムユーザーが読み取り専用なら拒否されます** |
 | Access Point を足しても他に影響はない | **ファイルシステムあたりのボリューム数上限が下がります**（[詳細](../../data-utilization/notes/s3-access-point-constraints.md)） |
 | Private DNS は有効にしたほうが素直 | VPC 内の**すべての** S3 リクエストの名前解決が変わります。検証のために全体を変えるかは判断です |
@@ -124,7 +124,7 @@ AWS は、Windows の `FileSystemIdentity` が参加済み Active Directory ド�
 | 認可が IAM とファイルシステムユーザーの 2 層で、両方が許可しないと成功しないこと | [AWS: Managing access point access](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/s3-ap-manage-access-fsxn.html) |
 | ゲートウェイエンドポイントが VPN / Direct Connect / Transit Gateway / ピアリング経由の流入をルーティングしないこと、評価順序 | [S3 Access Point の権限設計](../../security-governance/notes/access-point-authorization-layers.md)（`verified`） |
 | Windows ID の解決要件、ID を解決できない場合や名前サービス到達不能時の `MISCONFIGURED` | [AWS: Troubleshooting S3 access point issues](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/troubleshooting-access-points-for-fsxn.html) |
-| 全データ操作の DC 依存と、AD 到達不能時の `HeadBucket` 成功 | **公開一次情報と完全な再現記録を確認できず `open`** |
+| ドメインコントローラーに届かないときの、AD 参加 SVM の Access Point の失敗（`InvalidBucketState`、約 3〜5 分後） | [このリポジトリの測定](../../multiprotocol-identity/notes/ad-unreachable-s3-access-point-errors.md)（`verified`、1 つの環境） |
 | S3 との差分、オブジェクトサイズ上限、S3 Event Notifications が使えないこと | [FSx for ONTAP S3 AP は「S3 として使える」わけではない](../../data-utilization/notes/s3-access-point-constraints.md) |
 
 ---
