@@ -284,6 +284,44 @@ RULES: tuple[Rule, ...] = (
             ("ja", "アカウント台帳に用途と所有者を記録する。\n"),
         ),
     ),
+    # A requirement answered with a product name ("…なら、FSx for ONTAP です"). The sentence hides the
+    # precondition that makes it true: whether the data is a file today, a block device, or a database
+    # file, and what would have to move. A reader whose data is a LUN cannot serve it over NFS or S3
+    # Access Points, and a FlexClone of that LUN is still a LUN. Table cells are exempt, because a
+    # selection table states the condition in its row heading.
+    Rule(
+        "D26",
+        "fail",
+        ("ja", "en"),
+        "要件に製品名で答えていて、その答えが成り立つ前提（データが今どの形か、何を移すか）と仕組みが書かれていない。",
+        "requirement answered with a product name; state the precondition and the mechanism instead",
+        (
+            ("ja", "同じデータを NFS でも出すなら、FSx for ONTAP です。\n"),
+            ("ja", "台数が少ないなら Amazon EBS が素直です。\n"),
+            ("en", "If several hosts use the same data at once, FSx for ONTAP.\n"),
+        ),
+        (
+            ("ja", "| 同じデータを NFS でも出す | FSx for ONTAP です |\n"),
+            (
+                "ja",
+                "アプリケーションがファイルとして読み書きする場合は、NFS のボリュームに置くと S3 Access Points でも読めます。\n",
+            ),
+            (
+                "en",
+                "If several hosts use the same data at once, they need storage that all of them can attach.\n",
+            ),
+        ),
+    ),
+    # A heading that labels a summary instead of naming the section ("一言の結論", "In a nutshell").
+    Rule(
+        "D27",
+        "fail",
+        ("ja", "en"),
+        "見出しが中身ではなく体裁のラベルで、何の結論かを示さない。",
+        "label heading; name the section (結論 / Conclusion) and state the answer in the body",
+        (("ja", "## 一言の結論\n"), ("en", "## In a nutshell\n")),
+        (("ja", "## 結論\n"), ("en", "## Conclusion\n")),
+    ),
 )
 
 RULE_BY_ID = {rule.id: rule for rule in RULES}
@@ -370,6 +408,24 @@ LINE_PATTERNS: dict[str, dict[str, re.Pattern[str]]] = {
             r"|(?i:(?<![a-z])(?:private\s+(?:run\s+)?|run\s+|environment\s+)ledger(?![a-z]))"
             r"|witness\s*(?:バケット|オブジェクト)"
             r"|open\s*/\s*not measured"
+        ),
+    },
+    "D26": {
+        "ja": re.compile(
+            r"なら(?:ば)?、?\s*(?:Amazon\s+)?(?:EBS|FSx for ONTAP|EFS|S3)[^。、|]{0,30}?"
+            r"(?:です|が素直です|のほうが素直です|を選びます|が向きます)。"
+        ),
+        "en": re.compile(
+            r"\b(?:If|When)\b[^.|]{0,160},\s+(?:choose\s+|use\s+)?(?:Amazon\s+)?(?:EBS|FSx for ONTAP)\b[^.,;|]{0,40}\."
+        ),
+    },
+    "D27": {
+        "ja": re.compile(
+            r"^#{2,6}\s+(?:一言の結論|一言で(?:言うと|いうと|まとめると)|ひとことで(?:言うと)?|結論から言うと)\s*$"
+        ),
+        "en": re.compile(
+            r"^#{2,6}\s+(?:In a nutshell|In one sentence|One[- ]line (?:summary|answer)|The short version)\s*$",
+            _I,
         ),
     },
 }
@@ -576,6 +632,8 @@ def _structural_findings(view: list[_Line], lang: str) -> list[Finding]:
             if pattern is None or lang not in RULE_BY_ID[rule_id].langs:
                 continue
             if rule_id == "D11" and URL.search(line.raw):
+                continue
+            if rule_id == "D26" and line.kind == "table":
                 continue
             if pattern.search(text):
                 add(rule_id, line.number)
