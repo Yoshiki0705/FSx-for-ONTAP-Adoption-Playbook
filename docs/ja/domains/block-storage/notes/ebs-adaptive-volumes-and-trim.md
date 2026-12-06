@@ -18,30 +18,15 @@ lang: ja
 
 **2026-11 に、使った容量にだけ課金される EBS のボリュームタイプ `gp3a` と `io2a`（Adaptive Volumes）が提供され始めました。** 確保したサイズではなく、書き込まれて使われているデータの量に課金されます。
 
-- **`gp3a` は、確保したサイズが大きく、使用率が低いボリュームで安くなります。** 東京リージョンの公開単価で、1,024 GiB を確保して 20% を使う場合、`gp3` の $98.30 / 月に対し、`gp3a` は $43.66 / 月です（どちらも 3,000 IOPS、125 MiB/s）
-- **小さいボリュームでは高くなります。** `gp3a` には、`gp3` に無料で付く 3,000 IOPS と 125 MiB/s がなく、指定した IOPS（1,000 以上）とスループットに課金されます。256 GiB を 20% 使う場合でも、`gp3` の $24.58 に対し、`gp3a` は $28.92 です
-- **`io2a` は、`io2` と同じ性能で、ストレージの単価が同じか低くなります。** AWS は、マルチ AZ が必要な場合を除き `io2a` を勧めています
-- **`gp3a` と `io2a` は、マルチ AZ にできません。**
+- **月額の境目は、確保したサイズで変わります。** 東京リージョンの公開単価で、IOPS とスループットを `gp3` の無料分（3,000 IOPS、125 MiB/s）にそろえた算術では、1,024 GiB を確保して 20% を使う場合、`gp3` は $98.30 / 月、`gp3a` は $43.66 / 月です。1,024 GiB では使った容量が約 865 GiB（約 85%）まで、`gp3a` が安くなります。256 GiB では、約 6 GiB を超えると `gp3` が安くなります（256 GiB を 20% 使う場合は `gp3` $24.58、`gp3a` $28.92）。4,096 GiB では、すべて使っても `gp3a` が安くなります。`gp3a` には無料の 3,000 IOPS と 125 MiB/s がなく、指定した値（IOPS は 1,000 以上）の全量に課金されます
+- **使った容量が下がるには、3 つの前提がそろう必要があります。** ボリュームの `TrimOnAttach` が有効（`gp3a` と `io2a` は既定で有効、ほかは無効。変更したら再アタッチし、ルートボリュームはインスタンスの停止が要ります。別の検証（[クラスメソッド](https://dev.classmethod.jp/articles/ebs-gp3-root-volume-to-gp3a-savings/)）は、ルートボリュームの再アタッチで `DeleteOnTermination` が `true` から `false` に変わったと報告しているので、再アタッチのあとに値を確かめます）、OS が TRIM を送る設定（Amazon Linux 2023 は `fstrim.timer` が既定で有効、Windows Server 2016 以降は既定で有効）、Nitro ベースのインスタンスです
+- **下がったことは `VolumeConsumedBytes`（1 時間ごと）で確かめます。** 東京の測定では、`fstrim`（09:09 UTC）の次の時間帯の点で 8.07 GiB から 2.07 GiB に下がり、`fstrim` が失敗した `gp3` は下がりませんでした（1 回の測定）。AWS Application Migration Service（AWS MGN）の FAQ は、AWS MGN が移行先の `gp3a` / `io2a` に TRIM を発行する仕組みを説明するページで、TRIM の所要時間、IOPS の消費、既存のボリュームタイプでの効果について、EBS のユーザーガイドにない記述があるため、引いています。その FAQ は、TRIM の完了に数時間かかることがあり、指標は 1 時間ごとに更新されると書いています
+- **Snapshot の縮小は、`gp3` では観測できませんでした。** `gp3` で `fstrim` が成功しても、130 分後まで Snapshot のブロック数は縮まりませんでした。AWS MGN の FAQ は既存のボリュームタイプ（`gp3` など）では TRIM は現在効果がないと書き、EBS の TRIM のページは TRIM したブロックが以降の Snapshot から外れると書いており、ドキュメントの記述が一致していません。`gp3a` では、別の検証が、`fstrim` のあとに Snapshot のブロック数が 209,299 から 106,632 に減ったと報告しています（この記事の測定は `gp3` のみ）
+- **性能は、`gp3a` が `gp3` と、`io2a` が `io2` と同じでした。** 3,000 IOPS を指定した東京の測定で、4 KiB のランダム書き込みの上限は、どれも約 3,050 回 / 秒でした。AWS は、マルチ AZ が必要な場合を除き `io2a` を勧めています
+- **運用では、TRIM が IOPS を使うことに注意します。** AWS MGN の FAQ は、1 回の TRIM が 1 IOPS で、ボリュームあたり同時に 1 つと書いています。EBS のドキュメントは、`discard` マウントより定期の `fstrim` を勧めています。`gp3a` と `io2a` はマルチ AZ にできず、マルチ AZ ボリュームでは TRIM も使えません。AZ 障害への備えが要るなら、`gp3` か `io2` のマルチ AZ ボリュームです
+- FSx for ONTAP と比べる前提のうち、「EBS は確保したサイズに課金される」は `gp3a` で変わります。同じデータの複製と、読まれないデータの階層化（NFS、SMB、LUN のボリュームのどれにも設定できます）は変わりません（[EBS が安くなくなる境目](when-ebs-stops-being-the-cheaper-answer.md)）。データがブロックで、接続する EC2 が 1 台で、NFS・SMB・共有・複製・階層化が要件にない場合は、費用を理由に FSx for ONTAP を検討していたボリュームでも、先に `gp3a` の月額を確かめます
 
 > **区分**: `verified`（2026-12-01 と 2026-12-04、ap-northeast-1）— 作成時の既定値、TRIM の既定値、使った容量の推移、`fstrim` のあとの使った容量、Snapshot の大きさ。単価と仕様は AWS Price List API（東京リージョン、2026-11-01 有効、2026-12-01 取得）と AWS の公式ページの記載です。**下の月額は公開単価を使った算術で、実際の請求額ではありません。**
-
----
-
-## 設計判断の要点
-
-- 1,024 GiB を確保して 20% を使う場合、`gp3` は $98.30 / 月、`gp3a` は $43.66 / 月です（どちらも 3,000 IOPS、125 MiB/s。東京リージョンの公開単価）
-- 1,024 GiB では、使った容量が約 865 GiB（約 85%）までなら `gp3a` のほうが安くなります。256 GiB では、約 6 GiB を超えると `gp3` のほうが安くなります。4,096 GiB では、すべて使っても `gp3a` のほうが安くなります
-- `gp3a` と `io2a` は、マルチ AZ にできません。AZ 障害への備えが要るなら、`gp3` か `io2` のマルチ AZ ボリュームです
-- FSx for ONTAP と比べる前提のうち、「EBS は確保したサイズに課金される」は `gp3a` で変わります。同じデータの複製と、読まれないデータの階層化は変わりません（[EBS が安くなくなる境目](when-ebs-stops-being-the-cheaper-answer.md)）
-- 費用を理由に FSx for ONTAP を検討していた 1 台用のボリュームは、先に `gp3a` の月額を確かめます
-
-## 運用の要点
-
-- ファイルを削除しても、OS が TRIM を送るまで `gp3a` の使った容量は下がりません。`fstrim` を定期的に実行します。東京の測定では、`fstrim` が成功した `gp3a` の `VolumeConsumedBytes` は、次の 1 時間ごとの値で 8.07 GiB から 2.07 GiB に下がりました
-- 既存のボリュームで `TrimOnAttach` を有効にしたら、デタッチして再アタッチします
-- TRIM は書き込みと同じく、プロビジョンした IOPS とスループットを使います
-- `gp3a` は IOPS とスループットを指定する前提です。`gp3` の無料分より低くすると、性能が下がりえます
-- `gp3` で `fstrim` が成功しても、Snapshot の縮小は `fstrim` の 130 分後まで観測できませんでした
 
 ---
 
@@ -116,7 +101,7 @@ AWS は、使われない領域が 250 GB を超えるか、保存するデー�
 | インスタンス | `t3.micro` | `t3.medium`（Amazon Linux 2023） |
 | ファイルシステム | XFS | XFS |
 | ボリューム | 20 GiB の `gp3a`（1,000 IOPS、125 MiB/s） | 20 GiB の `gp3a` と `gp3`、10 GiB の `gp3` 3 本 |
-| 読み取りの方法 | AWS の API と CloudWatch の 1 時間ごとの `VolumeConsumedBytes`。`TrimOnAttach` と `TrimState` は、AWS CLI 2.38.3 の `describe-volumes` が返さなかったので AWS SDK for Python（boto3 1.44.16）で読んだ | CloudWatch の 1 時間ごとの `VolumeConsumedBytes`（UTC）と、EBS Direct APIs のブロック数（1 ブロック 512 KiB） |
+| 読み取りの方法 | AWS の API と CloudWatch の 1 時間ごとの `VolumeConsumedBytes`。`TrimOnAttach` と `TrimState` は、AWS CLI 2.38.3 の `describe-volumes` が返さなかったので AWS SDK for Python（boto3 1.44.16）で読んだ。別の検証（[Amazon EBS の Adaptive Volumes（gp3a）を試してみた（クラスメソッド）](https://dev.classmethod.jp/articles/amazon-ebs-adaptive-volumes-gp3a/)）は AWS CLI 2.43.0 で `TrimState` を読んでいる | CloudWatch の 1 時間ごとの `VolumeConsumedBytes`（UTC）と、EBS Direct APIs のブロック数（1 ブロック 512 KiB） |
 
 ### 既定値
 
@@ -142,7 +127,7 @@ AWS は、使われない領域が 250 GB を超えるか、保存するデー�
 | 3 | 2026-12-04 | 8 GiB を書き込み（75 分後まで保持） | 8,368 MiB | 約 8.07 GiB（8,665,432,064 バイト。07:00、08:00、09:00 UTC 台の 3 点） |
 | 4 | 2026-12-04 | 6 GiB を削除し、`fstrim` を実行（09:09 UTC） | 2,224 MiB | 約 2.07 GiB（2,222,981,120 バイト。10:00 と 11:00 UTC 台の 2 点） |
 
-- 書き込んだ量が、1 時間ごとの `VolumeConsumedBytes` に反映されました。`df` の使用量より約 1 GiB 小さいのは、XFS が作成時に使う領域を、`VolumeConsumedBytes` が数えていないためと考えられます。原因は切り分けていません
+- 書き込んだ量が、1 時間ごとの `VolumeConsumedBytes` に反映されました。`df` の使用量との差は、段階 1〜2（2026-12-01）では約 1 GiB（`VolumeConsumedBytes` が小さい）、段階 3〜4（2026-12-04）では約 0.1 GiB です（8,368 MiB に対し約 8.07 GiB、2,224 MiB に対し約 2.07 GiB）。XFS が作成時に使う領域を `VolumeConsumedBytes` が数えていないためと考えていますが、差の理由は切り分けていません
 - 段階 4 で下がったのは、`fstrim` を実行した時間帯の次の時間帯の点です。1 時間ごとの指標なので、`fstrim` の直後には値が変わらない時間帯があります
 
 ### `fstrim` の成否と使った容量
@@ -155,7 +140,7 @@ AWS は、使われない領域が 250 GB を超えるか、保存するデー�
 | `gp3` | 8,368 MiB | 2,224 MiB | 失敗（the discard operation is not supported） | 5 点とも 8,665,432,064 バイトのまま |
 
 - `gp3` にも、`VolumeConsumedBytes` は出ました。`gp3` では `TrimOnAttach` が無効で、ゲストから見た discard の対応が 0 B のため、`fstrim` が失敗しました。`gp3a` は discard の対応が 2 TB と見えました
-- **`gp3a` では、`fstrim` が成功すると、`VolumeConsumedBytes` が 6 GiB 下がりました。** `fstrim` が失敗した `gp3` は、下がりませんでした。使った容量が下がるのは、ボリュームが TRIM を受け付け、`fstrim` が成功した場合です
+- **`gp3a` では、`fstrim` が成功すると、`VolumeConsumedBytes` が 6 GiB 下がりました。** `fstrim` が失敗した `gp3` は、8.07 GiB のまま下がりませんでした。言えるのは、この 1 回の測定で `fstrim` が失敗した `gp3` は下がらなかったことまでです。TRIM が通ったときだけ下がる、とは一般化しません
 
 ### Snapshot の大きさ
 
@@ -177,13 +162,16 @@ AWS は、使われない領域が 250 GB を超えるか、保存するデー�
 
 - **`fstrim` が成功した `trim_on` でも、`fstrim` が失敗した `trim_off` と同じ大きさで、130 分後まで変わりませんでした。** EBS のドキュメントは、TRIM で解放したブロックが以降の Snapshot に含まれなくなると説明しています。この条件（`gp3`、XFS、削除した直後の `fstrim`、経過 5 分〜130 分）では、その縮小は観測できませんでした
 - `trim_on` に残るデータは約 1.2 GiB のはずですが、Snapshot は書いた量（約 4.1 GiB）のままでした
+- **ドキュメントの記述が一致していません。** [AWS MGN ユーザーガイドの Storage questions](https://docs.aws.amazon.com/mgn/latest/ug/Storage-Related-FAQ.html)（2026-12-06 に読んだ）は、既存のボリュームタイプ（`gp3` など）では TRIM は現在効果がないと書いています。[EBS の TRIM のページ](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-trim.html)は、TRIM したブロックが以降の Snapshot から外れると書いています。この測定は MGN の FAQ の記述と合い、EBS のページの記述とは合いませんでした
+- `gp3a` の Snapshot は、この記事では測っていません。別の検証は、`fstrim` のあとに Snapshot のブロック数が 209,299 から 106,632 に減ったと報告しています（[ルートボリュームを gp3 から gp3a へ変更してみた（クラスメソッド）](https://dev.classmethod.jp/articles/ebs-gp3-root-volume-to-gp3a-savings/)）
 
 ### 測定の範囲
 
 - リージョンは東京（ap-northeast-1）のみです
 - OS は Amazon Linux 2023、ファイルシステムは XFS です。RHEL 9.3 では測っていません
 - `fstrim` のあとの使った容量は、20 GiB の `gp3a` 1 本で確認しました。対照は、`fstrim` が失敗する 20 GiB の `gp3` 1 本です
-- Snapshot の大きさは、`fstrim` のあと 130 分までです。それより後の変化と、512 KiB の境界の影響は見ていません
+- Snapshot の大きさは、`gp3` で `fstrim` のあと 130 分までです。それより後の変化、`gp3a` の Snapshot、512 KiB の境界の影響は測っていません
+- 複数のボリュームでの `fstrim` の同時実行と、IOPS の消費は測っていません
 - 価格は公開単価の算術で、実際の請求額ではありません
 
 ## TRIM の扱い
@@ -193,13 +181,14 @@ AWS は、使われない領域が 250 GB を超えるか、保存するデー�
 | 項目 | 内容 |
 |---|---|
 | 既定値 | `gp3a` と `io2a` は作成時から `TrimOnAttach` が有効。ほかのボリュームタイプは既定で無効 |
-| 既存のボリューム | 設定を変えたあと、デタッチして再アタッチすると有効になる |
+| 既存のボリューム | 設定を変えたあと、デタッチして再アタッチすると有効になる。ルートボリュームは、インスタンスを停止して再アタッチする。別の検証では、再アタッチで `DeleteOnTermination` が `true` から `false` に変わったと報告されている（[ルートボリュームを gp3 から gp3a へ変更してみた（クラスメソッド）](https://dev.classmethod.jp/articles/ebs-gp3-root-volume-to-gp3a-savings/)） |
+| OS 側の設定 | Amazon Linux 2023 は `fstrim.timer` が既定で有効。Windows Server 2016 以降は既定で有効。EBS のドキュメントは、`discard` マウントより定期の `fstrim` を勧めている |
 | 前提 | Nitro ベースのインスタンス |
 | `gp3a` / `io2a` 以外での効果 | 削除したブロックが、以降に作る Snapshot に含まれなくなる。ボリュームの料金は、確保したサイズのまま |
 | 既存の Snapshot | 変わらない |
 | 対象外 | **マルチ AZ ボリューム**、Local Zones、Wavelength、Outposts、一部のリージョン（中東の 2 リージョンなど）、`trn2` などの一部のインスタンスファミリー |
 | 解放の粒度 | 512 KiB のブロック。境界に合わない TRIM は、部分的に解放したブロックが変更済みとして、次の Snapshot に入る |
-| 費用と性能 | TRIM に追加料金はない。TRIM は書き込みと同じく、プロビジョンした IOPS とスループットを使う |
+| 費用と性能 | TRIM に追加料金はない。TRIM は書き込みと同じく、プロビジョンした IOPS とスループットを使う。AWS MGN の FAQ は、1 回の TRIM が 1 IOPS で、ボリュームあたり同時に 1 つと書いている |
 
 ---
 
@@ -209,10 +198,10 @@ AWS は、使われない領域が 250 GB を超えるか、保存するデー�
 |---|---|---|
 | 使っていない領域 | EBS は確保したサイズに課金。FSx for ONTAP は、ボリュームが thin provisioning で、ファイルシステムに確保した SSD に課金 | EBS も、使った容量にだけ課金。FSx for ONTAP の SSD は、確保した容量に課金されたまま。第 2 世代と第 3 世代は、SSD の確保容量を減らせる |
 | 同じデータの複製 | EBS は複製の数だけボリュームを持つ。FSx for ONTAP は FlexClone でデータをコピーしない | 変わらない。`gp3a` でも、複製の数だけ使った容量が増える |
-| 読まれないデータ | EBS は SSD のまま。FSx for ONTAP は容量プールへ階層化できる | 変わらない。`gp3a` には階層化はない |
+| 読まれないデータ | EBS は SSD のまま。FSx for ONTAP は、NFS、SMB、LUN のボリュームを容量プールへ階層化できる（階層化はボリューム単位で、ブロックのボリュームにも設定できる。LUN は、読み取りエラーの条件を先に確かめる） | 変わらない。`gp3a` には階層化はない |
 | AZ 障害への備え | EBS のマルチ AZ ボリュームは `gp3` と `io2` | `gp3a` と `io2a` はマルチ AZ にできない |
 
-**FSx for ONTAP と並べる前に、`gp3a` で 1 台用のボリュームの費用が下がる場合があることを確かめます。** 費用を理由に FSx for ONTAP を検討していた 1 台用のボリュームでは、`gp3a` で要件を満たす場合があります。
+**FSx for ONTAP と並べる前に、`gp3a` で費用が下がる場合があることを確かめます。** データがブロックで、接続する EC2 が 1 台で、NFS・SMB・共有・複製・階層化が要件にない場合は、費用を理由に FSx for ONTAP を検討していたボリュームでも、`gp3a` で要件を満たすことがあります。
 
 ---
 
@@ -224,7 +213,7 @@ AWS は、使われない領域が 250 GB を超えるか、保存するデー�
 | 2 | CloudWatch の `AWS/EBS` 名前空間の `VolumeConsumedBytes`（1 時間ごと）を、そのボリュームで読む | 使った容量。`gp3a` と `gp3` のどちらでも出ることを確かめました |
 | 3 | 上の表と同じ式で、`gp3` と `gp3a` の月額を比べる | `gp3a` に変えると下がるか |
 | 4 | 検証用のボリュームで、`aws ec2 modify-volume --volume-type gp3a` を実行する | 無停止で変わるか |
-| 5 | デタッチと再アタッチのあと、`describe-volumes` の `Attachments[].TrimState` が `enabled` か確かめる | TRIM が効く状態か |
+| 5 | デタッチと再アタッチのあと、`describe-volumes` の `Attachments[].TrimState` が `enabled` か確かめる。`TrimState` を返すのは AWS CLI 2.43.0 以降（または AWS SDK）。2.38.3 は返さなかった | TRIM が使える状態か |
 | 6 | ファイルを消して `fstrim` を実行し、次の 1 時間ごとの値と、その次の値を読む | 使った容量が下がるか。この測定では、`fstrim` を実行した時間帯の次の時間帯の点で下がりました |
 
 `gp3a` は IOPS とスループットを指定する前提です。**`gp3` の無料分より低い IOPS にすると、性能が下がりえます。** 本番の前に、Snapshot から作ったボリュームで確かめます。
@@ -252,6 +241,9 @@ AWS は、使われない領域が 250 GB を超えるか、保存するデー�
 | IOPS の範囲（`gp3a` 1,000〜80,000、既定 3,000） | [AWS: ModifyVolume の Iops](https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_ModifyVolume.html) |
 | 料金の例、500 GB を超えた分の単価 | [AWS: Amazon EBS pricing](https://aws.amazon.com/ebs/pricing/) |
 | 全ボリュームタイプでの TRIM | [AWS: Amazon EBS adds TRIM support for all volume types](https://aws.amazon.com/about-aws/whats-new/2026/11/ebs-trim-command-all-volume-types/) |
+| TRIM の対象外、512 KiB 単位、追加料金なし、IOPS の消費、Snapshot からの除外 | [AWS: EBS TRIM](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-trim.html) |
+| TRIM の完了に数時間かかること、1 回の TRIM が 1 IOPS、既存のボリュームタイプで TRIM は現在効果がないという記述（2026-12-06 に読んだ） | [AWS MGN: Storage questions](https://docs.aws.amazon.com/mgn/latest/ug/Storage-Related-FAQ.html) |
+| 別の検証（削除と `fstrim` で `VolumeConsumedBytes` が下がる、ルートボリュームの再アタッチ、`gp3a` の Snapshot の減少） | [Amazon EBS の Adaptive Volumes（gp3a）を試してみた（クラスメソッド）](https://dev.classmethod.jp/articles/amazon-ebs-adaptive-volumes-gp3a/)、[ルートボリュームを gp3 から gp3a へ変更してみた（クラスメソッド）](https://dev.classmethod.jp/articles/ebs-gp3-root-volume-to-gp3a-savings/) |
 | FSx for ONTAP のボリュームの thin provisioning、第 2 世代と第 3 世代での SSD の減少 | [AWS: How FSx for ONTAP works](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/how-it-works-fsx-ontap.html) |
 | 東京の単価 | AWS Price List API（`AmazonEC2`、`ap-northeast-1`、有効日 2026-11-01、取得 2026-12-01） |
 

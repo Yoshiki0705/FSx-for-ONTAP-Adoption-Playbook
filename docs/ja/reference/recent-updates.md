@@ -365,7 +365,7 @@ re:Invent 2026 の期間に、FSx for ONTAP と組み合わせる、または使
 
 **使い分けの要点は次の 3 つです。**
 
-1. **正本の置き場所で選びます。** データの正本が Amazon S3 なら S3 Files、ファイルシステム側（NFSv3 や SMB が要る場合を含む）なら FSx for ONTAP が素直です。VPC 外のエージェントが直接マウントできるのは S3 Files と EFS で、FSx for ONTAP のデータは S3 Access Points で読ませます。エージェント単位の絞り込みは Access Point のポリシーで効きます。
+1. **正本の置き場所で選びます。** データの正本が Amazon S3 のバケットにある場合は、そのバケットを S3 Files でマウントします。正本がファイルシステムにあり、NFSv3 や SMB で書くアプリケーションがある場合は、FSx for ONTAP のボリュームに置いたまま、S3 Access Points でエージェントに読ませます。VPC 外のエージェントが直接マウントできるのは S3 Files と EFS で、FSx for ONTAP のデータは S3 Access Points で読ませます。エージェント単位の絞り込みは Access Point のポリシーで効きます。
 2. **AWS Context には、FSx for ONTAP の表を Glue のテーブルとして入れます。** 文書は S3 バケットへ写してから Managed Knowledge Base 経由で入れます。利用者単位の認可（Lake Formation、S3 Access Grants）は FSx for ONTAP の Access Point では成立しませんでした。
 3. **AWS Backup の新機能は、FSx for ONTAP を保護するものではなく、FSx for ONTAP の外にあるものを保護するものとして読みます。**
 

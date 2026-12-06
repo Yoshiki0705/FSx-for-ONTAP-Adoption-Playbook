@@ -57,7 +57,7 @@ class EachRuleHasAPositiveAndANegative(unittest.TestCase):
 
     def test_the_fail_tier_is_exactly_the_agreed_four(self) -> None:
         fail = {rule.id for rule in rules.RULES if rule.level == "fail"}
-        self.assertEqual(fail, {"D1", "D2", "D5", "D14"})
+        self.assertEqual(fail, {"D1", "D2", "D5", "D14", "D26", "D27"})
 
     def test_rule_ids_are_unique(self) -> None:
         ids = [rule.id for rule in rules.RULES]
