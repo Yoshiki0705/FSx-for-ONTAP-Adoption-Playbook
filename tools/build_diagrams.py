@@ -932,12 +932,12 @@ LABELS: dict[str, dict[str, str]] = {
     },
     # --- S3 API in, files out: FSx for ONTAP S3 Access Points vs S3 Files (s3api-in-files-out-ab) ---
     "ab_a_frame": {
-        "ja": "A: 正本は FSx for ONTAP（S3 Access Points で受け入れる）",
-        "en": "A: source of truth on FSx for ONTAP (in through S3 Access Points)",
+        "ja": "正本をボリュームに置く構成（S3 Access Points で FSx for ONTAP に書く）",
+        "en": "Source of truth on the volume (written to FSx for ONTAP through S3 Access Points)",
     },
     "ab_b_frame": {
-        "ja": "B: 正本は S3 バケット（S3 Files で読む）",
-        "en": "B: source of truth in an S3 bucket (read through S3 Files)",
+        "ja": "正本をバケットに置く構成（S3 Files で読む）",
+        "en": "Source of truth in the bucket (read through S3 Files)",
     },
     "ec2_s3api_writer": {
         "ja": "Amazon EC2<br>（S3 API で書く）",
@@ -981,8 +981,8 @@ LABELS: dict[str, dict[str, str]] = {
     },
     "copy_edge": {"ja": "CopyObject", "en": "CopyObject"},
     "import_edge": {
-        "ja": "約 1.0〜1.5 秒で<br>読める",
-        "en": "Readable in<br>1.0 to 1.5 s",
+        "ja": "p50 約 1.1〜1.6 秒で<br>読める",
+        "en": "Readable in<br>1.1 to 1.6 s (p50)",
     },
     # --- server-side copy with S3 Access Points and archive classes (s3ap-server-side-copy-archive) ---
     "archive_out_frame": {
