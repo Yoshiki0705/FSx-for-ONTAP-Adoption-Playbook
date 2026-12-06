@@ -9,6 +9,7 @@ version needs to know what changed. **Record demotions of an `evidence` tier her
 
 ### Fixed
 
+- **The Tokenomics Foundation launch announcement moved** from `linuxfoundation.org/news/...` (now HTTP 404) to `linuxfoundation.org/press/...`. Both citing files point at the new address. The tracked row keeps its `last_checked` date, because only the address was confirmed, not the content its scope names.
 - **The `protocol`, `size-boundary` and `aws-service` routes of `guard_unverified_claims` now also fire in a Spoke.** The route was skipped whenever the written-to repository lacked the locator page, which is every Spoke, so the guard stopped nothing where the claims were being written. `Route.in_spokes` opts a route in; it then checks the page in the guard's own copy of the Hub, and the block message gives the Hub URL and says a Spoke pins that link to a commit SHA. The `performance` route stays Hub-only, since it would change what Spokes may say about performance. A link or URL containing `verification-evidence-locator` clears the block, as before.
 - **`guard_unverified_claims` now routes "unverified" claims about SMB, NTFS, `WINDOWS`, `mixed` security style, the 5 GiB and 50 GiB upload boundaries, multipart, Lambda, Athena, Glue, EMR, Bedrock and Transfer Family to a new locator page, [verification-evidence-locator](docs/ja/reference/verification-evidence-locator.md).** These words appear in too many Spoke files for the term search, so a Spoke's recorded results on them were never surfaced and a paragraph could say "not confirmed" over measured work. The routes fire only on a line that carries an unverified marker, and the paragraph clears them by linking the page, naming a Spoke, or `spoke-checked: protocol | size-boundary | aws-service`. The self-test covers both directions. The product-shaped-term rule is unchanged.
 
@@ -663,6 +664,10 @@ version needs to know what changed. **Record demotions of an `evidence` tier her
   enabled and does not depend on these parameters**.
 
 ### Added
+
+- **An English version of the file-protocol resource map**, `docs/en/reference/file-protocol-resource-map.md`, with the same section structure as the Japanese file. Links to notes that exist only in Japanese carry the `(日本語)` marker, and the English citations of sibling-repository documents are registered in the citation index.
+- **A weekly `source-freshness.yml` workflow** runs `make source-freshness-external`. The offline half of that check runs only inside `make all`, which runs only when somebody commits, so a 30-day row could pass its interval unnoticed. A failed run means a tracked row is past its interval or a URL no longer resolves.
+- **Two tracked sources** in `external-sources.md`: the AWS Interconnect Regional Availability page and the Oracle announcement of OCI NetApp Storage Service, both with a 30-day interval.
 
 - **Registered `docs/{ja,en}/reference/gcp-to-fsx-ontap-peering-and-replication-open-items.md` in the external-anchor contract** (`tools/check_anchor_contract.py`, path-only). `S3-Burst-on-ONTAP-Files` cites these as the Hub-side record of the FSx-for-ONTAP-origin → GCNV-ONTAP-mode-cache FlexCache peering direction; its gate refuses an unlisted citation target, so the path is registered here before the citation is written there.
 - **A search of the sibling repositories' committed work, and a guard that stops a write from calling investigated work unverified.**
@@ -3227,6 +3232,8 @@ version needs to know what changed. **Record demotions of an `evidence` tier her
   payload the guard cannot read.
 
 ### Changed
+
+- **The availability timeline in the file-protocol resource map now covers 2026-09 to 2026-11.** It adds the Oracle announcement of OCI NetApp Storage Service (announced, not available, GA planned within 12 months, no Region published) and the general availability of AWS Interconnect – multicloud with Microsoft Azure (us-east-1, ap-southeast-2, eu-central-1). The 2026-08 row said a preview should not be a design premise; it now says that row was a preview and points to the GA row. Region pairs are not written into the Hub; the route table points to the AWS page and to the Spoke table that is checked against it.
 
 - **Two of the three unmeasured SMB items were measured upstream, and one of the two does not reduce
   to a number.** Three documents said all three were unmeasured; they now say two are measured, one

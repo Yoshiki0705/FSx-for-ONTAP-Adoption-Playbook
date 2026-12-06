@@ -3,7 +3,7 @@ title: 外部情報ソースの追跡 — Tokenomics / FOCUS / クラウド各�
 lifecycle: [assess, design, optimize]
 domains: [cost, data-utilization]
 evidence: documented
-source: https://www.linuxfoundation.org/news/linux-foundation-launches-tokenomics-foundation
+source: https://www.linuxfoundation.org/press/linux-foundation-launches-the-tokenomics-foundation-to-define-the-economics-and-roi-of-ai-value
 lang: ja
 ---
 
@@ -16,6 +16,8 @@ lang: ja
 ## 結論
 
 **このリポジトリは、FinOps for AI と Tokenomics に関する一次情報を、継続的に最新へ取り込みます。** そのために「追跡すべき一次情報の URL・最終確認日・確認スコープ」を 1 つの表で管理し、ゲートで古さを検出します。
+
+表には FinOps 以外に、提供状況が変わる告知（AWS Interconnect – multicloud の相手先とリージョン、OCI NetApp Storage Service の GA）も載せています。
 
 分担は [引用索引](cross-repo-index.md) と同じ思想です。あちらは **sibling repository の主張**がまだ生きているかを追い、こちらは **外部の一次情報**（業界標準・仕様・クラウド各社の公式ガイダンス）がいつ確認されたかを追います。
 
@@ -32,7 +34,7 @@ lang: ja
 | `make source-freshness` | 下の表の各行の `last_checked` が `review_interval_days` を超えて古くないか（ローカル・オフライン） | 不要 |
 | `make source-freshness-external` | 上に加え、各 URL が今も到達可能か（HTTP で確認） | 必要 |
 
-**ローカルの古さチェックは commit ゲート（`make all`）に含みます。** オフラインで動くためです。到達確認（`--external`）は手動のみで、`cross-repo-external` と同じく CI を外部ネットワークに出さない方針に従います。
+**ローカルの古さチェックは commit ゲート（`make all`）に含みます。** オフラインで動くためです。到達確認（`--external`）は commit ゲートに含めず、毎週月曜に [`source-freshness.yml`](../../../.github/workflows/source-freshness.yml) が実行します。**期限を過ぎた行か、到達できない URL があると、その実行が失敗します。** commit のときだけ動く検査では、誰も commit しない間に期限が過ぎても気づけないためです。pull request では動かないので、変更したあとに手動で 1 回実行して結果を確かめます。
 
 ---
 
@@ -62,7 +64,9 @@ lang: ja
 
 | id | url | last_checked | review_interval_days | scope |
 |---|---|---|---|---|
-| tokenomics-foundation | https://www.linuxfoundation.org/news/linux-foundation-launches-tokenomics-foundation | 2026-11-09 | 90 | Tokenomics の定義・ロードマップ・技術推進委員会の進捗。Big-T / 認定プログラムの公開状況 |
+| aws-interconnect-regions | https://docs.aws.amazon.com/interconnect/latest/userguide/region-availability.html | 2026-12-06 | 30 | AWS Interconnect – multicloud で、Google Cloud・Azure・OCI ごとに GA か preview か、使えるリージョンの組が増減していないか。last mile の提携先とリージョン |
+| oci-netapp-storage-service | https://www.oracle.com/news/announcement/netapp-and-oracle-to-launch-fully-managed-cloud-storage-service-for-demanding-ai-and-enterprise-workloads-2026-09-29/ | 2026-12-06 | 30 | OCI NetApp Storage Service の GA 日と提供リージョンが公表されたか。公表されたら、Hub の時系列の 2026-09 の行と、Spoke の OCI の節を更新する |
+| tokenomics-foundation | https://www.linuxfoundation.org/press/linux-foundation-launches-the-tokenomics-foundation-to-define-the-economics-and-roi-of-ai-value | 2026-11-09 | 90 | Tokenomics の定義・ロードマップ・技術推進委員会の進捗。Big-T / 認定プログラムの公開状況 |
 | focus-spec | https://focus.finops.org/ | 2026-11-09 | 90 | FOCUS の現行版。トークンコストのテレメトリ（v1.5+）が追加されたか |
 | finops-framework | https://www.finops.org/framework/ | 2026-11-09 | 90 | FinOps Framework の能力・ドメイン。AI コストに関する更新 |
 | aws-fsx-ontap-pricing | https://aws.amazon.com/fsx/netapp-ontap/pricing/ | 2026-11-09 | 30 | FSx for ONTAP の課金次元。容量プールのリクエスト課金・S3 Access Points の課金の記載 |
@@ -97,7 +101,7 @@ lang: ja
 
 | 出典 | 種別 | 取り込んだ知見 |
 |---|---|---|
-| [Linux Foundation: Tokenomics Foundation 設立](https://www.linuxfoundation.org/news/linux-foundation-launches-tokenomics-foundation) | 業界標準団体の発表 | AI コストの大半は隣接コスト。cost per call で BOM 全体を測る |
+| [Linux Foundation: Tokenomics Foundation 設立](https://www.linuxfoundation.org/press/linux-foundation-launches-the-tokenomics-foundation-to-define-the-economics-and-roi-of-ai-value) | 業界標準団体の発表 | AI コストの大半は隣接コスト。cost per call で BOM 全体を測る |
 | [FinOps Foundation: FOCUS](https://focus.finops.org/) | 仕様 | プロバイダ横断の課金データ仕様 |
 
 事例・ベストプラクティスは今後も追加します。

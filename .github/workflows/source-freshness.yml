@@ -1,0 +1,30 @@
+name: source freshness
+# The offline half of this check is in `make all`, which runs only when somebody commits. A tracked
+# source whose review interval passes while nobody commits goes unnoticed, and the rows that move
+# fastest (AWS Interconnect Region pairs, OCI NetApp Storage Service GA) have a 30-day interval.
+# This runs the same check on a schedule, plus the reachability half that CI does not run on a
+# pull request. A failed run means a row is past its interval or a URL no longer resolves.
+#
+# Scheduled only, so no pull request runs it: after changing this file, dispatch it once by hand
+# and read the result before merging.
+on:
+  schedule:
+    - cron: '50 4 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  freshness:
+    name: tracked source freshness
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15'
+      - name: Check tracked sources
+        run: make source-freshness-external
