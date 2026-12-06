@@ -132,6 +132,10 @@ ICONS = {
         "Architecture-Service-Icons_{d}/Arch_Storage/64/"
         "Arch_Amazon-Simple-Storage-Service-Glacier_64.svg"
     ),
+    # EBS storage resource icons ship a single file with no Light/Dark variant, so no `{v}`.
+    "ebs_volume": "Resource-Icons_{d}/Res_Storage/Res_Amazon-Elastic-Block-Store_Volume_48.svg",
+    "ebs_volume_gp3": "Resource-Icons_{d}/Res_Storage/Res_Amazon-Elastic-Block-Store_Volume-gp3_48.svg",
+    "ebs_snapshot": "Resource-Icons_{d}/Res_Storage/Res_Amazon-Elastic-Block-Store_Snapshot_48.svg",
     # The resource icon for an access point, which the standard prefers over the generic bucket.
     "s3_access_point": (
         "Resource-Icons_{d}/Res_Storage/"
@@ -179,6 +183,9 @@ ICON_SIZE = {
     "fargate": 80,
     "sns": 80,
     "s3_glacier": 80,
+    "ebs_volume": 48,
+    "ebs_volume_gp3": 48,
+    "ebs_snapshot": 48,
 }
 
 # --- styles --------------------------------------------------------------------------------------
@@ -327,6 +334,86 @@ def edge_style(ink: str, background: str) -> str:
 # titles, resource descriptions, the footnote — is localized.
 LABELS: dict[str, dict[str, str]] = {
     "aws_cloud": {"ja": "AWS Cloud", "en": "AWS Cloud"},
+    # --- multi-AZ block storage design (ebs-multi-az-block-storage-design) ---
+    "region_apne1": {"ja": "ap-northeast-1（東京）", "en": "ap-northeast-1 (Tokyo)"},
+    "maz_az_active": {
+        "ja": "AZ apne1-az4（active / preferred）",
+        "en": "AZ apne1-az4 (active / preferred)",
+    },
+    "maz_az_standby": {"ja": "AZ apne1-az1（standby）", "en": "AZ apne1-az1 (standby)"},
+    "maz_ec2": {"ja": "Amazon EC2<br>（クライアント）", "en": "Amazon EC2<br>(client)"},
+    "maz_ebs_active": {
+        "ja": "Amazon EBS<br>マルチ AZ ボリューム<br>（active）",
+        "en": "Amazon EBS<br>multi-AZ volume<br>(active)",
+    },
+    "maz_ebs_standby": {
+        "ja": "Amazon EBS<br>マルチ AZ ボリューム<br>（standby）",
+        "en": "Amazon EBS<br>multi-AZ volume<br>(standby)",
+    },
+    "maz_fsx_preferred": {
+        "ja": "Amazon FSx for<br>NetApp ONTAP<br>マルチ AZ（preferred）",
+        "en": "Amazon FSx for<br>NetApp ONTAP<br>Multi-AZ (preferred)",
+    },
+    "maz_fsx_standby": {
+        "ja": "Amazon FSx for<br>NetApp ONTAP<br>マルチ AZ（standby）",
+        "en": "Amazon FSx for<br>NetApp ONTAP<br>Multi-AZ (standby)",
+    },
+    "maz_block_write": {"ja": "ブロックデバイス", "en": "Block device"},
+    "maz_lun_access": {"ja": "iSCSI / NVMe/TCP", "en": "iSCSI / NVMe/TCP"},
+    "maz_sync": {"ja": "同期複製", "en": "Sync<br>replication"},
+    "maz_notes": {
+        "ja": (
+            "<b>4 KiB の書き込み 1 回</b><br>キュー深度 1、東京<br><br>"
+            "EBS シングル AZ<br>　0.91 ms<br>EBS マルチ AZ<br>　2.60 ms<br>"
+            "FSx for ONTAP<br>シングル AZ（iSCSI）<br>　0.39 ms<br>"
+            "FSx for ONTAP<br>マルチ AZ（iSCSI）<br>　1.85 ms<br><br>"
+            "<b>切り替え</b><br>EBS: 利用者が<br>FailoverVolumes を呼ぶ<br>"
+            "FSx for ONTAP: 自動"
+        ),
+        "en": (
+            "<b>One 4 KiB write</b><br>Queue depth 1, Tokyo<br><br>"
+            "EBS single-AZ<br>&nbsp;&nbsp;0.91 ms<br>EBS multi-AZ<br>&nbsp;&nbsp;2.60 ms<br>"
+            "FSx for ONTAP<br>Single-AZ (iSCSI)<br>&nbsp;&nbsp;0.39 ms<br>"
+            "FSx for ONTAP<br>Multi-AZ (iSCSI)<br>&nbsp;&nbsp;1.85 ms<br><br>"
+            "<b>Failover</b><br>EBS: you call<br>FailoverVolumes<br>"
+            "FSx for ONTAP: automatic"
+        ),
+    },
+    # --- Adaptive Volumes and TRIM check (ebs-adaptive-volumes-trim-check) ---
+    "trim_ec2": {
+        "ja": "Amazon EC2<br>（Amazon Linux 2023、XFS）",
+        "en": "Amazon EC2<br>(Amazon Linux 2023, XFS)",
+    },
+    "trim_gp3a": {
+        "ja": "Amazon EBS gp3a<br>（TrimOnAttach 有効）",
+        "en": "Amazon EBS gp3a<br>(TrimOnAttach enabled)",
+    },
+    "trim_gp3": {
+        "ja": "Amazon EBS gp3<br>（TrimOnAttach 有効）",
+        "en": "Amazon EBS gp3<br>(TrimOnAttach enabled)",
+    },
+    "trim_cw": {
+        "ja": "Amazon CloudWatch<br>VolumeConsumedBytes",
+        "en": "Amazon CloudWatch<br>VolumeConsumedBytes",
+    },
+    "trim_snapshot": {"ja": "Amazon EBS<br>Snapshot", "en": "Amazon EBS<br>Snapshot"},
+    "trim_fstrim": {"ja": "fstrim（TRIM）", "en": "fstrim (TRIM)"},
+    "trim_hourly": {"ja": "1 時間ごと", "en": "Hourly"},
+    "trim_create_snapshot": {"ja": "CreateSnapshot", "en": "CreateSnapshot"},
+    "trim_notes": {
+        "ja": (
+            "<b>gp3a の使った容量</b><br>6 GiB を削除して<br>fstrim を実行<br>"
+            "次の 1 時間ごとの値で<br>8.07 GiB → 2.07 GiB<br><br>"
+            "<b>gp3</b><br><b>（TrimOnAttach 無効）</b><br>fstrim が失敗し、<br>値は不変<br><br>"
+            "<b>gp3 の Snapshot</b><br>fstrim が成功しても、<br>130 分後まで<br>ブロック数は不変"
+        ),
+        "en": (
+            "<b>gp3a stored data</b><br>Delete 6 GiB, run fstrim<br>"
+            "At the next hourly value:<br>8.07 GiB to 2.07 GiB<br><br>"
+            "<b>gp3</b><br><b>(TrimOnAttach disabled)</b><br>fstrim fails;<br>no change<br><br>"
+            "<b>gp3 Snapshot</b><br>Even after a successful<br>fstrim, the block count<br>stayed the same<br>for 130 min"
+        ),
+    },
     # --- archive with verify-then-delete over S3 Access Points (archive-verify-delete) ---
     "avd_control_frame": {
         "ja": "AWS Step Functions が順に呼ぶ: 選ぶ → 記録 → 写す → 照合 → 承認 → 消す",
@@ -2114,6 +2201,164 @@ def _archive_verify_delete() -> Diagram:
     )
 
 
+def _ebs_multi_az_block_storage_design() -> Diagram:
+    """Two ways to keep block data synchronously in two AZs, and what each measured.
+
+    The AZ boundaries are the subject: the active or preferred side on the left, the standby side on
+    the right, with one synchronous-replication edge per implementation. One client writes to both.
+    The measured write times and who starts a failover are short text in the notes column; the same
+    facts are tables in the EBS multi-AZ note. Wide and short so the image serves as the blog cover.
+    """
+    return Diagram(
+        name="ebs-multi-az-block-storage-design",
+        diagram_id="ebs-multi-az-block-storage-design",
+        width=1010,
+        height=640,
+        groups=(
+            Group("aws_cloud", "aws_cloud", 30, 30, 720, 580),
+            Group(
+                "region",
+                "region_apne1",
+                50,
+                75,
+                680,
+                515,
+                gr_icon="group_region",
+                kind="region",
+                dashed=True,
+            ),
+        ),
+        frames=(
+            Frame("az_active", "maz_az_active", 70, 125, 380, 445),
+            Frame("az_standby", "maz_az_standby", 480, 125, 230, 445),
+        ),
+        notes=(Note("notes", "maz_notes", 770, 30, 220, 580),),
+        nodes=(
+            Node("ec2", "ec2", "maz_ec2", 90, 200),
+            Node("ebs_active", "ebs_volume", "maz_ebs_active", 336, 216),
+            Node("fsx_preferred", "fsx_ontap", "maz_fsx_preferred", 320, 400),
+            Node("ebs_standby", "ebs_volume", "maz_ebs_standby", 601, 216),
+            Node("fsx_standby", "fsx_ontap", "maz_fsx_standby", 585, 400),
+        ),
+        edges=(
+            Edge(
+                "e1",
+                "ec2",
+                "ebs_active",
+                "maz_block_write",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -14),
+            ),
+            Edge(
+                "e2",
+                "ec2",
+                "fsx_preferred",
+                "maz_lun_access",
+                exit_at=(1.0, 0.75),
+                entry_at=(0.0, 0.5),
+                label_at=0.0,
+                label_offset=(0, 0),
+            ),
+            Edge(
+                "e3",
+                "ebs_active",
+                "ebs_standby",
+                "maz_sync",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(40, -26),
+            ),
+            Edge(
+                "e4",
+                "fsx_preferred",
+                "fsx_standby",
+                "maz_sync",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(40, -26),
+            ),
+        ),
+    )
+
+
+def _ebs_adaptive_volumes_trim_check() -> Diagram:
+    """What TRIM changes on gp3a and on gp3, and where each result was read.
+
+    One instance trims two volumes. The top row reads gp3a stored data from the hourly CloudWatch
+    metric; the bottom row reads gp3 Snapshot size. The results are short text in the notes column,
+    and the same facts are tables in the Adaptive Volumes note. Wide and short so the image serves
+    as the blog cover.
+    """
+    return Diagram(
+        name="ebs-adaptive-volumes-trim-check",
+        diagram_id="ebs-adaptive-volumes-trim-check",
+        width=1010,
+        height=560,
+        groups=(
+            Group("aws_cloud", "aws_cloud", 30, 30, 720, 500),
+            Group(
+                "region",
+                "region_apne1",
+                50,
+                75,
+                680,
+                435,
+                gr_icon="group_region",
+                kind="region",
+                dashed=True,
+            ),
+        ),
+        notes=(Note("notes", "trim_notes", 770, 30, 220, 500),),
+        nodes=(
+            Node("ec2", "ec2", "trim_ec2", 100, 160),
+            Node("gp3a", "ebs_volume", "trim_gp3a", 356, 176),
+            Node("cw", "cloudwatch", "trim_cw", 580, 160),
+            Node("gp3", "ebs_volume_gp3", "trim_gp3", 356, 366),
+            Node("snap", "ebs_snapshot", "trim_snapshot", 596, 366),
+        ),
+        edges=(
+            Edge(
+                "e1",
+                "ec2",
+                "gp3a",
+                "trim_fstrim",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -14),
+            ),
+            Edge(
+                "e2",
+                "ec2",
+                "gp3",
+                "trim_fstrim",
+                exit_at=(1.0, 0.75),
+                entry_at=(0.0, 0.5),
+                label_at=0.0,
+                label_offset=(0, 0),
+            ),
+            Edge(
+                "e3",
+                "gp3a",
+                "cw",
+                "trim_hourly",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -14),
+            ),
+            Edge(
+                "e4",
+                "gp3",
+                "snap",
+                "trim_create_snapshot",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -14),
+            ),
+        ),
+    )
+
+
 DIAGRAMS = (
     _backup_copy(),
     _qos_two_plane(),
@@ -2131,6 +2376,8 @@ DIAGRAMS = (
     _s3files_s3ap_copy_bridge(),
     _s3api_in_files_out_ab(),
     _archive_verify_delete(),
+    _ebs_multi_az_block_storage_design(),
+    _ebs_adaptive_volumes_trim_check(),
 )
 
 
