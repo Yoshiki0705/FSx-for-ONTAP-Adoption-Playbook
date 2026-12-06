@@ -3,7 +3,7 @@ title: 外部情報ソースの追跡 — Tokenomics / FOCUS / クラウド各�
 lifecycle: [assess, design, optimize]
 domains: [cost, data-utilization]
 evidence: documented
-source: https://www.linuxfoundation.org/news/linux-foundation-launches-tokenomics-foundation
+source: https://www.linuxfoundation.org/press/linux-foundation-launches-the-tokenomics-foundation-to-define-the-economics-and-roi-of-ai-value
 lang: ja
 ---
 
@@ -66,7 +66,7 @@ lang: ja
 |---|---|---|---|---|
 | aws-interconnect-regions | https://docs.aws.amazon.com/interconnect/latest/userguide/region-availability.html | 2026-12-06 | 30 | AWS Interconnect – multicloud で、Google Cloud・Azure・OCI ごとに GA か preview か、使えるリージョンの組が増減していないか。last mile の提携先とリージョン |
 | oci-netapp-storage-service | https://www.oracle.com/news/announcement/netapp-and-oracle-to-launch-fully-managed-cloud-storage-service-for-demanding-ai-and-enterprise-workloads-2026-09-29/ | 2026-12-06 | 30 | OCI NetApp Storage Service の GA 日と提供リージョンが公表されたか。公表されたら、Hub の時系列の 2026-09 の行と、Spoke の OCI の節を更新する |
-| tokenomics-foundation | https://www.linuxfoundation.org/news/linux-foundation-launches-tokenomics-foundation | 2026-11-09 | 90 | Tokenomics の定義・ロードマップ・技術推進委員会の進捗。Big-T / 認定プログラムの公開状況 |
+| tokenomics-foundation | https://www.linuxfoundation.org/press/linux-foundation-launches-the-tokenomics-foundation-to-define-the-economics-and-roi-of-ai-value | 2026-11-09 | 90 | Tokenomics の定義・ロードマップ・技術推進委員会の進捗。Big-T / 認定プログラムの公開状況 |
 | focus-spec | https://focus.finops.org/ | 2026-11-09 | 90 | FOCUS の現行版。トークンコストのテレメトリ（v1.5+）が追加されたか |
 | finops-framework | https://www.finops.org/framework/ | 2026-11-09 | 90 | FinOps Framework の能力・ドメイン。AI コストに関する更新 |
 | aws-fsx-ontap-pricing | https://aws.amazon.com/fsx/netapp-ontap/pricing/ | 2026-11-09 | 30 | FSx for ONTAP の課金次元。容量プールのリクエスト課金・S3 Access Points の課金の記載 |
@@ -101,7 +101,7 @@ lang: ja
 
 | 出典 | 種別 | 取り込んだ知見 |
 |---|---|---|
-| [Linux Foundation: Tokenomics Foundation 設立](https://www.linuxfoundation.org/news/linux-foundation-launches-tokenomics-foundation) | 業界標準団体の発表 | AI コストの大半は隣接コスト。cost per call で BOM 全体を測る |
+| [Linux Foundation: Tokenomics Foundation 設立](https://www.linuxfoundation.org/press/linux-foundation-launches-the-tokenomics-foundation-to-define-the-economics-and-roi-of-ai-value) | 業界標準団体の発表 | AI コストの大半は隣接コスト。cost per call で BOM 全体を測る |
 | [FinOps Foundation: FOCUS](https://focus.finops.org/) | 仕様 | プロバイダ横断の課金データ仕様 |
 
 事例・ベストプラクティスは今後も追加します。

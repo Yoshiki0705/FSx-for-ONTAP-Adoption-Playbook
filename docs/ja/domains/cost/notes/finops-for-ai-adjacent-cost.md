@@ -3,7 +3,7 @@ title: AI のコストはトークンだけではない — FSx for ONTAP はト
 lifecycle: [assess, design, optimize]
 domains: [cost, data-utilization, performance]
 evidence: documented
-source: https://www.linuxfoundation.org/news/linux-foundation-launches-tokenomics-foundation
+source: https://www.linuxfoundation.org/press/linux-foundation-launches-the-tokenomics-foundation-to-define-the-economics-and-roi-of-ai-value
 lang: ja
 ---
 
@@ -107,7 +107,7 @@ basic
 
 | 出典 | 取り込んだ知見 | 取得日 |
 |---|---|---|
-| [Linux Foundation: Tokenomics Foundation 設立](https://www.linuxfoundation.org/news/linux-foundation-launches-tokenomics-foundation) | AI コストの大半はトークンではなく隣接コスト（compute / storage / database / cache / 人件費）にある。cost per call で BOM 全体を測る | 2026-11-09 |
+| [Linux Foundation: Tokenomics Foundation 設立](https://www.linuxfoundation.org/press/linux-foundation-launches-the-tokenomics-foundation-to-define-the-economics-and-roi-of-ai-value) | AI コストの大半はトークンではなく隣接コスト（compute / storage / database / cache / 人件費）にある。cost per call で BOM 全体を測る | 2026-11-09 |
 | [FinOps Foundation: FOCUS](https://focus.finops.org/) | プロバイダ横断でコストと使用状況を標準化するオープン課金データ仕様。Tokenomics はこの FOCUS にトークンコストのテレメトリを追加する | 2026-11-09 |
 | [AWS: Cost Optimization Pillar（Well-Architected）](https://docs.aws.amazon.com/wellarchitected/latest/cost-optimization-pillar/welcome.html) | 使用量ではなく確保量で課金されるリソースの最適化、消費モデルの選択といった原則。AI 固有ではないが隣接コストの整理に当たる | 2026-11-09 |
 
@@ -132,7 +132,7 @@ basic
 
 | 論点 | 出典 | 取得日 |
 |---|---|---|
-| AI コストの大半が隣接コストにあること、cost per call、トークン密度、FOCUS v1.5+ へのテレメトリ追加、価値測定フレームワーク、設立日と策定中であること | [Linux Foundation: Launches Tokenomics Foundation](https://www.linuxfoundation.org/news/linux-foundation-launches-tokenomics-foundation) | 2026-11-09 |
+| AI コストの大半が隣接コストにあること、cost per call、トークン密度、FOCUS v1.5+ へのテレメトリ追加、価値測定フレームワーク、設立日と策定中であること | [Linux Foundation: Launches Tokenomics Foundation](https://www.linuxfoundation.org/press/linux-foundation-launches-the-tokenomics-foundation-to-define-the-economics-and-roi-of-ai-value) | 2026-11-09 |
 | FOCUS がプロバイダ横断の課金データ仕様であること | [FinOps Foundation: FOCUS](https://focus.finops.org/) | 2026-11-09 |
 | 確保量課金リソースの最適化と消費モデル選択の原則 | [AWS: Cost Optimization Pillar](https://docs.aws.amazon.com/wellarchitected/latest/cost-optimization-pillar/welcome.html) | 2026-11-09 |
 
