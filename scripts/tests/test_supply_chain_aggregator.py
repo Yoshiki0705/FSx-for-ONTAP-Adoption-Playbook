@@ -4829,5 +4829,252 @@ class PilotCause(unittest.TestCase):
             self.assertEqual(pilot["counts"]["detector_errors"], 3)
 
 
+# --- first_seen_run_id and component_first_seen_sha of a finding -------------------------------------------
+
+LODASH_PURL = "pkg:npm/lodash@4.17.20"
+VULN = "CVE-2021-0001"
+EARLIER_SHA = "d" * 40
+BRANCH_HEAD = "e" * 40
+
+
+def finding_row(
+    first: str | None = None,
+    sha: str | None = None,
+    *,
+    repo: str = TARGET,
+    vuln: str = VULN,
+    purl: str = LODASH_PURL,
+) -> run_record.FindingEntry:
+    return run_record.FindingEntry(
+        repo, vuln, purl, "HIGH", False, False, None, True, first, sha
+    )
+
+
+def record_with_findings(
+    run_id: str,
+    rows: list[run_record.FindingEntry],
+    prev: str | None = None,
+    *,
+    started: datetime = NOW,
+    schema_version: int | None = None,
+) -> str:
+    text = run_record.to_json(
+        dataclasses.replace(
+            make_record(run_id, prev, started=started), findings=tuple(rows)
+        )
+    )
+    if schema_version is None:
+        return text
+    data = json.loads(text)
+    data["schema_version"] = schema_version
+    return json.dumps(data)
+
+
+def first_seen_world(records: dict[str, str]) -> FakeNet:
+    """One HIGH finding (``VULN`` in ``LODASH_PURL``), on a runs branch that already holds ``records``."""
+    net = chain_net(records)
+    net.on("GET", rf"/repos/{TARGET}/dependabot/alerts", ok([alert()]))
+    return net
+
+
+def written_finding(net: FakeNet) -> run_record.FindingEntry:
+    saved = run_record.from_json(put_texts(net)[0])
+    rows = [f for f in saved.findings if (f.vuln_id, f.purl) == (VULN, LODASH_PURL)]
+    assert len(rows) == 1, rows
+    return rows[0]
+
+
+class FindingFirstSeen(unittest.TestCase):
+    """The run that first recorded a finding, and the tip of the default branch it was then."""
+
+    def run_once(
+        self,
+        net: FakeNet,
+        *,
+        run_id: str = "1000-1",
+        now: datetime = NOW,
+    ) -> Any:
+        outcome = execute(net, policy_text([TARGET]), run_id=run_id, now=now)
+        self.assertEqual(outcome.exit_code, 0, outcome.messages)
+        return outcome
+
+    def values(self, net: FakeNet) -> tuple[str | None, str | None]:
+        row = written_finding(net)
+        return row.first_seen_run_id, row.component_first_seen_sha
+
+    def test_with_no_earlier_record_both_values_are_this_runs(self) -> None:
+        net = first_seen_world({})
+        self.run_once(net)
+        self.assertEqual(self.values(net), ("1000-1", SHA))
+
+    def test_a_finding_the_earlier_record_lacks_starts_here(self) -> None:
+        other = finding_row("900-1", EARLIER_SHA, purl="pkg:npm/other@1.0.0")
+        another = finding_row("900-1", EARLIER_SHA, vuln="CVE-2021-0002")
+        net = first_seen_world(
+            {record_path("999-1"): record_with_findings("999-1", [other, another])}
+        )
+        self.run_once(net)
+        self.assertEqual(self.values(net), ("1000-1", SHA))
+
+    def test_the_tip_is_the_default_branch_not_the_commit_the_sbom_names(self) -> None:
+        net = first_seen_world({})
+        net.on("GET", r"/branches/main$", ok({"commit": {"sha": BRANCH_HEAD}}))
+        self.run_once(net)
+        self.assertEqual(self.values(net), ("1000-1", BRANCH_HEAD))
+
+    def test_values_in_the_earlier_record_are_carried_over(self) -> None:
+        earlier = record_with_findings("999-1", [finding_row("900-1", EARLIER_SHA)])
+        net = first_seen_world({record_path("999-1"): earlier})
+        self.run_once(net)
+        self.assertEqual(self.values(net), ("900-1", EARLIER_SHA))
+
+    def test_a_null_run_id_becomes_the_earlier_records_run_id_and_the_sha_stays_null(
+        self,
+    ) -> None:
+        # The run that wrote 999-1 did not record the finding's first run, so it saw the finding no
+        # later than 999-1. Its tip is not in the record, and a tip is not guessed.
+        earlier = record_with_findings("999-1", [finding_row()])
+        net = first_seen_world({record_path("999-1"): earlier})
+        self.run_once(net)
+        self.assertEqual(self.values(net), ("999-1", None))
+
+    def test_the_values_are_carried_on_by_the_run_after(self) -> None:
+        earlier = record_with_findings("999-1", [finding_row()])
+        net = first_seen_world({record_path("999-1"): earlier})
+        self.run_once(net)
+        second_text = put_texts(net)[0]
+        again = first_seen_world(
+            {record_path("999-1"): earlier, record_path("1000-1"): second_text}
+        )
+        self.run_once(again, run_id="1001-1")
+        self.assertEqual(self.values(again), ("999-1", None))
+
+    def test_an_earlier_record_that_cannot_be_read_is_not_a_failure(self) -> None:
+        net = first_seen_world({record_path("999-1"): "{ not json"})
+        outcome = self.run_once(net)
+        self.assertEqual(self.values(net), ("1000-1", SHA))
+        notes = [m for m in outcome.messages if "first-seen" in m]
+        self.assertEqual(len(notes), 1, outcome.messages)
+        self.assertIn("999-1", notes[0])
+
+    def test_an_earlier_record_of_an_older_schema_is_not_used(self) -> None:
+        earlier = record_with_findings(
+            "999-1", [finding_row("900-1", EARLIER_SHA)], schema_version=1
+        )
+        net = first_seen_world({record_path("999-1"): earlier})
+        outcome = self.run_once(net)
+        self.assertEqual(self.values(net), ("1000-1", SHA))
+        self.assertEqual(
+            len([m for m in outcome.messages if "first-seen" in m]), 1, outcome.messages
+        )
+
+    def test_a_branch_that_cannot_be_listed_is_not_a_failure_of_the_scan(self) -> None:
+        net = first_seen_world({})
+        net.on("GET", r"/git/trees/", ok({"message": "Not Found"}, 404))
+        outcome = execute(net, policy_text([TARGET]))
+        notes = [m for m in outcome.messages if "first-seen" in m]
+        self.assertEqual(len(notes), 1, outcome.messages)
+        self.assertEqual(outcome.exit_code, 1)  # the save itself failed
+        self.assertIsNone(outcome.saved_path)
+        self.assertEqual(
+            [f.first_seen_run_id for f in outcome.record.findings], [RUN_ID]
+        )
+
+    def test_the_same_repository_in_another_case_is_the_same_finding(self) -> None:
+        earlier = record_with_findings(
+            "999-1",
+            [finding_row("900-1", EARLIER_SHA, repo="Example-Org/Example-Repo")],
+        )
+        net = first_seen_world({record_path("999-1"): earlier})
+        self.run_once(net)
+        self.assertEqual(self.values(net), ("900-1", EARLIER_SHA))
+
+    def test_a_different_id_or_component_is_not_the_same_finding(self) -> None:
+        rows = [
+            finding_row("900-1", EARLIER_SHA, vuln="cve-2021-0001"),
+            finding_row("900-1", EARLIER_SHA, purl=LODASH_PURL.upper()),
+        ]
+        net = first_seen_world(
+            {record_path("999-1"): record_with_findings("999-1", rows)}
+        )
+        self.run_once(net)
+        self.assertEqual(self.values(net), ("1000-1", SHA))
+
+    def test_the_newest_record_of_the_month_is_the_one_read_and_newest_is_numeric(
+        self,
+    ) -> None:
+        old = record_with_findings("999-1", [finding_row("old-run", "1" * 40)])
+        new = record_with_findings(
+            "1001-1", [finding_row("new-run", "2" * 40)], digest(old)
+        )
+        net = first_seen_world({record_path("999-1"): old, record_path("1001-1"): new})
+        self.run_once(net, run_id="1002-1")
+        self.assertEqual(self.values(net), ("new-run", "2" * 40))
+
+    def test_the_first_run_of_a_month_does_not_read_the_month_before(self) -> None:
+        january = record_with_findings("998-1", [finding_row("900-1", EARLIER_SHA)])
+        net = first_seen_world({record_path("998-1"): january})
+        self.run_once(net, run_id="1100-1", now=NOW_FEB)
+        self.assertEqual(self.values(net), ("1100-1", SHA))
+
+    def test_a_repository_whose_tip_is_not_known_has_no_sha_of_its_own(self) -> None:
+        real = aggregator.fetch_repo
+
+        def without_tip(api: GitHubApi, repo: Repo, now: datetime) -> RepoFetch:
+            fetched_repo = real(api, repo, now)
+            fetched_repo.head_sha = None
+            return fetched_repo
+
+        for label, tip in (("none", None), ("not a commit", "main")):
+            with self.subTest(label):
+
+                def with_tip(
+                    api: GitHubApi, repo: Repo, now: datetime, tip: Any = tip
+                ) -> RepoFetch:
+                    fetched_repo = without_tip(api, repo, now)
+                    fetched_repo.head_sha = tip
+                    return fetched_repo
+
+                net = first_seen_world({})
+                with mock.patch.object(aggregator, "fetch_repo", with_tip):
+                    self.run_once(net)
+                self.assertEqual(self.values(net), ("1000-1", None))
+
+    def test_a_tip_that_is_not_known_does_not_replace_a_carried_one(self) -> None:
+        real = aggregator.fetch_repo
+
+        def without_tip(api: GitHubApi, repo: Repo, now: datetime) -> RepoFetch:
+            fetched_repo = real(api, repo, now)
+            fetched_repo.head_sha = None
+            return fetched_repo
+
+        earlier = record_with_findings("999-1", [finding_row("900-1", EARLIER_SHA)])
+        net = first_seen_world({record_path("999-1"): earlier})
+        with mock.patch.object(aggregator, "fetch_repo", without_tip):
+            self.run_once(net)
+        self.assertEqual(self.values(net), ("900-1", EARLIER_SHA))
+
+    def test_nothing_else_of_the_run_changes(self) -> None:
+        control = first_seen_world({})
+        control_outcome = self.run_once(control)
+        earlier = record_with_findings("999-1", [finding_row("900-1", EARLIER_SHA)])
+        net = first_seen_world({record_path("999-1"): earlier})
+        outcome = self.run_once(net)
+        blank = [
+            dataclasses.replace(
+                f, first_seen_run_id=None, component_first_seen_sha=None
+            )
+            for f in outcome.record.findings
+        ]
+        control_blank = [
+            dataclasses.replace(
+                f, first_seen_run_id=None, component_first_seen_sha=None
+            )
+            for f in control_outcome.record.findings
+        ]
+        self.assertEqual(blank, control_blank)
+        self.assertEqual(outcome.record.issues, control_outcome.record.issues)
+
+
 if __name__ == "__main__":
     unittest.main()

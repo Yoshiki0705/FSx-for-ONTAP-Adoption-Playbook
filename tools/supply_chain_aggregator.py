@@ -48,6 +48,23 @@ The record chain is guarded around the write of the run record (``guard_chain``)
 A tag that cannot be created is a warning: the record stays, and the next run starts without a recorded value.
 Protecting the tags with a ruleset is a maintainer's setting and is not made here.
 
+Where a Finding was first seen (``first_seen_values``). Each ``findings`` entry of the run record carries
+``first_seen_run_id`` (the run that first recorded the Finding, which is ``(repo, vuln_id, purl)`` with the
+repository compared without regard to case) and ``component_first_seen_sha``. The second is the tip of the
+repository's default branch when that run read it (``RepoFetch.head_sha``, the answer of the branches endpoint; no
+call is added for it). It is NOT the commit in which the component version first appeared: it is the tip at the
+time this Aggregator first observed the Finding, and the commit that introduced the component is that one or an
+earlier one. Nothing here searches for the introducing commit. Both values are inherited from the newest run record
+of the same month (``read_previous_findings``) when it has the Finding. That record's ``first_seen_run_id`` being
+``None`` (written before the field was filled) gives its own ``run_id``: the Finding was seen no later than that
+run. Its ``component_first_seen_sha`` being ``None`` stays ``None``, since the tip of that run is not recorded and
+is not guessed. A Finding the record does not have, and any run with no record before it in the month, starts with
+this run's ``run_id`` and this run's tip (``None`` when the tip is not 40 lowercase hex digits). The month before
+is not read: the first run of a month inherits nothing, so every Finding starts afresh there, and no note says so.
+A record that cannot be read,
+is not a run record, or is older than schema version 2 is not used, a note is added to the extra record's
+warnings, and the run goes on. Nothing is fetched from outside the runs branch for this.
+
 The run record has no place for ``skipped_paths`` or for the pilot's counts, and its schema is a copy that is not
 changed here. So a second file, the extra record, is written after the run record, on the same branch, at
 ``runs-extra/<YYYY>/<MM>/<run id>.json``. It names the run record (path and SHA-256) and carries ``skipped_paths``
@@ -2764,6 +2781,109 @@ def recent_outcomes(
     return out
 
 
+@dataclass(frozen=True)
+class PreviousFindings:
+    """The findings of the run record before this run, as ``first_seen_values`` reads them.
+
+    Attributes:
+        run_id: The ``run_id`` of that record.
+        rows: Its findings by ``finding_key``.
+    """
+
+    run_id: str
+    rows: Mapping[tuple[str, str, str], run_record.FindingEntry]
+
+
+def finding_key(repo: str, vuln_id: str, purl: str) -> tuple[str, str, str]:
+    """What names one Finding across runs: the repository (case does not matter), the id and the purl."""
+    return (repo.lower(), vuln_id, purl)
+
+
+def read_previous_findings(
+    hub: GitHubApi, hub_repo: Repo, branch: str, month: str
+) -> tuple[PreviousFindings | None, str | None]:
+    """The findings of the newest run record of ``month`` (``YYYY-MM``), and a note when one could not be used.
+
+    Only records of the same month are read, so the first run of a month has nothing to inherit from and starts
+    every finding afresh: this module cannot read the month before without a second listing of the branch that
+    the chain guard does not already make for it. The newest record is the one with the highest
+    ``<run id>-<attempt>`` (the order of ``_record_sort_key``); it is not looked up through the chain ledger, so a
+    record that a maintainer abandoned after a fork can be the one read, which changes nothing about a finding
+    that both branches of the fork recorded alike.
+
+    Nothing here fails the run. A month with no record gives ``(None, None)``. A record that cannot be read, that
+    is not JSON or a run record, or whose ``schema_version`` is not the current one (a version 1 record has no
+    values to carry) gives ``(None, note)``, and the findings start afresh. The branch is read with the Hub's
+    token, like ``recent_outcomes``; the answer is never written back.
+    """
+    try:
+        paths = [
+            p for p in list_run_paths(hub, hub_repo, branch) if _path_month(p) == month
+        ]
+    except (HttpError, RateLimited, TransportError, ValueError, KeyError) as exc:
+        note = f"first-seen values not inherited: the runs branch was not listed: {exc}"
+        return None, note[:300]
+    if not paths:
+        return None, None
+    path = paths[-1]
+    try:
+        text = hub.read_file(_repo_text(hub_repo), path, branch)
+        data = json.loads(text)
+        version = data.get("schema_version") if isinstance(data, dict) else None
+        if version != run_record.SCHEMA_VERSION:
+            return (
+                None,
+                f"first-seen values not inherited from {path}: schema_version is {version!r}, not {run_record.SCHEMA_VERSION}",
+            )
+        record = run_record.from_json(text)
+    except (HttpError, RateLimited, TransportError, ValueError, KeyError) as exc:
+        return None, f"first-seen values not inherited from {path}: {exc}"[:300]
+    rows: dict[tuple[str, str, str], run_record.FindingEntry] = {}
+    for entry in record.findings:
+        rows.setdefault(finding_key(entry.repo, entry.vuln_id, entry.purl), entry)
+    return PreviousFindings(record.run_id, rows), None
+
+
+def first_seen_values(
+    previous: PreviousFindings | None,
+    repo: str,
+    vuln_id: str,
+    purl: str,
+    run_id: str,
+    head_sha: str | None,
+) -> tuple[str | None, str | None]:
+    """``(first_seen_run_id, component_first_seen_sha)`` of one Finding of this run.
+
+    ``first_seen_run_id`` is the run that first recorded the Finding, ``(repo, vuln_id, purl)`` with the
+    repository compared without regard to case. ``component_first_seen_sha`` is the commit at the tip of the
+    repository's default branch when that run read it.
+
+    The second is not the commit in which the component version first appeared. It is the tip when this
+    Aggregator first observed the Finding, and the commit that introduced the component is that one or an earlier
+    one. Nothing here looks for it: that would need a history walk that no input of this run provides.
+
+    * The earlier record (``read_previous_findings``) has the Finding: both values are carried over. A
+      ``first_seen_run_id`` that is ``None`` there (a record written before this field was filled) becomes that
+      record's ``run_id``: the Finding was seen no later than that run, though it may have been seen earlier. The
+      sha is carried as it is, and stays ``None`` when it is ``None``: the tip of that run is not in the record,
+      and it is not guessed, so such a Finding has no sha for as long as it lives.
+    * It does not have the Finding, or there is no earlier record: the values are this run's ``run_id`` and the tip
+      of this run, ``None`` when the tip is not known (not 40 lowercase hex digits).
+    """
+    before = (
+        None
+        if previous is None
+        else previous.rows.get(finding_key(repo, vuln_id, purl))
+    )
+    if previous is None or before is None:
+        tip = head_sha if head_sha and HEX40.fullmatch(head_sha) else None
+        return run_id, tip
+    return (
+        before.first_seen_run_id or previous.run_id,
+        before.component_first_seen_sha,
+    )
+
+
 class ChainGuardError(Exception):
     """The month's records cannot take a new record; nothing is written."""
 
@@ -3415,8 +3535,22 @@ def run(
 
     kev_ids = frozenset(feeds.snapshot.kev or ())
     epss_table = feeds.snapshot.epss or {}
-    finding_entries = tuple(
-        run_record.FindingEntry(
+    heads = {_repo_text(f.repo).lower(): f.head_sha or "" for f in fetches}
+    # The runs branch is read only for the month this run will be stored under, and only the newest record.
+    previous, previous_note = read_previous_findings(
+        hub, cfg.hub, cfg.runs_branch, f"{started.year:04d}-{started.month:02d}"
+    )
+
+    def finding_entry(f: Finding) -> run_record.FindingEntry:
+        first_run, first_sha = first_seen_values(
+            previous,
+            _repo_text(f.repo),
+            f.vuln_id,
+            f.component.purl,
+            cfg.run_id,
+            heads.get(_repo_text(f.repo).lower()),
+        )
+        return run_record.FindingEntry(
             repo=_repo_text(f.repo),
             vuln_id=f.vuln_id,
             purl=f.component.purl,
@@ -3432,13 +3566,17 @@ def run(
                 None if feeds.snapshot.kev is None else kev_ids,
                 policy.opening_threshold,
             ),
+            first_seen_run_id=first_run,
+            component_first_seen_sha=first_sha,
         )
+
+    finding_entries = tuple(
+        finding_entry(f)
         for f in sorted(
             findings,
             key=lambda f: (_repo_text(f.repo).lower(), f.vuln_id, f.component.purl),
         )
     )
-    heads = {_repo_text(f.repo).lower(): f.head_sha or "" for f in fetches}
     statuses = _vex_statuses(vex_docs)
     exclusions = tuple(
         run_record.VexExclusion(
@@ -3571,6 +3709,7 @@ def run(
         warnings=(
             *(w for f in fetch_ok_repos for w in f.warnings),
             *pilot_notes,
+            *([previous_note] if previous_note else []),
         ),
         detector_signals=build_detector_signals(plan),
         detection_excluded_unknown_origin=sum(
