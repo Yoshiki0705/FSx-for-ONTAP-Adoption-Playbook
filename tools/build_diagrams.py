@@ -416,7 +416,7 @@ LABELS: dict[str, dict[str, str]] = {
     },
     # --- archive with verify-then-delete over S3 Access Points (archive-verify-delete) ---
     "avd_control_frame": {
-        "ja": "AWS Step Functions が順に呼ぶ: 選ぶ → 記録 → 写す → 照合 → 承認 → 消す",
+        "ja": "AWS Step Functions が順に呼ぶ: 選択 → 記録 → コピー → 整合性チェック → 承認 → 削除",
         "en": "AWS Step Functions calls in order: select, record, copy, verify, approve, delete",
     },
     "avd_sfn": {"ja": "AWS Step Functions", "en": "AWS Step Functions"},
@@ -429,7 +429,7 @@ LABELS: dict[str, dict[str, str]] = {
         "en": "AWS Fargate<br>(hash and copy,<br>over 5 GiB)",
     },
     "avd_dynamodb": {
-        "ja": "Amazon<br>DynamoDB<br>（台帳）",
+        "ja": "Amazon<br>DynamoDB<br>（状態の記録）",
         "en": "Amazon<br>DynamoDB<br>(ledger)",
     },
     "avd_sns": {
@@ -450,7 +450,7 @@ LABELS: dict[str, dict[str, str]] = {
         "en": "Amazon S3 bucket<br>S3 Glacier Instant Retrieval /<br>Flexible Retrieval /<br>Deep Archive",
     },
     "avd_second": {
-        "ja": "Amazon S3<br>（2 つ目の写し）",
+        "ja": "Amazon S3<br>（2 つ目のコピー）",
         "en": "Amazon S3<br>(second copy)",
     },
     "avd_backup": {
@@ -471,7 +471,7 @@ LABELS: dict[str, dict[str, str]] = {
     },
     "avd_backup_edge": {"ja": "経路 A", "en": "Route A"},
     "avd_head_edge": {
-        "ja": "HeadObject<br>（コピー先の照合）",
+        "ja": "HeadObject<br>（コピー先の整合性チェック）",
         "en": "HeadObject<br>(destination check)",
     },
     "avd_backup_bucket": {
@@ -493,8 +493,123 @@ LABELS: dict[str, dict[str, str]] = {
         "en": "Data management software such as Komprise<br>(selects only)",
     },
     "avd_restore_note": {
-        "ja": "戻す流れ（図にない向き）: バケットで復元を要求し、完了を待ち、Access Points へ CopyObject で戻す。所有者、モード、更新時刻は NFS で付け直す。",
+        "ja": "復元の流れ（図にない向き）: バケットで復元を要求し、完了を待ち、Access Points へ CopyObject でコピーし直す。所有者、モード、更新時刻は NFS で付け直す。",
         "en": "Restore (the direction not drawn): request a restore in the bucket, wait, then CopyObject back through the access point. Owner, mode and mtime are re-applied over NFS.",
+    },
+    # --- archive and ingest overview, and the two direction figures (archive-ingest-overview,
+    # archive-direction-flow, ingest-from-bucket) ---
+    "aio_archive_frame": {
+        "ja": "アーカイブの向き: コピー → 整合性チェック → 承認 → 元ファイルの削除",
+        "en": "Archive direction: copy, integrity check, approval, delete the originals",
+    },
+    "aio_ingest_frame": {
+        "ja": "取り込みの向き: 承認（既定は必要）→ コピー → 整合性チェック。削除も上書きもしない",
+        "en": "Ingest direction: approval (on by default), copy, integrity check. No delete, no overwrite",
+    },
+    "aio_sfn": {"ja": "AWS Step Functions", "en": "AWS Step Functions"},
+    "aio_lambda": {
+        "ja": "AWS Lambda<br>（承認の記録）",
+        "en": "AWS Lambda<br>(records<br>the approval)",
+    },
+    "aio_approver": {
+        "ja": "承認する人",
+        "en": "Approver",
+    },
+    "aio_approver_default": {
+        "ja": "承認する人<br>（既定は必要）",
+        "en": "Approver<br>(on by default)",
+    },
+    "aio_fsx": {
+        "ja": "Amazon FSx for<br>NetApp ONTAP",
+        "en": "Amazon FSx for<br>NetApp ONTAP",
+    },
+    "aio_archive_bucket": {
+        "ja": "Amazon S3 汎用バケット<br>（アーカイブ先）",
+        "en": "Amazon S3 bucket<br>(archive)",
+    },
+    "aio_source_bucket": {
+        "ja": "Amazon S3 汎用バケット<br>（取り込み元）",
+        "en": "Amazon S3 bucket<br>(source)",
+    },
+    "aio_ask_edge": {"ja": "承認を依頼", "en": "Ask for approval"},
+    "aio_ask_short": {"ja": "承認を依頼", "en": "Request"},
+    "aio_reply_edge": {"ja": "承認", "en": "Approve"},
+    "aio_archive_copy_edge": {
+        "ja": "コピーと整合性チェック",
+        "en": "Copy and integrity check",
+    },
+    "aio_ingest_copy_edge": {"ja": "コピー", "en": "Copy"},
+    "adf_frame": {
+        "ja": "AWS Step Functions が順に呼ぶ: 選択 → 記録 → コピー → 整合性チェック → 承認 → 削除",
+        "en": "AWS Step Functions calls in order: select, record, copy, integrity check, approve, delete",
+    },
+    "adf_lambda_hash": {
+        "ja": "AWS Lambda<br>（5 GiB 以下の<br>ハッシュ）",
+        "en": "AWS Lambda<br>(hash,<br>up to 5 GiB)",
+    },
+    "adf_fargate": {
+        "ja": "AWS Fargate<br>（5 GiB 超の<br>ハッシュ、<br>コピー）",
+        "en": "AWS Fargate<br>(hash and copy,<br>over 5 GiB)",
+    },
+    "adf_dynamodb": {
+        "ja": "Amazon<br>DynamoDB<br>（状態の記録）",
+        "en": "Amazon<br>DynamoDB<br>(state)",
+    },
+    "adf_calls_edge": {
+        "ja": "CopyObject、DeleteObject<br>HeadObject",
+        "en": "CopyObject, DeleteObject<br>HeadObject",
+    },
+    "adf_copy_edge": {
+        "ja": "チェックサム付きの<br>サーバー側コピー",
+        "en": "Server-side copy<br>with a checksum",
+    },
+    "adf_second_edge": {
+        "ja": "2 つ目のコピー<br>（任意）",
+        "en": "Second copy<br>(optional)",
+    },
+    "adf_archive_bucket": {
+        "ja": "Amazon S3 汎用バケット<br>S3 Glacier Flexible Retrieval /<br>Deep Archive",
+        "en": "Amazon S3 bucket<br>S3 Glacier Flexible Retrieval /<br>Deep Archive",
+    },
+    "adf_second_bucket": {
+        "ja": "Amazon S3 汎用バケット<br>（2 つ目のコピー）",
+        "en": "Amazon S3 bucket<br>(second copy)",
+    },
+    "adf_note": {
+        "ja": "選択は、ONTAP REST API で得た最終アクセス時刻による。2 つ目のバケットへのコピーは任意で、元の削除は、承認と整合性チェックの結果が揃ったファイルだけに行う。",
+        "en": "Files are selected by last access time from the ONTAP REST API. The second bucket is optional. Only files with an approval and a matching integrity check are deleted.",
+    },
+    "ifb_frame": {
+        "ja": "AWS Step Functions が順に呼ぶ: 一覧 → 承認（任意）→ 復元 → コピー → 整合性チェック",
+        "en": "AWS Step Functions calls in order: list, approve (optional), restore, copy, integrity check",
+    },
+    "ifb_lambda_check": {
+        "ja": "AWS Lambda<br>（5 GiB 以下の<br>読み戻し）",
+        "en": "AWS Lambda<br>(read back,<br>up to 5 GiB)",
+    },
+    "ifb_fargate": {
+        "ja": "AWS Fargate<br>（5 GiB 超の<br>コピー、<br>読み戻し）",
+        "en": "AWS Fargate<br>(copy and read<br>back, over 5 GiB)",
+    },
+    "ifb_calls_edge": {
+        "ja": "CopyObject、読み戻し",
+        "en": "CopyObject, read back",
+    },
+    "ifb_copy_edge": {
+        "ja": "S3 Glacier は<br>復元してから<br>コピー",
+        "en": "S3 Glacier:<br>restore first,<br>then copy",
+    },
+    "ifb_exists_edge": {
+        "ja": "既にあるキーは EXISTS<br>（上書きしない）",
+        "en": "An existing key is EXISTS<br>(not overwritten)",
+    },
+    "ifb_source_bucket": {
+        "ja": "Amazon S3 汎用バケット<br>（取り込み元）",
+        "en": "Amazon S3 bucket<br>(source)",
+    },
+    "ifb_note": {
+        "ja": "コピーの後、所有者とモードは、POSIX メタデータから作る再付与スクリプトで NFS から付け直す。元のオブジェクトも Access Points のファイルも削除しない。",
+        "en": "After the copy, owner and mode are re-applied over NFS with a script built from the POSIX metadata. Neither the source objects nor the files on the access point are deleted.",
     },
     "region_source": {
         "ja": "ap-northeast-1（東京）",
@@ -2201,6 +2316,276 @@ def _archive_verify_delete() -> Diagram:
     )
 
 
+def _archive_ingest_overview() -> Diagram:
+    """Both directions between a volume and S3, one row each so every edge reads rightwards.
+
+    The ingest row draws the volume on the right and the source bucket on the left, as the archive
+    round trip does, because the flow check forbids a leftward edge. Each row has the same control
+    line above its access point: AWS Step Functions, the person who approves, and the AWS Lambda
+    function that records the approval. Detail per direction is in the two direction figures.
+    """
+
+    def row(top: int, prefix: str, frame: str) -> tuple:
+        return (
+            Frame(f"{prefix}_frame", frame, 25, top, 940, 370),
+            Node(f"{prefix}_sfn", "step_functions", "aio_sfn", 170, top + 50),
+            Node(f"{prefix}_lam", "lambda", "aio_lambda", 640, top + 50),
+        )
+
+    a_frame, a_sfn, a_lam = row(70, "a", "aio_archive_frame")
+    i_frame, i_sfn, i_lam = row(460, "i", "aio_ingest_frame")
+    return Diagram(
+        name="archive-ingest-overview",
+        diagram_id="archive-ingest-overview",
+        width=990,
+        height=870,
+        groups=(Group("aws_cloud", "aws_cloud", 10, 20, 960, 830),),
+        frames=(a_frame, i_frame),
+        boxes=(
+            Box("a_app", "aio_approver", 370, 70 + 50, 140, 80),
+            Box("i_app", "aio_approver_default", 370, 460 + 50, 140, 80),
+        ),
+        nodes=(
+            a_sfn,
+            a_lam,
+            Node("a_fsx", "fsx_ontap", "aio_fsx", 60, 70 + 210),
+            Node("a_ap", "s3_access_point", "avd_ap", 300, 70 + 226),
+            Node("a_s3", "s3", "aio_archive_bucket", 560, 70 + 210),
+            i_sfn,
+            i_lam,
+            Node("i_s3", "s3", "aio_source_bucket", 90, 460 + 210),
+            Node("i_ap", "s3_access_point", "avd_ap", 300, 460 + 226),
+            Node("i_fsx", "fsx_ontap", "aio_fsx", 560, 460 + 210),
+        ),
+        edges=(
+            Edge("a_e1", "a_sfn", "a_ap", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
+            Edge(
+                "a_e2",
+                "a_sfn",
+                "a_app",
+                "aio_ask_short",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_at=-0.2,
+                label_offset=(0, -22),
+            ),
+            Edge(
+                "a_e3",
+                "a_app",
+                "a_lam",
+                "aio_reply_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -22),
+            ),
+            Edge("a_e4", "a_fsx", "a_ap", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge(
+                "a_e5",
+                "a_ap",
+                "a_s3",
+                "aio_archive_copy_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -30),
+            ),
+            Edge("i_e1", "i_sfn", "i_ap", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
+            Edge(
+                "i_e2",
+                "i_sfn",
+                "i_app",
+                "aio_ask_short",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_at=-0.2,
+                label_offset=(0, -22),
+            ),
+            Edge(
+                "i_e3",
+                "i_app",
+                "i_lam",
+                "aio_reply_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -22),
+            ),
+            Edge(
+                "i_e4",
+                "i_s3",
+                "i_ap",
+                "aio_ingest_copy_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -30),
+            ),
+            Edge("i_e5", "i_ap", "i_fsx", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+        ),
+    )
+
+
+def _archive_direction_flow() -> Diagram:
+    """The archive direction alone: who calls what, and where the bytes go.
+
+    AWS Step Functions sits at the left of the control frame. Its trunk runs right and drops to each
+    callee, and the drop to the access point lands left of everything else so it crosses no label.
+    The approver is a box on the same row, with an edge to the AWS Lambda function that records the
+    approval. The data row reads from the volume to the archive bucket, and the optional second
+    bucket hangs beneath it, fed from the access point directly.
+    """
+    return Diagram(
+        name="archive-direction-flow",
+        diagram_id="archive-direction-flow",
+        width=990,
+        height=1000,
+        groups=(Group("aws_cloud", "aws_cloud", 10, 20, 960, 850),),
+        frames=(Frame("control", "adf_frame", 25, 70, 940, 370),),
+        boxes=(Box("approver", "avd_approver_box", 370, 250, 110, 80),),
+        notes=(Note("note", "adf_note", 25, 890, 940, 80),),
+        nodes=(
+            Node("sfn", "step_functions", "avd_sfn", 170, 110),
+            Node("lam_appr", "lambda", "aio_lambda", 520, 250),
+            Node("lam_hash", "lambda", "adf_lambda_hash", 645, 250),
+            Node("far", "fargate", "adf_fargate", 760, 250),
+            Node("ddb", "dynamodb", "adf_dynamodb", 870, 250),
+            Node("fsx", "fsx_ontap", "avd_fsx", 60, 520),
+            Node("ap", "s3_access_point", "avd_ap", 300, 536),
+            Node("arc", "s3", "adf_archive_bucket", 560, 520),
+            Node("sec", "s3", "adf_second_bucket", 560, 720),
+        ),
+        edges=(
+            Edge(
+                "e_calls",
+                "sfn",
+                "ap",
+                "adf_calls_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.5, 0.0),
+                label_at=0.85,
+                label_offset=(-115, -15),
+            ),
+            Edge(
+                "e_appr",
+                "sfn",
+                "approver",
+                "aio_ask_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.5, 0.0),
+                label_at=-0.3,
+                label_offset=(0, -22),
+            ),
+            Edge(
+                "e_reply",
+                "approver",
+                "lam_appr",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+            ),
+            Edge("e_hash", "sfn", "lam_hash", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
+            Edge("e_far", "sfn", "far", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
+            Edge("e_ddb", "sfn", "ddb", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
+            Edge("e_fsx", "fsx", "ap", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge(
+                "e_copy",
+                "ap",
+                "arc",
+                "adf_copy_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -40),
+            ),
+            Edge(
+                "e_second",
+                "ap",
+                "sec",
+                "adf_second_edge",
+                exit_at=(1.0, 0.85),
+                entry_at=(0.0, 0.5),
+                label_offset=(-90, 30),
+            ),
+        ),
+    )
+
+
+def _ingest_from_bucket() -> Diagram:
+    """The ingest direction alone, drawn with the source bucket on the left.
+
+    Same control frame as the archive figure, so the two read alike: the callee that differs is
+    the AWS Lambda function that reads the file back instead of hashing the source, and AWS Fargate
+    also copies above 5 GiB. Nothing in this direction deletes, so there is no delete label.
+    """
+    return Diagram(
+        name="ingest-from-bucket",
+        diagram_id="ingest-from-bucket",
+        width=990,
+        height=840,
+        groups=(Group("aws_cloud", "aws_cloud", 10, 20, 960, 690),),
+        frames=(Frame("control", "ifb_frame", 25, 70, 940, 370),),
+        boxes=(Box("approver", "aio_approver_default", 370, 250, 110, 80),),
+        notes=(Note("note", "ifb_note", 25, 730, 940, 80),),
+        nodes=(
+            Node("sfn", "step_functions", "avd_sfn", 170, 110),
+            Node("lam_appr", "lambda", "aio_lambda", 520, 250),
+            Node("lam_check", "lambda", "ifb_lambda_check", 645, 250),
+            Node("far", "fargate", "ifb_fargate", 760, 250),
+            Node("ddb", "dynamodb", "adf_dynamodb", 870, 250),
+            Node("src", "s3", "ifb_source_bucket", 90, 520),
+            Node("ap", "s3_access_point", "avd_ap", 300, 536),
+            Node("fsx", "fsx_ontap", "avd_fsx", 620, 520),
+        ),
+        edges=(
+            Edge(
+                "e_calls",
+                "sfn",
+                "ap",
+                "ifb_calls_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.5, 0.0),
+                label_at=0.85,
+                label_offset=(120, -15),
+            ),
+            Edge(
+                "e_appr",
+                "sfn",
+                "approver",
+                "aio_ask_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.5, 0.0),
+                label_at=-0.3,
+                label_offset=(0, -22),
+            ),
+            Edge(
+                "e_reply",
+                "approver",
+                "lam_appr",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+            ),
+            Edge(
+                "e_check", "sfn", "lam_check", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)
+            ),
+            Edge("e_far", "sfn", "far", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
+            Edge("e_ddb", "sfn", "ddb", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
+            Edge(
+                "e_copy",
+                "src",
+                "ap",
+                "ifb_copy_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -62),
+            ),
+            Edge(
+                "e_fsx",
+                "ap",
+                "fsx",
+                "ifb_exists_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, 34),
+            ),
+        ),
+    )
+
+
 def _ebs_multi_az_block_storage_design() -> Diagram:
     """Two ways to keep block data synchronously in two AZs, and what each measured.
 
@@ -2376,6 +2761,9 @@ DIAGRAMS = (
     _s3files_s3ap_copy_bridge(),
     _s3api_in_files_out_ab(),
     _archive_verify_delete(),
+    _archive_ingest_overview(),
+    _archive_direction_flow(),
+    _ingest_from_bucket(),
     _ebs_multi_az_block_storage_design(),
     _ebs_adaptive_volumes_trim_check(),
 )
