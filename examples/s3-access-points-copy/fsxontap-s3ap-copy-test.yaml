@@ -1,0 +1,439 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Test environment for measuring S3 Access Points on Amazon FSx for NetApp ONTAP together with copy
+  tools: a first-generation Single-AZ file system (SINGLE_AZ_1), one SVM, UNIX and NTFS volumes, an S3
+  Access Point on the UNIX copy-destination volume, one Amazon Linux 2023 client reachable only
+  through Systems Manager, two general purpose buckets (one versioned with SSE-KMS, one with an
+  EventBridge notification), one S3 directory bucket, and an optional DataSync task between two
+  volumes. No S3 Object Lock, no SnapLock, no Vault Lock. The workgroup SMB server, the local SMB
+  user, the SMB shares, the name mapping and the S3 Access Point on the NTFS volume are NOT created
+  here - the Amazon FSx API has no action for the first three, and the last needs the SMB user to
+  exist first. Run setup-ontap.sh afterwards.
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label:
+          default: Where it goes
+        Parameters: [NamePrefix, VpcId, SubnetId]
+      - Label:
+          default: File system
+        Parameters: [FsxAdminSecretName, StorageCapacityGiB, ThroughputCapacity, AutomaticBackupRetentionDays]
+      - Label:
+          default: Client and options
+        Parameters: [ImageId, InstanceType, InstallCopyTools, CreateDataSync, DirectoryBucketAzId]
+Parameters:
+  NamePrefix:
+    Type: String
+    Default: copytest
+    AllowedPattern: '^[a-z][a-z0-9-]{2,20}$'
+    Description: Lower-case prefix for resource names and tags.
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: Existing VPC. This template creates no network infrastructure, only security groups.
+  SubnetId:
+    Type: AWS::EC2::Subnet::Id
+    Description: >-
+      Existing subnet for the file system and the client. It needs a route to the Systems Manager
+      endpoints (a NAT gateway or the three ssm / ssmmessages / ec2messages interface endpoints) and,
+      when InstallCopyTools is true, to the internet.
+  FsxAdminSecretName:
+    Type: String
+    MinLength: 1
+    Description: >-
+      Name of an existing AWS Secrets Manager secret whose SecretString is JSON with a "password" key.
+      setup-environment.sh creates it when it does not exist. Resolved at create time, so the password
+      appears in no parameter and no output.
+  StorageCapacityGiB:
+    Type: Number
+    Default: 1024
+    MinValue: 1024
+    Description: SSD capacity in GiB. 1024 is the minimum for a first-generation Single-AZ file system.
+  ThroughputCapacity:
+    Type: Number
+    Default: 128
+    AllowedValues: [128, 256, 512, 1024, 2048, 4096]
+    Description: Throughput capacity in MBps. The measurements in the Hub notes used 128.
+  AutomaticBackupRetentionDays:
+    Type: Number
+    Default: 0
+    MinValue: 0
+    MaxValue: 90
+    Description: >-
+      0 disables automatic backups. The captured environment used 30; the default here is 0 because
+      a disposable test file system should leave no backup behind after teardown.
+  ImageId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+    Description: >-
+      Amazon Linux 2023. Resolved at every stack update, so an update that follows a new AMI release
+      replaces the instance. The client holds no state that is not in the volumes or buckets.
+  InstanceType:
+    Type: String
+    Default: t3.large
+  InstallCopyTools:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: >-
+      Installs rclone 1.76.0 and s5cmd 2.3.0 from their release pages. Needs internet access from the
+      subnet. A failed download does not fail the instance.
+  CreateDataSync:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: Creates two DataSync locations and one task from volume ct_src to volume ct_dsnfs.
+  DirectoryBucketAzId:
+    Type: String
+    Default: apne1-az4
+    AllowedPattern: '^[a-z0-9]+-az[0-9]+$'
+    Description: >-
+      Availability Zone ID for the S3 directory bucket. It does not have to match the subnet's
+      Availability Zone. Remove the DirectoryBucket resource if the Region has no directory buckets.
+Conditions:
+  InstallTools: !Equals [!Ref InstallCopyTools, 'true']
+  WithDataSync: !Equals [!Ref CreateDataSync, 'true']
+Resources:
+  ClientSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Client instance. No inbound rules; access is through Systems Manager.
+      VpcId: !Ref VpcId
+      Tags:
+        - Key: Name
+          Value: !Sub '${NamePrefix}-client'
+        - Key: Purpose
+          Value: s3ap-copy-test
+  FsxSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: File system. NFS, SMB and ONTAP management from the client group only.
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 111, ToPort: 111, SourceSecurityGroupId: !Ref ClientSecurityGroup, Description: NFS portmapper}
+        - {IpProtocol: udp, FromPort: 111, ToPort: 111, SourceSecurityGroupId: !Ref ClientSecurityGroup, Description: NFS portmapper}
+        - {IpProtocol: tcp, FromPort: 635, ToPort: 635, SourceSecurityGroupId: !Ref ClientSecurityGroup, Description: NFS mount}
+        - {IpProtocol: udp, FromPort: 635, ToPort: 635, SourceSecurityGroupId: !Ref ClientSecurityGroup, Description: NFS mount}
+        - {IpProtocol: tcp, FromPort: 2049, ToPort: 2049, SourceSecurityGroupId: !Ref ClientSecurityGroup, Description: NFS}
+        - {IpProtocol: udp, FromPort: 2049, ToPort: 2049, SourceSecurityGroupId: !Ref ClientSecurityGroup, Description: NFS}
+        - {IpProtocol: tcp, FromPort: 4045, ToPort: 4046, SourceSecurityGroupId: !Ref ClientSecurityGroup, Description: NFS lock and status}
+        - {IpProtocol: udp, FromPort: 4045, ToPort: 4046, SourceSecurityGroupId: !Ref ClientSecurityGroup, Description: NFS lock and status}
+        - {IpProtocol: tcp, FromPort: 445, ToPort: 445, SourceSecurityGroupId: !Ref ClientSecurityGroup, Description: SMB}
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, SourceSecurityGroupId: !Ref ClientSecurityGroup, Description: ONTAP REST API}
+      Tags:
+        - Key: Name
+          Value: !Sub '${NamePrefix}-fsx'
+        - Key: Purpose
+          Value: s3ap-copy-test
+  FileSystem:
+    Type: AWS::FSx::FileSystem
+    Properties:
+      FileSystemType: ONTAP
+      StorageCapacity: !Ref StorageCapacityGiB
+      StorageType: SSD
+      SubnetIds: [!Ref SubnetId]
+      SecurityGroupIds: [!Ref FsxSecurityGroup]
+      OntapConfiguration:
+        DeploymentType: SINGLE_AZ_1
+        ThroughputCapacity: !Ref ThroughputCapacity
+        AutomaticBackupRetentionDays: !Ref AutomaticBackupRetentionDays
+        FsxAdminPassword: !Sub '{{resolve:secretsmanager:${FsxAdminSecretName}:SecretString:password}}'
+      Tags:
+        - Key: Name
+          Value: !Sub '${NamePrefix}-dst'
+        - Key: Purpose
+          Value: s3ap-copy-test
+  Svm:
+    Type: AWS::FSx::StorageVirtualMachine
+    Properties:
+      FileSystemId: !Ref FileSystem
+      Name: ctdstsvm
+      RootVolumeSecurityStyle: UNIX
+  VolumeSource:
+    Type: AWS::FSx::Volume
+    Properties:
+      Name: ct_src
+      VolumeType: ONTAP
+      OntapConfiguration:
+        StorageVirtualMachineId: !Ref Svm
+        JunctionPath: /ct_src
+        SizeInMegabytes: '20480'
+        SecurityStyle: UNIX
+        StorageEfficiencyEnabled: 'true'
+        SnapshotPolicy: none
+        TieringPolicy: {Name: NONE}
+  VolumeRsync:
+    Type: AWS::FSx::Volume
+    Properties:
+      Name: ct_rsync
+      VolumeType: ONTAP
+      OntapConfiguration:
+        StorageVirtualMachineId: !Ref Svm
+        JunctionPath: /ct_rsync
+        SizeInMegabytes: '20480'
+        SecurityStyle: UNIX
+        StorageEfficiencyEnabled: 'true'
+        SnapshotPolicy: none
+        TieringPolicy: {Name: NONE}
+  VolumeDsnfs:
+    Type: AWS::FSx::Volume
+    Properties:
+      Name: ct_dsnfs
+      VolumeType: ONTAP
+      OntapConfiguration:
+        StorageVirtualMachineId: !Ref Svm
+        JunctionPath: /ct_dsnfs
+        SizeInMegabytes: '20480'
+        SecurityStyle: UNIX
+        StorageEfficiencyEnabled: 'true'
+        SnapshotPolicy: none
+        TieringPolicy: {Name: NONE}
+  VolumeDd:
+    Type: AWS::FSx::Volume
+    Properties:
+      Name: ct_dd
+      VolumeType: ONTAP
+      OntapConfiguration:
+        StorageVirtualMachineId: !Ref Svm
+        JunctionPath: /ct_dd
+        SizeInMegabytes: '20480'
+        SecurityStyle: UNIX
+        StorageEfficiencyEnabled: 'true'
+        SnapshotPolicy: none
+        TieringPolicy: {Name: NONE}
+  VolumePv:
+    Type: AWS::FSx::Volume
+    Properties:
+      Name: ct_pv
+      VolumeType: ONTAP
+      OntapConfiguration:
+        StorageVirtualMachineId: !Ref Svm
+        JunctionPath: /ct_pv
+        SizeInMegabytes: '20480'
+        SecurityStyle: UNIX
+        StorageEfficiencyEnabled: 'true'
+        SnapshotPolicy: none
+        TieringPolicy: {Name: NONE}
+  VolumeNtfs:
+    Type: AWS::FSx::Volume
+    Properties:
+      Name: ct_ntfs
+      VolumeType: ONTAP
+      OntapConfiguration:
+        StorageVirtualMachineId: !Ref Svm
+        JunctionPath: /ct_ntfs
+        SizeInMegabytes: '1024'
+        SecurityStyle: NTFS
+        StorageEfficiencyEnabled: 'false'
+        SnapshotPolicy: default
+        TieringPolicy: {Name: NONE}
+  AccessPointUnix:
+    Type: AWS::FSx::S3AccessPointAttachment
+    Properties:
+      Name: !Sub '${NamePrefix}-dst-ap'
+      Type: ONTAP
+      OntapConfiguration:
+        VolumeId: !Ref VolumeDsnfs
+        FileSystemIdentity:
+          Type: UNIX
+          UnixUser: {Name: root}
+  ClientRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ec2.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore'
+      Policies:
+        - PolicyName: s3ap-copy-test-client
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: ObjectAccessOnTestBucketsAndAccessPoints
+                Effect: Allow
+                Action: ['s3:*', 's3express:*']
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:s3:::${BucketPlain}'
+                  - !Sub 'arn:${AWS::Partition}:s3:::${BucketPlain}/*'
+                  - !Sub 'arn:${AWS::Partition}:s3:::${BucketVersioned}'
+                  - !Sub 'arn:${AWS::Partition}:s3:::${BucketVersioned}/*'
+                  - !Sub 'arn:${AWS::Partition}:s3express:${AWS::Region}:${AWS::AccountId}:bucket/${NamePrefix}-xz-*'
+                  - !Sub 'arn:${AWS::Partition}:s3:${AWS::Region}:${AWS::AccountId}:accesspoint/${NamePrefix}-*'
+                  - !Sub 'arn:${AWS::Partition}:s3:${AWS::Region}:${AWS::AccountId}:accesspoint/${NamePrefix}-*/object/*'
+              - Sid: ReadOwnSecrets
+                Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${NamePrefix}-*'
+              - Sid: ReadTemporaryParameters
+                Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${NamePrefix}/tmp-*'
+  ClientInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref ClientRole]
+  Client:
+    Type: AWS::EC2::Instance
+    DependsOn: [Svm]
+    Properties:
+      ImageId: !Ref ImageId
+      InstanceType: !Ref InstanceType
+      SubnetId: !Ref SubnetId
+      SecurityGroupIds: [!Ref ClientSecurityGroup]
+      IamInstanceProfile: !Ref ClientInstanceProfile
+      MetadataOptions:
+        HttpTokens: required
+        HttpPutResponseHopLimit: 2
+        HttpEndpoint: enabled
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs: {VolumeSize: 30, VolumeType: gp3, Encrypted: true, DeleteOnTermination: true}
+        - DeviceName: /dev/sdf
+          Ebs: {VolumeSize: 12, VolumeType: gp3, Encrypted: true, DeleteOnTermination: true}
+      UserData:
+        Fn::Base64: !Sub
+          - |
+            #!/bin/bash
+            set -u
+            dnf install -y nfs-utils cifs-utils amazon-efs-utils rsync jq >/var/log/client-bootstrap.log 2>&1
+            if [ "${Tools}" = "true" ]; then
+              cd /tmp
+              curl -fsSL -o rclone.zip https://downloads.rclone.org/v1.76.0/rclone-v1.76.0-linux-amd64.zip \
+                && dnf install -y unzip >>/var/log/client-bootstrap.log 2>&1 \
+                && unzip -oq rclone.zip && install -m 0755 rclone-v1.76.0-linux-amd64/rclone /usr/local/bin/rclone \
+                || echo "rclone install failed" >>/var/log/client-bootstrap.log
+              curl -fsSL -o s5cmd.tgz https://github.com/peak/s5cmd/releases/download/v2.3.0/s5cmd_2.3.0_Linux-64bit.tar.gz \
+                && tar -xzf s5cmd.tgz s5cmd && install -m 0755 s5cmd /usr/local/bin/s5cmd \
+                || echo "s5cmd install failed" >>/var/log/client-bootstrap.log
+            fi
+            touch /var/log/client-bootstrap.done
+          - Tools: !If [InstallTools, 'true', 'false']
+      Tags:
+        - Key: Name
+          Value: !Sub '${NamePrefix}-linux-client'
+        - Key: Purpose
+          Value: s3ap-copy-test
+  BucketPlain:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      NotificationConfiguration:
+        EventBridgeConfiguration: {EventBridgeEnabled: true}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      Tags:
+        - {Key: Purpose, Value: s3ap-copy-test}
+  BucketVersioned:
+    Type: AWS::S3::Bucket
+    Properties:
+      VersioningConfiguration: {Status: Enabled}
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - BucketKeyEnabled: true
+            ServerSideEncryptionByDefault: {SSEAlgorithm: 'aws:kms'}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      Tags:
+        - {Key: Purpose, Value: s3ap-copy-test}
+  DirectoryBucket:
+    Type: AWS::S3Express::DirectoryBucket
+    Properties:
+      BucketName: !Sub
+        - '${NamePrefix}-xz-${Suffix}--${DirectoryBucketAzId}--x-s3'
+        - Suffix: !Select [0, !Split ['-', !Select [2, !Split ['/', !Ref 'AWS::StackId']]]]
+      DataRedundancy: SingleAvailabilityZone
+      LocationName: !Ref DirectoryBucketAzId
+  RestoreLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/events/${NamePrefix}-restore'
+      RetentionInDays: 3
+  RestoreLogPolicy:
+    Type: AWS::Logs::ResourcePolicy
+    Properties:
+      PolicyName: !Sub '${NamePrefix}-events'
+      PolicyDocument: !Sub
+        - >-
+          {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":["delivery.logs.amazonaws.com","events.amazonaws.com"]},"Action":["logs:CreateLogStream","logs:PutLogEvents"],"Resource":"${LogGroupArn}:*"}]}
+        - LogGroupArn: !GetAtt RestoreLogGroup.Arn
+  RestoreRule:
+    Type: AWS::Events::Rule
+    DependsOn: [RestoreLogPolicy]
+    Properties:
+      Name: !Sub '${NamePrefix}-restore'
+      State: ENABLED
+      EventPattern:
+        source: [aws.s3]
+        detail-type: [Object Restore Completed, Object Restore Initiated]
+        detail:
+          bucket:
+            name: [!Ref BucketPlain]
+      Targets:
+        - Id: logs
+          Arn: !GetAtt RestoreLogGroup.Arn
+  DataSyncSourceLocation:
+    Type: AWS::DataSync::LocationFSxONTAP
+    Condition: WithDataSync
+    Properties:
+      StorageVirtualMachineArn: !GetAtt Svm.ResourceARN
+      SecurityGroupArns:
+        - !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:security-group/${ClientSecurityGroup.GroupId}'
+      Protocol:
+        NFS:
+          MountOptions: {Version: NFS3}
+      Subdirectory: /ct_src
+    DependsOn: [VolumeSource]
+  DataSyncDestinationLocation:
+    Type: AWS::DataSync::LocationFSxONTAP
+    Condition: WithDataSync
+    Properties:
+      StorageVirtualMachineArn: !GetAtt Svm.ResourceARN
+      SecurityGroupArns:
+        - !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:security-group/${ClientSecurityGroup.GroupId}'
+      Protocol:
+        NFS:
+          MountOptions: {Version: NFS3}
+      Subdirectory: /ct_dsnfs
+    DependsOn: [VolumeDsnfs]
+  DataSyncTask:
+    Type: AWS::DataSync::Task
+    Condition: WithDataSync
+    Properties:
+      Name: !Sub '${NamePrefix}-src-to-dsnfs'
+      SourceLocationArn: !Ref DataSyncSourceLocation
+      DestinationLocationArn: !Ref DataSyncDestinationLocation
+      Options:
+        VerifyMode: POINT_IN_TIME_CONSISTENT
+        OverwriteMode: ALWAYS
+        TransferMode: CHANGED
+        Atime: BEST_EFFORT
+        Mtime: PRESERVE
+        LogLevel: 'OFF'
+Outputs:
+  FileSystemId:
+    Value: !Ref FileSystem
+  SvmId:
+    Value: !Ref Svm
+  ClientInstanceId:
+    Value: !Ref Client
+  ClientSecurityGroupId:
+    Value: !Ref ClientSecurityGroup
+  BucketPlainName:
+    Value: !Ref BucketPlain
+  BucketVersionedName:
+    Value: !Ref BucketVersioned
+  DirectoryBucketName:
+    Value: !Ref DirectoryBucket
+  UnixAccessPointName:
+    Value: !Sub '${NamePrefix}-dst-ap'
