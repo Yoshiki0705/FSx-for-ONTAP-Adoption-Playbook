@@ -236,6 +236,44 @@ S3 Access Points は、LUN の中身には使えません。データベース�
 
 ---
 
+## AWS Storage Blog の検証との突き合わせ
+
+2026-12-07 に、AWS Storage Blog に「[Building resilient workloads with Amazon EBS multi-AZ volumes](https://aws.amazon.com/blogs/storage/building-resilient-workloads-with-amazon-ebs-multi-az-volumes/)」が公開されました。AWS が Amazon Linux 2023 と XFS で、standby 側のインスタンスを動かしたまま切り替えを試した記事です。このノートの測定と突き合わせた結果です（2026-12-08 に全文を読んだ）。
+
+### 一致した点
+
+| 論点 | このノートの測定 | AWS Storage Blog の記述 |
+|---|---|---|
+| 書き込みの時間 | マルチ AZ が足す時間は、`gp3` で約 1.5〜1.7 ms、`io2` で約 1.7 ms。AZ 間の往復時間と同じ大きさ | 書き込みは AZ 間の往復 1 回分ほど長くなり、読み取りは変わらない |
+| 切り替え後の元の active 側 | 切り替えのあと、元の active 側のインスタンスの書き込みは、ずっと `errno=121` で失敗した | 元の active 側の I/O を EBS が拒否し、XFS が log I/O error -121 で停止した。2 台が同時に書くことはない |
+| 切り替えの時間 | `FailoverVolumes` の呼び出しから standby 側の最初の読み取りの成功まで 2.8 秒 | ストレージの切り替えは 10 秒未満。XFS のジャーナルの再生は 1 秒未満 |
+| AZ の組み合わせ | standby の AZ を変えると、同じ `gp3` で 2.54 ms と 2.42 ms | AWS Network Manager の Infrastructure Performance で、AZ の組み合わせごとの往復時間を比べてから作る |
+
+### AWS Storage Blog が加えた設計の論点
+
+次の論点は、設計ポイント 3 と 4 を補うものです。このノートでは実機で確かめていません。AWS の公開記事の記述として引きます。
+
+- **切り替えの判断に使う信号**: AWS は、1 つの信号では足りないとして、複数を組み合わせる方法を示しています
+  - NVMe のログページ 0xd1 で、切り替えの準備状態と複製の状態を、1 秒に 1 回まで読めます。読み取りが成功すること自体が、EBS に到達できる証拠になります
+  - NVMe のログページ 0xd0 で、キューの長さと完了した I/O の数を読めます。キューが 0 より大きいまま I/O の数が増えなければ、I/O が止まっています。IOPS やスループットの上限に達しているだけなら、切り替える理由になりません
+  - `iflag=direct` を付けた 4 KiB の直接読み取りで、ボリュームが I/O を返すかを確かめます。付けないと、Linux のページキャッシュが答えて、停止を隠します
+  - CloudWatch の `VolumeStalledIOCheck`、`VolumeReplicationDataState`、`VolumeFailoverReadiness` は 1 分ごとで、通知に使います
+- **切り替えを判断する時間**: active 側が動いたまま standby 側を失うと、EBS は約 60 秒後にボリュームをシングル AZ の状態へ移します。移ったあとは、standby が追いつくまで切り替えられません。AWS は、30 秒のように早めに判断する例を挙げ、本番では自動化が要るとしています。Amazon Application Recovery Controller の通知は、シングル AZ へ移ったあとに届くことがあるので、唯一のきっかけにしないよう書いています
+- **元の active 側の隔離**: AWS の検証では、切り替えのあと、I/O のない元の active 側が、マウントされたままに見え、キャッシュにあるファイルを返し続けました。古いデータを返さないよう、AWS の手順では、切り替えの前に元の active 側のアプリケーションを止めてアンマウントするか、インスタンスを止めます。手順は、準備状態の確認、元の active 側の隔離、切り替え、新しい active 側でのマウントと向け先の変更、の 4 段です
+- **切り替えの直後の切り戻し**: 切り替えの直後に切り戻すと、`FailoverNotReady` が返ることがあります。`ready` と `in-sync` に戻るまで待ちます
+- **元の AZ が戻ったとき**: 元の active 側は、操作なしで新しい standby として再同期します。元の AZ が戻らないときは、`ModifyVolume` で standby を 3 つ目の AZ へ移します。このとき `ForceDetachStandby` を使います
+- **IAM のポリシー**: マルチ AZ ボリュームでは、条件キーの `ec2:AvailabilityZone` と `ec2:AvailabilityZoneId` が 2 つの AZ を持ちます。AZ で絞ったポリシーを見直します
+- **`nvme_core.io_timeout`**: AWS が勧める最大値（Amazon Linux の既定値）のままにします。下げると、回復できた停止が I/O エラーとファイルシステムの停止になりえます
+- **standby 側のインスタンス**: 止めておくとインスタンスの料金はかかりませんが、切り替えのあとに起動の時間がかかり、起動できる容量も要ります。動かしておくと、ログページ 0xd1 を standby 側から毎秒読めます
+
+### 非対応の機能の追加
+
+AWS Storage Blog は、このノートの比較表にない非対応の機能を 3 つ挙げています。Amazon EC2 のマネージドインスタンス、ルートボリュームの置き換え、障害のあるボリュームの I/O の自動有効化です。
+
+### FSx for ONTAP マルチ AZ と照らし合わせると
+
+AWS Storage Blog の手順のうち、障害の検知と切り替えの実行は、FSx for ONTAP マルチ AZ ではサービスが自動で行います（設計ポイント 3 の AWS ドキュメントの記述）。利用者に残るのは、iSCSI と NVMe/TCP のマルチパスの構成と、クライアントのタイムアウトと再試行の確認です。EBS のマルチ AZ ボリュームでは、これらの手順を自分で組み、自分のアプリケーションの条件で試すことになります。
+
 ## 月額の算術
 
 東京リージョンの公開単価で、1 台のホストが 1,024 GiB を使う場合のストレージ部分を計算しました。
@@ -371,6 +409,7 @@ AWS の公開ドキュメントに基づく比較です。出典は「[参照し
 | マルチ AZ ボリュームの提供開始、`gp3` と `io2`、RPO 0 | [What's New](https://aws.amazon.com/about-aws/whats-new/2026/11/ebs-multi-az-volumes/) |
 | 動作、手動のフェイルオーバー、書き込み時間と IOPS の式、standby 側の障害、複数ボリューム、Snapshot の扱い、非対応の機能（2026-12-06 に全文を読んだ） | [EBS ユーザーガイド](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html) |
 | AWS Elastic Disaster Recovery の対応 | [AWS DRS のドキュメント](https://docs.aws.amazon.com/drs/latest/userguide/ebs-multi-az.html) |
+| 切り替えの判断に使う信号、元の active 側の隔離、IAM の条件キー、追加の非対応機能（2026-12-08 に全文を読んだ） | [AWS Storage Blog: Building resilient workloads with Amazon EBS multi-AZ volumes](https://aws.amazon.com/blogs/storage/building-resilient-workloads-with-amazon-ebs-multi-az-volumes/) |
 | マルチ AZ ボリュームの料金の考え方、GB の定義 | [Amazon EBS の料金](https://aws.amazon.com/ebs/pricing/) |
 | FSx for ONTAP の HA ペア、AZ 間の同期複製、自動フェイルオーバー、NFS と SMB での IP の維持、iSCSI のマルチパス | [FSx for ONTAP の可用性と耐久性](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/high-availability-AZ.html) |
 | 階層化ポリシー、冷却期間、容量プールへ移る時期 | [FSx for ONTAP のボリュームの容量](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/volume-storage-capacity.html) |
