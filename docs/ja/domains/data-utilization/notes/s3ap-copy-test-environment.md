@@ -35,7 +35,7 @@ intermediate
 ## 本文
 
 >
-> **区分**: `verified`（検証日 2026-12-07、`ap-northeast-1`、`SINGLE_AZ_1`、128 MBps、ONTAP 9.19.1P4D3）。作成、ONTAP の設定、マウント、Access Point 経由の書き込みを 1 回ずつ通した結果です。**所要時間は 1 回の観測で、ばらつきは測っていません。** 削除の手順（`teardown.sh`）は実機で実行していないので、未確認です。
+> **区分**: `verified`（検証日 2026-12-07、`ap-northeast-1`、`SINGLE_AZ_1`、128 MBps、ONTAP 9.19.1P4D3）。作成、ONTAP の設定、マウント、Access Point 経由の書き込みを 1 回ずつ通した結果です。**所要時間は 1 回の観測で、ばらつきは測っていません。** 削除の手順（`teardown.sh --apply --delete-secrets`）も 1 回通し、Access Point、バケット、ボリューム、SVM、ファイルシステム（バックアップは残らない）、スタック、シークレット 2 つが消えたことを読み戻しで確かめました。
 >
 
 ### この環境が支える検証
@@ -138,10 +138,11 @@ cd examples/s3-access-points-copy
 1. `setup-ontap.sh` の Run Command の呼び出しが、実行するコマンドを標準入力から読んでいて、空のコマンドを送っていた。クライアントの準備完了を待つループが一致せず、25 分たっても進まなかった。コマンドを引数で渡すように直した
 2. NTFS ボリュームの Access Point を AWS CLI の短縮構文で作ると、Windows ユーザー名のバックスラッシュがエスケープされたまま渡り、Access Point が `FAILED`（`Failed to lookup the provided user in ONTAP`）になった。同じ値を JSON のファイルで渡すと `AVAILABLE` になった。JSON で渡すように直した
 3. Access Point が `FAILED` のままでも、PutObject が失敗しても、`setup-ontap.sh` が 0 で終わっていた。どちらでも 0 以外で終わるように直した
+4. `teardown.sh` の削除待ちが、`set -o pipefail` の下で `aws ... | grep -q` を使っていた。リソースが消えた後は AWS CLI の 0 以外の終了コードがパイプの結果になり、一致を判定できず、毎回 30 分の上限まで待っていた。出力を先に受けてから比べるように直した
+5. `--force-delete-without-recovery` で消したシークレットは数秒間 describe で見えるため、1 回だけの読み戻しが「残っている」と報告していた。シークレットの段階は、消えるまで繰り返し確かめるように直した
 
 ### 確認していないこと
 
-- `teardown.sh` による削除と読み戻し（スクリプトはあるが、実機では実行していない）
 - `ap-northeast-1` 以外のリージョンと、ONTAP 9.19.1P4D1 と 9.19.1P4D3 以外のバージョン
 - 第 2 世代と Multi-AZ のファイルシステム（価格の行と `DeploymentType` のパラメータが変わります）
 - AD に参加した SVM（[`examples/multiprotocol-ad/`](../../../../../examples/multiprotocol-ad/) を使います）

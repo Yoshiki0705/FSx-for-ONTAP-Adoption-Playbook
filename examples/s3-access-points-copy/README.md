@@ -124,11 +124,17 @@ Bugs the run found, fixed in these files:
    ONTAP"). The same value passed as a JSON file reached `AVAILABLE`.
 3. `setup-ontap.sh` exited 0 when an access point was `FAILED` or a probe failed. It now exits 1.
 
-`teardown.sh` was **not** run against the live stack; its order and read-back are unverified.
+`teardown.sh --apply --delete-secrets` then removed the live stack once (2026-12-07 UTC): access points,
+buckets including the directory bucket, volumes, SVM and file system (no backup left), the stack, and both
+secrets, each read back as gone. Two fixes came out of that run:
+
+1. `wait_gone` piped `aws ... | grep -q` under `set -o pipefail`, so once a resource was gone the pipeline
+   returned the AWS CLI's non-zero status and the match never counted; each wait ran to its 30-minute limit.
+   It now captures the output first and then matches.
+2. A secret deleted with `--force-delete-without-recovery` is still described for a few seconds, so the
+   one-shot read-back reported it as still there. The secret step now polls.
 
 ## Not verified here
-
-- `teardown.sh` on a live stack.
 
 - Other Regions and ONTAP versions.
 - Multi-AZ and second-generation file systems (`SINGLE_AZ_2`, `MULTI_AZ_2`): different price rows and

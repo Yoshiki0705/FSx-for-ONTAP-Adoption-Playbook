@@ -110,7 +110,11 @@ PY
 wait_gone() { # description, expected error text, command...
   local d="$1" want="$2"; shift 2
   for _ in $(seq 1 120); do
-    if "$@" 2>&1 | grep -q "$want"; then say "    gone: $d"; return; fi
+    # Capture first: under pipefail, `aws ... | grep -q` returns aws's own non-zero
+    # status once the resource is gone, so the match would never count.
+    local out
+    out="$("$@" 2>&1 || true)"
+    if grep -q "$want" <<<"$out"; then say "    gone: $d"; return; fi
     sleep 15
   done
   say "    STILL THERE after 30 minutes: $d"; FAILED=1
@@ -188,7 +192,8 @@ if [ "$DELETE_SECRETS" = "true" ]; then
   for s in "${NAME_PREFIX}-fsx-ontap-fsxadmin-credentials" "${NAME_PREFIX}-smb-local-user"; do
     if aws secretsmanager describe-secret --secret-id "$s" >/dev/null 2>&1; then
       act "force-delete secret $s" aws secretsmanager delete-secret --secret-id "$s" --force-delete-without-recovery --query Name --output text
-      [ "$APPLY" = "true" ] && readback "secret $s" ResourceNotFoundException aws secretsmanager describe-secret --secret-id "$s"
+      # A force delete returns before the secret disappears; poll instead of reading once.
+      [ "$APPLY" = "true" ] && wait_gone "secret $s" ResourceNotFoundException aws secretsmanager describe-secret --secret-id "$s"
     fi
   done
 fi
