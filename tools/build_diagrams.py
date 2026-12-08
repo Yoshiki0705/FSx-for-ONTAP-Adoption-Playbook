@@ -533,6 +533,10 @@ LABELS: dict[str, dict[str, str]] = {
     },
     "aio_ask_edge": {"ja": "承認を依頼", "en": "Ask for approval"},
     "aio_ask_short": {"ja": "承認を依頼", "en": "Request"},
+    "aio_delete_edge": {
+        "ja": "削除（承認済みの<br>ファイルだけ）",
+        "en": "Delete (approved<br>files only)",
+    },
     "aio_reply_edge": {"ja": "承認", "en": "Approve"},
     "aio_archive_copy_edge": {
         "ja": "コピーと整合性チェック",
@@ -556,8 +560,8 @@ LABELS: dict[str, dict[str, str]] = {
         "en": "Amazon<br>DynamoDB<br>(state)",
     },
     "adf_calls_edge": {
-        "ja": "CopyObject、DeleteObject<br>HeadObject",
-        "en": "CopyObject, DeleteObject<br>HeadObject",
+        "ja": "CopyObject、DeleteObject、<br>HeadObject",
+        "en": "CopyObject, DeleteObject,<br>HeadObject",
     },
     "adf_copy_edge": {
         "ja": "チェックサム付きの<br>サーバー側コピー",
@@ -568,16 +572,16 @@ LABELS: dict[str, dict[str, str]] = {
         "en": "Second copy<br>(optional)",
     },
     "adf_archive_bucket": {
-        "ja": "Amazon S3 汎用バケット<br>S3 Glacier Flexible Retrieval /<br>Deep Archive",
-        "en": "Amazon S3 bucket<br>S3 Glacier Flexible Retrieval /<br>Deep Archive",
+        "ja": "Amazon S3 汎用バケット<br>（S3 Glacier のストレージクラス）",
+        "en": "Amazon S3 bucket<br>(S3 Glacier storage class)",
     },
     "adf_second_bucket": {
         "ja": "Amazon S3 汎用バケット<br>（2 つ目のコピー）",
         "en": "Amazon S3 bucket<br>(second copy)",
     },
     "adf_note": {
-        "ja": "選択は、ONTAP REST API で得た最終アクセス時刻による。2 つ目のバケットへのコピーは任意で、元の削除は、承認と整合性チェックの結果が揃ったファイルだけに行う。",
-        "en": "Files are selected by last access time from the ONTAP REST API. The second bucket is optional. Only files with an approval and a matching integrity check are deleted.",
+        "ja": "既定では最終更新時刻（MTIME）で選ぶ。最終アクセス時刻（ATIME）で選ぶ場合だけ、ONTAP REST API を使う。<br>2 つ目のバケットへのコピーは任意で、元の削除は、承認と整合性チェックの結果が揃ったファイルだけに行う。",
+        "en": "By default, files are selected by last modification time (MTIME). Selection by last access time (ATIME) uses the ONTAP REST API and is optional. The second bucket is optional. Only files with an approval and a matching integrity check are deleted.",
     },
     "ifb_frame": {
         "ja": "AWS Step Functions が順に呼ぶ: 一覧 → 承認（任意）→ 復元 → コピー → 整合性チェック",
@@ -600,8 +604,8 @@ LABELS: dict[str, dict[str, str]] = {
         "en": "S3 Glacier:<br>restore first,<br>then copy",
     },
     "ifb_exists_edge": {
-        "ja": "既にあるキーは EXISTS<br>（上書きしない）",
-        "en": "An existing key is EXISTS<br>(not overwritten)",
+        "ja": "キーが既にあれば、EXISTS と<br>記録し、上書きしない",
+        "en": "If the key exists, it is recorded<br>as EXISTS and not overwritten",
     },
     "ifb_source_bucket": {
         "ja": "Amazon S3 汎用バケット<br>（取り込み元）",
@@ -2358,7 +2362,16 @@ def _archive_ingest_overview() -> Diagram:
             Node("i_fsx", "fsx_ontap", "aio_fsx", 560, 460 + 210),
         ),
         edges=(
-            Edge("a_e1", "a_sfn", "a_ap", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
+            Edge(
+                "a_e1",
+                "a_sfn",
+                "a_ap",
+                "aio_delete_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.5, 0.0),
+                label_at=0.6,
+                label_offset=(70, -18),
+            ),
             Edge(
                 "a_e2",
                 "a_sfn",
@@ -2469,8 +2482,8 @@ def _archive_direction_flow() -> Diagram:
                 "aio_ask_edge",
                 exit_at=(1.0, 0.5),
                 entry_at=(0.5, 0.0),
-                label_at=-0.3,
-                label_offset=(0, -22),
+                label_at=0.6,
+                label_offset=(95, 0),
             ),
             Edge(
                 "e_reply",
@@ -2529,7 +2542,7 @@ def _ingest_from_bucket() -> Diagram:
             Node("ddb", "dynamodb", "adf_dynamodb", 870, 250),
             Node("src", "s3", "ifb_source_bucket", 90, 520),
             Node("ap", "s3_access_point", "avd_ap", 300, 536),
-            Node("fsx", "fsx_ontap", "avd_fsx", 620, 520),
+            Node("fsx", "fsx_ontap", "avd_fsx", 720, 520),
         ),
         edges=(
             Edge(
@@ -2549,8 +2562,8 @@ def _ingest_from_bucket() -> Diagram:
                 "aio_ask_edge",
                 exit_at=(1.0, 0.5),
                 entry_at=(0.5, 0.0),
-                label_at=-0.3,
-                label_offset=(0, -22),
+                label_at=0.6,
+                label_offset=(95, 0),
             ),
             Edge(
                 "e_reply",
