@@ -1,56 +1,224 @@
 # S3 Access Points copy-test environment — rebuild it from one template and three scripts
 
-Reference for the files in this directory. The environment is the one behind the measurements in the
-Amazon FSx for NetApp ONTAP (FSx for ONTAP) notes on S3 Access Points and copy tools. The Japanese
-runbook, with the measurement-by-measurement checklist, is
+A disposable Amazon FSx for NetApp ONTAP (FSx for ONTAP) file system, with volumes, S3 Access Points,
+buckets and a Linux client, that you create and delete with one CloudFormation template and three
+scripts. It is the environment behind the measurements in this repository's notes on S3 Access Points
+and copy tools (this repository is the FSx for ONTAP Adoption Playbook). Use it
+to reproduce those measurements, or as a test bed for another tool that needs an FSx for ONTAP volume
+with an S3 Access Point, such as the
+[archive-verify-delete pattern](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete)
+(see [Using this environment with archive-verify-delete](#using-this-environment-with-archive-verify-delete)).
+It is not a production design: [what to decide separately for production](#test-environment-and-production)
+is listed below. The Japanese runbook, with the measurement-by-measurement checklist, is
 [S3 Access Points コピー検証環境の再構築手順](../../docs/ja/domains/data-utilization/notes/s3ap-copy-test-environment.md).
 
-## What it backs
+Contents: [values to decide](#values-to-decide-before-you-run) · [steps](#steps) ·
+[failure triage](#when-a-step-fails) · [access points](#s3-access-points-in-this-environment) ·
+[secrets](#secrets) · [files](#files) · [cost](#cost) · [measurements](#what-each-measurement-needs) ·
+[teardown](#teardown) · [live test](#live-test)
 
-| Hub note | What it needs from the environment |
+## Values to decide before you run
+
+You run `setup-environment.sh` and `setup-ontap.sh` on your own machine, with your own AWS
+credentials. Decide these values first. The first three have no default.
+
+| Value | Passed as | How to find it | Example | How to choose |
+|---|---|---|---|---|
+| Region | `--region`, or the `AWS_REGION` environment variable | `aws configure get region` | `ap-northeast-1` | The measurements used `ap-northeast-1`; other Regions were not tested |
+| VPC | `--vpc-id` | `aws ec2 describe-vpcs --query "Vpcs[].[VpcId,IsDefault,Tags[?Key=='Name']\|[0].Value]" --output table` | `vpc-0123456789abcdef0` | An existing VPC. The template creates only security groups, no network |
+| Subnet | `--subnet-id` | `aws ec2 describe-subnets --filters Name=vpc-id,Values=<vpc-id> --query "Subnets[].[SubnetId,AvailabilityZone,MapPublicIpOnLaunch]" --output table` | `subnet-0123456789abcdef0` | One subnet **in that VPC**. The file system and the client both go in it, so the file system is in this subnet's Availability Zone. It needs the routes in [Network routes](#network-routes) |
+| Name prefix | `--name-prefix` | You choose it | `copytest` (default) | 3 to 21 characters, lower-case letters, digits and hyphens, starting with a letter. It names the secrets, the S3 Access Points, the EventBridge rule and the log group. A second environment in the same account and Region needs its own prefix and its own stack name |
+| Stack name | `--stack-name` | You choose it | `s3ap-copy-test` (default) | Any unused CloudFormation stack name |
+| Directory bucket AZ ID | `--param DirectoryBucketAzId=<id>` | `aws ec2 describe-availability-zones --query "AvailabilityZones[].[ZoneName,ZoneId]" --output table` | `apne1-az4` (default) | An Availability Zone ID in which Amazon S3 offers directory buckets in your Region. It does not have to match the subnet's zone. If your Region has none, remove the `DirectoryBucket` resource from the template |
+| Throughput capacity | `--param ThroughputCapacity=<MBps>` | You choose it | `128` (default) | One of 128, 256, 512, 1024, 2048, 4096. The measurements used 128; a different value changes what you measure |
+| Optional features | `--param InstallCopyTools=false`, `--param CreateDataSync=false` | You choose them | both `true` by default | `InstallCopyTools=true` downloads `rclone` and `s5cmd` and needs internet access from the subnet. `CreateDataSync=true` creates a DataSync task between two volumes |
+| Backup retention | `--param AutomaticBackupRetentionDays=<days>` | You choose it | `0` (default) | `0` leaves no backup after teardown. The environment behind the notes' measurements kept 30 days (see [Differences](#differences-from-the-measured-environment)) |
+
+Everything else (file system, SVM, volume and share names, passwords) is fixed or generated. The
+scripts print the generated names; the next sections list them.
+
+### Network routes
+
+The subnet needs two routes, for two different callers.
+
+1. **From the client instance to AWS Systems Manager.** `setup-ontap.sh` reaches the client only through
+   Systems Manager, so the subnet needs a NAT gateway, or the `ssm`, `ssmmessages` and `ec2messages`
+   interface endpoints. List the endpoints in your VPC with
+   `aws ec2 describe-vpc-endpoints --filters Name=vpc-id,Values=<vpc-id> --query "VpcEndpoints[].ServiceName"`;
+   for a route table, `aws ec2 describe-route-tables --filters Name=association.subnet-id,Values=<subnet-id>`
+   (a subnet without its own association uses the VPC's main route table).
+2. **From the client instance to the internet or to Amazon S3.** The client downloads packages at boot.
+   With `InstallCopyTools=true` it also downloads `rclone` 1.76.0 and `s5cmd` 2.3.0 from their release
+   pages. The measurements that copy between a volume and a bucket run on the client, so the client also
+   needs a route to Amazon S3 (a NAT gateway, or an S3 gateway endpoint). Which of these routes the
+   2026-12-07 run used is not recorded in this directory.
+
+The `--verify` probes of `setup-ontap.sh` (PutObject, GetObject, DeleteObject through each S3 Access
+Point) run on your machine, not on the client, and need a route from your machine to Amazon S3.
+
+### Permissions
+
+Credentials that can create and delete CloudFormation stacks, Amazon FSx file systems, SVMs, volumes
+and S3 Access Points (`fsx:CreateAndAttachS3AccessPoint` also needs `s3:CreateAccessPoint`,
+`s3:GetAccessPoint`, `s3:PutAccessPointPolicy` and `s3:DeleteAccessPoint`, per the
+[API reference](https://docs.aws.amazon.com/fsx/latest/APIReference/API_CreateAndAttachS3AccessPoint.html),
+read 2026-12-08), EC2 instances and security groups, IAM roles (`CAPABILITY_IAM`), S3 and S3 directory
+buckets, Secrets Manager secrets, Systems Manager Run Command, DataSync, EventBridge and CloudWatch Logs.
+This directory does not provide a least-privilege policy.
+
+## Steps
+
+Run the steps in this order. Steps 3 and 4 take about 20 to 30 minutes together, almost all of it
+creating the file system.
+
+1. **Check your tools and credentials.** You need `aws` CLI v2, `python3` and `base64`.
+   `aws sts get-caller-identity --query Arn --output text` should print the ARN you expect; `shellcheck`
+   is only for linting.
+2. **Decide the values** in the table above. Write them down; steps 3 to 5 reuse the Region, the stack
+   name and the name prefix.
+3. **Create the secrets and the stack.**
+
+   ```bash
+   cd examples/s3-access-points-copy
+   ./setup-environment.sh --vpc-id vpc-0123456789abcdef0 --subnet-id subnet-0123456789abcdef0 \
+     --region ap-northeast-1
+   ```
+
+   Expected: two lines `==> created secret: <NamePrefix>-fsx-ontap-fsxadmin-credentials` and
+   `==> created secret: <NamePrefix>-smb-local-user` (or `==> secret exists: ...` on a re-run); then
+   `==> deploying stack s3ap-copy-test in ap-northeast-1`; after 18 to 30 minutes the CloudFormation
+   success message and `==> file system fs-... Next: setup-ontap.sh ...`. Check:
+   `aws cloudformation describe-stacks --stack-name s3ap-copy-test --query "Stacks[0].StackStatus" --output text`
+   prints `CREATE_COMPLETE`.
+4. **Configure ONTAP and create the NTFS S3 Access Point.** Add `--stack-name` and `--name-prefix` if you
+   changed them in step 3.
+
+   ```bash
+   ./setup-ontap.sh --region ap-northeast-1 --verify
+   ```
+
+   Expected, in order: `==> waiting for the client to register with Systems Manager`; `==> ONTAP REST setup
+   on the client`; the ONTAP version line (`ONTAP: 9.19.1...`); one line each for the SMB server, the local
+   SMB user, the shares `ct_dsnfs` and `ct_ntfs` and the name mapping (`created ...` the first time,
+   `... exists` on a re-run); one `volume UUID: <volume> <uuid>` line per volume; with `--verify`, the lines
+   `NFS mount and write OK` (for `ct_dsnfs` and `ct_src`) and `SMB mount and write OK: ct_ntfs`;
+   `==> creating S3 Access Point <NamePrefix>-ntfs-ap ...`; `access points: AVAILABLE AVAILABLE`; with
+   `--verify`, `OK: <NamePrefix>-dst-ap` and `OK: <NamePrefix>-ntfs-ap`; and `==> done`. The script exits 0 only
+   after all of these. Keep the `volume UUID:` lines: tools such as the archive-verify-delete pattern
+   ask for them.
+5. **Use the environment** for the measurement you want: [What each measurement needs](#what-each-measurement-needs).
+6. **Delete it when you finish.** The file system cannot be stopped, so billing runs until
+   [teardown](#teardown) finishes.
+
+The scripts are safe to run again after a partial failure: every object is looked up first and created
+only when missing.
+
+## When a step fails
+
+| Where | What you see | Likely cause | What to check or do |
+|---|---|---|---|
+| Step 3 | The usage text and exit code 2 | `--vpc-id`, `--subnet-id` or the Region is missing | Pass all three |
+| Step 3 | `create-secret` fails | A secret with that name is scheduled for deletion; a name deleted with a recovery window cannot be reused for 7 days | Choose another `--name-prefix`, or delete the old secret with `--force-delete-without-recovery` |
+| Step 3 | The stack rolls back | A resource failed to create. The usual suspects are the subnet or Availability Zone for the file system, and `DirectoryBucketAzId` for the directory bucket | `aws cloudformation describe-stack-events --stack-name <stack> --query "StackEvents[?ResourceStatus=='CREATE_FAILED'].[LogicalResourceId,ResourceStatusReason]" --output text` |
+| Step 4 | The wait for the client takes the full 10 minutes, then `send-command` fails (the usual error is `InvalidInstanceId`; not reproduced here) | The client never registered with Systems Manager: no route to the Systems Manager endpoints | Check [Network routes](#network-routes), then run `setup-ontap.sh` again |
+| Step 4 | `ONTAP refused ...: HTTP 401` | The password in `<NamePrefix>-fsx-ontap-fsxadmin-credentials` is no longer the file system's `fsxadmin` password, for example because the secret was edited after the file system was created | Do not retry in a loop: repeated failed logins can lock the user. Compare the secret's `LastChangedDate` with the file system's creation time, and fix the password on the ONTAP side |
+| Step 4 | A traceback ending in a timeout or connection error | The client cannot reach the management endpoint on TCP 443 | The file system's security group (output `FsxSecurityGroupId`) must allow 443 from the client group (output `ClientSecurityGroupId`). The template does this; check nobody removed the rule |
+| Step 4 | `NFS mount FAILED` or `SMB mount FAILED` | The packages did not install at boot, or a port is closed | On the client: `cat /var/log/client-bootstrap.log`. The template opens NFS and SMB from the client group only |
+| Step 4 | `access points: ... FAILED` and exit code 1 | The attachment could not be created | `aws fsx describe-s3-access-point-attachments --names <ap-name> --query "S3AccessPointAttachments[0].LifecycleTransitionReason"`. A Windows user name passed with a doubled backslash gave `Failed to lookup the provided user in ONTAP` ([Live test](#live-test)) |
+| Step 4 | `access points: ... MISCONFIGURED` and exit code 1 | The attachment has a configuration problem. Amazon FSx checks periodically and returns it to `AVAILABLE` when the problem is resolved ([CloudFormation reference](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-fsx-s3accesspointattachment.html), read 2026-12-08) | Read `LifecycleTransitionReason` as in the previous row, fix the cause, and run `setup-ontap.sh` again |
+| Step 4 | `FAILED: <ap-name>` in the probes | Your credentials lack S3 permissions on the access point, or your machine has no route to Amazon S3 | Run `aws s3api list-objects-v2 --bucket arn:aws:s3:<region>:<account-id>:accesspoint/<ap-name>` to see the error |
+| Teardown | `STILL THERE` and exit code 1 | A resource did not disappear within its 30-minute wait | Run `teardown.sh --apply` again; it skips what is gone |
+
+## S3 Access Points in this environment
+
+| Access point | Volume | Created by | File system user | Network origin |
+|---|---|---|---|---|
+| `<NamePrefix>-dst-ap` | `ct_dsnfs` (UNIX) | The template (`AccessPointUnix`) | UNIX user `root` | Internet |
+| `<NamePrefix>-ntfs-ap` | `ct_ntfs` (NTFS) | `setup-ontap.sh`, through `aws fsx create-and-attach-s3-access-point`, after `ontap-setup.py` has created the SMB user | Windows user `CTSMBSRV\smbtest` (the local user created by `ontap-setup.py`) | Internet |
+
+- **Network origin.** Neither the template nor `setup-ontap.sh` passes a VPC configuration. The API takes
+  one only to restrict an access point to a VPC, and without it Amazon S3 reports `NetworkOrigin` as
+  `Internet` ([GetAccessPoint](https://docs.aws.amazon.com/AmazonS3/latest/API/API_control_GetAccessPoint.html),
+  read 2026-12-08). To read it: `aws s3control get-access-point --account-id <account-id> --name <ap-name> --query NetworkOrigin`
+  (not run in the 2026-12-07 run). An Internet-origin access point can still be called from inside a VPC
+  through an S3 gateway endpoint; this repository measured that twice
+  ([domain knowledge](../../docs/agent/domain-knowledge.md), `ap-northeast-1`, 2026-08-17 and 2026-08-18).
+- **The file system user cannot be changed.** The Amazon FSx API has actions to create, describe and
+  detach-and-delete an S3 Access Point attachment, and none to update one
+  ([Actions](https://docs.aws.amazon.com/fsx/latest/APIReference/API_Operations.html), read 2026-12-08).
+  To change the user, delete the access point and create a new one; its alias and ARN change too.
+- **The `root` identity.** This environment uses root for the UNIX access point. The archive-verify-delete
+  README records that, as root, it read and deleted a file owned by 1234:5678 with mode 640, and that with a
+  non-root user (uid 65534) `DeleteObject` failed with `AccessDenied` in a directory owned by root with mode
+  755 (one measurement each). A production access point needs a user chosen for the data it serves. The
+  name mapping `CTSMBSRV\smbtest` to `root` that `ontap-setup.py` creates maps the SMB user to root for SMB
+  access to the UNIX-style volume `ct_dsnfs`.
+- **Owner and ACL of files written through the NTFS access point.** `PutObject` produced files owned by the
+  Windows user of the access point, with one inherited ACL entry (Everyone, full control). That was
+  measured on 2026-11-30 and is in the section on owner and mode of
+  [S3 Access Points で書いたファイルを NFS と SMB で読む](../../docs/ja/domains/data-utilization/notes/s3-access-points-write-read-over-nfs-versions.md).
+  The owner and ACL after a `CopyObject` into an NTFS volume have no measurement in this repository or in
+  the sibling repositories (searched 2026-12-08).
+
+## Secrets
+
+`setup-environment.sh` creates two Secrets Manager secrets, if no secret of that name exists. An existing
+one is reused and its value is not checked. Each holds JSON `{"username": ..., "password": ...}`; the
+password is 24 random letters and digits, generated on your machine, written through a file with mode
+0600 and never printed. After the stack exists, both are tagged `FileSystemId=<fs-id>` and
+`Purpose=s3ap-copy-test`.
+
+| Secret | Holds | Read by | Deleted by |
+|---|---|---|---|
+| `<NamePrefix>-fsx-ontap-fsxadmin-credentials` | `fsxadmin` and its password | CloudFormation at stack creation (it becomes the file system's `fsxadmin` password, through the template parameter `FsxAdminSecretName`, so it appears in no parameter or output); `ontap-setup.py` on the client, to log in to the ONTAP REST API | `teardown.sh --delete-secrets` |
+| `<NamePrefix>-smb-local-user` | `smbtest` and its password | `ontap-setup.py` (creates the local SMB user, and mounts the share with `--verify`); `setup-ontap.sh` (takes the user name for the NTFS access point) | `teardown.sh --delete-secrets` |
+
+The client's IAM role can read secrets whose names start with `<NamePrefix>-`. Without `--delete-secrets`
+both secrets stay (about $0.40 per month each, per the note in `teardown.sh`) and the next
+`setup-environment.sh` with the same prefix reuses them.
+
+## Differences from the measured environment
+
+The notes in this repository cite measurements from one environment: ONTAP 9.19.1P4D1, first-generation
+Single-AZ (`SINGLE_AZ_1`), 1024 GiB SSD, 128 MBps, Amazon Linux 2023 on `t3.large`. This template builds
+the same configuration, called the *measured environment* below. A different ONTAP version, throughput or
+client changes what you measure; state the difference before comparing.
+
+| Measured environment | Here | Why |
+|---|---|---|
+| Automatic backups kept 30 days | `AutomaticBackupRetentionDays` defaults to 0 | A disposable file system should leave no backup after teardown. Set 30 to match |
+| Copy source `ct_src` on a second, shared file system | Volume `ct_src` on this file system | The second file system was not part of this environment. The DataSync task copies between two volumes of one file system |
+| Data-protection volume `ct_smdst` | Not created | No SnapMirror relationship was configured, so it held no data. Create it with `volume create -type DP` if a measurement needs it |
+| Shared Systems Manager instance profile | Role created by the stack | The shared profile is not reproducible, and the stack-owned role is deleted with it |
+| Access points named `ct-dst-ap`, `ct-ntfs-ap` | `<NamePrefix>-dst-ap`, `<NamePrefix>-ntfs-ap` | Prefix-based names avoid collisions |
+
+## Notes that use this environment
+
+| Note in this repository | What it needs from the environment |
 |---|---|
 | [S3 Access Points のサーバー側コピーの用途](../../docs/ja/domains/data-utilization/notes/s3-access-points-server-side-copy-use-cases.md) | UNIX volume with an S3 Access Point, general purpose buckets (versioned with SSE-KMS, EventBridge notification), a directory bucket |
 | [S3 Access Points で書いたファイルを NFS と SMB で読む](../../docs/ja/domains/data-utilization/notes/s3-access-points-write-read-over-nfs-versions.md) | UNIX and NTFS volumes, workgroup SMB server, local SMB user, an S3 Access Point per volume, a Linux client with `nfs-utils` and `cifs-utils` |
 | [S3 Files と Access Points のコピー連携](../../docs/ja/domains/data-utilization/notes/s3-files-and-access-points-bridged-by-copy.md) | UNIX volume with an S3 Access Point, a general purpose bucket |
 | [アーカイブ用ツールの選択肢の比較](../../docs/ja/reference/comparison/archive-tiering-library-options.md) | `rclone` and `s5cmd` on the client, a DataSync task between two volumes |
 
-The measured values in those notes came from the captured configuration, which this template
-reproduces: ONTAP 9.19.1P4D1, first-generation Single-AZ (`SINGLE_AZ_1`), 1024 GiB SSD, 128 MBps,
-Amazon Linux 2023 on `t3.large`. A different ONTAP version, throughput or client changes what you
-measure; state the difference before comparing.
-
-## Differences from the captured environment
-
-| Captured | Here | Why |
-|---|---|---|
-| Automatic backups kept 30 days | `AutomaticBackupRetentionDays` defaults to 0 | A disposable file system should leave no backup after teardown. Set 30 to match |
-| Copy source `ct_src` on a second, shared file system | Volume `ct_src` on this file system | The second file system was not part of this environment. The DataSync task copies between two volumes of one file system |
-| Data-protection volume `ct_smdst` | Not created | No SnapMirror relationship was configured, so it held no data. Create it with `volume create -type DP` if a measurement needs it |
-| Shared SSM instance profile | Role created by the stack | The shared profile is not reproducible, and the stack-owned role is deleted with it |
-| Access points named `ct-dst-ap`, `ct-ntfs-ap` | `<NamePrefix>-dst-ap`, `<NamePrefix>-ntfs-ap` | Prefix-based names avoid collisions |
-
 ## Files
 
-| File | What it does | Reaches |
+| File | What it does | Talks to |
 |---|---|---|
-| `fsxontap-s3ap-copy-test.yaml` | Security groups, file system, SVM `ctdstsvm`, volumes `ct_src` `ct_rsync` `ct_dsnfs` `ct_dd` `ct_pv` (UNIX) and `ct_ntfs` (NTFS), the S3 Access Point on `ct_dsnfs`, the client instance and its role, two general purpose buckets, a directory bucket, the restore-event rule with its log group, optional DataSync task | CloudFormation |
-| `setup-environment.sh` | Creates the two secrets if missing and deploys the stack | AWS API |
-| `setup-ontap.sh` | Runs `ontap-setup.py` on the client through Systems Manager, then creates the S3 Access Point on `ct_ntfs`. `--verify` also mounts and writes | AWS API, ONTAP REST API |
-| `ontap-setup.py` | Workgroup SMB server `CTSMBSRV` (workgroup `CTSMB`), local user `smbtest`, shares `ct_dsnfs` and `ct_ntfs`, name mapping `CTSMBSRV\smbtest` to `root`. Idempotent. Runs on the client | ONTAP REST API |
-| `teardown.sh` | Ordered removal with read-back. Reports only unless `--apply` | AWS API |
+| `fsxontap-s3ap-copy-test.yaml` | Creates the security groups, the file system, the SVM (storage virtual machine) `ctdstsvm`, the volumes `ct_src`, `ct_rsync`, `ct_dsnfs`, `ct_dd` and `ct_pv` (UNIX) and `ct_ntfs` (NTFS), the S3 Access Point on `ct_dsnfs`, the client instance and its role, two general purpose buckets, a directory bucket, the restore-event rule with its log group, and optionally a DataSync task | CloudFormation |
+| `setup-environment.sh` | Creates the two [secrets](#secrets) if they are missing, then deploys the stack | AWS API |
+| `setup-ontap.sh` | Runs `ontap-setup.py` on the client through AWS Systems Manager (SSM) Run Command, then creates the S3 Access Point on `ct_ntfs`. `--verify` also mounts the volumes and writes one file on each, and writes one object through each access point | AWS API, ONTAP REST API (through the client) |
+| `ontap-setup.py` | Creates the workgroup SMB server `CTSMBSRV` (workgroup `CTSMB`), the local user `smbtest`, the shares `ct_dsnfs` and `ct_ntfs` (ACL: Everyone, full control) and the name mapping `CTSMBSRV\smbtest` to `root`; prints each volume's UUID. Safe to run again. Runs on the client instance, not on your machine | ONTAP REST API |
+| `teardown.sh` | Removes everything in order and reads each step back. Reports only unless `--apply` | AWS API |
 
-No S3 Object Lock, SnapLock, snapshot locking or Vault Lock is configured anywhere. Teardown is
-therefore always possible.
+No S3 Object Lock, SnapLock, snapshot locking or Vault Lock is configured anywhere, so no retention
+setting blocks deletion. Deletion still has to follow the order in [Teardown](#teardown).
 
-## Prerequisites
-
-- An existing VPC and one subnet with a route to the Systems Manager endpoints (NAT gateway, or the
-  `ssm`, `ssmmessages` and `ec2messages` interface endpoints). With `InstallCopyTools=true` the
-  subnet also needs internet access for the `rclone` 1.76.0 and `s5cmd` 2.3.0 downloads.
-- `aws` CLI v2 with credentials that can create the resources above, `python3`, `shellcheck` only if
-  you lint.
-- Region: the measurements used `ap-northeast-1`. Directory buckets need an Availability Zone ID that
-  exists in the Region (`DirectoryBucketAzId`, default `apne1-az4`).
+`ontap-setup.py` turns TLS certificate verification off when it calls the ONTAP REST API. AWS documents
+two options for the `fsxadmin` REST API: disable TLS validation, or trust the AWS certificate authority
+bundle for your Region ([Using the ONTAP REST API](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-resources-ontap-apps.html#netapp-ontap-api),
+read 2026-12-08). The script takes the first option because the environment is disposable and the path
+is inside the VPC.
 
 ## Cost
 
@@ -69,27 +237,81 @@ Single-AZ file system.
 Hourly figures divide the monthly price by 730 hours. The file system cannot be stopped, so billing
 runs until teardown finishes.
 
-## Deploy
-
-```bash
-cd examples/s3-access-points-copy
-./setup-environment.sh --vpc-id vpc-0123456789abcdef0 --subnet-id subnet-0123456789abcdef0 \
-  --region ap-northeast-1
-./setup-ontap.sh --region ap-northeast-1 --verify
-```
-
-The first command takes about 20 to 30 minutes, almost all of it the file system. `--verify` mounts
-`ct_dsnfs` and `ct_src` over NFS and `ct_ntfs` over SMB, writes one file on each, and writes one
-object through each S3 Access Point.
-
 ## What each measurement needs
 
-| Measurement | Use |
+| Measurement | Resources to use |
 |---|---|
-| Server-side copy between a volume and a bucket | `<prefix>-dst-ap` and the two buckets; run from the client |
-| NFS and SMB visibility after an S3 write | `<prefix>-dst-ap` with NFS on `ct_dsnfs`; `<prefix>-ntfs-ap` with SMB on `ct_ntfs` |
-| Restore events | Bucket from output `BucketPlainName`; events land in log group `/aws/events/<prefix>-restore` |
-| Copy tools | `rclone`, `s5cmd`, `rsync` on the client; volumes `ct_rsync` and `ct_dd`; the DataSync task `<prefix>-src-to-dsnfs` |
+| Server-side copy between a volume and a bucket | `<NamePrefix>-dst-ap` and the two buckets; run from the client |
+| NFS and SMB visibility after an S3 write | `<NamePrefix>-dst-ap` with NFS on `ct_dsnfs`; `<NamePrefix>-ntfs-ap` with SMB on `ct_ntfs` |
+| Restore events | Bucket from output `BucketPlainName`; events land in log group `/aws/events/<NamePrefix>-restore` |
+| Copy tools | `rclone`, `s5cmd`, `rsync` on the client; volumes `ct_rsync` and `ct_dd`; the DataSync task `<NamePrefix>-src-to-dsnfs` |
+
+Open a shell on the client with `aws ssm start-session --target <ClientInstanceId>` (the instance has
+no SSH key and no inbound rule). To mount a volume by hand, the junction path is `/<volume name>` (for
+example `/ct_dsnfs`) and the host is the SVM's NFS DNS name:
+`aws fsx describe-storage-virtual-machines --storage-virtual-machine-ids <SvmId> --query "StorageVirtualMachines[0].Endpoints.Nfs.DNSName" --output text`,
+then `sudo mount -t nfs -o nfsvers=4.1 <dns-name>:/ct_dsnfs /mnt/ct_dsnfs`, which is what `--verify` does.
+
+## Using this environment with archive-verify-delete
+
+The [archive-verify-delete pattern](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete)
+asks for the values below when you deploy it. This table says where each one comes from in this
+environment. The commands are standard `describe` calls, and the 2026-12-07 run did not execute them;
+the pattern itself was not deployed against this environment in that run.
+
+| Pattern parameter | Value in this environment | How to read it |
+|---|---|---|
+| `AccessPointAlias` and `AccessPointArn` | The `S3AccessPoint.Alias` and `S3AccessPoint.ResourceARN` of `<NamePrefix>-dst-ap` (`ct_dsnfs`, UNIX user `root`, Internet origin) | `aws fsx describe-s3-access-point-attachments --names <NamePrefix>-dst-ap --query "S3AccessPointAttachments[0].S3AccessPoint"` |
+| `VolumeUuid` | The UUID of `ct_dsnfs`, the volume behind that access point | The `volume UUID: ct_dsnfs ...` line that `setup-ontap.sh` printed in step 4 |
+| `OntapManagementIp` | The file system's management endpoint, the one `ontap-setup.py` logs in to with `fsxadmin` | `aws fsx describe-file-systems --file-system-ids <FileSystemId> --query "FileSystems[0].OntapConfiguration.Endpoints.Management"` (DNS name and IP addresses) |
+| `OntapSecretArn` | `<NamePrefix>-fsx-ontap-fsxadmin-credentials`, JSON with `username` and `password` | `aws secretsmanager describe-secret --secret-id <NamePrefix>-fsx-ontap-fsxadmin-credentials --query ARN --output text` |
+| `VpcId` and `SubnetIds` | The VPC and subnet you chose in step 2 | Your own values. The pattern's REST function and its Fargate task run in this subnet, so it needs the routes the pattern's README lists |
+| Reachability | The pattern's REST function must reach the management endpoint on TCP 443. This stack's file system security group allows 443 only from the client group | Add an inbound rule for the pattern's security group on the group in output `FsxSecurityGroupId` |
+
+Other pattern parameters (the archive bucket, notification email, Fargate image) have nothing to do with
+this environment. Settings of this environment that change what the pattern sees:
+
+- **Volume access-time settings.** The template does not set `-atime-update` or `-atime-update-period` on any volume,
+  so the volumes use the ONTAP defaults. The ONTAP CLI reference gives `-atime-update` a default of `true`
+  ([volume modify](https://docs.netapp.com/us-en/ontap-cli/volume-modify.html), read 2026-12-08) and states no
+  default for `-atime-update-period`; the value on these volumes was not read. The pattern's `selection=ATIME`
+  depends on both. To read them, connect with `ssh fsxadmin@<management DNS name>` and run
+  `set -privilege advanced`, then `volume show -vserver ctdstsvm -volume ct_dsnfs -fields atime-update,atime-update-period`
+  (not run here).
+- **Export policy.** The template does not create or change an NFS export policy; the volumes use the
+  one ONTAP gives them. Whether its rule lets uid 0 act as root (`-superuser`, default `none`) was not
+  read. The pattern's `reapply.sh` runs `chown` as root on an NFS mount, and ONTAP lets only root change
+  an owner by default (`-chown-mode restricted`, [export-policy rule create](https://docs.netapp.com/us-en/ontap-cli/vserver-export-policy-rule-create.html),
+  read 2026-12-08). Before relying on it, read the rule with
+  `vserver export-policy rule show -vserver ctdstsvm -policyname <policy> -fields clientmatch,rorule,rwrule,superuser`.
+- **ONTAP REST user.** Only `fsxadmin` was used. Whether a user with read-only REST permissions is enough
+  for the pattern was not tested.
+- **Management endpoint.** The file system management endpoint with `fsxadmin`, not an SVM management
+  endpoint, is the combination `ontap-setup.py` exercises.
+
+## Test environment and production
+
+Decide each of these again for a production use. The test environment makes the choice that is simplest
+to create and delete.
+
+| This environment | What a production use decides separately |
+|---|---|
+| Access point user is `root`; an SMB user is mapped to `root` | Which file system user each access point acts as, and what that user may read and delete |
+| `fsxadmin` credentials in a secret with no rotation; the client role reads every `<NamePrefix>-` secret | Which ONTAP account an application uses, who may read its secret, and how it is rotated |
+| TLS verification off for the ONTAP REST API | Whether to trust the AWS certificate authority bundle for your Region |
+| First-generation Single-AZ, no automatic backups, volumes deleted without a final backup | The deployment type, the backup policy and the retention requirement |
+| SMB shares with Everyone full control; one client security group is the only source | Share ACLs, security group sources and network paths |
+| No audit or monitoring configuration (DataSync logging is off) | Logging, alarms and who watches them |
+| Client role has `s3:*` on the test buckets and `<NamePrefix>-*` access points | A role limited to the actions a job needs |
+| `teardown.sh --apply --delete-secrets` force-deletes the secrets; volumes go without a final backup | Deletion approval, retention and recovery |
+
+## Prerequisites
+
+- An existing VPC and one subnet in it (see [Network routes](#network-routes)).
+- `aws` CLI v2 with credentials that can create the resources above, `python3`, `base64`, and
+  `shellcheck` only if you lint.
+- Region: the measurements used `ap-northeast-1`. Directory buckets need an Availability Zone ID that
+  exists in the Region (`DirectoryBucketAzId`, default `apne1-az4`).
 
 ## Teardown
 
@@ -98,11 +320,13 @@ object through each S3 Access Point.
 ./teardown.sh --region ap-northeast-1 --apply --delete-secrets
 ```
 
-Order and why: S3 Access Points first (a volume with an access point cannot be deleted), bucket
-contents next (a versioned bucket is not empty while a delete marker remains), then volumes with
-`SkipFinalBackup=true`, the SVM and the file system through the Amazon FSx API, then the stack. Deleting the
-volumes through the stack would take a final backup of each, which is the Amazon FSx default and a billable
-leftover. Every step is read back; the script exits non-zero if anything is still there.
+Add `--stack-name` and `--name-prefix` if you changed them. Order and why: S3 Access Points first (a
+volume with an access point cannot be deleted), bucket contents next (a versioned bucket is not empty
+while a delete marker remains), then volumes with `SkipFinalBackup=true`, the SVM and the file system
+through the Amazon FSx API, then the stack. Deleting the volumes through the stack would take a final
+backup of each, which is the Amazon FSx default and a billable leftover. Every step is read back; the
+script exits non-zero if anything is still there. Without `--delete-secrets` the two [secrets](#secrets)
+stay.
 
 ## Live test
 
@@ -111,11 +335,11 @@ step ran once; the timings are single observations.
 
 | Step | Time | Result |
 |---|---|---|
-| `setup-environment.sh` (stack create) | 18 min 41 s, of which the file system 15 min 6 s | `CREATE_COMPLETE`. The new file system came up on ONTAP 9.19.1P4D3, not the 9.19.1P4D1 of the captured environment; the template cannot pin the version |
+| `setup-environment.sh` (stack create) | 18 min 41 s, of which the file system 15 min 6 s | `CREATE_COMPLETE`. The new file system came up on ONTAP 9.19.1P4D3, not the 9.19.1P4D1 of the measured environment; the template cannot pin the version |
 | `setup-ontap.sh --verify` (second run, after the fixes below) | 41 s | NFS v4.1 mounts of `ct_dsnfs` and `ct_src`, SMB 3.0 mount of `ct_ntfs`, one file written and removed on each; `cttest-ntfs-ap` reached `AVAILABLE` in about 30 s; PutObject, GetObject and DeleteObject succeeded through both S3 Access Points |
-| Client tools | | `rclone` v1.76.0, `s5cmd` v2.3.0, `rsync` 3.5.2, `nfs-utils`, `cifs-utils` present |
+| Client tools | Not timed | `rclone` v1.76.0, `s5cmd` v2.3.0, `rsync` 3.5.2, `nfs-utils`, `cifs-utils` present |
 
-Bugs the run found, fixed in these files:
+Problems the run found, fixed in these files:
 
 1. `setup-ontap.sh` read the Run Command text from standard input, so every command it sent was
    empty and the wait for the client bootstrap never matched. The text is now passed as an argument.
@@ -126,17 +350,20 @@ Bugs the run found, fixed in these files:
 
 `teardown.sh --apply --delete-secrets` then removed the live stack once (2026-12-07 UTC): access points,
 buckets including the directory bucket, volumes, SVM and file system (no backup left), the stack, and both
-secrets, each read back as gone. Two fixes came out of that run:
+secrets, each read back as gone. That run found two problems in the script's waiting, fixed in
+`teardown.sh`: a wait for a deleted resource ran to its 30-minute limit even though the resource was
+already gone, and a secret deleted with `--force-delete-without-recovery` stays describable for a few
+seconds, so the secret step now polls until it disappears.
 
-1. `wait_gone` piped `aws ... | grep -q` under `set -o pipefail`, so once a resource was gone the pipeline
-   returned the AWS CLI's non-zero status and the match never counted; each wait ran to its 30-minute limit.
-   It now captures the output first and then matches.
-2. A secret deleted with `--force-delete-without-recovery` is still described for a few seconds, so the
-   one-shot read-back reported it as still there. The secret step now polls.
+The `volume UUID:` lines of `ontap-setup.py`, the `FsxSecurityGroupId` output and the look-up commands in this
+README were added after that run. They passed static checks (`cfn-lint`, `shellcheck`, a stubbed call of the
+UUID function) and were not run against a live file system.
 
-## Not verified here
+## Not tested with this template
 
-- Other Regions and ONTAP versions.
-- Multi-AZ and second-generation file systems (`SINGLE_AZ_2`, `MULTI_AZ_2`): different price rows and
-  a different `DeploymentType` parameter set.
-- Active Directory joined SVMs. See [`examples/multiprotocol-ad/`](../multiprotocol-ad/).
+- Other Regions and ONTAP versions (reason: budget; each needs its own file system).
+- Multi-AZ and second-generation file systems (`SINGLE_AZ_2`, `MULTI_AZ_2`) (reason: out of scope for this
+  template; they use different price rows and a different `DeploymentType` parameter set).
+- Active Directory joined SVMs (reason: out of scope; see [`examples/multiprotocol-ad/`](../multiprotocol-ad/)).
+- A subnet that reaches Systems Manager and Amazon S3 only through VPC endpoints (reason: time; the
+  routes of the 2026-12-07 run are not recorded).

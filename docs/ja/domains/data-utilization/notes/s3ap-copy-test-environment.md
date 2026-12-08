@@ -12,7 +12,9 @@ lang: ja
 
 # S3 Access Points とコピーツールの検証環境を作り直して消す手順
 
-Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）の S3 Access Points、サーバー側コピー、コピーツールの測定に使った環境を、[`examples/s3-access-points-copy/`](../../../../../examples/s3-access-points-copy/) の CloudFormation テンプレート 1 つとスクリプト 3 つ（作成 2 つ、削除 1 つ）で作り直せます。作成、ONTAP の設定、マウント、Access Point 経由の書き込みまでを 1 回通して確かめました。削除のスクリプトは、この検証では実行していません。
+Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）の S3 Access Points、サーバー側コピー、コピーツールの測定に使った環境を、[`examples/s3-access-points-copy/`](../../../../../examples/s3-access-points-copy/) の CloudFormation テンプレート 1 つとスクリプト 3 つ（作成 2 つ、削除 1 つ）で作り直せます。作成、ONTAP の設定、マウント、Access Point 経由の書き込み、削除までを 1 回通して確かめました。
+
+自分の環境の値（VPC、サブネット、名前の接頭辞）を決めて実行するための情報は、英語の [examples README](../../../../../examples/s3-access-points-copy/README.md) にまとめています。決める値、実行順、期待する出力、失敗時の見方です。このノートは、その導線と、検証用環境と本番の違いを書きます。
 
 ## このノートで学べること
 
@@ -20,13 +22,17 @@ Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）の S3 Access Points、サ�
 - CloudFormation で作れないもの（ワークグループの SMB サーバー、ローカルユーザー、共有、名前マッピング、NTFS ボリューム側の S3 Access Points）を、どの順で足すか
 - 1 時間あたりの費用の見積り（2026-12-07、`ap-northeast-1`、約 $0.48）
 - 削除の順番と、ボリュームの最終バックアップを残さないための理由
-- 1 回通した所要時間と、通して見つかった不具合（3 件、修正済み）
+- 1 回通した所要時間と、通して見つかった不具合（5 件。作成側 3 件、削除側 2 件。修正済み）
+- 使う前に決める値、2 つのシークレットの中身、2 つの Access Point のファイルシステムユーザーとネットワーク起点
+- 別のパターン（archive-verify-delete）の試験台として使うときに、どの値をどこから取るか
+- 検証用環境を本番へ持ち込むときに、別に決めること
 
 ## このノートが答えないこと
 
 - 測定値そのもの。値は[サーバー側コピーの用途](s3-access-points-server-side-copy-use-cases.md)、[NFS と SMB での読み出し](s3-access-points-write-read-over-nfs-versions.md)、[S3 Files との連携](s3-files-and-access-points-bridged-by-copy.md)にあります
-- 第 2 世代、Multi-AZ、Active Directory に参加した SVM（未確認。AD は [`examples/multiprotocol-ad/`](../../../../../examples/multiprotocol-ad/) が別に扱います）
-- `ap-northeast-1` 以外のリージョン（未確認）
+- 第 2 世代、Multi-AZ、Active Directory に参加した SVM（確認していません。AD は [`examples/multiprotocol-ad/`](../../../../../examples/multiprotocol-ad/) が別に扱います）
+- `ap-northeast-1` 以外のリージョン（確認していません）
+- 本番の設計。違いは「検証用環境と本番の違い」で挙げるだけで、本番の値は決めません
 
 ## 前提レベル
 
@@ -37,8 +43,10 @@ intermediate
 >
 > **区分**: `verified`（検証日 2026-12-07、`ap-northeast-1`、`SINGLE_AZ_1`、128 MBps、ONTAP 9.19.1P4D3）。作成、ONTAP の設定、マウント、Access Point 経由の書き込みを 1 回ずつ通した結果です。**所要時間は 1 回の観測で、ばらつきは測っていません。** 削除の手順（`teardown.sh --apply --delete-secrets`）も 1 回通し、Access Point、バケット、ボリューム、SVM、ファイルシステム（バックアップは残らない）、スタック、シークレット 2 つが消えたことを読み戻しで確かめました。
 >
+> **この区分に入らないもの**: この版で足した、値の調べ方の `aws` コマンド、ONTAP の設定値を読むコマンド、出力 `FsxSecurityGroupId`、`ontap-setup.py` が出す `volume UUID:` の行は、2026-12-07 の通しの後で足しました。静的検査（`cfn-lint`、`shellcheck`、関数を差し替えた呼び出し）は通しましたが、実機では実行していません。
+>
 
-### この環境が支える検証
+### この環境を使う検証
 
 | ノート | 必要なもの |
 |---|---|
@@ -74,6 +82,25 @@ intermediate
 - VPC とサブネット 1 つ。サブネットは Systems Manager のエンドポイント（NAT ゲートウェイか、`ssm`、`ssmmessages`、`ec2messages` のインターフェイスエンドポイント）へ到達できること。`InstallCopyTools=true` のときは、`rclone` と `s5cmd` のダウンロードのためにインターネットへも到達できること
 - AWS CLI v2、`python3`、上記のリソースを作れる権限
 
+### 使う前に決める値
+
+`setup-environment.sh` と `setup-ontap.sh` は、手元のマシンで自分の AWS 認証情報を使って実行します。実行の前に、次を決めます。値の調べ方のコマンドと例は、[examples README の「Values to decide before you run」](../../../../../examples/s3-access-points-copy/README.md#values-to-decide-before-you-run)にあります。
+
+| 値 | 渡し方 | 決め方 |
+|---|---|---|
+| リージョン | `--region` | 測定は `ap-northeast-1`。ほかのリージョンは確認していません |
+| VPC とサブネット | `--vpc-id`、`--subnet-id` | 既存の VPC と、その VPC の中のサブネット 1 つ。ファイルシステムとクライアントが同じサブネットに入るので、ファイルシステムはそのサブネットのアベイラビリティゾーンに置かれます。テンプレートはネットワークを作らず、セキュリティグループだけを作ります |
+| 名前の接頭辞とスタック名 | `--name-prefix`（既定 `copytest`）、`--stack-name`（既定 `s3ap-copy-test`） | 接頭辞は 3〜21 文字の小文字、数字、ハイフンで、英字で始めます。シークレット、Access Point、EventBridge のルール、ロググループの名前に入るので、同じアカウントとリージョンに 2 つ目の環境を作るときは、別の接頭辞と別のスタック名にします |
+| ディレクトリバケットの AZ ID | `--param DirectoryBucketAzId=<ID>`（既定 `apne1-az4`） | リージョンでディレクトリバケットを使えるアベイラビリティゾーンの ID。サブネットのゾーンと同じでなくて構いません |
+| スループット、バックアップ、任意の機能 | `--param ThroughputCapacity=`、`AutomaticBackupRetentionDays=`、`InstallCopyTools=`、`CreateDataSync=` | 既定は 128 MBps、バックアップ 0 日、ツールの導入あり、DataSync あり。測定と同じ値は 128 MBps です |
+
+サブネットには経路が 2 つ要ります。
+
+- クライアントから Systems Manager へ。NAT ゲートウェイか、`ssm`、`ssmmessages`、`ec2messages` のインターフェイスエンドポイントです
+- クライアントからインターネットまたは Amazon S3 へ。パッケージの取得と、ボリュームとバケットの間のコピーに使います
+
+2026-12-07 の通しがどの経路を使ったかは、記録していません。`--verify` の PutObject などは、クライアントではなく、スクリプトを実行したマシンから呼びます。そのマシンから Amazon S3 への経路が要ります。
+
 ### 費用の見積り
 
 2026-12-07 に AWS Price List API で読んだ `ap-northeast-1` のオンデマンド価格です。第 1 世代の Single-AZ のファイルシステムの行を使いました。月額は 730 時間で割っています。
@@ -101,16 +128,67 @@ cd examples/s3-access-points-copy
 
 `setup-ontap.sh` は、クライアントに `ontap-setup.py` を Systems Manager の Run Command で送って実行します。ONTAP の管理エンドポイントは VPC の中からしか届かないためです。fsxadmin のパスワードは、クライアントが Secrets Manager から直接読み、Run Command の履歴には残りません。この段階でワークグループの SMB サーバー、ローカルユーザー、共有 2 つ、名前マッピングを作り、続けて `ct_ntfs` の Access Point を Amazon FSx の API で作ります。NTFS 側の Access Point は、ローカルユーザーが先に存在する必要があるため、テンプレートには入れていません。どちらのスクリプトも、既にあるものは作り直さないので、途中で止まったら同じコマンドを再実行できます。
 
-`--verify` を付けると、`ct_dsnfs` と `ct_src` を NFS で、`ct_ntfs` を SMB でマウントして 1 ファイルずつ書き、2 つの Access Point それぞれに PutObject、GetObject、DeleteObject を 1 回ずつ行います。
+`--verify` を付けると、`ct_dsnfs` と `ct_src` を NFS で、`ct_ntfs` を SMB でマウントして 1 ファイルずつ書き、2 つの Access Point それぞれに PutObject、GetObject、DeleteObject を 1 回ずつ行います。`setup-ontap.sh` は、終了コード 0 で `==> done` を出して終わります。
+
+期待する出力の順序は、[examples README の「Steps」](../../../../../examples/s3-access-points-copy/README.md#steps)にあります。止まったときの見方は「When a step fails」にあります。Systems Manager に接続できない、ONTAP の認証が 401 になる、Access Point が `FAILED` になる、などの場合です。
+
+`ontap-setup.py` は、ボリュームごとに `volume UUID: <ボリューム名> <UUID>` の行も出します。ほかのツールがボリュームの UUID を求めるときに使います。
+
+### 2 つのシークレットの中身
+
+`setup-environment.sh` は、同じ名前のシークレットがなければ、次の 2 つを作ります。どちらも JSON `{"username": ..., "password": ...}` で、パスワードは手元のマシンで作る 24 文字の英数字です。0600 のファイルを通して書き、画面には出しません。スタックができた後で、`FileSystemId` と `Purpose=s3ap-copy-test` のタグを付けます。同じ名前のシークレットが既にあるときは、そのまま使い、中身は確かめません。
+
+| シークレット | 中身 | 使う場所 |
+|---|---|---|
+| `<NamePrefix>-fsx-ontap-fsxadmin-credentials` | `fsxadmin` とそのパスワード | CloudFormation が、ファイルシステムの `fsxadmin` のパスワードとして作成時に読む（パラメータにも出力にも出ない）。クライアント上の `ontap-setup.py` が、ONTAP REST API にログインするときに読む |
+| `<NamePrefix>-smb-local-user` | `smbtest` とそのパスワード | `ontap-setup.py` が、ローカルの SMB ユーザーを作るときと、`--verify` で共有をマウントするときに読む。`setup-ontap.sh` が、`ct_ntfs` の Access Point の Windows ユーザー名を取るときに読む |
+
+どちらも `teardown.sh --delete-secrets` で消えます。付けないと、1 つあたり月 $0.40 ほどで残り（`teardown.sh` の注記による）、同じ接頭辞の次の `setup-environment.sh` が再利用します。
+
+### 作った Access Point とファイルシステムユーザー
+
+| Access Point | ボリューム | 作る側 | ファイルシステムユーザー | ネットワーク起点 |
+|---|---|---|---|---|
+| `<NamePrefix>-dst-ap` | `ct_dsnfs`（UNIX） | テンプレート | UNIX の `root` | `Internet` |
+| `<NamePrefix>-ntfs-ap` | `ct_ntfs`（NTFS） | `setup-ontap.sh`（`ontap-setup.py` が SMB ユーザーを作った後） | Windows の `CTSMBSRV\smbtest` | `Internet` |
+
+- ネットワーク起点: テンプレートも `setup-ontap.sh` も VPC の設定を渡しません。VPC の設定を渡すのは、Access Point を VPC に限定するときだけです。渡さなければ、Amazon S3 は `NetworkOrigin` を `Internet` と返します（[GetAccessPoint](https://docs.aws.amazon.com/AmazonS3/latest/API/API_control_GetAccessPoint.html)、2026-12-08 に確認）。2026-12-07 の通しで `NetworkOrigin` を読んではいません。読むには `aws s3control get-access-point --account-id <アカウント ID> --name <Access Point の名前> --query NetworkOrigin` を使います。
+- ファイルシステムユーザーは、作成後に変えられません。Amazon FSx の API には、Access Point の接続を作る、読む、外して消す操作はありますが、更新の操作はありません（[Actions](https://docs.aws.amazon.com/fsx/latest/APIReference/API_Operations.html)、2026-12-08 に確認）。変えるときは、Access Point を消して作り直します。エイリアスと ARN も変わります。
+- Windows ユーザーの名前は、AWS CLI の短縮構文ではなく JSON のファイルで渡します。短縮構文ではバックスラッシュが残り、Access Point が `FAILED` になりました（「1 回通した結果」の不具合 2）。
+
+### archive-verify-delete で使うときの値
+
+別のリポジトリのパターン [archive-verify-delete](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete) を、この環境に試験的にデプロイできます。パターンが求める値をどこから取るかは、[examples README の「Using this environment with archive-verify-delete」](../../../../../examples/s3-access-points-copy/README.md#using-this-environment-with-archive-verify-delete)の表にあります。要点は次のとおりです。
+
+- `AccessPointAlias` と `AccessPointArn` は `<NamePrefix>-dst-ap` の値です。`VolumeUuid` は `ct_dsnfs` の UUID です
+- `OntapSecretArn` は `<NamePrefix>-fsx-ontap-fsxadmin-credentials` の ARN です。`OntapManagementIp` はファイルシステムの管理エンドポイントです
+- このスタックのファイルシステム用セキュリティグループは、ONTAP REST API の TCP 443 を、クライアントのグループからしか許可しません。パターンの REST 関数のセキュリティグループからの 443 を許可するには、出力 `FsxSecurityGroupId` のグループに受信規則を足します。
+- ボリュームの atime の設定（`-atime-update`、`-atime-update-period`）と、エクスポートポリシーの `-superuser` は、テンプレートが設定せず、この環境で値を読んでいません。パターンの `selection=ATIME` と `reapply.sh` が依存するので、使う前に ONTAP で読みます。コマンドは README にあります。
+- この環境でパターンを動かした記録はありません。
+
+### 検証用環境と本番の違い
+
+この環境は、作って消すのが最も簡単な選択をしています。本番では、次を別に決めます。
+
+| この検証用環境 | 本番で別に決めること |
+|---|---|
+| Access Point のユーザーが `root`。SMB ユーザーを `root` に対応づけている | Access Point ごとに、どのファイルシステムユーザーで動かすか。そのユーザーが読める範囲と消せる範囲 |
+| `fsxadmin` の認証情報をローテーションなしのシークレットに置く。クライアントのロールが `<NamePrefix>-` のシークレットをすべて読める | アプリケーションが使う ONTAP のアカウント、シークレットを読める人、ローテーション |
+| ONTAP REST API の TLS 検証を無効にしている | リージョンごとの AWS の認証局のバンドルを信頼するか（[AWS の記載](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-resources-ontap-apps.html#netapp-ontap-api)、2026-12-08 に確認） |
+| 第 1 世代の Single-AZ、自動バックアップなし、最終バックアップなしでボリュームを削除 | デプロイタイプ、バックアップの方針、保持の要件 |
+| SMB の共有が Everyone にフルコントロール。接続元はクライアントのセキュリティグループ 1 つ | 共有の ACL、セキュリティグループの接続元、ネットワーク経路 |
+| 監査と監視の設定がない（DataSync のログも無効） | ログ、アラーム、見る人 |
+| クライアントのロールが、テスト用のバケットと `<NamePrefix>-*` の Access Point に `s3:*` | ジョブに必要な操作だけを許可するロール |
+| `teardown.sh --apply --delete-secrets` がシークレットを即時削除する | 削除の承認、保持、復旧 |
 
 ### 測定ごとに使うもの
 
 | 測定 | 使うもの |
 |---|---|
-| ボリュームとバケットの間のサーバー側コピー | `<prefix>-dst-ap`、2 つの汎用バケット。クライアントから実行 |
-| S3 で書いたファイルの NFS と SMB での見え方 | NFS は `<prefix>-dst-ap` と `ct_dsnfs`、SMB は `<prefix>-ntfs-ap` と `ct_ntfs` |
-| 復元イベント | 出力 `BucketPlainName` のバケット。イベントはロググループ `/aws/events/<prefix>-restore` に入る |
-| コピーツール | クライアントの `rclone`、`s5cmd`、`rsync`。ボリューム `ct_rsync` と `ct_dd`。DataSync タスク `<prefix>-src-to-dsnfs` |
+| ボリュームとバケットの間のサーバー側コピー | `<NamePrefix>-dst-ap`、2 つの汎用バケット。クライアントから実行 |
+| S3 で書いたファイルの NFS と SMB での見え方 | NFS は `<NamePrefix>-dst-ap` と `ct_dsnfs`、SMB は `<NamePrefix>-ntfs-ap` と `ct_ntfs` |
+| 復元イベント | 出力 `BucketPlainName` のバケット。イベントはロググループ `/aws/events/<NamePrefix>-restore` に入る |
+| コピーツール | クライアントの `rclone`、`s5cmd`、`rsync`。ボリューム `ct_rsync` と `ct_dd`。DataSync タスク `<NamePrefix>-src-to-dsnfs` |
 
 ### 削除の手順と順番
 
@@ -119,7 +197,7 @@ cd examples/s3-access-points-copy
 ./teardown.sh --region ap-northeast-1 --apply --delete-secrets
 ```
 
-この節の手順は、実機で実行していません（未確認）。順番は、S3 Access Points、バケットの中身（全バージョンと削除マーカー）、ボリューム、SVM、ファイルシステム、残ったバックアップ、スタック、シークレットです。ボリュームを Amazon FSx の API で最終バックアップなしに先に消すのは、スタックにボリュームを消させると、既定でボリュームごとに最終バックアップが作られ、課金が残るためです。各手順の後に読み戻し、残っていればスクリプトは 0 以外で終わります。WORM 系の機能（SnapLock、スナップショットのロック、Object Lock、Vault Lock）は、どこにも設定していないので、削除は常にできます。
+この手順は 2026-12-07 に 1 回通しました（結果は「1 回通した結果」）。`--stack-name` と `--name-prefix` を変えたときは、削除でも同じ値を渡します。順番は、S3 Access Points、バケットの中身（全バージョンと削除マーカー）、ボリューム、SVM、ファイルシステム、残ったバックアップ、スタック、シークレットです。ボリュームを Amazon FSx の API で最終バックアップなしに先に消すのは、スタックにボリュームを消させると、既定でボリュームごとに最終バックアップが作られ、課金が残るためです。各手順の後に読み戻し、残っていればスクリプトは 0 以外で終わります。WORM 系の機能（SnapLock、スナップショットのロック、Object Lock、Vault Lock）は、どこにも設定していないので、保持の設定が削除を止めることはありません。ただし、順番を守らないと消せません（Access Point が付いたボリュームは、先に Access Point を消します）。`--delete-secrets` を付けないと、シークレット 2 つが残ります。
 
 ### 1 回通した結果
 
@@ -133,7 +211,7 @@ cd examples/s3-access-points-copy
 
 作り直したファイルシステムの ONTAP は 9.19.1P4D3 で、元の環境の 9.19.1P4D1 と違いました。テンプレートは ONTAP の版を指定できないので、作る日によって版が変わります。比べる前に、両方の版を書いてください。
 
-通して見つかり、直した不具合は次の 3 件です。
+通して見つかり、直した不具合は次の 5 件です。1〜3 は作成側、4 と 5 は削除側です。
 
 1. `setup-ontap.sh` の Run Command の呼び出しが、実行するコマンドを標準入力から読んでいて、空のコマンドを送っていた。クライアントの準備完了を待つループが一致せず、25 分たっても進まなかった。コマンドを引数で渡すように直した
 2. NTFS ボリュームの Access Point を AWS CLI の短縮構文で作ると、Windows ユーザー名のバックスラッシュがエスケープされたまま渡り、Access Point が `FAILED`（`Failed to lookup the provided user in ONTAP`）になった。同じ値を JSON のファイルで渡すと `AVAILABLE` になった。JSON で渡すように直した
@@ -143,6 +221,9 @@ cd examples/s3-access-points-copy
 
 ### 確認していないこと
 
-- `ap-northeast-1` 以外のリージョンと、ONTAP 9.19.1P4D1 と 9.19.1P4D3 以外のバージョン
-- 第 2 世代と Multi-AZ のファイルシステム（価格の行と `DeploymentType` のパラメータが変わります）
-- AD に参加した SVM（[`examples/multiprotocol-ad/`](../../../../../examples/multiprotocol-ad/) を使います）
+- `ap-northeast-1` 以外のリージョンと、ONTAP 9.19.1P4D1 と 9.19.1P4D3 以外のバージョン（理由: 予算。リージョンごと、版ごとに別のファイルシステムが要る）
+- 第 2 世代と Multi-AZ のファイルシステム（理由: このテンプレートの範囲外。価格の行と `DeploymentType` のパラメータが変わる）
+- AD に参加した SVM（理由: 範囲外。[`examples/multiprotocol-ad/`](../../../../../examples/multiprotocol-ad/) を使う）
+- Systems Manager と Amazon S3 へ、VPC エンドポイントだけで到達するサブネット（理由: 時間。2026-12-07 の通しが使った経路は記録していない）
+- ボリュームの `-atime-update-period` の値、エクスポートポリシーの `-superuser` の値、読み取りだけの権限の ONTAP REST ユーザーで足りるか（理由: 時間。この環境では読んでいない）
+- NTFS ボリュームに `CopyObject` で書いたファイルの所有者と ACL（理由: この環境の確認の範囲外。`PutObject` の結果だけがある）

@@ -23,8 +23,8 @@ usage() {
 Usage: teardown.sh [--stack-name NAME] [--name-prefix PREFIX] [--region REGION]
                    [--delete-secrets] [--apply]
 Without --apply nothing is removed; the report lists what would be.
-  --delete-secrets  also force-delete <prefix>-fsx-ontap-fsxadmin-credentials and
-                    <prefix>-smb-local-user without a recovery window. Without it they stay: they cost
+  --delete-secrets  also force-delete <NamePrefix>-fsx-ontap-fsxadmin-credentials and
+                    <NamePrefix>-smb-local-user without a recovery window. Without it they stay: they cost
                     $0.40 a month each, and a deleted secret name cannot be reused for 7 days when
                     deleted with a recovery window.
 USAGE

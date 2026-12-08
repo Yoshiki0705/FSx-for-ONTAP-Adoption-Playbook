@@ -6,6 +6,10 @@
 #
 # Idempotent. Run it again after a partial failure.
 #
+# Use the same --region, --stack-name and --name-prefix as setup-environment.sh. It prints the UUID of
+# each volume (ontap-setup.py) and ends with "==> done"; it exits 1 when an S3 Access Point is FAILED
+# or MISCONFIGURED, or when an --verify probe fails.
+#
 # Requires: aws, base64, python3.
 set -euo pipefail
 

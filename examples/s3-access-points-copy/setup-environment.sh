@@ -2,7 +2,12 @@
 #
 # Create the two secrets (if missing) and deploy the CloudFormation stack.
 #
-# Next step: setup-ontap.sh. Last step: teardown.sh.
+# The two secrets, both JSON {"username": ..., "password": ...} with a 24-character random password:
+#   <NamePrefix>-fsx-ontap-fsxadmin-credentials   the file system's fsxadmin user (the template sets the file
+#                                             system password from it; ontap-setup.py logs in with it)
+#   <NamePrefix>-smb-local-user                   the local SMB user smbtest that ontap-setup.py creates on the SVM
+#
+# Next step: setup-ontap.sh, with the same --region, --stack-name and --name-prefix. Last step: teardown.sh.
 #
 # Requires: aws, python3. Passwords are generated locally, written to Secrets Manager through a
 # file with mode 0600, and never printed.
@@ -24,8 +29,10 @@ Usage: setup-environment.sh --vpc-id vpc-... --subnet-id subnet-... [options]
   --param KEY=VALUE      Extra template parameter (repeatable), for example
                          --param ThroughputCapacity=256 --param CreateDataSync=false
 Creates, if they do not exist:
-  <prefix>-fsx-ontap-fsxadmin-credentials   {"username":"fsxadmin","password":...}
-  <prefix>-smb-local-user                   {"username":"smbtest","password":...}
+  <NamePrefix>-fsx-ontap-fsxadmin-credentials   {"username":"fsxadmin","password":...}
+  <NamePrefix>-smb-local-user                   {"username":"smbtest","password":...}
+An existing secret with that name is reused and its value is not checked. Pass the same --region,
+--stack-name and --name-prefix to setup-ontap.sh and teardown.sh when they differ from the defaults.
 USAGE
 }
 

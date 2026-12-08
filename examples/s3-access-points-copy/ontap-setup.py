@@ -111,8 +111,22 @@ def main():
     else:
         print("name mapping win_unix 1 exists")
 
+    print_volume_uuids(o, a.svm)
     if a.verify:
         verify(a, smb)
+
+
+def print_volume_uuids(o, svm_name):
+    """Print each volume's UUID. Other tools ask for it (for example the VolumeUuid parameter of the
+    archive-verify-delete pattern) and only the ONTAP REST API returns it. Read-only: a failure here
+    must not fail the setup."""
+    try:
+        records = o.records("storage/volumes?svm.name=%s&fields=name,uuid" % svm_name)
+    except SystemExit as e:
+        print("could not read the volume UUIDs (the setup itself is unaffected): %s" % e)
+        return
+    for rec in sorted(records, key=lambda r: r.get("name", "")):
+        print("volume UUID: %s %s" % (rec.get("name"), rec.get("uuid")))
 
 
 def verify(a, smb):
