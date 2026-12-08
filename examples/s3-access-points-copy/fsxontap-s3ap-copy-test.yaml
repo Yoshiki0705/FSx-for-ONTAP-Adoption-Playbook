@@ -29,7 +29,7 @@ Parameters:
     Description: Lower-case prefix for resource names and tags.
   VpcId:
     Type: AWS::EC2::VPC::Id
-    Description: Existing VPC. This template creates no network infrastructure, only security groups.
+    Description: Existing VPC that contains SubnetId. This template creates no network infrastructure, only security groups.
   SubnetId:
     Type: AWS::EC2::Subnet::Id
     Description: >-
@@ -52,14 +52,14 @@ Parameters:
     Type: Number
     Default: 128
     AllowedValues: [128, 256, 512, 1024, 2048, 4096]
-    Description: Throughput capacity in MBps. The measurements in the Hub notes used 128.
+    Description: Throughput capacity in MBps. The measurements in the notes of this repository used 128.
   AutomaticBackupRetentionDays:
     Type: Number
     Default: 0
     MinValue: 0
     MaxValue: 90
     Description: >-
-      0 disables automatic backups. The captured environment used 30; the default here is 0 because
+      0 disables automatic backups. The measured environment used 30; the default here is 0 because
       a disposable test file system should leave no backup behind after teardown.
   ImageId:
     Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
@@ -429,6 +429,11 @@ Outputs:
     Value: !Ref Client
   ClientSecurityGroupId:
     Value: !Ref ClientSecurityGroup
+  FsxSecurityGroupId:
+    Description: >-
+      Security group on the file system network interfaces. It allows TCP 443 (ONTAP REST API) only from
+      the client group. Add an inbound rule here for any other caller of the management endpoint.
+    Value: !Ref FsxSecurityGroup
   BucketPlainName:
     Value: !Ref BucketPlain
   BucketVersionedName:
