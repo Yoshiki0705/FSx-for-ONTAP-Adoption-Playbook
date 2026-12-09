@@ -653,7 +653,7 @@ aws s3control delete-access-point-policy \
 
 **S3 AP 経由のアクセスは ONTAP のファイルアクセス監査に記録されます。** 記録される主体は **AP に固定した ID** であり、呼び出し元の IAM プリンシパルではありません。**Layer 1 と Layer 2 で主体が分離していることが、そのまま監査の限界になります。**
 
-`WINDOWS` タイプの AP（workgroup モードのローカル Windows ユーザー）で `PutObject` と `GetObject` を実行したときの記録です。**2 回の独立した測定で同じ値を得ました。**
+`WINDOWS` タイプの AP（workgroup モードのローカル Windows ユーザー）で `PutObject` と `GetObject` を実行したときの記録です。**2 回の独立した測定で同じ値を得ました。** AD 参加の SVM（ドメインユーザー）では、2026-12-09 の別の測定で、`SubjectUserSid` はドメインユーザーの SID になり、`SubjectUserName` は同じく `Not Present` でした（`CopyObject` 3 回、`PutObject` 3 回、`GetObject` 1 回。[取り込みの節](#取り込みcopyobjectで作ったファイルの所有者acl監査)）。
 
 | フィールド | 記録された値 | 読み方 |
 |---|---|---|

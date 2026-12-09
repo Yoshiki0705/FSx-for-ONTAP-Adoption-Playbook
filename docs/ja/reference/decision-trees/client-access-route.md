@@ -143,7 +143,7 @@ graph TD
 | **mirrored モードで NFS マウントが壊れる報告がある** | Microsoft の WSL リポジトリに `WSL 2 mirrored networking breaks NFS mounts ("Connection timed out")` として Issue が立っています。**未解決の報告であり、当方でも未確認です** | [microsoft/WSL Issue #12508](https://github.com/microsoft/WSL/issues/12508) |
 | SMB の同時利用に Multichannel を使う場合、ONTAP 側は既定無効 | このリポジトリの比較表に記録があります | [ファイルストレージの選択肢の比較](../comparison/file-storage-options.md#すべての-smb-数値の前提) |
 | **VPN / Direct Connect / Transit Gateway / ピアリング経由で VPC に入る端末通信を私設経路に限定するにはインターフェースエンドポイントが要る** | ゲートウェイエンドポイントは VPC 内で発生した通信には使えますが、VPC 外から入るトラフィックをルーティングしません | [S3 Access Point の権限設計](../../domains/security-governance/notes/access-point-authorization-layers.md) |
-| AD 参加 SVM がドメインコントローラーに届かないときの挙動は、1 つの環境の測定のみ | 約 3〜5 分後からデータ操作が `InvalidBucketState` で失敗し、`HeadBucket` は成功と 409 を交互に返しました。他の ONTAP の版と自己管理の AD は測っていません | [端末から S3 Access Points に届く条件](../../domains/client-access/notes/what-an-endpoint-needs-to-reach-s3-access-points.md#AD-参加-SVM-がドメインコントローラーに届かないときの挙動) |
+| AD 参加 SVM がドメインコントローラーに届かないときの挙動は、2 つの環境の測定のみ | 2026-12-06 の環境では約 3〜5 分後から、2026-12-09 の別の環境では 65 秒後から、データ操作が `InvalidBucketState` で失敗し（後者は規則を戻した後も 18 分以上、間欠的に失敗）、`HeadBucket` は成功と 409 を交互に返しました。他の ONTAP の版と自己管理の AD は測っていません | [端末から S3 Access Points に届く条件](../../domains/client-access/notes/what-an-endpoint-needs-to-reach-s3-access-points.md#AD-参加-SVM-がドメインコントローラーに届かないときの挙動) |
 
 ### 出典の性質が違う 2 行
 

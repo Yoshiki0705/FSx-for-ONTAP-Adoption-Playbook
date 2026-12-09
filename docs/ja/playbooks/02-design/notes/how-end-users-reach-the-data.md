@@ -127,7 +127,7 @@ SFTP / FTPS / FTP は「設定だけ」で済みますが、**ファイル操作
 
 > **セキュリティに関する補足**: AWS は Windows の `FileSystemIdentity` が参加済み Active Directory
 > ドメインで解決できることと、名前サービスへ到達できない場合に Access Point が `MISCONFIGURED` に
-> なりうることを記載しています。1 つの環境の測定では、ドメインコントローラーに届かなくなって約 3〜5 分後から、
+> なりうることを記載しています。2 つの環境の測定では、ドメインコントローラーに届かなくなって約 3〜5 分後（2026-12-06 の環境）、または 65 秒後（2026-12-09 の別の環境）から、
 > AD 参加 SVM の Access Point のデータ操作が `InvalidBucketState` で失敗し、`HeadBucket` は成功と
 > `409 Conflict` を交互に返しました（[測定](../../../domains/multiprotocol-identity/notes/ad-unreachable-s3-access-point-errors.md)）。
 > 疎通確認では `HeadBucket` だけに依存せず、データ操作も確認してください。

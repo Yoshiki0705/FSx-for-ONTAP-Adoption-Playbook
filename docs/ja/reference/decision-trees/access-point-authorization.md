@@ -107,7 +107,7 @@ graph TD
 | 誰として評価されるか | Access Point 作成時に指定した **UNIX ユーザーまたは Windows ユーザー 1 つ**。呼び出し元の IAM プリンシパルとは無関係です |
 | 元のファイル ACL | **引き継がれません。** 「その ID が見えるもの」が見える範囲になります |
 | ID の変更 | **できません。** Access Point の作り直しになります。用途ごとに Access Point を分ける設計になります |
-| AD 参加済み SVM | AWS は Windows ID が参加済みドメインで解決できることと、名前サービス到達不能時に `MISCONFIGURED` になりうることを記載しています。ドメインコントローラーに届かないとき、データ操作は約 3〜5 分後から `InvalidBucketState` で失敗し、`HeadBucket` は成功と 409 を交互に返しました（[1 つの環境の測定](../../domains/multiprotocol-identity/notes/ad-unreachable-s3-access-point-errors.md)） |
+| AD 参加済み SVM | AWS は Windows ID が参加済みドメインで解決できることと、名前サービス到達不能時に `MISCONFIGURED` になりうることを記載しています。ドメインコントローラーに届かないとき、データ操作は、2026-12-06 の環境では約 3〜5 分後から、2026-12-09 の別の環境では 65 秒後から `InvalidBucketState` で失敗し（後者は規則を戻した後も 18 分以上、間欠的に失敗）、`HeadBucket` は成功と 409 を交互に返しました（[2 つの環境の測定](../../domains/multiprotocol-identity/notes/ad-unreachable-s3-access-point-errors.md)） |
 
 **この段があるおかげで、IAM より硬い制限が書けます。** 読み取り専用の ID を紐づけると、
 **Layer 1 の設定を変えても書き込みは通りません。** ポリシー 1 行の変更で書けるようになる状態を

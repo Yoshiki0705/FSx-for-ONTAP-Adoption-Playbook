@@ -96,7 +96,7 @@ S3 リクエストの名前解決が変わるため、**この検証のためだ
 
 AWS は、Windows の `FileSystemIdentity` が参加済み Active Directory ドメインで解決できることと、ID を解決できない場合や名前サービスが到達不能な場合に Access Point が `MISCONFIGURED` になりうることを記載しています。
 
-一方、ドメインコントローラーに届かないときの挙動は、1 つの環境で測っています（2026-12-06、ap-northeast-1、ONTAP 9.19.1P4D1、AWS Managed Microsoft AD）。ドメインコントローラー用のセキュリティグループのインバウンドルールをすべて取り消すと、約 3〜5 分後から、AD 参加 SVM の Access Point で `ListObjectsV2`、`GetObject`、`PutObject` が `InvalidBucketState` で失敗しました。`HeadBucket` は成功と `409 Conflict` を交互に返しました。AD に参加しない SVM の Access Point は動き続けました。経過、環境、測っていない範囲は[別ノート](../../multiprotocol-identity/notes/ad-unreachable-s3-access-point-errors.md)にあります。`HeadBucket` は健全性の確認に使えないので、`ListObjectsV2` や `GetObject` などのデータ操作で確認します。
+一方、ドメインコントローラーに届かないときの挙動は、2 つの環境で測っています。最初の環境は、2026-12-06、ap-northeast-1、ONTAP 9.19.1P4D1、AWS Managed Microsoft AD です。ドメインコントローラー用のセキュリティグループのインバウンドルールをすべて取り消すと、約 3〜5 分後から、AD 参加 SVM の Access Point で `ListObjectsV2`、`GetObject`、`PutObject` が `InvalidBucketState` で失敗しました。`HeadBucket` は成功と `409 Conflict` を交互に返しました。AD に参加しない SVM の Access Point は動き続けました。2026-12-09 に別のファイルシステム（ONTAP 9.19.1P4D3）で同じ操作を 1 回測ると、65 秒後から `CopyObject` と `PutObject` が失敗し、規則を戻した後も 1,076 秒（約 18 分）後まで間欠的に失敗しました（再現は確認していません）。3〜5 分は 2026-12-06 の環境の観測で、一般的な猶予ではありません。経過、環境、測っていない範囲は[別ノート](../../multiprotocol-identity/notes/ad-unreachable-s3-access-point-errors.md)にあります。`HeadBucket` は健全性の確認に使えないので、`ListObjectsV2` や `GetObject` などのデータ操作で確認します。
 
 `examples/client-access/` は AD に参加しないため、この測定はこの例の範囲に含みません。
 
@@ -124,7 +124,7 @@ AWS は、Windows の `FileSystemIdentity` が参加済み Active Directory ド�
 | 認可が IAM とファイルシステムユーザーの 2 層で、両方が許可しないと成功しないこと | [AWS: Managing access point access](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/s3-ap-manage-access-fsxn.html) |
 | ゲートウェイエンドポイントが VPN / Direct Connect / Transit Gateway / ピアリング経由の流入をルーティングしないこと、評価順序 | [S3 Access Point の権限設計](../../security-governance/notes/access-point-authorization-layers.md)（`verified`） |
 | Windows ID の解決要件、ID を解決できない場合や名前サービス到達不能時の `MISCONFIGURED` | [AWS: Troubleshooting S3 access point issues](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/troubleshooting-access-points-for-fsxn.html) |
-| ドメインコントローラーに届かないときの、AD 参加 SVM の Access Point の失敗（`InvalidBucketState`、約 3〜5 分後） | [このリポジトリの測定](../../multiprotocol-identity/notes/ad-unreachable-s3-access-point-errors.md)（`verified`、1 つの環境） |
+| ドメインコントローラーに届かないときの、AD 参加 SVM の Access Point の失敗（`InvalidBucketState`、2026-12-06 の環境で約 3〜5 分後、2026-12-09 の別の環境で 65 秒後） | [このリポジトリの測定](../../multiprotocol-identity/notes/ad-unreachable-s3-access-point-errors.md)（`verified`、2 つの環境、各 1〜2 回） |
 | S3 との差分、オブジェクトサイズ上限、S3 Event Notifications が使えないこと | [FSx for ONTAP S3 AP は「S3 として使える」わけではない](../../data-utilization/notes/s3-access-point-constraints.md) |
 
 ---

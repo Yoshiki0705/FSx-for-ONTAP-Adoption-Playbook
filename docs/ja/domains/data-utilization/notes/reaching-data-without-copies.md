@@ -117,7 +117,7 @@ S3 Access Point には**前提条件と S3 との差分**があります。同�
 
 そして **Access Point に与える ID の権限が、そのパイプラインの上限になります。** 広い権限の ID を指定すると、パイプライン全体がその範囲を見ます。最小権限の考え方は [管理者を分ける](../../security-governance/notes/what-the-platform-gives-and-what-stays-yours.md#権限設計--管理者の分離) と同じです。
 
-Windows の `FileSystemIdentity` は参加済み Active Directory ドメインで解決できる必要があり、名前サービスへ到達できない場合は Access Point が `MISCONFIGURED` になりえます。**ドメインコントローラーに届かなくなると、AD 参加済み SVM の Access Point のデータ操作は約 3〜5 分後から `InvalidBucketState` で失敗しました**（1 つの環境での測定）。経過と測っていない範囲は [AD 参加 SVM の S3 Access Points のエラー](../../multiprotocol-identity/notes/ad-unreachable-s3-access-point-errors.md) にあります。
+Windows の `FileSystemIdentity` は参加済み Active Directory ドメインで解決できる必要があり、名前サービスへ到達できない場合は Access Point が `MISCONFIGURED` になりえます。**ドメインコントローラーに届かなくなると、AD 参加済み SVM の Access Point のデータ操作は約 3〜5 分後から `InvalidBucketState` で失敗しました**（2026-12-06 の環境での測定。2026-12-09 の別の環境の 1 回では 65 秒後から失敗し、規則を戻した後も 18 分以上、間欠的に失敗しました）。経過と測っていない範囲は [AD 参加 SVM の S3 Access Points のエラー](../../multiprotocol-identity/notes/ad-unreachable-s3-access-point-errors.md) にあります。
 
 ---
 

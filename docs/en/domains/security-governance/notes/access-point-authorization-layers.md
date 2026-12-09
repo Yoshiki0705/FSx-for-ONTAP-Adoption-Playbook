@@ -659,7 +659,7 @@ Name resolution on the SVM was in this state during the measurement. **No extern
 
 **Access through an S3 access point is recorded by ONTAP file access auditing.** The subject recorded is **the identity bound to the access point**, not the calling IAM principal. **The separation of subjects between Layer 1 and Layer 2 is exactly what limits the audit trail.**
 
-These are the fields from `PutObject` and `GetObject` through a `WINDOWS`-type access point backed by a local Windows user on a workgroup-mode CIFS server. **Two independent measurements produced the same values.**
+These are the fields from `PutObject` and `GetObject` through a `WINDOWS`-type access point backed by a local Windows user on a workgroup-mode CIFS server. **Two independent measurements produced the same values.** On an AD-joined SVM (a domain user), a separate measurement on 2026-12-09 gave a `SubjectUserSid` that is the domain user's SID and the same `Not Present` for `SubjectUserName` (3 `CopyObject`, 3 `PutObject` and 1 `GetObject` calls; see the ingest section below).
 
 | Field | Recorded value | How to read it |
 |---|---|---|
