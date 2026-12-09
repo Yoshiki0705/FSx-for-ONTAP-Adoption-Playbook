@@ -123,6 +123,10 @@ ICONS = {
         "Arch_AWS-Step-Functions_64.svg"
     ),
     "dynamodb": "Architecture-Service-Icons_{d}/Arch_Databases/64/Arch_Amazon-DynamoDB_64.svg",
+    "kms": (
+        "Architecture-Service-Icons_{d}/Arch_Security-Identity/64/"
+        "Arch_AWS-Key-Management-Service_64.svg"
+    ),
     "fargate": "Architecture-Service-Icons_{d}/Arch_Containers/64/Arch_AWS-Fargate_64.svg",
     "sns": (
         "Architecture-Service-Icons_{d}/Arch_Application-Integration/64/"
@@ -180,6 +184,7 @@ ICON_SIZE = {
     "s3_files": 48,
     "step_functions": 80,
     "dynamodb": 80,
+    "kms": 80,
     "fargate": 80,
     "sns": 80,
     "s3_glacier": 80,
@@ -496,11 +501,57 @@ LABELS: dict[str, dict[str, str]] = {
         "ja": "復元の流れ（図にない向き）: バケットで復元を要求し、完了を待ち、Access Points へ CopyObject でコピーし直す。所有者、モード、更新時刻は NFS で付け直す。",
         "en": "Restore (the direction not drawn): request a restore in the bucket, wait, then CopyObject back through the access point. Owner, mode and mtime are re-applied over NFS.",
     },
+    # --- measured-results figure (archive-measured-overview) ---
+    "amo_frame_measured": {
+        "ja": "測った 4 つの内容（1 回ずつの実測。値は記事の表と同じ）",
+        "en": "The 4 things measured (one run each; values match the article's tables)",
+    },
+    "amo_m1": {
+        "ja": "① コピー元のファイルを取り除く前の<br>コピーの一致の確認<br>アーカイブ側のコピーを書き換えた 2 通りとも NOT_VERIFIED になり、ボリュームのファイルは残った",
+        "en": "① Check that the copy matches,<br>before removing the source file<br>Both ways of altering the copy gave NOT_VERIFIED,<br>and the volume files stayed",
+    },
+    "amo_m2": {
+        "ja": "② 承認の署名と連鎖の検証<br>監査ツールが 15 件を検査。連鎖が正しいのに BREAK が 3 件。台帳の size の書き換えは未検出",
+        "en": "② Approval signature and chain check<br>The audit tool checked 15 records: 3 BREAK on a valid chain, and an edited ledger size went unreported",
+    },
+    "amo_m3": {
+        "ja": "③ 1,000 件の取り込みの所要時間<br>MapConcurrency 1: 37 分 46 秒<br>MapConcurrency 4: 10 分 7 秒（3.7 倍）",
+        "en": "③ Time to ingest 1,000 files<br>MapConcurrency 1: 37 min 46 s<br>MapConcurrency 4: 10 min 7 s (3.7x)",
+    },
+    "amo_m4": {
+        "ja": "④ 最終アクセス時刻（ATIME）で選ぶと 0 件になる条件<br>Access Points 経由の読み取りの直後は、3 回中 3 回が 0 件",
+        "en": "④ When selecting by last access time (ATIME) returns 0 files<br>Just after an access point read: 0 files in 3 of 3 runs",
+    },
+    "amo_frame_control": {
+        "ja": "AWS Step Functions が呼ぶ: 承認、署名、台帳",
+        "en": "AWS Step Functions calls: approval, signing, ledger",
+    },
+    "amo_approver": {"ja": "承認する人", "en": "Approver"},
+    "amo_kms": {
+        "ja": "AWS KMS<br>（承認の署名）",
+        "en": "AWS KMS<br>(signs the<br>approval)",
+    },
+    "amo_ddb": {
+        "ja": "Amazon<br>DynamoDB<br>（台帳）",
+        "en": "Amazon<br>DynamoDB<br>(ledger)",
+    },
+    "amo_bucket": {
+        "ja": "Amazon S3 汎用バケット<br>（アーカイブ先、<br>取り込み元）",
+        "en": "Amazon S3 bucket<br>(archive,<br>ingest source)",
+    },
+    "amo_ask_edge": {"ja": "承認を依頼", "en": "Ask for approval"},
+    "amo_sign_edge": {"ja": "署名", "en": "Sign"},
+    "amo_ledger_edge": {"ja": "記録", "en": "Record"},
+    "amo_calls_edge": {"ja": "呼び出し", "en": "Calls"},
+    "amo_copy_edge": {
+        "ja": "コピーと整合性チェック<br>（取り込みは逆向き）",
+        "en": "Copy and integrity check<br>(ingest runs the other way)",
+    },
     # --- archive and ingest overview, and the two direction figures (archive-ingest-overview,
     # archive-direction-flow, ingest-from-bucket) ---
     "aio_archive_frame": {
-        "ja": "アーカイブの向き: コピー → 整合性チェック → 承認 → 元ファイルの削除",
-        "en": "Archive direction: copy, integrity check, approval, delete the originals",
+        "ja": "アーカイブの向き: コピー → 整合性チェック → 承認 → コピー元のファイルを取り除く",
+        "en": "Archive direction: copy, integrity check, approval, remove the source files",
     },
     "aio_ingest_frame": {
         "ja": "取り込みの向き: 承認（既定は必要）→ コピー → 整合性チェック。削除も上書きもしない",
@@ -534,8 +585,8 @@ LABELS: dict[str, dict[str, str]] = {
     "aio_ask_edge": {"ja": "承認を依頼", "en": "Ask for approval"},
     "aio_ask_short": {"ja": "承認を依頼", "en": "Request"},
     "aio_delete_edge": {
-        "ja": "削除（承認済みの<br>ファイルだけ）",
-        "en": "Delete (approved<br>files only)",
+        "ja": "コピー元の<br>ファイルを取り除く<br>（承認済みのみ）",
+        "en": "Remove source file<br>(approved files only)",
     },
     "aio_reply_edge": {"ja": "承認", "en": "Approve"},
     "aio_archive_copy_edge": {
@@ -544,8 +595,8 @@ LABELS: dict[str, dict[str, str]] = {
     },
     "aio_ingest_copy_edge": {"ja": "コピー", "en": "Copy"},
     "adf_frame": {
-        "ja": "AWS Step Functions が順に呼ぶ: 選択 → 記録 → コピー → 整合性チェック → 承認 → 削除",
-        "en": "AWS Step Functions calls in order: select, record, copy, integrity check, approve, delete",
+        "ja": "AWS Step Functions が順に呼ぶ: 選択 → 記録 → コピー → 整合性チェック → 承認 → コピー元のファイルを取り除く",
+        "en": "AWS Step Functions calls in order: select, record, copy, integrity check, approve, remove the source file",
     },
     "adf_lambda_hash": {
         "ja": "AWS Lambda<br>（5 GiB 以下の<br>ハッシュ）",
@@ -580,8 +631,8 @@ LABELS: dict[str, dict[str, str]] = {
         "en": "Amazon S3 bucket<br>(second copy)",
     },
     "adf_note": {
-        "ja": "既定では最終更新時刻（MTIME）で選ぶ。最終アクセス時刻（ATIME）で選ぶ場合だけ、ONTAP REST API を使う。<br>2 つ目のバケットへのコピーは任意で、元の削除は、承認と整合性チェックの結果が揃ったファイルだけに行う。",
-        "en": "By default, files are selected by last modification time (MTIME). Selection by last access time (ATIME) uses the ONTAP REST API and is optional. The second bucket is optional. Only files with an approval and a matching integrity check are deleted.",
+        "ja": "既定では最終更新時刻（MTIME）で選ぶ。最終アクセス時刻（ATIME）で選ぶ場合だけ、ONTAP REST API を使う。<br>2 つ目のバケットへのコピーは任意で、ボリューム上のコピー元のファイルを取り除くのは、承認と整合性チェックの結果が揃ったファイルだけ。",
+        "en": "By default, files are selected by last modification time (MTIME). Selection by last access time (ATIME) uses the ONTAP REST API and is optional. The second bucket is optional. Source files on the volume are removed only when they have an approval and a matching integrity check.",
     },
     "ifb_frame": {
         "ja": "AWS Step Functions が順に呼ぶ: 一覧 → 承認（任意）→ 復元 → コピー → 整合性チェック",
@@ -2435,6 +2486,96 @@ def _archive_ingest_overview() -> Diagram:
     )
 
 
+def _archive_measured_overview() -> Diagram:
+    """What the measured article measured, on one figure: four numbered results above the pieces.
+
+    The four boxes carry only values that are in the article's tables, so the figure cannot say
+    more than the article does. Below them the control frame and the data row follow the same
+    shape as the direction figures: AWS Step Functions on the left, its trunk dropping to the
+    approver, AWS KMS and Amazon DynamoDB, and one drop to the access point on the data row. The
+    ingest direction reuses the same row, so the copy edge says so instead of drawing a leftward
+    arrow.
+    """
+    return Diagram(
+        name="archive-measured-overview",
+        diagram_id="archive-measured-overview",
+        width=990,
+        height=990,
+        groups=(Group("aws_cloud", "aws_cloud", 10, 20, 960, 950),),
+        frames=(
+            Frame("measured", "amo_frame_measured", 25, 70, 940, 330),
+            Frame("control", "amo_frame_control", 25, 430, 940, 320),
+        ),
+        boxes=(
+            Box("m1", "amo_m1", 40, 115, 445, 130),
+            Box("m2", "amo_m2", 505, 115, 445, 130),
+            Box("m3", "amo_m3", 40, 260, 445, 125),
+            Box("m4", "amo_m4", 505, 260, 445, 125),
+            Box("approver", "amo_approver", 370, 580, 110, 80),
+        ),
+        nodes=(
+            Node("sfn", "step_functions", "avd_sfn", 170, 480),
+            Node("kms", "kms", "amo_kms", 560, 580),
+            Node("ddb", "dynamodb", "amo_ddb", 800, 580),
+            Node("fsx", "fsx_ontap", "avd_fsx", 60, 810),
+            Node("ap", "s3_access_point", "avd_ap", 300, 826),
+            Node("s3", "s3", "amo_bucket", 560, 810),
+        ),
+        edges=(
+            Edge(
+                "e_calls",
+                "sfn",
+                "ap",
+                "amo_calls_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.5, 0.0),
+                label_at=0.85,
+                label_offset=(-60, -15),
+            ),
+            Edge(
+                "e_appr",
+                "sfn",
+                "approver",
+                "amo_ask_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.5, 0.0),
+                label_at=0.85,
+                label_offset=(70, 0),
+            ),
+            Edge(
+                "e_kms",
+                "sfn",
+                "kms",
+                "amo_sign_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.5, 0.0),
+                label_at=0.85,
+                label_offset=(35, 0),
+            ),
+            Edge(
+                "e_ddb",
+                "sfn",
+                "ddb",
+                "amo_ledger_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.5, 0.0),
+                label_at=0.85,
+                label_offset=(35, 0),
+            ),
+            Edge("e_fsx", "fsx", "ap", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge(
+                "e_copy",
+                "ap",
+                "s3",
+                "amo_copy_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -45),
+            ),
+        ),
+    )
+
+
 def _archive_direction_flow() -> Diagram:
     """The archive direction alone: who calls what, and where the bytes go.
 
@@ -2776,6 +2917,7 @@ DIAGRAMS = (
     _archive_verify_delete(),
     _archive_ingest_overview(),
     _archive_direction_flow(),
+    _archive_measured_overview(),
     _ingest_from_bucket(),
     _ebs_multi_az_block_storage_design(),
     _ebs_adaptive_volumes_trim_check(),

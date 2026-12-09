@@ -5,7 +5,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="a_e1" value="Delete (approved&lt;br&gt;files only)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#232F3E;strokeWidth=1;fontSize=16;fontColor=#232F3E;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" source="a_sfn" target="a_ap" parent="1">
+        <mxCell id="a_e1" value="Remove source file&lt;br&gt;(approved files only)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#232F3E;strokeWidth=1;fontSize=16;fontColor=#232F3E;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" source="a_sfn" target="a_ap" parent="1">
           <mxGeometry x="0.6" relative="1" as="geometry">
             <mxPoint as="offset" x="70" y="-18" />
           </mxGeometry>
@@ -52,7 +52,7 @@
         <mxCell id="aws_cloud" value="AWS Cloud" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=18;fontStyle=1;fontColor=#232F3E;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_aws_cloud;strokeColor=#232F3E;fillColor=none;verticalAlign=top;align=left;spacingLeft=30;spacingTop=4;dashed=0;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="10" y="20" width="960" height="830" as="geometry" />
         </mxCell>
-        <mxCell id="a_frame" value="Archive direction: copy, integrity check, approval, delete the originals" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 4;strokeColor=#666666;fillColor=none;fontColor=#232F3E;fontSize=16;verticalAlign=top;align=center;spacingTop=8;" vertex="1" parent="1">
+        <mxCell id="a_frame" value="Archive direction: copy, integrity check, approval, remove the source files" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 4;strokeColor=#666666;fillColor=none;fontColor=#232F3E;fontSize=16;verticalAlign=top;align=center;spacingTop=8;" vertex="1" parent="1">
           <mxGeometry x="25" y="70" width="940" height="370" as="geometry" />
         </mxCell>
         <mxCell id="i_frame" value="Ingest direction: approval (on by default), copy, integrity check. No delete, no overwrite" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 4;strokeColor=#666666;fillColor=none;fontColor=#232F3E;fontSize=16;verticalAlign=top;align=center;spacingTop=8;" vertex="1" parent="1">
