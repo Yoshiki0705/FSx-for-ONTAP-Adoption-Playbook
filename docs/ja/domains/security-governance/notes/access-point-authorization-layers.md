@@ -21,6 +21,7 @@ lang: ja
 
 - アクセスポイントポリシーの `Allow` を狭くしても絞り込みにならず、明示的な拒否が絞り込みを担うこと
 - AWS 側の認可（Layer 1）とファイルシステム側の権限（Layer 2）が独立して評価されること
+- バケットから Access Point への取り込み（`CopyObject`）で NTFS ボリュームに作ったファイルの所有者、ACL、ONTAP の監査の記録が、`PutObject` と同じ形になること（ワークグループの SVM と AD 参加の SVM の両方）
 
 ## このノートが答えないこと
 
@@ -755,6 +756,133 @@ IAM の側で表現する必要がある。
 > [FSx-for-ONTAP-Observability-integrations](https://github.com/Yoshiki0705/FSx-for-ONTAP-Observability-integrations)
 > で扱っています。**本ノートは「S3 AP 経由のアクセスで主体がどう記録されるか」だけを扱います。**
 
+### 取り込み（CopyObject）で作ったファイルの所有者・ACL・監査
+
+**バケットから Access Point への `CopyObject`（取り込み）で NTFS ボリュームに作ったファイルは、所有者、ACL、ONTAP の監査の記録のどれも `PutObject` と区別がつきませんでした。** 2026-12-09（UTC）に、ワークグループの SVM と AD 参加の SVM で測りました。この節の測定は、frontmatter の `verified_on`（2026-08-18）とは別の検証です。frontmatter は主たる検証を保持し、取り込みの測定はここに書いています。
+
+**測定した範囲。** 取り込みの経路は、同じアカウントの汎用バケットから `aws s3api copy-object` で Access Point のエイリアスへコピーする 1 通りだけです。
+
+| 項目 | ワークグループの SVM | AD 参加の SVM |
+|---|---|---|
+| 日付、リージョン | 2026-12-09、ap-northeast-1 | 同左 |
+| ONTAP | 9.19.1P4D3 | 9.19.1P4D3 |
+| ファイルシステム | 第 1 世代 Single-AZ、1,024 GiB、128 MBps（SVM ごとに別のファイルシステム） | 同左（別のファイルシステム。同一環境での対比ではない） |
+| SVM の CIFS サーバー | ワークグループ。ローカルユーザー 3 人 | AWS Managed Microsoft AD に参加。ドメインユーザー 2 人とグループ 2 つ |
+| Access Point のユーザー | WINDOWS タイプ。ローカルユーザー | WINDOWS タイプ。ドメインユーザー |
+| 回数 | 項目ごとに 3 回 | 項目ごとに 3 回以上（項目ごとの回数は表に書いた） |
+| 対照 | 同じ回の `PutObject` | 同じ回の `PutObject` |
+| クライアント | Windows Server 2022（SSM Run Command、SYSTEM） | 同左（ドメイン参加済み） |
+
+#### 所有者、グループ、ACL
+
+| 項目 | ワークグループ（3/3） | AD 参加（4/4） | 既存の `PutObject` の測定との対照 |
+|---|---|---|---|
+| ファイルの所有者 | Access Point のローカルユーザー（SID の末尾 -1000）。名前は `CTSMBSRV\smbtest` と引ける | Access Point のドメインユーザー（-1149）。名前は `AVDGOVD\authorized` と引ける | 同じ回の `PutObject` と同一。2026-11-30 の `PutObject`（NTFS）も、所有者は Access Point に指定した Windows ユーザー |
+| グループ | `CTSMBSRV\None`（-513） | `Domain Users`（-513） | 同一 |
+| DACL | 継承された Everyone フルコントロール 1 行（`(A;ID;FA;;;WD)`） | 同じ | 2026-11-30 の `PutObject` も、継承された ACE 1 行（Everyone、フルコントロール） |
+| キーで暗黙に作られたディレクトリ | 所有者、グループは同じ。Everyone の継承 2 行 | 同じ | 測り比べていない |
+| ONTAP REST の `file-security/permissions` | 所有者は Access Point のユーザー | 同じ。`unix uid/gid/mode` は 65535/65535/777 | Windows 側の表示と一致 |
+
+**ファイルの中身は、コピー元と一致しました。** ボリュームのルートの ACL が Everyone のフルコントロールだったので、このときの ACL の形は、ルートから継承された結果です。次の節の測定が、継承元を変えた対照です。
+
+#### 親ディレクトリの ACL の継承と拒否
+
+親ディレクトリの DACL を、継承を止めて明示し、その下へ `CopyObject` しました。
+
+| 条件 | 親の ACL | `CopyObject` | 新しい項目 |
+|---|---|---|---|
+| A. ワークグループ。Access Point のユーザーが ACL にいる | Administrators フルコントロール、Access Point のユーザーと別の 1 人に変更 | 6/6 成功 | 親の 3 行が継承。ファイルは `ID`、ディレクトリは `OICIID` |
+| B. ワークグループ。Access Point のユーザーが ACL にいない | Administrators フルコントロール、別の 1 人だけ | 6/6 `AccessDenied` | 何も作られない。暗黙のディレクトリも作られない |
+| C. ワークグループ。Access Point のユーザーが別の人 | 同上 | 6/6 成功 | 継承された 2 行。所有者はその Access Point のユーザー |
+| D. AD 参加。ドメインのグループで許可 | GrpA 変更、SYSTEM、Administrators。GrpB はなし。Access Point のユーザーは GrpA の所属 | `CopyObject` 4/4、`PutObject` 6/6 成功 | 親の 3 行が継承（ディレクトリ 5 本は `OICIID`、ファイルは `ID`）。暗黙の 2 階層も同じ |
+| E. AD 参加。Access Point のユーザーが ACL にいない | GrpB だけ | `CopyObject` 3/3、`PutObject` 4/4 `AccessDenied` | 何も作られない |
+
+- **取り込みを通すには、Access Point のユーザーが取り込み先の親の ACL に書き込み権限を持つ必要があります。** 条件 B と E がその対照です。これは Layer 2 の判定で、Access Point ポリシーとは別です
+- **SMB で開く側の確認。** 条件 A のファイルで、許可したユーザーは読み取り 9/9、追記 9/9 に成功し、許可していないユーザーは読み取り 9/9、追記 9/9、親の一覧 3/3 がアクセス拒否でした（`CopyObject` と `PutObject` のファイルで同じ）。AD 参加では、許可側が読み取り、一覧、作成、追記で各 3/3 成功、許可していないドメインユーザーは同じ操作の 3/3 が拒否でした。Everyone の継承だけのファイル（対照）は、どちらのユーザーも読めました
+- **ONTAP REST で独立に読んだ継承された ACE。** ディレクトリは `files+sub_folders+this_folder`、ファイルは `this_folder`、`inherited=True` で、Windows の表示と一致しました（AD 参加の測定）
+- **測定の誤りが 1 件ありました。** ワークグループの確認で、許可していないユーザーの読み取りが 6/6 成功しました。直前に同じサーバーの IP アドレスへ別の資格情報で接続したままで、その接続を引き継いだ（または接続が失敗した）ためと考えています（接続の結果を捨てていたので、エラーは読んでいません）。接続を全部消して測り直すと 7/7 拒否でした。1 台の Windows クライアントから 2 人を同時に確かめるときは、サーバー名（DNS 名と IP アドレス）を分け、接続の成否を表示します
+- **ドメインの `Admin` は、SVM のストレージ管理者の扱いになりませんでした。** ディレクトリの `Admin`（`AWS Delegated Administrators` の所属で、Domain Admins ではない）を ACL に入れなかった親では、一覧も読み取りもできず、`icacls` も拒否されました。親の ACL の読み取りだけは所有者として通りました
+
+#### ONTAP の監査と CloudTrail の役割分担
+
+ONTAP の監査は、`file_operations` と `cifs_logon_logoff`、XML 形式、`POST /api/protocols/audit` で有効にし、ログは別のボリュームへ書きました。SACL（Everyone の読み取りと書き込みの成功の監査、継承）は親ディレクトリに付けました。
+
+| 項目 | ワークグループ（`CopyObject` 3、`PutObject` 3、`GetObject` 3） | AD 参加（`CopyObject` 3、`PutObject` 3、`GetObject` 1） |
+|---|---|---|
+| `CopyObject` のイベント | 4656（Create Object）、`Source=HTTP` | 同じ |
+| `PutObject` のイベント | `CopyObject` と同じ形。2 つを区別するフィールドはない | 同じ。`HandleID` の形も同じ |
+| `GetObject` | 4663（Read Object）、`Source=HTTP` | 同じ |
+| `SubjectUserSid` | Access Point のローカルユーザーの SID（-1000） | Access Point のドメインユーザーの SID（-1149） |
+| `SubjectUserName`、`SubjectDomainName` | **`Not Present`** | **`Not Present`**（AD 参加でも名前は解決されない） |
+| `SubjectUserIsLocal` | `false`（実態はローカルユーザー。実態と合わない） | `false`（ドメインユーザーなので実態と合う） |
+| SMB の読み取り（対照） | `Source=CIFS`、名前が解決された（`authorized` / `CTSMBSRV`） | `Source=CIFS`、名前が解決された（`authorized` / `AVDGOVD`） |
+| SACL のない親の下 | 0 件（`CopyObject`、`PutObject`、SMB の読み取りのどれも） | 0 件 |
+| 書き込んだデータの記録（4663 の Write） | 出なかった | 測っていない |
+
+- **2026-08-18 の `PutObject` と `GetObject` の測定（前の節の表）と、4656 と 4663、`Source=HTTP`、SID だけで名前が `Not Present`、という形が一致しました。** `CopyObject` で新しく増えたフィールドはありません
+- **`SubjectIP` は AWS 側のアドレスです。** 呼び出し元のアドレスではなく、読み取りごとに値が違いました。AD 参加の測定では、7 件で 6 種類の値でした。SMB の経路では、Windows クライアントのプライベートアドレスが記録されました
+- **コピー元の読み取りは、ONTAP の監査に出ません。** 記録されるのは、コピー先の 4656 だけです。コピー元がバケットのとき、ONTAP は読んでいないので、当然の結果です
+- **SID は AD で名前に戻せます。** Windows で `AVDGOVD\authorized` に翻訳できました。監査ログの読み手が AD に問い合わせれば名前を引けますが、ログ自体は名前を持ちません。ワークグループのローカルユーザーを ACL に足すときは、Windows クライアントが SID を翻訳できず、`icacls` と `Set-Acl` が失敗しました（原因は確かめていません。回避の手順は [Hub の検証環境の README](../../../../../examples/s3-access-points-copy/README.md#checking-who-can-open-the-files-over-smb) にあります）
+- **ログの閉じる時刻。** `rotate-log` を呼んだ時刻と、ログのファイル名の時刻が約 50 秒ずれました。どちらのファイルに入るかは、イベントの時刻で見ます
+
+**CloudTrail の S3 データイベントが担うのは、「どの IAM の呼び出し元が」の側です。** Access Point に対して構成したデータイベントを、2 つの環境で読みました。
+
+| 項目 | ワークグループの環境 | AD 参加の環境 |
+|---|---|---|
+| `CopyObject` の記録の数 | 36 件中 36 件（成功 30、`AccessDenied` 6） | 122 件中 122 件（成功 94、`AccessDenied` 3、`InvalidBucketState` 25） |
+| 読み取れた項目 | `userIdentity`（SSO ロールのセッションと `onBehalfOf`）、コピー先の `requestParameters.key`、`requestParameters.x-amz-copy-source`（コピー元のバケットとキー）、`accessPointAlias`、`resources`、`errorCode` | 同じ |
+| ファイルシステム側のユーザー（SID、`authorized`） | どのイベントにも出ない | 492 件のどこにも出ない |
+| `CopyObject` 1 回ごとの付随記録 | `eventName=GetObject`、ユーザーエージェント `AWS Internal` の記録が 1 件（36 件） | `invokedBy` が `AWS Internal` の `GetObject` が 1 件（122 件）。`requestParameters.Host` に Access Point の ARN |
+| イベント時刻から、ログのファイルが S3 に置かれるまで | 最小 9 秒、中央値 221 秒、最大 301 秒 | 最小 10 秒、中央値 154 秒、最大 457 秒 |
+
+**役割の分け方。** 「誰が（IAM の呼び出し元）、どのバケットのどのキーから（コピー元）、どのキーへ」は CloudTrail が持ち、「どのファイルを、どの Windows の識別（SID）で作ったか」は ONTAP の監査が持ちます。2 つのログに共通の項目は、キーと時刻だけです。時刻の差は、ONTAP の監査がほぼ即時で、CloudTrail が最大 457 秒の遅れを含むので、突き合わせるときは余裕を持たせます。ワークグループの CloudTrail は既存の trail を読み取りだけで使い、AD 参加の測定では、このセッション用の trail を作りました。
+
+**`resources` に載るコピー元のキーの形に注意。** AD 参加の測定では、コピー元のキーが「コピー先の Access Point の下のオブジェクト」を指す ARN の形（`accesspoint/<Access Point 名>/object/<コピー元のキー>`）で載りました。コピー元は別のバケットなので、この ARN は実在する Access Point のキーではありません。`resources` の ARN をそのまま読みに行く自動処理を書くときは、`x-amz-copy-source` を使います。
+
+#### POSIX メタデータ付きオブジェクトの取り込み
+
+コピー元に `file-owner=1234`、`file-group=5678`、`file-permissions=0100640`、`file-mtime`（2020-01-02 03:04:05 UTC）を付けて取り込みました。
+
+| 対象 | 結果 |
+|---|---|
+| NTFS、ワークグループ。`MetadataDirective` の既定（COPY）3/3、REPLACE（別の値）3/3 | 6/6 エラーなし。所有者は Access Point のユーザー（-1000）、DACL は Everyone の継承 1 行、更新時刻はコピーした時刻（2020-01-02 ではない） |
+| NTFS、AD 参加。COPY 3/3、`PutObject`（`--metadata` 付き）3/3、REPLACE 1/1 | 同じ。所有者はドメインユーザー、更新時刻はコピーした時刻 |
+| UNIX ボリューム（ワークグループの環境の対照）。COPY 3/3 | NFS で `uid=0`、`gid=2`、モード 644、更新時刻はコピーした時刻 |
+| `HeadObject`（NTFS、UNIX の両方） | 渡したメタデータをそのまま返す。ファイルの実際の所有者は返さない |
+
+**メタデータは保存されて `HeadObject` に出ますが、ファイルの所有者、ACL、更新時刻には適用されません。** NTFS と UNIX の両方で同じでした。メタデータの保存先は読んでいません。AD 参加の NTFS では、代替データストリームを調べて、メタデータ用のストリームはありませんでした（`::$DATA` だけ）。
+
+UNIX ボリュームの 2026-11-30 の測定（NFS の `stat` が `0:1`、`644` のままで、取り込んだあとの NFS の `chown` と `chmod` は効く。[S3 Files と Access Points のコピー連携](../../data-utilization/notes/s3-files-and-access-points-bridged-by-copy.md#属性の扱い)）と、この結果は同じ向きです。NTFS ボリュームでは、取り込んだあとに所有者を付け直す手段を測っていません（下の「測っていないこと」）。パターンの `reapply.sh`（`chown` と `chmod` を NFS で実行する）は、NTFS の所有者と ACL を戻さないとスクリプト自身が書いています。ワークグループの環境で、取り込みのステートマシンの通し（5 件がすべて取り込み後の検証に成功）は 1 回測りました。所有者は Access Point のユーザー、ACL は ACL を付けた親からの継承で、`reapply.sh` は実行していません。
+
+#### ドメインコントローラーに届かないときの `InvalidBucketState`
+
+AD 参加の環境で、ディレクトリのコントローラー用セキュリティグループの入力規則 18 件を取り消し、約 2 分後（1 分 54 秒）に同じ 18 件を戻して、`HeadBucket`、`CopyObject`、`ListObjectsV2`、`PutObject` を約 22 秒ごとに繰り返しました（戻したあとの後半は 14 秒ごと）。**1 回の測定で、再現は確認していません。**
+
+| 観測 | 今回（2026-12-09、ONTAP 9.19.1P4D3） | 既存の記録（[2026-12-06、9.19.1P4D1、2 回、約 1 分ごと](../../multiprotocol-identity/notes/ad-unreachable-s3-access-point-errors.md)） |
+|---|---|---|
+| 規則を取り消してから、データ操作が失敗し始めるまで | 65 秒後から `CopyObject` と `PutObject` が `InvalidBucketState`。20 秒後と 42 秒後は成功 | 約 3〜5 分後（それまでは成功し続けた） |
+| `ListObjectsV2` | 110 秒後まで成功、134 秒後に初めて失敗 | 失敗した |
+| `HeadBucket` | 成功と `409 Conflict` が交互 | 同じ |
+| 規則を戻してから回復するまで | `CopyObject` の初成功は 316 秒後、`PutObject` は 294 秒後。そのあと間欠的に失敗し、最後の失敗は `CopyObject` と `PutObject` が 1,076 秒後（約 18 分）、`ListObjectsV2` が 1,350 秒後。戻したあとの 84 回のプローブで、`CopyObject` 21 回、`PutObject` 23 回、`ListObjectsV2` 21 回が失敗 | 5 分以内に回復（2 分後の 1 回の確認では、まだ失敗） |
+
+- **条件つきで両方を残します。** 始まりは「65 秒から約 5 分」、戻りは「5 分以内から 18 分以上」の幅があり、どちらも観測した環境の値です。違いの原因は確かめていません。環境（ONTAP のパッチ、ディレクトリ）、プローブの間隔（約 1 分と約 22 秒）、取り消していた時間の長さ（既存の記録は分単位、今回は約 2 分）が違うので、どれが効いたかは言えません
+- **戻したあとの ONTAP の DC の状態（05:04 と 05:13）。** `ms_ldap` が 2 台とも `unavailable`（測定の前は `undetermined`）、`ms_dc` が 1 台 `ok`、もう 1 台 `undetermined` でした。同じ時刻に Windows クライアントからは、389、636、445、88、53 が両方のドメインコントローラーへ届き、`nltest /dsgetdc` も成功しました。LDAP の `unavailable` が間欠的な失敗の原因かどうかは確かめていません（リセット操作は試していません）
+- **失敗したときの CloudTrail の記録。** `InvalidBucketState` も `AccessDenied` と同じ形で `CopyObject` の記録に残ります（25 件）
+
+#### 測っていないこと
+
+| 項目 | 理由の分類 |
+|---|---|
+| NTFS ボリュームで、取り込んだあとに NFS から所有者を付け直したときの挙動 | 範囲外（書き込みの経路が NFS の root で、NTFS の所有者に及ぼす影響は別の問い） |
+| 5 GiB を超えるファイルと Fargate の経路、Glacier からの復元の待ち | 範囲外（この測定の問いと無関係） |
+| 1 MiB 以上のオブジェクトの `CopyObject`、1,000 件規模の取り込み | 範囲外（21 バイトのオブジェクトだけ） |
+| EVTX 形式の監査ログ、SACL を ONTAP の `vserver security file-directory ntfs sacl` で付ける経路 | 時間（XML 形式と、Windows 側と REST で付ける SACL だけ） |
+| AD 参加の SVM と同じファイルシステムでの、ワークグループとの対比 | 予算（SVM ごとに別のファイルシステムを作った） |
+| DC 到達不能の再測定と、`ms_ldap` の `unavailable` を解消する操作 | 時間（1 回きりの測定として扱う） |
+| UNIX ボリュームでの AD 参加の挙動、NFS からの読み取り | 範囲外（Linux クライアントがドメインに参加できなかった） |
+
+> **設計に関する補足**: 取り込み先の親ディレクトリの ACL は、取り込まれるすべてのファイルが継承します。**ファイルごとの権限を取り込み時に指定する手段は、この測定ではありませんでした。** 取り込む先のディレクトリを用途ごとに分け、先に ACL を決めておく設計になります。
+
 ---
 
 ### 判断フロー
@@ -851,6 +979,8 @@ aws s3control get-access-point-policy --account-id <account-id> --name <access-p
 | UNIX ID を使うには LDAP、Windows ID を使うには AD 参加が必要 | どちらも必須ではありません。**SVM のローカルユーザー、および workgroup モードのローカル Windows ユーザーで実測しました** |
 | 監査ログを見れば呼び出し元の IAM プリンシパルが分かる | ONTAP 監査には AP に固定した ID が残ります。呼び出し元は、Access Point に構成した CloudTrail の S3 データイベントで確認します |
 | 監査ログの `SubjectIP` で呼び出し元を追える | 追えません。AWS のサービス側アドレスで、**同一セッションの連続リクエストでも変わりました** |
+| 取り込み（`CopyObject`）で作ったファイルは、`PutObject` と所有者や ACL が違う | 違いませんでした。所有者は Access Point のユーザー、ACL は親ディレクトリから継承され、ONTAP の監査の記録も同じ形です。コピー元のバケットの情報は CloudTrail の `x-amz-copy-source` にだけ残ります |
+| AD 参加の SVM なら、ONTAP の監査に呼び出し元のユーザー名が出る | 出ません。SID はドメインユーザーのものですが、`SubjectUserName` は `Not Present` のままです（SMB の経路では解決されます） |
 | SVM で監査を有効化すれば全ボリュームで記録される | UNIX スタイルで mode bits だけのボリュームは **0 件でした。** 監査 ACE が必要です |
 
 ---
@@ -862,7 +992,7 @@ aws s3control get-access-point-policy --account-id <account-id> --name <access-p
 - **`Deny` に `s3:*` を書いた場合のロックアウトは実測していません。** 復旧に AP の作り直しが必要になる可能性があるため、意図的に試していません。
 - **Layer 1 のポリシー挙動を実測したボリュームは UNIX セキュリティスタイルのみです。** Layer 2 と監査は UNIX / NTFS の両方で測りましたが、**ポリシー評価の側を NTFS ボリュームで再測していません。** 変わることは想定していませんが、確認していません。
 - **SLAG を付けると UNIX ID 経路が拒否された原因は未確認です。** 現象は両方向（追加で拒否、削除で復帰）で確認していますが、**理由は検証していません。**
-- **Windows ID の経路は workgroup モードのローカルユーザーで実測しました。** AD 参加済み SVM での監査記録の見え方（`SubjectUserName` が解決されるか）は、**この検証には含みません。**
+- **2026-08-18 の測定の Windows ID の経路は、workgroup モードのローカルユーザーです。** AD 参加済み SVM での監査記録の見え方は、2026-12-09 の別の測定で確かめました（`SubjectUserName` は解決されず `Not Present`。[取り込みの節](#取り込みcopyobjectで作ったファイルの所有者acl監査)）。**取り込みの節の測定は 1 日分、ファイルシステム 2 つ、ONTAP 9.19.1P4D3 です。**
 - 監査の測定は **`file_operations` イベント、XML 形式**の 1 構成です。他のイベント種別やログ形式では記録されるフィールドが異なります。
 - **VPC エンドポイントポリシーの層と、条件キーの可用性の表は AWS のドキュメント記載で、本ノートでは実測していません。** 実測したのは `aws:SourceVpce` が S3 ゲートウェイエンドポイント経由で埋まることだけです。
 - **インターフェイスエンドポイント経由は測っていません。** ゲートウェイエンドポイント経由のみです。オンプレミスからの経路も測っていません。

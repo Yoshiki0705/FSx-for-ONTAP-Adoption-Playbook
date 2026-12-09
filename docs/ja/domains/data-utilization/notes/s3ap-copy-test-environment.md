@@ -199,6 +199,8 @@ cd examples/s3-access-points-copy
 
 この手順は 2026-12-07 に 1 回通しました（結果は「1 回通した結果」）。`--stack-name` と `--name-prefix` を変えたときは、削除でも同じ値を渡します。順番は、S3 Access Points、バケットの中身（全バージョンと削除マーカー）、ボリューム、SVM、ファイルシステム、残ったバックアップ、スタック、シークレットです。ボリュームを Amazon FSx の API で最終バックアップなしに先に消すのは、スタックにボリュームを消させると、既定でボリュームごとに最終バックアップが作られ、課金が残るためです。各手順の後に読み戻し、残っていればスクリプトは 0 以外で終わります。WORM 系の機能（SnapLock、スナップショットのロック、Object Lock、Vault Lock）は、どこにも設定していないので、保持の設定が削除を止めることはありません。ただし、順番を守らないと消せません（Access Point が付いたボリュームは、先に Access Point を消します）。`--delete-secrets` を付けないと、シークレット 2 つが残ります。
 
+ONTAP の監査を有効にして、ログの置き場に Amazon FSx の API で作った別のボリュームを使った場合は、削除の前に監査の設定を消します。そのボリュームは、監査の設定が残っている間は削除できず（`Cannot delete the volume because it is configured to hold audit logs`）、SVM とファイルシステムの削除も止まります。2026-12-09 に、`teardown.sh` がこのボリュームを 30 分待ってから SVM の削除で終了コード 1 になりました。監査の設定は ONTAP REST の `PATCH /api/protocols/audit/<SVM の UUID>`（`enabled` を `false`）のあと `DELETE` で消し、`DELETE` は 1 回目に「Final consolidation is in progress」で 500 になり、2 回目で成功しました。`teardown.sh` は、このボリュームで待ち続けずに理由を表示して終了するように変えました（`aws` コマンドを置き換えた確認だけで、実機では未確認）。手順の全体は [Hub の検証環境の README](../../../../../examples/s3-access-points-copy/README.md#teardown) にあります。
+
 ### 1 回通した結果
 
 2026-12-07（UTC）に `ap-northeast-1` で 1 回通した結果です。パラメータは既定値で、`NamePrefix` だけを `cttest` にしました。
@@ -226,4 +228,4 @@ cd examples/s3-access-points-copy
 - AD に参加した SVM（理由: 範囲外。[`examples/multiprotocol-ad/`](../../../../../examples/multiprotocol-ad/) を使う）
 - Systems Manager と Amazon S3 へ、VPC エンドポイントだけで到達するサブネット（理由: 時間。2026-12-07 の通しが使った経路は記録していない）
 - ボリュームの `-atime-update-period` の値、エクスポートポリシーの `-superuser` の値、読み取りだけの権限の ONTAP REST ユーザーで足りるか（理由: 時間。この環境では読んでいない）
-- NTFS ボリュームに `CopyObject` で書いたファイルの所有者と ACL（理由: この環境の確認の範囲外。`PutObject` の結果だけがある）
+- 2026-12-07 の通しの中での、NTFS ボリュームへの `CopyObject` の所有者と ACL（理由: 範囲外。2026-12-09 に同じテンプレートの環境で別に測った。結果は [S3 Access Point の権限設計](../../security-governance/notes/access-point-authorization-layers.md#取り込みcopyobjectで作ったファイルの所有者acl監査)）

@@ -82,6 +82,7 @@ S3 Files と FSx for ONTAP の S3 Access Points は、どちらも同じデー�
 - この 8 つのメタデータは、ボリュームの Access Point へ写した後も `HeadObject` で返りました。ボリュームの UNIX の所有者とモードには反映されません
 - `Content-Type` とユーザー定義のメタデータは、`CopyObject` の既定（`COPY`）でコピー元の値が保たれ、`--metadata-directive REPLACE --content-type <値>` を付けると指定した値になりました。どちらも Access Point の `HeadObject` で確かめました（2026-11-30）
 - 所有者とモードを保つ必要があるファイルは、写す前にコピー元の `stat` を記録し、バケットへ写すときに上の 3 つのメタデータを付けます。ボリュームへ写す方向では、写した後に NFS で `chown` と `chmod` を付け直すと、指定した値になりました（2026-11-30）。rsync と AWS DataSync は試していません
+- NTFS ボリュームの Access Point へ `CopyObject` で取り込むと、ファイルの所有者は Access Point の Windows ユーザー、ACL は取り込み先の親ディレクトリから継承された形になり、同じ 4 つのメタデータを付けても所有者、ACL、更新時刻は変わりませんでした（2026-12-09、ONTAP 9.19.1P4D3、ワークグループの SVM と AD 参加の SVM、各 3 回以上。UNIX ボリュームと同じ向きの結果）。ONTAP の監査の記録と CloudTrail の役割分担を含む測定は、[S3 Access Point の権限設計](../../security-governance/notes/access-point-authorization-layers.md#取り込みcopyobjectで作ったファイルの所有者acl監査)にあります
 
 ### 組み合わせの選び方
 

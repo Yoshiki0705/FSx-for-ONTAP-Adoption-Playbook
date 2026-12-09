@@ -267,11 +267,13 @@ Resources:
           FromPort: 443
           ToPort: 443
           CidrIp: 0.0.0.0/0
+          # The rule description is limited to 255 characters; a longer one fails the security group
+          # creation and rolls the whole stack back. It covers the Systems Manager, Secrets Manager,
+          # Directory Service and Amazon FSx interface endpoints, the S3 gateway endpoint that
+          # package installs traverse, and the ONTAP REST management endpoint.
           Description: >-
-            HTTPS. Covers the Systems Manager, Secrets Manager, Directory Service and Amazon FSx
-            interface endpoints, the S3 gateway endpoint that package installs traverse, and the
-            ONTAP REST management endpoint. NARROW TO THE S3 PREFIX LIST AND THE VPC CIDR in
-            production: this rule as written permits HTTPS to anywhere.
+            HTTPS to AWS APIs, S3 and the ONTAP REST endpoint. NARROW TO THE S3 PREFIX LIST AND
+            THE VPC CIDR in production: this rule permits HTTPS to anywhere.
         # Active Directory. The set below is what a domain join and subsequent authentication use.
         # A reader who only runs the Linux measurement can drop 135 and the ephemeral range: those
         # are for the RPC calls the Active Directory Users and Computers snap-in makes from the
@@ -341,6 +343,14 @@ Resources:
           ToPort: 3269
           CidrIp: 0.0.0.0/0
           Description: Global catalog. NARROW TO THE VPC CIDR in production
+        # Active Directory Web Services. The Active Directory PowerShell cmdlets (New-ADUser and the
+        # rest) talk to it, and 9389 is outside both the ranges above and the dynamic range below. A
+        # run on 2026-12-09 had 389, 636 and 445 reachable and 9389 not from the Windows client.
+        - IpProtocol: tcp
+          FromPort: 9389
+          ToPort: 9389
+          CidrIp: 0.0.0.0/0
+          Description: Active Directory Web Services, used by the AD PowerShell cmdlets. NARROW TO THE VPC CIDR in production
         - IpProtocol: tcp
           FromPort: 49152
           ToPort: 65535
