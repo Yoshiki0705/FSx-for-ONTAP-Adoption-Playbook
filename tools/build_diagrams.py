@@ -88,6 +88,13 @@ ICONS = {
     "cloudtrail": (
         "Architecture-Service-Icons_{d}/Arch_Management-Tools/64/Arch_AWS-CloudTrail_64.svg"
     ),
+    "cognito": (
+        "Architecture-Service-Icons_{d}/Arch_Security-Identity/64/Arch_Amazon-Cognito_64.svg"
+    ),
+    "iam": (
+        "Architecture-Service-Icons_{d}/Arch_Security-Identity/64/"
+        "Arch_AWS-Identity-and-Access-Management_64.svg"
+    ),
     "user": "Resource-Icons_{d}/Res_General-Icons/Res_48_{v}/Res_User_48_{v}.svg",
     "users": "Resource-Icons_{d}/Res_General-Icons/Res_48_{v}/Res_Users_48_{v}.svg",
     "folder": "Resource-Icons_{d}/Res_General-Icons/Res_48_{v}/Res_Folder_48_{v}.svg",
@@ -181,6 +188,8 @@ ICON_SIZE = {
     "ec2": 80,
     "directory_service": 80,
     "cloudtrail": 80,
+    "cognito": 80,
+    "iam": 80,
     "user": 48,
     "users": 48,
     "folder": 48,
@@ -613,8 +622,8 @@ LABELS: dict[str, dict[str, str]] = {
         "en": "Amazon S3 Access Points<br>(WINDOWS or UNIX<br>file system user)",
     },
     "igv_ec2": {
-        "ja": "Amazon EC2<br>（SMB クライアント）",
-        "en": "Amazon EC2<br>(SMB client)",
+        "ja": "Amazon EC2<br>（SMB または NFS<br>クライアント）",
+        "en": "Amazon EC2<br>(SMB or NFS<br>client)",
     },
     "igv_allow_edge": {
         "ja": "許可ユーザー: 開ける",
@@ -633,23 +642,42 @@ LABELS: dict[str, dict[str, str]] = {
         "en": "Amazon FSx for<br>NetApp ONTAP",
     },
     "igv_frame_svm": {
-        "ja": "SVM の CIFS サーバー",
-        "en": "SVM CIFS server",
+        "ja": "SVM（CIFS サーバーと LDAP クライアント）",
+        "en": "SVM (CIFS server and LDAP client)",
     },
-    "igv_volume": {"ja": "NTFS ボリューム", "en": "NTFS volume"},
+    "igv_volume": {
+        "ja": "NTFS / UNIX ボリューム",
+        "en": "NTFS or UNIX volume",
+    },
     "igv_dir": {"ja": "親ディレクトリ", "en": "Parent directory"},
     "igv_file": {"ja": "取り込んだファイル", "en": "Ingested file"},
     "igv_acl_box": {
-        "ja": "親の ACL（許可グループ、継承）が、子のファイルとディレクトリへ継承される。取り込んだファイルの所有者は、Access Point のユーザー",
-        "en": "The parent ACL (allowed group, inherited) passes to child files and directories. The owner of an ingested file is the access point user",
+        "ja": "NTFS: 親の ACL（許可グループ、継承）が、子のファイルとディレクトリへ継承される。UNIX: 所有者は uidNumber、グループは主グループ。どちらも、取り込んだファイルの所有者は Access Point のユーザー",
+        "en": "NTFS: the parent ACL (allowed group, inherited) passes to child files and directories. UNIX: the owner is the uidNumber and the group is the primary group. In both, the owner of an ingested file is the access point user",
     },
-    "igv_users": {
-        "ja": "ワークグループの<br>ローカルユーザー 2 人",
-        "en": "Workgroup local<br>users (two)",
+    "igv_frame_win": {
+        "ja": "Access Point のユーザーが<br>WINDOWS タイプの場合",
+        "en": "When the access point user<br>is a WINDOWS user",
     },
-    "igv_users_detail": {
-        "ja": "authorized（許可）と denied（非許可）",
-        "en": "authorized (allowed) and denied (not allowed)",
+    "igv_frame_unix": {
+        "ja": "Access Point のユーザーが<br>UNIX タイプの場合",
+        "en": "When the access point user<br>is a UNIX user",
+    },
+    "igv_wl": {
+        "ja": "ワークグループの<br>ローカルユーザー",
+        "en": "Workgroup<br>local users",
+    },
+    "igv_wad": {
+        "ja": "AD のドメインユーザー<br>（許可は GrpA、非許可は GrpB）",
+        "en": "AD domain users<br>(GrpA allowed, GrpB not)",
+    },
+    "igv_ul": {
+        "ja": "SVM のローカル<br>UNIX ユーザー",
+        "en": "SVM local<br>UNIX users",
+    },
+    "igv_uldap": {
+        "ja": "LDAP の UNIX ユーザー<br>（ns-switch: files, ldap）",
+        "en": "LDAP UNIX users<br>(ns-switch: files, ldap)",
     },
     "igv_ad": {
         "ja": "AWS Directory Service<br>（AWS Managed Microsoft AD）",
@@ -659,13 +687,14 @@ LABELS: dict[str, dict[str, str]] = {
         "ja": "AD 参加: DC への到達が必要",
         "en": "AD-joined: needs a DC",
     },
-    "igv_ad_box": {
-        "ja": "ドメインのユーザーとグループ<br>authorized は GrpA（許可）<br>denied は GrpB（非許可）",
-        "en": "Domain users and groups<br>authorized is in GrpA (allowed)<br>denied is in GrpB (not allowed)",
+    "igv_ldap": {
+        "ja": "Amazon EC2<br>LDAP サーバー（OpenLDAP、RFC2307）",
+        "en": "Amazon EC2<br>LDAP server (OpenLDAP, RFC2307)",
     },
+    "igv_ldap_edge": {"ja": "LDAP クライアント", "en": "LDAP client"},
     "igv_note": {
-        "ja": "測定: 東京リージョン、2026-12-09、ONTAP 9.19.1P4D3、NTFS ボリューム。SMB で、許可ユーザーは成功、非許可ユーザーは拒否（ワークグループは 9/9 と 9/9、AD 参加は 3/3 と 3/3）。実線は検証した経路。",
-        "en": "Measured in the Tokyo Region on 2026-12-09, ONTAP 9.19.1P4D3, NTFS volume. Over SMB the allowed user succeeded and the other user was refused (workgroup 9/9 and 9/9, AD-joined 3/3 and 3/3). Solid lines are paths that were exercised.",
+        "ja": "測定: 東京リージョン、2026-12-09、ONTAP 9.19.1P4D3。NTFS ボリュームは SMB で、許可ユーザーは成功、非許可ユーザーは拒否（ワークグループは 9/9 と 9/9、AD 参加は 3/3 と 3/3）。UNIX ボリュームは NFS で、LDAP の許可ユーザーは 3/3 成功、非許可ユーザーは 3/3 拒否。実線は検証した経路。",
+        "en": "Measured in the Tokyo Region on 2026-12-09, ONTAP 9.19.1P4D3. On the NTFS volume over SMB the allowed user succeeded and the other user was refused (workgroup 9/9 and 9/9, AD-joined 3/3 and 3/3). On the UNIX volume over NFS the allowed LDAP user succeeded 3/3 and the other LDAP user was refused 3/3. Solid lines are paths that were exercised.",
     },
     "iga_frame_s3": {
         "ja": "S3 側の記録: AWS CloudTrail のデータイベント",
@@ -674,6 +703,23 @@ LABELS: dict[str, dict[str, str]] = {
     "iga_frame_file": {
         "ja": "ファイル側の記録: ONTAP の監査ログ",
         "en": "File-side record: ONTAP audit log",
+    },
+    "iga_frame_oidc": {
+        "ja": "OIDC でログインした呼び出し元（測定した経路）",
+        "en": "Caller signed in with OIDC (the path measured)",
+    },
+    "iga_cognito": {
+        "ja": "Amazon Cognito<br>（ユーザープール）",
+        "en": "Amazon Cognito<br>(user pool)",
+    },
+    "iga_iam": {
+        "ja": "AWS Identity and Access<br>Management（OIDC プロバイダー）",
+        "en": "AWS Identity and Access<br>Management (OIDC provider)",
+    },
+    "iga_token_edge": {"ja": "ID トークンの発行元", "en": "Token issuer"},
+    "iga_assume_edge": {
+        "ja": "AssumeRoleWithWebIdentity",
+        "en": "AssumeRoleWithWebIdentity",
     },
     "iga_caller": {"ja": "IAM の<br>呼び出し元", "en": "IAM<br>caller"},
     "iga_call_edge": {"ja": "CopyObject", "en": "CopyObject"},
@@ -691,8 +737,8 @@ LABELS: dict[str, dict[str, str]] = {
         "en": "Amazon S3<br>(log destination)",
     },
     "iga_trail_box": {
-        "ja": "呼び出し元（userIdentity）、コピー先のキー、コピー元のバケットとキーを記録。失敗した要求も記録（ワークグループ 36/36 件、AD 参加 122/122 件）。ファイルシステム側のユーザーは出ない",
-        "en": "Records the caller (userIdentity), the destination key, and the source bucket and key, including failed requests (workgroup 36/36, AD-joined 122/122 events). The file system user does not appear",
+        "ja": "呼び出し元（userIdentity）、コピー先のキー、コピー元のバケットとキーを記録。失敗した要求も記録（ワークグループ 36/36 件、AD 参加 122/122 件）。OIDC の呼び出し元も、データイベントの type は AssumedRole で、sessionContext.webIdFederationData に OIDC の sub が残る（AssumeRoleWithWebIdentity の管理イベントは WebIdentityUser）。ファイルシステム側のユーザーは出ない",
+        "en": "Records the caller (userIdentity), the destination key, and the source bucket and key, including failed requests (workgroup 36/36, AD-joined 122/122 events). For an OIDC caller the data event type is AssumedRole, and the OIDC sub stays in sessionContext.webIdFederationData (the AssumeRoleWithWebIdentity management event is WebIdentityUser). The file system user does not appear",
     },
     "iga_fsx": {
         "ja": "Amazon FSx for NetApp ONTAP<br>（SACL を付けた親ディレクトリ）",
@@ -704,12 +750,12 @@ LABELS: dict[str, dict[str, str]] = {
         "en": "ONTAP audit log<br>(separate volume, XML)",
     },
     "iga_file_box": {
-        "ja": "CopyObject 3 回に 4656（Create Object）が 3 件。Source=HTTP、SID のみ（名前は Not Present）。SMB の読み取りは Source=CIFS で名前が解決される。SACL のない親の下は 0 件。書き込みの 4663 は出ない",
-        "en": "3 CopyObject calls gave 3 events of 4656 (Create Object). Source=HTTP, SID only (name Not Present). SMB reads show Source=CIFS with the name resolved. Under a parent without a SACL: 0 events. No 4663 write event",
+        "ja": "CopyObject 3 回に 4656（Create Object）が 3 件。Source=HTTP。主体は Access Point のユーザー（NTFS は SID のみで名前は Not Present、UNIX は uid と gid の数値）。OIDC と SSO の呼び出し元は区別されない。SMB の読み取りは Source=CIFS で名前が解決される。SACL（UNIX は監査 ACE）のない親の下は 0 件。書き込みの 4663 は出ない",
+        "en": "3 CopyObject calls gave 3 events of 4656 (Create Object). Source=HTTP. The subject is the access point user (NTFS: SID only, name Not Present; UNIX: numeric uid and gid). OIDC and SSO callers are not told apart. SMB reads show Source=CIFS with the name resolved. Under a parent without a SACL (UNIX: an audit ACE): 0 events. No 4663 write event",
     },
     "iga_note": {
-        "ja": "測定: 東京リージョン、2026-12-09、ONTAP 9.19.1P4D3、NTFS ボリューム。IAM の呼び出し元は CloudTrail、SID は ONTAP の監査ログにあり、キーと時刻で突き合わせる。実線は検証した経路。",
-        "en": "Measured in the Tokyo Region on 2026-12-09, ONTAP 9.19.1P4D3, NTFS volume. The IAM caller is in CloudTrail and the SID is in the ONTAP audit log; match them by key and time. Solid lines are paths that were exercised.",
+        "ja": "測定: 東京リージョン、2026-12-09、ONTAP 9.19.1P4D3、NTFS と UNIX のボリューム。IAM の呼び出し元は CloudTrail、Access Point のユーザーは ONTAP の監査ログにあり、キーと時刻で突き合わせる。実線は検証した経路。",
+        "en": "Measured in the Tokyo Region on 2026-12-09, ONTAP 9.19.1P4D3, NTFS and UNIX volumes. The IAM caller is in CloudTrail and the access point user is in the ONTAP audit log; match them by key and time. Solid lines are paths that were exercised.",
     },
     # --- archive and ingest overview, and the two direction figures (archive-ingest-overview,
     # archive-direction-flow, ingest-from-bucket) ---
@@ -2833,28 +2879,28 @@ def _archive_direction_measured() -> Diagram:
 def _ingest_file_governance() -> Diagram:
     """Figure C1: what an ingested file lands under on the volume, and who may open it.
     Top: the serverless copy. Middle: the source bucket, the access point (whose file system user
-    owns what is created) and, to its right, the SMB client. Below: the file system, with the SVM's
-    CIFS server around the NTFS volume, the parent directory that carries the ACL, and the ingested
-    file. Under the file system sits the identity source for the AD-joined case. Both of the SMB
+    owns what is created) and, to its right, the SMB or NFS client. Below: the file system, with the
+    SVM around the volume, the parent directory that carries the permissions, and the ingested file.
+    Inside the SVM two frames split the access point user by type: WINDOWS (workgroup local users or
+    AD domain users) and UNIX (local UNIX users or LDAP users). Under the file system sit the two
+    external identity sources, AWS Directory Service and the LDAP server on Amazon EC2. Both of the
     client's edges end at the file: one is the allowed user, one the refused user.
     """
     return Diagram(
         name="ingest-file-governance",
         diagram_id="ingest-file-governance",
         width=990,
-        height=1250,
-        groups=(Group("aws_cloud", "aws_cloud", 10, 20, 960, 1210),),
+        height=1490,
+        groups=(Group("aws_cloud", "aws_cloud", 10, 20, 960, 1450),),
         frames=(
             Frame("control", "igv_frame_control", 25, 70, 940, 190),
-            Frame("fs", "igv_frame_fs", 25, 480, 940, 470),
-            Frame("svm", "igv_frame_svm", 400, 530, 555, 400),
+            Frame("fs", "igv_frame_fs", 25, 480, 940, 665),
+            Frame("svm", "igv_frame_svm", 270, 530, 685, 585),
+            Frame("wfr", "igv_frame_win", 285, 785, 320, 305),
+            Frame("ufr", "igv_frame_unix", 620, 785, 320, 305),
         ),
-        boxes=(
-            Box("acl", "igv_acl_box", 415, 670, 525, 100),
-            Box("adbox", "igv_ad_box", 650, 985, 305, 100),
-            Box("usersbox", "igv_users_detail", 620, 815, 320, 70),
-        ),
-        notes=(Note("note", "igv_note", 25, 1120, 940, 80),),
+        boxes=(Box("acl", "igv_acl_box", 285, 675, 655, 95),),
+        notes=(Note("note", "igv_note", 25, 1360, 940, 100),),
         nodes=(
             Node("sfn", "step_functions", "avd_sfn", 70, 110),
             Node("lam", "lambda", "igv_lambda", 270, 110),
@@ -2865,8 +2911,12 @@ def _ingest_file_governance() -> Diagram:
             Node("vol", "disk", "igv_volume", 466, 590),
             Node("dir", "folder", "igv_dir", 656, 590),
             Node("file", "document", "igv_file", 836, 590),
-            Node("users", "users", "igv_users", 500, 810),
-            Node("ad", "directory_service", "igv_ad", 450, 985),
+            Node("wl", "users", "igv_wl", 421, 850),
+            Node("wad", "users", "igv_wad", 421, 975),
+            Node("ul", "users", "igv_ul", 756, 850),
+            Node("uldap", "users", "igv_uldap", 756, 975),
+            Node("ad", "directory_service", "igv_ad", 405, 1205),
+            Node("ldap", "ec2", "igv_ldap", 740, 1205),
         ),
         edges=(
             Edge(
@@ -2888,7 +2938,7 @@ def _ingest_file_governance() -> Diagram:
                 entry_at=(0.0, 0.5),
                 label_offset=(0, -20),
             ),
-            Edge("e_ap", "ap", "svm", exit_at=(1.0, 0.5), entry_at=(0.25, 0.0)),
+            Edge("e_ap", "ap", "svm", exit_at=(1.0, 0.5), entry_at=(0.4, 0.0)),
             Edge("e_fsx", "fsx", "svm", exit_at=(1.0, 0.5), entry_at=(0.0, 0.1)),
             Edge("e_vol", "vol", "dir", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
             Edge("e_dir", "dir", "file", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
@@ -2914,16 +2964,21 @@ def _ingest_file_governance() -> Diagram:
             ),
             Edge(
                 "e_ad",
-                "svm",
+                "wfr",
                 "ad",
                 "igv_ad_edge",
-                exit_at=(0.16, 1.0),
+                exit_at=(0.5, 1.0),
                 entry_at=(0.5, 0.0),
-                label_offset=(120, 0),
+                label_offset=(110, 40),
             ),
-            Edge("e_adbox", "ad", "adbox", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
             Edge(
-                "e_users", "users", "usersbox", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)
+                "e_ldap",
+                "ufr",
+                "ldap",
+                "igv_ldap_edge",
+                exit_at=(0.5, 1.0),
+                entry_at=(0.5, 0.0),
+                label_offset=(90, 40),
             ),
         ),
     )
@@ -2931,34 +2986,57 @@ def _ingest_file_governance() -> Diagram:
 
 def _ingest_file_governance_audit() -> Diagram:
     """Figure C2: the two records one CopyObject leaves, and what each one holds.
-    The IAM caller reaches the access point. From there one branch goes to AWS CloudTrail (the S3
-    side) and one to the volume with a SACL, whose audit events go to the ONTAP audit log (the
-    file side). The two records share no user field; the note says they are matched by key and time.
+    Top: an OIDC caller. Amazon Cognito issues the token, the IAM OIDC provider trusts it, and
+    AssumeRoleWithWebIdentity gives the caller an IAM role session. Below that row the IAM caller
+    reaches the access point. From there one branch goes to AWS CloudTrail (the S3 side) and one to
+    the volume with audit events, which go to the ONTAP audit log (the file side). The two records
+    share no user field; the note says they are matched by key and time.
     """
     return Diagram(
         name="ingest-file-governance-audit",
         diagram_id="ingest-file-governance-audit",
         width=990,
-        height=940,
-        groups=(Group("aws_cloud", "aws_cloud", 10, 20, 960, 880),),
+        height=1180,
+        groups=(Group("aws_cloud", "aws_cloud", 10, 20, 960, 1140),),
         frames=(
-            Frame("s3rec", "iga_frame_s3", 400, 90, 565, 310),
-            Frame("filerec", "iga_frame_file", 25, 430, 940, 360),
+            Frame("oidc", "iga_frame_oidc", 25, 70, 560, 170),
+            Frame("s3rec", "iga_frame_s3", 400, 270, 565, 380),
+            Frame("filerec", "iga_frame_file", 25, 680, 940, 370),
         ),
         boxes=(
-            Box("trailbox", "iga_trail_box", 420, 290, 525, 100),
-            Box("filebox", "iga_file_box", 45, 665, 900, 100),
+            Box("trailbox", "iga_trail_box", 420, 462, 525, 170),
+            Box("filebox", "iga_file_box", 45, 915, 900, 110),
         ),
-        notes=(Note("note", "iga_note", 25, 810, 940, 70),),
+        notes=(Note("note", "iga_note", 25, 1070, 940, 70),),
         nodes=(
-            Node("caller", "user", "iga_caller", 50, 150),
-            Node("ap", "s3_access_point", "iga_ap", 230, 150),
-            Node("trail", "cloudtrail", "iga_trail", 440, 134),
-            Node("s3", "s3", "iga_s3", 640, 134),
-            Node("fsx", "fsx_ontap", "iga_fsx", 290, 490),
-            Node("log", "logs", "iga_log", 600, 506),
+            Node("cognito", "cognito", "iga_cognito", 60, 110),
+            Node("iam", "iam", "iga_iam", 330, 110),
+            Node("caller", "user", "iga_caller", 50, 330),
+            Node("ap", "s3_access_point", "iga_ap", 230, 330),
+            Node("trail", "cloudtrail", "iga_trail", 440, 314),
+            Node("s3", "s3", "iga_s3", 640, 314),
+            Node("fsx", "fsx_ontap", "iga_fsx", 290, 740),
+            Node("log", "logs", "iga_log", 600, 756),
         ),
         edges=(
+            Edge(
+                "e_token",
+                "cognito",
+                "iam",
+                "iga_token_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -20),
+            ),
+            Edge(
+                "e_assume",
+                "oidc",
+                "caller",
+                "iga_assume_edge",
+                exit_at=(0.0875, 1.0),
+                entry_at=(0.5, 0.0),
+                label_offset=(135, 0),
+            ),
             Edge(
                 "e_call",
                 "caller",

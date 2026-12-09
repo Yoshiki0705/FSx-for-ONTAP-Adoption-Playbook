@@ -44,7 +44,8 @@ NFS と SMB の共存、Active Directory 連携、ID マッピングを扱いま
 | 15 | 疎通確認に `c$` を使ってよいか | **代表性が落ちます。** 管理者でマップすると権限評価の一部を迂回します（[既定で存在する共有を「共有あり」と数えないこと](notes/smb-errors-do-not-name-their-cause.md#既定で存在する共有を共有ありと数えないこと)） |
 | 16 | 同じ NTFS ボリュームを SMB と NFS で同時に使うと何が違うか | **名前の文字、ロック、読めるまでの時間が違います。** 各組 1 回の計測です（[NTFS ボリュームを SMB と NFS で同時に使うと、何が違うか](notes/cross-protocol-access-to-one-ntfs-volume.md)） |
 | 17 | SVM ごとに NFSv4.2 だけを無効にできるか | [NFSv4.2 は NFSv4.1 と独立に切り替えられた](notes/nfsv42-is-switched-independently-of-nfsv41.md) |
-| 18 | AD 参加 SVM がドメインコントローラーに届かなくなると、S3 Access Points はどう失敗するか | [約 3〜5 分後から InvalidBucketState で失敗する](notes/ad-unreachable-s3-access-point-errors.md)（1 つの環境の測定） |
+| 18 | AD 参加 SVM がドメインコントローラーに届かなくなると、S3 Access Points はどう失敗するか | [約 3〜5 分後から InvalidBucketState で失敗する](notes/ad-unreachable-s3-access-point-errors.md)（2026-12-06 の環境での 2 回の観測。2026-12-09 の別の環境の 1 回では 65 秒後から失敗し、規則を戻した後も 18 分以上、間欠的に失敗） |
+| 19 | LDAP の UNIX ユーザーを S3 Access Points のユーザーにできるか。LDAP が止まるとどうなるか | **できます。`nsswitch` の `passwd` と `group` に `ldap` が要ります。** 32 分の LDAP の停止中も、データ操作は 96/96 が成功しました（[LDAP の UNIX ユーザーを Access Point のユーザーにした測定](../security-governance/notes/access-point-authorization-layers.md#ldap-の-unix-ユーザーを-access-point-のユーザーにした測定)、2026-12-09 の 1 回の測定） |
 
 ---
 
