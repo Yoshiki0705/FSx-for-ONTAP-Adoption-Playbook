@@ -14,7 +14,7 @@ is listed below. The Japanese runbook, with the measurement-by-measurement check
 
 Contents: [values to decide](#values-to-decide-before-you-run) · [steps](#steps) ·
 [failure triage](#when-a-step-fails) · [access points](#s3-access-points-in-this-environment) ·
-[secrets](#secrets) · [files](#files) · [cost](#cost) · [measurements](#what-each-measurement-needs) ·
+[SMB checks](#checking-who-can-open-the-files-over-smb) · [secrets](#secrets) · [files](#files) · [cost](#cost) · [measurements](#what-each-measurement-needs) ·
 [teardown](#teardown) · [live test](#live-test)
 
 ## Values to decide before you run
@@ -157,8 +157,61 @@ only when missing.
   Windows user of the access point, with one inherited ACL entry (Everyone, full control). That was
   measured on 2026-11-30 and is in the section on owner and mode of
   [S3 Access Points で書いたファイルを NFS と SMB で読む](../../docs/ja/domains/data-utilization/notes/s3-access-points-write-read-over-nfs-versions.md).
-  The owner and ACL after a `CopyObject` into an NTFS volume have no measurement in this repository or in
-  the sibling repositories (searched 2026-12-08).
+  `CopyObject` from a general purpose bucket into the NTFS volume was measured on 2026-12-09 (ONTAP
+  9.19.1P4D3, this environment, 3 calls per item): the owner, the inherited ACL and the ONTAP audit
+  record were the same as for `PutObject`, and the new file's ACL comes from its parent directory. The
+  results, with an AD-joined SVM beside them, are in
+  [S3 Access Point の権限設計](../../docs/ja/domains/security-governance/notes/access-point-authorization-layers.md).
+  To repeat them you need a second Windows user and a Windows client, which this template does not
+  create: see [Checking who can open the files over SMB](#checking-who-can-open-the-files-over-smb).
+
+## Checking who can open the files over SMB
+
+The template has one local SMB user (`smbtest`) and a Linux client, so it cannot show whether a second
+Windows user is refused. The 2026-12-09 run (this environment, ONTAP 9.19.1P4D3, `ap-northeast-1`, one run)
+added the pieces below by hand. The sequence is what that run did. The commands are shown as a guide and
+were not re-run in exactly this form, and nothing here is a script in this directory.
+
+1. **A Windows client.** A Windows Server 2022 instance (`t3.large`) in the same subnet, with the stack's
+   output `ClientSecurityGroupId` as its security group (the file system allows SMB from that group) and an
+   instance profile you create yourself with `AmazonSSMManagedInstanceCore`. The run connected to it with
+   Systems Manager Run Command (running as `SYSTEM`) and used `net use`.
+2. **More local users.** `ontap-setup.py` creates only `smbtest`. The run added `authorized` and `denied`
+   through the ONTAP REST API (`POST /api/protocols/cifs/local-users`, from the client instance, as
+   `ontap-setup.py` does). `GET /api/protocols/cifs/local-users?fields=sid` returns the SIDs you need below.
+3. **An access point for another user.** `setup-ontap.sh` creates the NTFS access point for `smbtest`
+   only. To create one for another local user, pass the same shape as a JSON file (not CLI shorthand, see
+   [Live test](#live-test)) to `aws fsx create-and-attach-s3-access-point`. A second access point on the
+   same volume was accepted.
+4. **ACLs on a parent directory.** From a Windows client, `icacls /grant` and `Set-Acl` failed for the CIFS
+   server's *local* users ("No mapping between account names and security IDs", "Some or all identity
+   references could not be translated"), also with the SID written out. We think the client cannot
+   translate SIDs of the file server's local accounts (not confirmed). What worked was Windows PowerShell
+   5.1 (.NET Framework) writing only the DACL with a `SecurityIdentifier`:
+
+   ```powershell
+   $di  = New-Object System.IO.DirectoryInfo('\\<svm-dns-name>\ct_ntfs\parent')
+   $acl = $di.GetAccessControl([System.Security.AccessControl.AccessControlSections]::Access)
+   $acl.SetAccessRuleProtection($true, $false)          # stop inheritance, drop the inherited entries
+   foreach ($sid in '<administrators-sid>', '<access-point-user-sid>') {
+     $id = New-Object System.Security.Principal.SecurityIdentifier($sid)
+     $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule(
+       $id, 'Modify', 'ContainerInherit,ObjectInherit', 'None', 'Allow')))
+   }
+   $di.SetAccessControl($acl)
+   ```
+
+   Two details from the run. Run `icacls /inheritance:r` alone and the owner can still change the DACL but
+   can no longer create children, so add your own entry in the same step. And a `CopyObject` into a directory
+   whose ACL lacks the access point's user fails with `AccessDenied` and creates nothing.
+5. **Two users from one Windows client.** `net use` keeps one credential per server name; a second
+   connection to the same name appeared to reuse the first or to fail (the cause was not examined). The run used the SVM's DNS name for one user
+   and its IP address for the other, ran `net use * /delete` before each set, and printed the exit code of
+   every `net use`. A read that "succeeded" for the user who should be refused was a failed connection
+   that had been discarded. The same files measured again after fixing this were refused (7 of 7).
+6. **Auditing, if you turn it on.** The run wrote the logs to a volume created with the Amazon FSx API
+   and enabled the audit configuration with `POST /api/protocols/audit`. The volume is not a stack
+   resource and **blocks teardown**, see [Teardown](#teardown).
 
 ## Secrets
 
@@ -262,11 +315,21 @@ the pattern itself was not deployed against this environment in that run.
 | Pattern parameter | Value in this environment | How to read it |
 |---|---|---|
 | `AccessPointAlias` and `AccessPointArn` | The `S3AccessPoint.Alias` and `S3AccessPoint.ResourceARN` of `<NamePrefix>-dst-ap` (`ct_dsnfs`, UNIX user `root`, Internet origin) | `aws fsx describe-s3-access-point-attachments --names <NamePrefix>-dst-ap --query "S3AccessPointAttachments[0].S3AccessPoint"` |
+| `AccessPointAlias` for the NTFS access point | If you point the pattern at `<NamePrefix>-ntfs-ap` (volume `ct_ntfs`, a Windows user) instead, the same command with `--names <NamePrefix>-ntfs-ap`. The table above gives only the UNIX access point | `aws fsx describe-s3-access-point-attachments --names <NamePrefix>-ntfs-ap --query "S3AccessPointAttachments[0].S3AccessPoint.Alias" --output text` |
 | `VolumeUuid` | The UUID of `ct_dsnfs`, the volume behind that access point | The `volume UUID: ct_dsnfs ...` line that `setup-ontap.sh` printed in step 4 |
 | `OntapManagementIp` | The file system's management endpoint, the one `ontap-setup.py` logs in to with `fsxadmin` | `aws fsx describe-file-systems --file-system-ids <FileSystemId> --query "FileSystems[0].OntapConfiguration.Endpoints.Management"` (DNS name and IP addresses) |
 | `OntapSecretArn` | `<NamePrefix>-fsx-ontap-fsxadmin-credentials`, JSON with `username` and `password` | `aws secretsmanager describe-secret --secret-id <NamePrefix>-fsx-ontap-fsxadmin-credentials --query ARN --output text` |
 | `VpcId` and `SubnetIds` | The VPC and subnet you chose in step 2 | Your own values. The pattern's REST function and its Fargate task run in this subnet, so it needs the routes the pattern's README lists |
 | Reachability | The pattern's REST function must reach the management endpoint on TCP 443. This stack's file system security group allows 443 only from the client group | Add an inbound rule for the pattern's security group on the group in output `FsxSecurityGroupId` |
+
+If you sign in with IAM Identity Center (SSO): on 2026-12-09, with SAM CLI 1.169.0, `sam deploy` stopped
+with "Error when retrieving token from sso: Token has expired and refresh failed" while
+`aws sts get-caller-identity` succeeded in the same shell. Exporting short-lived credentials first
+made the same `sam deploy` work (one failure, then success on the rerun):
+
+```bash
+eval "$(aws configure export-credentials --format env)"
+```
 
 Other pattern parameters (the archive bucket, notification email, Fargate image) have nothing to do with
 this environment. Settings of this environment that change what the pattern sees:
@@ -320,7 +383,20 @@ to create and delete.
 ./teardown.sh --region ap-northeast-1 --apply --delete-secrets
 ```
 
-Add `--stack-name` and `--name-prefix` if you changed them. Order and why: S3 Access Points first (a
+Add `--stack-name` and `--name-prefix` if you changed them. **If you turned on ONTAP auditing and put
+its logs on an extra volume (see [SMB checks](#checking-who-can-open-the-files-over-smb)), remove the
+audit configuration first.** A volume that holds audit logs cannot be deleted
+("Cannot delete the volume because it is configured to hold audit logs"); the volume returns to `CREATED`,
+and the SVM and the file system behind it cannot be deleted either. On 2026-12-09 `teardown.sh` waited
+its 30 minutes for that volume and then stopped at the SVM delete with exit code 1; it now stops at the
+volume with the reason. Remove the configuration through the ONTAP REST API with
+`PATCH /api/protocols/audit/<svm-uuid>` (`{"enabled": false}`) and then
+`DELETE /api/protocols/audit/<svm-uuid>`. The `DELETE` answered 500 "Final consolidation is in progress"
+on the first call and succeeded on the second. Then run `teardown.sh --apply` again.
+The script's wait-and-stop on the audit volume was checked against a stubbed `aws` command only, not
+against a live file system.
+
+Order and why: S3 Access Points first (a
 volume with an access point cannot be deleted), bucket contents next (a versioned bucket is not empty
 while a delete marker remains), then volumes with `SkipFinalBackup=true`, the SVM and the file system
 through the Amazon FSx API, then the stack. Deleting the volumes through the stack would take a final

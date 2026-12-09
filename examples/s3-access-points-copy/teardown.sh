@@ -120,6 +120,27 @@ wait_gone() { # description, expected error text, command...
   say "    STILL THERE after 30 minutes: $d"; FAILED=1
 }
 
+# A volume that an ONTAP audit configuration writes its logs to cannot be deleted. delete-volume
+# returns DELETING, then the volume goes back to CREATED with a reason that says so, and the plain
+# wait above would poll for 30 minutes before the SVM delete failed on it (2026-12-09). Stop at the
+# reason instead, and say what removes it.
+wait_volume_gone() { # volume id
+  local v="$1" out
+  for _ in $(seq 1 120); do
+    out="$(aws fsx describe-volumes --volume-ids "$v" 2>&1 || true)"
+    if grep -q 'VolumeNotFound' <<<"$out"; then say "    gone: volume $v"; return; fi
+    if grep -q 'configured to hold audit logs' <<<"$out"; then
+      say "    NOT deleted: volume $v is configured to hold audit logs."
+      say "    Remove the SVM's ONTAP audit configuration first (ONTAP REST: PATCH then DELETE"
+      say "    /api/protocols/audit/<svm-uuid>; the DELETE can answer 500 'Final consolidation is in"
+      say "    progress' once, so retry it), then run this script again."
+      exit 1
+    fi
+    sleep 15
+  done
+  say "    STILL THERE after 30 minutes: volume $v"; FAILED=1
+}
+
 # ---- 1. S3 Access Points on this file system's volumes
 if [ -n "$FS_ID" ]; then
   VOLS="$(aws fsx describe-volumes --filters "Name=file-system-id,Values=$FS_ID" \
@@ -152,7 +173,7 @@ if [ -n "$FS_ID" ]; then
     for v in $VOLS; do
       TYPE="$(aws fsx describe-volumes --volume-ids "$v" --query 'Volumes[0].OntapConfiguration.StorageVirtualMachineRoot' --output text 2>/dev/null || echo gone)"
       [ "$TYPE" = "True" ] && continue
-      wait_gone "volume $v" 'VolumeNotFound' aws fsx describe-volumes --volume-ids "$v"
+      wait_volume_gone "$v"
     done
   fi
   for s in $(aws fsx describe-storage-virtual-machines --filters "Name=file-system-id,Values=$FS_ID" \

@@ -122,8 +122,14 @@ fi
 echo
 echo "== volumes whose owning SVM no longer matches the stack =="
 DISPLACED=""
-STACK_SVM_IDS="$(jq -r '[.[] | select(.T=="AWS::FSx::StorageVirtualMachine") | .P] | join(" ")' <<<"$RESOURCES")"
-for vol in $(jq -r '.[] | select(.T=="AWS::FSx::Volume") | .P' <<<"$RESOURCES"); do
+# What the stack expects is what it recorded when it created each volume: the SVM id in the volume's
+# CREATE_IN_PROGRESS event. An earlier version compared every volume with the first SVM that
+# describe-stack-resources happened to list. This stack owns two SVMs and the listing order is not
+# the order the volumes were attached in, so on a stack that had not been touched it reported all
+# three volumes as displaced (2026-12-09). A volume is displaced only when it now lives on a
+# different SVM from the one it was created on, which is what a rehost does.
+while IFS=$'\t' read -r logical vol; do
+  [ -n "$vol" ] || continue
   info="$(aws_q fsx describe-volumes --volume-ids "$vol" \
     --query 'Volumes[0].[Name,OntapConfiguration.StorageVirtualMachineId,OntapConfiguration.JunctionPath]' \
     --output text 2>/dev/null || true)"
@@ -131,15 +137,18 @@ for vol in $(jq -r '.[] | select(.T=="AWS::FSx::Volume") | .P' <<<"$RESOURCES");
   name="$(awk '{print $1}' <<<"$info")"
   svm="$(awk '{print $2}' <<<"$info")"
   printf '  %-24s %-22s svm=%s\n' "$vol" "$name" "$svm"
-  # A volume is "displaced" only when its SVM is not the one the stack's own dependency implies.
-  # Comparing against every SVM in the stack would call a rehost between two stack SVMs normal,
-  # which is exactly the case that strands the deletion, so the destination counts as displaced too.
-  first_svm="$(awk '{print $1}' <<<"$STACK_SVM_IDS")"
-  if [ -n "$first_svm" ] && [ "$svm" != "$first_svm" ]; then
+  created_props="$(aws_q cloudformation describe-stack-events --stack-name "$STACK_NAME" \
+    --query "StackEvents[?LogicalResourceId=='${logical}' && ResourceStatus=='CREATE_IN_PROGRESS'].ResourceProperties | [0]" \
+    --output text 2>/dev/null || true)"
+  created_svm="$(jq -r '.OntapConfiguration.StorageVirtualMachineId // empty' <<<"$created_props" 2>/dev/null || true)"
+  if [ -z "$created_svm" ]; then
+    # Events expire after 90 days. Say so rather than guess: an unjudged volume is not a clean one.
+    echo "        ^ the SVM it was created on is not in the stack events, so it is not judged here"
+  elif [ "$svm" != "$created_svm" ]; then
     DISPLACED="$DISPLACED $vol"
-    echo "        ^ not on the stack's first SVM. Delete this by id BEFORE the stack"
+    echo "        ^ created on $created_svm, now on $svm. Delete this by id BEFORE the stack"
   fi
-done
+done < <(jq -r '.[] | select(.T=="AWS::FSx::Volume") | [.L, .P] | @tsv' <<<"$RESOURCES")
 [ -n "$DISPLACED" ] || echo "  none"
 
 # ------------------------------------------------------------------ 2. outside holders of inside SGs
@@ -162,6 +171,15 @@ else
   # Instances are compared by instance id, and VPC endpoints by endpoint id looked up from the
   # endpoints that actually use this security group. Anything left over is a blocker.
   STACK_PHYSICAL_IDS="$(jq -r '[.[] | .P] | join(" ")' <<<"$RESOURCES")"
+  # The file system's own network interfaces carry the file system's security group, are owned by
+  # Amazon FSx and have no instance attached, so the instance comparison below cannot place them.
+  # Without this they were reported as "attached to nothing this script can identify" and, in
+  # apply mode, refused the whole teardown (2026-12-09). The file system lists them by id.
+  FS_ENIS=""
+  for fs in $(jq -r '.[] | select(.T=="AWS::FSx::FileSystem") | .P' <<<"$RESOURCES"); do
+    FS_ENIS="$FS_ENIS $(aws_q fsx describe-file-systems --file-system-ids "$fs" \
+      --query 'FileSystems[0].NetworkInterfaceIds' --output text 2>/dev/null || true)"
+  done
   for sg in $STACK_SGS; do
     # Endpoints using this group, by id. Endpoint interfaces are the common blocker because the
     # endpoint owns them, so the stack has no resource that names them.
@@ -191,6 +209,14 @@ else
       owner="$(jq -r '.Owner // ""' <<<"$row")"
       itype="$(jq -r '.Type // ""' <<<"$row")"
       [ "$itype" = "vpc_endpoint" ] && continue # already accounted for above, by endpoint id
+      fs_owned="no"
+      for f in $FS_ENIS; do
+        [ "$eid" = "$f" ] && fs_owned="yes"
+      done
+      if [ "$fs_owned" = "yes" ]; then
+        printf '      %-24s file system network interface, in the stack\n' "$eid"
+        continue
+      fi
       if [ -z "$owner" ]; then
         # Unattributable is treated as a blocker rather than as "probably fine", because the failure
         # this check exists to prevent came from an interface nothing in the stack knew about. Say
@@ -370,7 +396,18 @@ for p in $STACK_SGS; do
   case "$r" in *NotFound*) r="gone" ;; esac
   printf '  sec group   %-24s %s\n' "$p" "$r"
 done
+# Deleting a stack that owns volumes makes Amazon FSx take a final backup of each volume. They are
+# not stack resources, so DELETE_COMPLETE does not remove them, and they bill as backup storage
+# until deleted (2026-12-09: three volumes, three backups). Report them; deleting a backup is the
+# operator's decision, so this script does not.
+for p in $(jq -r '.[] | select(.T=="AWS::FSx::FileSystem") | .P' <<<"$RESOURCES"); do
+  n="$(aws_q fsx describe-backups --filters "Name=file-system-id,Values=$p" \
+    --query 'length(Backups)' --output text 2>&1 || true)"
+  printf '  backups     %-24s %s remaining\n' "$p" "$n"
+done
 echo
-echo "Anything above that is not 'gone' or 'terminated' is still costing money."
+echo "Anything above that is not 'gone' or 'terminated' is still costing money. A backup count above"
+echo "0 is the final backups of the volumes: aws fsx delete-backup --backup-id <id> once you no longer"
+echo "need them."
 echo "Resources created outside the stack are not listed here, because the stack never knew about"
 echo "them. Tag them at creation and look them up by tag."

@@ -21,6 +21,7 @@ An access point policy does not narrow access. An explicit deny and file-system 
 
 - That writing a narrower `Allow` in an access point policy does not narrow access; an explicit deny does
 - That AWS-side authorization (Layer 1) and file-system permissions (Layer 2) are evaluated independently
+- That a file created on an NTFS volume by ingesting with `CopyObject` (bucket to access point) has the same owner, ACL and ONTAP audit record as one written with `PutObject`, on both a workgroup SVM and an AD-joined SVM
 
 ## What this note does not answer
 
@@ -765,6 +766,132 @@ Measured on the same SVM with the same audit configuration (`file_operations` en
 > [FSx-for-ONTAP-Observability-integrations](https://github.com/Yoshiki0705/FSx-for-ONTAP-Observability-integrations).
 > **This note covers only how the subject is recorded for access through an S3 access point.**
 
+### Owner, ACL and Audit for Files Created by Ingest (`CopyObject`)
+
+**A file created on an NTFS volume by `CopyObject` from a bucket into an access point (ingest) had an owner, an ACL and an ONTAP audit record indistinguishable from one written with `PutObject`.** It was measured on 2026-12-09 (UTC) on a workgroup SVM and on an AD-joined SVM. These measurements are a separate verification from the frontmatter `verified_on` (2026-08-18): the frontmatter holds the primary verification and the ingest measurements are written here.
+
+**Scope.** The only ingest path measured is `aws s3api copy-object` from a general purpose bucket in the same account to an access point alias.
+
+| Item | Workgroup SVM | AD-joined SVM |
+|---|---|---|
+| Date, Region | 2026-12-09, ap-northeast-1 | Same |
+| ONTAP | 9.19.1P4D3 | 9.19.1P4D3 |
+| File system | First generation Single-AZ, 1,024 GiB, 128 MBps (a separate file system for each SVM) | Same (a different file system, so this is not a same-environment comparison) |
+| CIFS server of the SVM | Workgroup. Three local users | Joined to AWS Managed Microsoft AD. Two domain users and two groups |
+| Access point user | WINDOWS type. A local user | WINDOWS type. A domain user |
+| Count | 3 per item | 3 or more per item (the table gives the count per item) |
+| Control | `PutObject` in the same run | `PutObject` in the same run |
+| Client | Windows Server 2022 (SSM Run Command, SYSTEM) | Same (domain-joined) |
+
+#### Owner, group and ACL
+
+| Item | Workgroup (3/3) | AD-joined (4/4) | Against the earlier `PutObject` measurements |
+|---|---|---|---|
+| Owner of the file | The access point's local user (SID ending -1000). Resolves to `CTSMBSRV\smbtest` | The access point's domain user (-1149). Resolves to `AVDGOVD\authorized` | Identical to `PutObject` in the same run. The 2026-11-30 `PutObject` on NTFS also had the Windows user of the access point as owner |
+| Group | `CTSMBSRV\None` (-513) | `Domain Users` (-513) | Identical |
+| DACL | One inherited entry, Everyone full control (`(A;ID;FA;;;WD)`) | Same | The 2026-11-30 `PutObject` also had one inherited ACE (Everyone, full control) |
+| Directories created implicitly by the key | Same owner and group. Two inherited Everyone entries | Same | Not compared |
+| ONTAP REST `file-security/permissions` | Owner is the access point's user | Same. `unix uid/gid/mode` is 65535/65535/777 | Matches the Windows view |
+
+**The file contents matched the source.** The volume root's ACL was Everyone full control, so the ACL in this table is what the file inherited from the root. The next section changes the source of inheritance as a control.
+
+#### Inheritance of the parent directory's ACL, and denial
+
+The parent directory's DACL was set explicitly with inheritance stopped, and `CopyObject` wrote beneath it.
+
+| Condition | Parent ACL | `CopyObject` | New items |
+|---|---|---|---|
+| A. Workgroup. The access point user is in the ACL | Administrators full control; the access point user and one other user Modify | 6/6 succeeded | The three parent entries were inherited: `ID` on files, `OICIID` on directories |
+| B. Workgroup. The access point user is not in the ACL | Administrators full control; one other user only | 6/6 `AccessDenied` | Nothing created, not even the implicit directories |
+| C. Workgroup. The access point user is a different user | Same | 6/6 succeeded | Two inherited entries. The owner is that access point's user |
+| D. AD-joined. Allowed through a domain group | GrpA Modify, SYSTEM, Administrators. No GrpB. The access point user belongs to GrpA | `CopyObject` 4/4 and `PutObject` 6/6 succeeded | The three parent entries were inherited (`OICIID` on the 5 directories, `ID` on files), including two implicit levels |
+| E. AD-joined. The access point user is not in the ACL | GrpB only | `CopyObject` 3/3 and `PutObject` 4/4 `AccessDenied` | Nothing created |
+
+- **To ingest, the access point user needs write permission on the parent ACL of the target.** Conditions B and E are the controls. This is a Layer 2 decision, separate from the access point policy
+- **Checking who can open the files over SMB.** For the condition A files, the allowed user read 9/9 and appended 9/9; the user who was not allowed was denied on read 9/9, append 9/9 and listing the parent 3/3 (same for `CopyObject` and `PutObject` files). On the AD-joined SVM the allowed user succeeded 3/3 on read, list, create and append, and the domain user who was not allowed was denied 3/3 on the same operations. Files with only the inherited Everyone entry (control) were readable by both users
+- **The inherited ACEs read independently through the ONTAP REST API.** `files+sub_folders+this_folder` on directories, `this_folder` on files, `inherited=True`, matching the Windows view (AD-joined measurement)
+- **One measurement error occurred.** In the workgroup check, reads by the user who should have been denied succeeded 6/6. The Windows client still held a connection to the same server IP address under other credentials, and the denied user's connection took it over (or the connection failed). The connection result had been discarded, so the error was not read. After deleting all connections and measuring again, 7/7 were denied. When checking two users from one Windows client, use different server names (DNS name and IP address) and print the result of each connection
+- **The directory's `Admin` was not treated as a storage administrator of the SVM.** In a parent whose ACL did not include `Admin` (a member of `AWS Delegated Administrators`, not Domain Admins), listing and reading failed and `icacls` was denied. Reading the parent's ACL alone worked, as the owner
+
+#### ONTAP audit and CloudTrail: who records what
+
+ONTAP auditing was enabled with `file_operations` and `cifs_logon_logoff`, XML format, through `POST /api/protocols/audit`, with the logs written to a separate volume. The SACL (Everyone, success audit for read and write, inherited) was set on the parent directory.
+
+| Item | Workgroup (`CopyObject` 3, `PutObject` 3, `GetObject` 3) | AD-joined (`CopyObject` 3, `PutObject` 3, `GetObject` 1) |
+|---|---|---|
+| Event for `CopyObject` | 4656 (Create Object), `Source=HTTP` | Same |
+| Event for `PutObject` | Same shape as `CopyObject`. No field tells the two apart | Same. The `HandleID` shape is also the same |
+| `GetObject` | 4663 (Read Object), `Source=HTTP` | Same |
+| `SubjectUserSid` | SID of the access point's local user (-1000) | SID of the access point's domain user (-1149) |
+| `SubjectUserName`, `SubjectDomainName` | **`Not Present`** | **`Not Present`** (the name is not resolved even on an AD-joined SVM) |
+| `SubjectUserIsLocal` | `false` (the user is in fact local, so this does not match) | `false` (a domain user, so this matches) |
+| SMB reads (control) | `Source=CIFS`, name resolved (`authorized` / `CTSMBSRV`) | `Source=CIFS`, name resolved (`authorized` / `AVDGOVD`) |
+| Under a parent with no SACL | 0 events (for `CopyObject`, `PutObject` and SMB reads) | 0 events |
+| Record of the data written (4663 Write) | Not emitted | Not measured |
+
+- **The shape matched the 2026-08-18 `PutObject` and `GetObject` measurement (the table in the previous section):** 4656 and 4663, `Source=HTTP`, a SID only, and the name `Not Present`. `CopyObject` added no field
+- **`SubjectIP` is an AWS-side address.** It is not the caller's address, and it differed between reads. In the AD-joined measurement, 7 events had 6 distinct values. On the SMB path the Windows client's private address was recorded
+- **Reading the copy source does not appear in the ONTAP audit.** Only the 4656 at the destination is recorded. When the source is a bucket, ONTAP did not read it, so this is expected
+- **A SID can be turned back into a name in AD.** It resolved to `AVDGOVD\authorized` on Windows. A reader of the audit log can query AD for the name, but the log itself carries none. When adding a workgroup local user to an ACL, the Windows client could not translate the SID and `icacls` and `Set-Acl` failed (the cause was not examined; a workaround is in the [Hub environment README](../../../../../examples/s3-access-points-copy/README.md#checking-who-can-open-the-files-over-smb))
+- **Log closing time.** The time at which `rotate-log` was called and the time in the log file name differed by about 50 seconds. Decide which file an event is in by the event's own time
+
+**CloudTrail S3 data events cover the "which IAM caller" side.** Data events configured for the access point were read in two environments.
+
+| Item | Workgroup environment | AD-joined environment |
+|---|---|---|
+| `CopyObject` records | 36 of 36 (30 succeeded, 6 `AccessDenied`) | 122 of 122 (94 succeeded, 3 `AccessDenied`, 25 `InvalidBucketState`) |
+| Readable fields | `userIdentity` (the SSO role session and `onBehalfOf`), destination `requestParameters.key`, `requestParameters.x-amz-copy-source` (source bucket and key), `accessPointAlias`, `resources`, `errorCode` | Same |
+| File-system-side user (SID, `authorized`) | Appears in no event | Appears in none of 492 events |
+| Accompanying record per `CopyObject` | One `eventName=GetObject` record with user agent `AWS Internal` (36) | One `GetObject` with `invokedBy` `AWS Internal` (122). `requestParameters.Host` holds the access point ARN |
+| From event time to the log file landing in S3 | Min 9 s, median 221 s, max 301 s | Min 10 s, median 154 s, max 457 s |
+
+**How to split the roles.** CloudTrail holds "which IAM caller, from which bucket and key, to which key". The ONTAP audit holds "which file was created, under which Windows identity (SID)". The two logs share only the key and the time. ONTAP's audit is nearly immediate and CloudTrail can lag up to 457 s, so leave slack when matching them. The workgroup CloudTrail data came from an existing trail, read only; for the AD-joined measurement a trail was created for the session.
+
+**Watch the shape of the copy-source key in `resources`.** In the AD-joined measurement the copy-source key appeared as an ARN of an object under the destination access point (`accesspoint/<access point name>/object/<source key>`). The source is a different bucket, so that ARN is not a real access point key. Use `x-amz-copy-source` when automating over `resources`.
+
+#### Ingesting objects that carry POSIX metadata
+
+Objects whose source carried `file-owner=1234`, `file-group=5678`, `file-permissions=0100640` and `file-mtime` (2020-01-02 03:04:05 UTC) were ingested.
+
+| Target | Result |
+|---|---|
+| NTFS, workgroup. `MetadataDirective` default (COPY) 3/3, REPLACE (other values) 3/3 | 6/6 no error. The owner is the access point's user (-1000), the DACL is one inherited Everyone entry, and the modification time is the copy time (not 2020-01-02) |
+| NTFS, AD-joined. COPY 3/3, `PutObject` with `--metadata` 3/3, REPLACE 1/1 | Same. The owner is the domain user and the modification time is the copy time |
+| UNIX volume (control in the workgroup environment). COPY 3/3 | Over NFS `uid=0`, `gid=2`, mode 644, modification time is the copy time |
+| `HeadObject` (both NTFS and UNIX) | Returns the supplied metadata as it was. Does not return the file's actual owner |
+
+**The metadata is stored and shows up in `HeadObject`, but is not applied to the file's owner, ACL or modification time.** This was the same on NTFS and on UNIX. Where the metadata is stored was not read. On the AD-joined NTFS volume, alternate data streams were checked and there was none for metadata (`::$DATA` only).
+
+This points the same way as the 2026-11-30 UNIX measurement (NFS `stat` stayed `0:1` and `644`; an NFS `chown` and `chmod` after the ingest took effect; [S3 Files and Access Points bridged by copy](../../../../ja/domains/data-utilization/notes/s3-files-and-access-points-bridged-by-copy.md#属性の扱い) (日本語)). How to reset the owner on an NTFS volume after ingest was not measured (see "Not measured" below). The pattern's `reapply.sh` (which runs `chown` and `chmod` over NFS) says in its own header that it does not restore an NTFS owner or ACL. On the workgroup environment the ingest state machine was run through once (all 5 files passed the post-ingest verification); the owner was the access point's user and the ACL was inherited from the parent that carried the ACL. `reapply.sh` was not run.
+
+#### `InvalidBucketState` when the domain controllers are unreachable
+
+In the AD-joined environment, the 18 inbound rules of the directory controllers' security group were revoked, and the same 18 were restored about 2 minutes later (1 min 54 s). `HeadBucket`, `CopyObject`, `ListObjectsV2` and `PutObject` were run about every 22 seconds (every 14 seconds in the second half, after the restore). **This is one measurement, and it was not reproduced.**
+
+| Observation | This run (2026-12-09, ONTAP 9.19.1P4D3) | Earlier record ([2026-12-06, 9.19.1P4D1, twice, about 1 minute apart](../../../../ja/domains/multiprotocol-identity/notes/ad-unreachable-s3-access-point-errors.md) (日本語)) |
+|---|---|---|
+| From revoking the rules to data operations starting to fail | `CopyObject` and `PutObject` returned `InvalidBucketState` from 65 s. They succeeded at 20 s and 42 s | About 3 to 5 minutes |
+| `ListObjectsV2` | Succeeded until 110 s, first failed at 134 s | Failed |
+| From restoring to recovery | First `CopyObject` success at 316 s and `PutObject` at 294 s. Failures then continued intermittently, last at 1,076 s (about 18 min) for `CopyObject` and `PutObject` and 1,350 s for `ListObjectsV2`. Of 84 probes after the restore, `CopyObject` failed 21, `PutObject` 23 and `ListObjectsV2` 21 | Recovered within 5 minutes (still failing at one check 2 minutes after) |
+
+- **Both observations are kept, with their conditions.** The start of failure spans 65 seconds to about 5 minutes and recovery spans within 5 minutes to more than 18 minutes; both are values for the environment in which they were observed. The cause of the difference was not determined. The ONTAP patch level, the directory, the probe interval (about 1 minute against about 22 seconds) and how long the rules were revoked all differ, so which one mattered cannot be said
+- **ONTAP's view of the DCs after the restore (05:04 and 05:13).** `ms_ldap` was `unavailable` for both (it was `undetermined` before the test), `ms_dc` was `ok` for one and `undetermined` for the other. In the same period the Windows client reached ports 389, 636, 445, 88 and 53 on both domain controllers and `nltest /dsgetdc` succeeded. Whether the LDAP `unavailable` caused the intermittent failures was not confirmed (no reset was tried)
+- **Failures are recorded in CloudTrail.** `InvalidBucketState` appears in the `CopyObject` records in the same shape as `AccessDenied` (25 records)
+
+#### Not measured
+
+| Item | Reason category |
+|---|---|
+| Resetting the owner from NFS on an NTFS volume after ingest | Out of scope (the write path is the NFS root, and its effect on an NTFS owner is a separate question) |
+| Files over 5 GiB, the Fargate path, waiting for a Glacier restore | Out of scope (unrelated to this measurement) |
+| `CopyObject` of objects of 1 MiB or more, ingest at the scale of 1,000 objects | Out of scope (21-byte objects only) |
+| EVTX audit logs, setting the SACL with the ONTAP `vserver security file-directory ntfs sacl` | Time (only XML, with the SACL set from Windows and over REST) |
+| A workgroup comparison on the same file system as the AD-joined SVM | Budget (a separate file system was created for each SVM) |
+| Repeating the DC-unreachable measurement, and an action that clears `ms_ldap` `unavailable` | Time (treated as a one-off measurement) |
+| UNIX volumes on an AD-joined SVM, and reads over NFS | Out of scope (the Linux client could not join the domain) |
+
+> **Design note**: every file that is ingested inherits the ACL of the parent directory it lands in. **In this measurement there was no way to specify per-file permissions at ingest time.** The design is to separate target directories by purpose and to decide their ACLs first.
+
 ---
 
 ### Decision Flow
@@ -861,6 +988,8 @@ This reads only the current access point policy. It changes no policy and proves
 | A UNIX identity needs LDAP, and a Windows identity needs an AD join | Neither is required. **Measured with an SVM-local UNIX user and a workgroup-mode local Windows user** |
 | The ONTAP audit log tells you the calling IAM principal | It records the identity bound to the access point. Configure CloudTrail S3 data events for the access point to record the caller |
 | `SubjectIP` in the audit log traces the caller | It does not. It is an AWS service-side address, and **it changed between consecutive requests in one session** |
+| A file created by ingest (`CopyObject`) has a different owner or ACL from one written with `PutObject` | It does not. The owner is the access point's user, the ACL is inherited from the parent directory, and the ONTAP audit record has the same shape. The source bucket's information remains only in CloudTrail's `x-amz-copy-source` |
+| On an AD-joined SVM the ONTAP audit shows the calling user's name | It does not. The SID is the domain user's, but `SubjectUserName` stays `Not Present` (it resolves on the SMB path) |
 | Enabling auditing on the SVM records every volume | A UNIX-style volume with only mode bits produced **zero records**. An audit ACE is required |
 
 ---
@@ -872,7 +1001,7 @@ This reads only the current access point policy. It changes no policy and proves
 - **The lockout from putting `s3:*` in a `Deny` was not measured.** Recovery might require re-creating the access point, so it was deliberately not attempted.
 - **Layer 1 policy behaviour was measured only on a UNIX-security-style volume.** Layer 2 and auditing were measured on both UNIX and NTFS, but **policy evaluation was not re-measured on the NTFS volume.** It is not expected to differ; that was not confirmed.
 - **The reason SLAG caused the UNIX identity path to be denied is unconfirmed.** The effect was confirmed in both directions (denied on add, restored on remove), but **the cause was not tested.**
-- **The Windows identity path was measured with a workgroup-mode local user.** How the audit record looks on an AD-joined SVM — whether `SubjectUserName` resolves — is **not part of this measurement.**
+- **The Windows identity path in the 2026-08-18 measurement used a workgroup-mode local user.** How the audit record looks on an AD-joined SVM was checked in a separate measurement on 2026-12-09 (`SubjectUserName` is not resolved and stays `Not Present`; see the ingest section above). **The ingest section covers one day, two file systems and ONTAP 9.19.1P4D3.**
 - Auditing was measured in one configuration: **`file_operations` events, `xml` format.** Other event classes and log formats record different fields.
 - **The VPC endpoint policy layer and the condition-key availability table are documented by AWS, not measured here.** What was measured is that `aws:SourceVpce` is populated through an S3 gateway endpoint.
 - **Interface endpoints were not measured**, only a gateway endpoint. Neither was an on-premises path.

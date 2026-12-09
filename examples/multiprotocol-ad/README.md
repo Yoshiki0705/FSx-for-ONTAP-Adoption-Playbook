@@ -365,6 +365,13 @@ aws ssm start-associations-once --association-ids <id>
 #      $s = (Get-SECSecretValue -SecretId mpad-ad-admin).SecretString | ConvertFrom-Json
 #      New-ADUser -Name mpadtest -AccountPassword (Read-Host -AsSecureString) -Enabled $true `
 #        -Credential (New-Object PSCredential('CORP\Admin', (ConvertTo-SecureString $s.password -AsPlainText -Force)))
+#
+#    New-ADUser talks to Active Directory Web Services on TCP 9389. A run on 2026-12-09 reached the
+#    domain controllers on 389, 636 and 445 from the Windows client and not on 9389, because the
+#    client group had no egress rule for it: the 49152-65535 rule starts above 9389. The template
+#    now carries that rule. It has not been re-measured with the rule in place, so if the AD cmdlets
+#    still time out, check `Test-NetConnection <dc-ip> -Port 9389` first. The run that found it
+#    created the users over LDAP (389) with System.DirectoryServices instead, which needs no 9389.
 
 # 5. ONTAP side, from the Linux client.
 #
@@ -709,6 +716,7 @@ sudo umount /mnt/ntfsvol /mnt/unixvol 2>/dev/null || true
 The ONTAP objects the scripts created — the share, the export policy, the name mappings, the UNIX
 identity — do not block anything. Removing them is tidiness, not a prerequisite; deleting the file
 system takes them with it.
+An ONTAP audit configuration and the volume that holds its logs are the exception, see below.
 
 ### The first teardown failed, and the message pointed at the wrong resource
 
@@ -754,16 +762,38 @@ projecting. After a rehost the queued volume lands on the **destination** SVM, a
 dataset-id suffix that is **not a constant**: `_1200` on one run, `_1031` on another. Match on the
 prefix.
 
+### An audit log volume outside the stack stops the teardown, and the stack leaves backups behind
+
+Measured on 2026-12-09 in ap-northeast-1 (ONTAP 9.19.1P4D3), once, on a stack where ONTAP file
+access auditing had been turned on for the NTFS SVM and its logs written to an extra volume created
+with the Amazon FSx API (not part of this template).
+
+- **A volume that holds audit logs cannot be deleted while the SVM's audit configuration points at
+  it.** `delete-volume` returned `DELETING` and the volume went back to `CREATED` with the reason
+  "configured to hold audit logs". That volume then also stops the SVM, and so the stack, from being
+  deleted. Remove the audit configuration first, with the ONTAP REST API:
+  `PATCH /api/protocols/audit/<svm-uuid>` with `{"enabled": false}`, then
+  `DELETE /api/protocols/audit/<svm-uuid>`. The `DELETE` answered 500 "Final consolidation is in
+  progress" the first time and succeeded on the second try about a minute later. Then
+  `aws fsx delete-volume --volume-id <audit-volume-id> --ontap-configuration SkipFinalBackup=true`.
+  `teardown.sh` does not look for this, because it is not a stack resource.
+- **Deleting the stack takes a final backup of every volume it owns.** Three volumes produced three
+  backups, created at the start of the deletion and still present after `DELETE_COMPLETE`. They are
+  billed as backup storage until deleted. `teardown.sh` now lists them at the end of its
+  verification; remove them with `aws fsx delete-backup --backup-id <backup-id>` when you do not
+  need them. A volume deleted with `SkipFinalBackup=true`, like the audit volume above, leaves none.
+
 ### Verify by resource, not by stack status
 
 `DELETE_COMPLETE` is a statement about the stack, not about what it billed for. `teardown.sh` ends by
-naming each file system, directory, instance and security group and showing what the API says about
+naming each file system, directory, instance, security group and the backups left for the file system, and showing what the API says about
 it now. The same sweep by hand:
 
 ```bash
 aws fsx describe-file-systems --file-system-ids <fs-id>      # expect FileSystemNotFound
 aws ds describe-directories --directory-ids <d-id>           # expect empty
 aws ec2 describe-instances --instance-ids <i-...> --query 'Reservations[].Instances[].State.Name'
+aws fsx describe-backups --filters Name=file-system-id,Values=<fs-id> --query 'length(Backups)'  # expect 0
 aws ec2 describe-vpc-endpoints --filters Name=vpc-id,Values=<vpc-id> \
   --query 'VpcEndpoints[].[VpcEndpointId,ServiceName]' --output text
 ```
