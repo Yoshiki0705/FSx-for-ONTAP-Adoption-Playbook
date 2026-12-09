@@ -81,6 +81,18 @@ ICONS = {
     ),
     "disk": "Resource-Icons_{d}/Res_General-Icons/Res_48_{v}/Res_Disk_48_{v}.svg",
     "ec2": "Architecture-Service-Icons_{d}/Arch_Compute/64/Arch_Amazon-EC2_64.svg",
+    "directory_service": (
+        "Architecture-Service-Icons_{d}/Arch_Security-Identity/64/"
+        "Arch_AWS-Directory-Service_64.svg"
+    ),
+    "cloudtrail": (
+        "Architecture-Service-Icons_{d}/Arch_Management-Tools/64/Arch_AWS-CloudTrail_64.svg"
+    ),
+    "user": "Resource-Icons_{d}/Res_General-Icons/Res_48_{v}/Res_User_48_{v}.svg",
+    "users": "Resource-Icons_{d}/Res_General-Icons/Res_48_{v}/Res_Users_48_{v}.svg",
+    "folder": "Resource-Icons_{d}/Res_General-Icons/Res_48_{v}/Res_Folder_48_{v}.svg",
+    "document": "Resource-Icons_{d}/Res_General-Icons/Res_48_{v}/Res_Document_48_{v}.svg",
+    "logs": "Resource-Icons_{d}/Res_General-Icons/Res_48_{v}/Res_Logs_48_{v}.svg",
     "lambda": "Architecture-Service-Icons_{d}/Arch_Compute/64/Arch_AWS-Lambda_64.svg",
     "cloudwatch": (
         "Architecture-Service-Icons_{d}/Arch_Management-Tools/64/"
@@ -167,6 +179,13 @@ ICON_SIZE = {
     "aws_backup": 80,
     "disk": 48,
     "ec2": 80,
+    "directory_service": 80,
+    "cloudtrail": 80,
+    "user": 48,
+    "users": 48,
+    "folder": 48,
+    "document": 48,
+    "logs": 48,
     "lambda": 80,
     "cloudwatch": 80,
     "eventbridge": 80,
@@ -546,6 +565,151 @@ LABELS: dict[str, dict[str, str]] = {
     "amo_copy_edge": {
         "ja": "コピーと整合性チェック<br>（取り込みは逆向き）",
         "en": "Copy and integrity check<br>(ingest runs the other way)",
+    },
+    # --- measured figure for the archive direction (archive-direction-measured) ---
+    "adm_frame_measured": {
+        "ja": "測った 3 つの内容（東京リージョン、2026-12-08。値は記事の表と同じ）",
+        "en": "The 3 things measured (Tokyo Region, 2026-12-08; values match the article's tables)",
+    },
+    "adm_m1": {
+        "ja": "① コピー元のファイルを取り除く前のコピーの一致の確認<br>アーカイブ側のコピーを書き換えた 2 通りとも NOT_VERIFIED になり、<br>ボリュームのファイルは残った",
+        "en": "① Check that the copy matches, before removing the source file<br>Both ways of altering the archive copy gave NOT_VERIFIED,<br>and the files on the volume stayed",
+    },
+    "adm_m2": {
+        "ja": "② 承認の署名と連鎖の検証<br>監査ツールが 15 件を検査: OK 11 件、BREAK 4 件（うち 3 件は連鎖が正しいのに報告）<br>承認の後に台帳の size を書き換えても、監査ツールは報告しなかった",
+        "en": "② Approval signature and chain check<br>The audit tool checked 15 records: 11 OK, 4 BREAK (3 of them on a valid chain)<br>It did not report a ledger size edited after approval",
+    },
+    "adm_m3": {
+        "ja": "③ 最終アクセス時刻（ATIME）で選ぶと 0 件になる条件<br>Access Points 経由でファイルを読んだ直後に選び直すと、<br>3 回中 3 回が 0 件",
+        "en": "③ When selecting by last access time (ATIME) returns 0 files<br>Selecting again right after reading the files through an access point:<br>0 files in 3 of 3 runs",
+    },
+    "adm_lambda": {
+        "ja": "AWS Lambda<br>（一致の確認、<br>取り除き）",
+        "en": "AWS Lambda<br>(match check,<br>removal)",
+    },
+    "adm_ask_edge": {"ja": "承認を依頼", "en": "Ask for<br>approval"},
+    "adm_copy_edge": {
+        "ja": "コピーと<br>整合性チェック",
+        "en": "Copy and<br>integrity check",
+    },
+    # --- ingest under file governance: volume side (ingest-file-governance) and audit side
+    # (ingest-file-governance-audit) ---
+    "igv_frame_control": {
+        "ja": "サーバーレスのコピー（承認の後に実行）: AWS Step Functions が AWS Lambda を呼ぶ",
+        "en": "Serverless copy (runs after approval): AWS Step Functions calls AWS Lambda",
+    },
+    "igv_lambda": {
+        "ja": "AWS Lambda<br>（CopyObject）",
+        "en": "AWS Lambda<br>(CopyObject)",
+    },
+    "igv_run_edge": {"ja": "呼び出し", "en": "Calls"},
+    "igv_bucket": {
+        "ja": "Amazon S3<br>汎用バケット<br>（コピー元）",
+        "en": "Amazon S3<br>bucket<br>(copy source)",
+    },
+    "igv_source_edge": {"ja": "コピー元", "en": "Copy source"},
+    "igv_ap": {
+        "ja": "Amazon S3 Access Points<br>（WINDOWS または UNIX の<br>ファイルシステムユーザー）",
+        "en": "Amazon S3 Access Points<br>(WINDOWS or UNIX<br>file system user)",
+    },
+    "igv_ec2": {
+        "ja": "Amazon EC2<br>（SMB クライアント）",
+        "en": "Amazon EC2<br>(SMB client)",
+    },
+    "igv_allow_edge": {
+        "ja": "許可ユーザー: 開ける",
+        "en": "Allowed user: opens",
+    },
+    "igv_deny_edge": {
+        "ja": "非許可ユーザー: 拒否",
+        "en": "Other user: refused",
+    },
+    "igv_frame_fs": {
+        "ja": "",
+        "en": "",
+    },
+    "igv_fsx": {
+        "ja": "Amazon FSx for<br>NetApp ONTAP",
+        "en": "Amazon FSx for<br>NetApp ONTAP",
+    },
+    "igv_frame_svm": {
+        "ja": "SVM の CIFS サーバー",
+        "en": "SVM CIFS server",
+    },
+    "igv_volume": {"ja": "NTFS ボリューム", "en": "NTFS volume"},
+    "igv_dir": {"ja": "親ディレクトリ", "en": "Parent directory"},
+    "igv_file": {"ja": "取り込んだファイル", "en": "Ingested file"},
+    "igv_acl_box": {
+        "ja": "親の ACL（許可グループ、継承）が、子のファイルとディレクトリへ継承される。取り込んだファイルの所有者は、Access Point のユーザー",
+        "en": "The parent ACL (allowed group, inherited) passes to child files and directories. The owner of an ingested file is the access point user",
+    },
+    "igv_users": {
+        "ja": "ワークグループの<br>ローカルユーザー 2 人",
+        "en": "Workgroup local<br>users (two)",
+    },
+    "igv_users_detail": {
+        "ja": "authorized（許可）と denied（非許可）",
+        "en": "authorized (allowed) and denied (not allowed)",
+    },
+    "igv_ad": {
+        "ja": "AWS Directory Service<br>（AWS Managed Microsoft AD）",
+        "en": "AWS Directory Service<br>(AWS Managed Microsoft AD)",
+    },
+    "igv_ad_edge": {
+        "ja": "AD 参加: DC への到達が必要",
+        "en": "AD-joined: needs a DC",
+    },
+    "igv_ad_box": {
+        "ja": "ドメインのユーザーとグループ<br>authorized は GrpA（許可）<br>denied は GrpB（非許可）",
+        "en": "Domain users and groups<br>authorized is in GrpA (allowed)<br>denied is in GrpB (not allowed)",
+    },
+    "igv_note": {
+        "ja": "測定: 東京リージョン、2026-12-09、ONTAP 9.19.1P4D3、NTFS ボリューム。SMB で、許可ユーザーは成功、非許可ユーザーは拒否（ワークグループは 9/9 と 9/9、AD 参加は 3/3 と 3/3）。実線は検証した経路。",
+        "en": "Measured in the Tokyo Region on 2026-12-09, ONTAP 9.19.1P4D3, NTFS volume. Over SMB the allowed user succeeded and the other user was refused (workgroup 9/9 and 9/9, AD-joined 3/3 and 3/3). Solid lines are paths that were exercised.",
+    },
+    "iga_frame_s3": {
+        "ja": "S3 側の記録: AWS CloudTrail のデータイベント",
+        "en": "S3-side record: AWS CloudTrail data events",
+    },
+    "iga_frame_file": {
+        "ja": "ファイル側の記録: ONTAP の監査ログ",
+        "en": "File-side record: ONTAP audit log",
+    },
+    "iga_caller": {"ja": "IAM の<br>呼び出し元", "en": "IAM<br>caller"},
+    "iga_call_edge": {"ja": "CopyObject", "en": "CopyObject"},
+    "iga_ap": {
+        "ja": "Amazon S3<br>Access Points",
+        "en": "Amazon S3<br>Access Points",
+    },
+    "iga_trail": {
+        "ja": "AWS CloudTrail<br>（データイベント）",
+        "en": "AWS CloudTrail<br>(data events)",
+    },
+    "iga_deliver_edge": {"ja": "配信", "en": "Delivers"},
+    "iga_s3": {
+        "ja": "Amazon S3<br>（ログの配信先）",
+        "en": "Amazon S3<br>(log destination)",
+    },
+    "iga_trail_box": {
+        "ja": "呼び出し元（userIdentity）、コピー先のキー、コピー元のバケットとキーを記録。失敗した要求も記録（ワークグループ 36/36 件、AD 参加 122/122 件）。ファイルシステム側のユーザーは出ない",
+        "en": "Records the caller (userIdentity), the destination key, and the source bucket and key, including failed requests (workgroup 36/36, AD-joined 122/122 events). The file system user does not appear",
+    },
+    "iga_fsx": {
+        "ja": "Amazon FSx for NetApp ONTAP<br>（SACL を付けた親ディレクトリ）",
+        "en": "Amazon FSx for NetApp ONTAP<br>(parent directory with a SACL)",
+    },
+    "iga_audit_edge": {"ja": "監査イベント", "en": "Audit events"},
+    "iga_log": {
+        "ja": "ONTAP の監査ログ<br>（別ボリューム、XML）",
+        "en": "ONTAP audit log<br>(separate volume, XML)",
+    },
+    "iga_file_box": {
+        "ja": "CopyObject 3 回に 4656（Create Object）が 3 件。Source=HTTP、SID のみ（名前は Not Present）。SMB の読み取りは Source=CIFS で名前が解決される。SACL のない親の下は 0 件。書き込みの 4663 は出ない",
+        "en": "3 CopyObject calls gave 3 events of 4656 (Create Object). Source=HTTP, SID only (name Not Present). SMB reads show Source=CIFS with the name resolved. Under a parent without a SACL: 0 events. No 4663 write event",
+    },
+    "iga_note": {
+        "ja": "測定: 東京リージョン、2026-12-09、ONTAP 9.19.1P4D3、NTFS ボリューム。IAM の呼び出し元は CloudTrail、SID は ONTAP の監査ログにあり、キーと時刻で突き合わせる。実線は検証した経路。",
+        "en": "Measured in the Tokyo Region on 2026-12-09, ONTAP 9.19.1P4D3, NTFS volume. The IAM caller is in CloudTrail and the SID is in the ONTAP audit log; match them by key and time. Solid lines are paths that were exercised.",
     },
     # --- archive and ingest overview, and the two direction figures (archive-ingest-overview,
     # archive-direction-flow, ingest-from-bucket) ---
@@ -1562,7 +1726,7 @@ def _qos_use_cases() -> Diagram:
         name="qos-ceiling-use-cases",
         diagram_id="qos-ceiling-use-cases",
         width=960,
-        height=940,
+        height=920,
         # The group reaches y=790 (30 + 760) so the CloudWatch icon's bottom-positioned label,
         # which lands just under the icon at ~y=730-760, clears the frame's bottom border instead
         # of riding on it. The notes box is pushed below the deeper frame.
@@ -2576,6 +2740,258 @@ def _archive_measured_overview() -> Diagram:
     )
 
 
+def _archive_direction_measured() -> Diagram:
+    """What the measured article measured in the archive direction: three results above the pieces.
+
+    The three boxes carry only values that are in the article's tables. The ingest results of the
+    older overview (1,000 files) belong to the ingest article and are not drawn here. Below them
+    the control frame and the data row follow the direction figures: AWS Step Functions on the left,
+    its trunk dropping to the approver, AWS Lambda, AWS KMS and Amazon DynamoDB, and one drop to the
+    access point on the data row, which copies from the volume to the archive bucket.
+    """
+    return Diagram(
+        name="archive-direction-measured",
+        diagram_id="archive-direction-measured",
+        width=990,
+        height=1000,
+        groups=(Group("aws_cloud", "aws_cloud", 10, 20, 960, 960),),
+        frames=(
+            Frame("measured", "adm_frame_measured", 25, 70, 940, 345),
+            Frame("control", "amo_frame_control", 25, 445, 940, 320),
+        ),
+        boxes=(
+            Box("m1", "adm_m1", 40, 115, 910, 90),
+            Box("m2", "adm_m2", 40, 215, 910, 90),
+            Box("m3", "adm_m3", 40, 315, 910, 90),
+            Box("approver", "amo_approver", 380, 595, 110, 80),
+        ),
+        nodes=(
+            Node("sfn", "step_functions", "avd_sfn", 170, 495),
+            Node("lam", "lambda", "adm_lambda", 530, 595),
+            Node("kms", "kms", "amo_kms", 690, 595),
+            Node("ddb", "dynamodb", "amo_ddb", 850, 595),
+            Node("fsx", "fsx_ontap", "avd_fsx", 60, 835),
+            Node("ap", "s3_access_point", "avd_ap", 300, 851),
+            Node("arc", "s3", "adf_archive_bucket", 560, 835),
+        ),
+        edges=(
+            Edge(
+                "e_calls",
+                "sfn",
+                "ap",
+                "adf_calls_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.5, 0.0),
+                label_at=0.85,
+                label_offset=(-115, -15),
+            ),
+            Edge(
+                "e_appr",
+                "sfn",
+                "approver",
+                "adm_ask_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.5, 0.0),
+                label_at=0.85,
+                label_offset=(-44, 0),
+            ),
+            Edge("e_lam", "sfn", "lam", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
+            Edge(
+                "e_kms",
+                "sfn",
+                "kms",
+                "amo_sign_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.5, 0.0),
+                label_at=0.85,
+                label_offset=(35, 0),
+            ),
+            Edge(
+                "e_ddb",
+                "sfn",
+                "ddb",
+                "amo_ledger_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.5, 0.0),
+                label_at=0.85,
+                label_offset=(35, 0),
+            ),
+            Edge("e_fsx", "fsx", "ap", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge(
+                "e_copy",
+                "ap",
+                "arc",
+                "adm_copy_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -40),
+            ),
+        ),
+    )
+
+
+def _ingest_file_governance() -> Diagram:
+    """Figure C1: what an ingested file lands under on the volume, and who may open it.
+    Top: the serverless copy. Middle: the source bucket, the access point (whose file system user
+    owns what is created) and, to its right, the SMB client. Below: the file system, with the SVM's
+    CIFS server around the NTFS volume, the parent directory that carries the ACL, and the ingested
+    file. Under the file system sits the identity source for the AD-joined case. Both of the SMB
+    client's edges end at the file: one is the allowed user, one the refused user.
+    """
+    return Diagram(
+        name="ingest-file-governance",
+        diagram_id="ingest-file-governance",
+        width=990,
+        height=1250,
+        groups=(Group("aws_cloud", "aws_cloud", 10, 20, 960, 1210),),
+        frames=(
+            Frame("control", "igv_frame_control", 25, 70, 940, 190),
+            Frame("fs", "igv_frame_fs", 25, 480, 940, 470),
+            Frame("svm", "igv_frame_svm", 400, 530, 555, 400),
+        ),
+        boxes=(
+            Box("acl", "igv_acl_box", 415, 670, 525, 100),
+            Box("adbox", "igv_ad_box", 650, 985, 305, 100),
+            Box("usersbox", "igv_users_detail", 620, 815, 320, 70),
+        ),
+        notes=(Note("note", "igv_note", 25, 1120, 940, 80),),
+        nodes=(
+            Node("sfn", "step_functions", "avd_sfn", 70, 110),
+            Node("lam", "lambda", "igv_lambda", 270, 110),
+            Node("src", "s3", "igv_bucket", 40, 300),
+            Node("ap", "s3_access_point", "igv_ap", 350, 316),
+            Node("ec2", "ec2", "igv_ec2", 595, 300),
+            Node("fsx", "fsx_ontap", "igv_fsx", 120, 530),
+            Node("vol", "disk", "igv_volume", 466, 590),
+            Node("dir", "folder", "igv_dir", 656, 590),
+            Node("file", "document", "igv_file", 836, 590),
+            Node("users", "users", "igv_users", 500, 810),
+            Node("ad", "directory_service", "igv_ad", 450, 985),
+        ),
+        edges=(
+            Edge(
+                "e_run",
+                "sfn",
+                "lam",
+                "igv_run_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -20),
+            ),
+            Edge("e_copy", "lam", "ap", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
+            Edge(
+                "e_src",
+                "src",
+                "ap",
+                "igv_source_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -20),
+            ),
+            Edge("e_ap", "ap", "svm", exit_at=(1.0, 0.5), entry_at=(0.25, 0.0)),
+            Edge("e_fsx", "fsx", "svm", exit_at=(1.0, 0.5), entry_at=(0.0, 0.1)),
+            Edge("e_vol", "vol", "dir", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge("e_dir", "dir", "file", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge(
+                "e_allow",
+                "ec2",
+                "file",
+                "igv_allow_edge",
+                exit_at=(1.0, 0.35),
+                entry_at=(0.75, 0.0),
+                label_at=-0.45,
+                label_offset=(30, -22),
+            ),
+            Edge(
+                "e_deny",
+                "ec2",
+                "file",
+                "igv_deny_edge",
+                exit_at=(1.0, 0.65),
+                entry_at=(0.25, 0.0),
+                label_at=-0.45,
+                label_offset=(-30, 22),
+            ),
+            Edge(
+                "e_ad",
+                "svm",
+                "ad",
+                "igv_ad_edge",
+                exit_at=(0.16, 1.0),
+                entry_at=(0.5, 0.0),
+                label_offset=(120, 0),
+            ),
+            Edge("e_adbox", "ad", "adbox", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge(
+                "e_users", "users", "usersbox", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)
+            ),
+        ),
+    )
+
+
+def _ingest_file_governance_audit() -> Diagram:
+    """Figure C2: the two records one CopyObject leaves, and what each one holds.
+    The IAM caller reaches the access point. From there one branch goes to AWS CloudTrail (the S3
+    side) and one to the volume with a SACL, whose audit events go to the ONTAP audit log (the
+    file side). The two records share no user field; the note says they are matched by key and time.
+    """
+    return Diagram(
+        name="ingest-file-governance-audit",
+        diagram_id="ingest-file-governance-audit",
+        width=990,
+        height=940,
+        groups=(Group("aws_cloud", "aws_cloud", 10, 20, 960, 880),),
+        frames=(
+            Frame("s3rec", "iga_frame_s3", 400, 90, 565, 310),
+            Frame("filerec", "iga_frame_file", 25, 430, 940, 360),
+        ),
+        boxes=(
+            Box("trailbox", "iga_trail_box", 420, 290, 525, 100),
+            Box("filebox", "iga_file_box", 45, 665, 900, 100),
+        ),
+        notes=(Note("note", "iga_note", 25, 810, 940, 70),),
+        nodes=(
+            Node("caller", "user", "iga_caller", 50, 150),
+            Node("ap", "s3_access_point", "iga_ap", 230, 150),
+            Node("trail", "cloudtrail", "iga_trail", 440, 134),
+            Node("s3", "s3", "iga_s3", 640, 134),
+            Node("fsx", "fsx_ontap", "iga_fsx", 290, 490),
+            Node("log", "logs", "iga_log", 600, 506),
+        ),
+        edges=(
+            Edge(
+                "e_call",
+                "caller",
+                "ap",
+                "iga_call_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -20),
+            ),
+            Edge("e_trail", "ap", "trail", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge("e_fsx", "ap", "fsx", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
+            Edge(
+                "e_deliver",
+                "trail",
+                "s3",
+                "iga_deliver_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -20),
+            ),
+            Edge(
+                "e_audit",
+                "fsx",
+                "log",
+                "iga_audit_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -20),
+            ),
+        ),
+    )
+
+
 def _archive_direction_flow() -> Diagram:
     """The archive direction alone: who calls what, and where the bytes go.
 
@@ -2918,6 +3334,9 @@ DIAGRAMS = (
     _archive_ingest_overview(),
     _archive_direction_flow(),
     _archive_measured_overview(),
+    _archive_direction_measured(),
+    _ingest_file_governance(),
+    _ingest_file_governance_audit(),
     _ingest_from_bucket(),
     _ebs_multi_az_block_storage_design(),
     _ebs_adaptive_volumes_trim_check(),
