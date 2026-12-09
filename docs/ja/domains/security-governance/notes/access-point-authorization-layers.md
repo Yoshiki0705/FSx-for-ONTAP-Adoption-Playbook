@@ -22,6 +22,9 @@ lang: ja
 - アクセスポイントポリシーの `Allow` を狭くしても絞り込みにならず、明示的な拒否が絞り込みを担うこと
 - AWS 側の認可（Layer 1）とファイルシステム側の権限（Layer 2）が独立して評価されること
 - バケットから Access Point への取り込み（`CopyObject`）で NTFS ボリュームに作ったファイルの所有者、ACL、ONTAP の監査の記録が、`PutObject` と同じ形になること（ワークグループの SVM と AD 参加の SVM の両方）
+- Access Point のユーザーに LDAP の UNIX ユーザーを使えること（`nsswitch` に `ldap` が要ること、LDAP を止めてもデータ操作が続いたこと）、UNIX ボリュームでも NFSv4 の監査 ACE があれば ONTAP の監査に記録されること
+- OIDC でサインインした呼び出し元の ID が、CloudTrail には残り、ファイル側（ONTAP の監査とファイルの所有者）には残らないこと
+- S3 Access Grants の対象に、FSx for ONTAP の Access Point を指定できなかったこと
 
 ## このノートが答えないこと
 
@@ -456,6 +459,21 @@ Layer 1 で絞りたいなら**明示的な拒否を書く**ことになりま�
 
 ---
 
+### S3 Access Grants との併用不可（試した 2 つの形）
+
+**S3 Access Grants の grant に FSx for ONTAP の Access Point を指定すると、試した 2 つの形のどちらも拒否されました。** 2026-12-09、ap-northeast-1 で測りました。Access Grants のインスタンスを作り、場所 `s3://` を登録しました（場所に使う IAM ロールの信頼ポリシーに `aws:SourceArn` などの条件がなく、1 回 `InvalidIamRole` になり、条件を足して成功しました）。
+
+| 試したこと | 結果 |
+|---|---|
+| 対照: 汎用バケットの `t5/*` への `READ` の grant | 成功。`GetDataAccess` が `s3://<バケット>/t5/*` を返した |
+| Access Point のエイリアスをバケットとして指定した grant | `InvalidAccessGrant: The requested S3 Bucket does not exist` |
+| Access Point の ARN の形で指定した grant | `InvalidAccessGrant: The specified Access Grant is invalid` |
+| `GetDataAccess` の対象にエイリアスを渡す | `AccessDenied`（grant がないため） |
+
+FSx for ONTAP ユーザーガイドの [Access point compatibility](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/access-points-for-fsxn-object-api-support.html)、[Managing access point access](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/s3-ap-manage-access-fsxn.html)、[Using access points with AWS services](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/using-access-points-with-aws-services.html)に、S3 Access Grants の記述はありません。S3 のユーザーガイドの [S3 Access Grants の concepts](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-grants-concepts.html)が、登録できる場所に挙げるのは、既定の `s3://`、バケット、バケットの中のプレフィックスだけです（確認日 2026-12-09）。どちらのドキュメントも、FSx for ONTAP の Access Point が使えるとも使えないとも書いていません。場所の登録の段階で拒否された 2026-12-04 の測定は、[VPC 外のエージェントからデータへ届く経路](../../data-utilization/notes/agent-access-routes-after-reinvent-2026.md)にあります。この節の測定は、grant の段階の 2 つの形だけで、他の形は試していません。後始末として、grant、場所、インスタンス、ロールを削除し、`get-access-grants-instance` が `AccessGrantsInstanceNotExistsError` になることを確認しました。
+
+---
+
 ### AP 側のパラメータ — Policy 以外は作成時に確定
 
 Amazon FSx がこのアタッチメントに対して公開している操作は **3 つだけ**です。`CreateAndAttachS3AccessPoint`、`DescribeS3AccessPointAttachments`、`DetachAndDeleteS3AccessPoint`。**更新の操作がありません。**
@@ -580,8 +598,10 @@ aws s3control delete-access-point-policy \
 
 | ID の種類 | 何が必要か | 実測 |
 |---|---|---|
-| `UNIX` | SVM が名前解決できる UNIX ユーザー | **LDAP も NIS も不要です。** SVM のローカル（`files`）に作ったユーザーで AP が `AVAILABLE` になり、読み書きが通りました |
-| `WINDOWS` | SVM が名前解決できる Windows ユーザー | **AD 参加は必須ではありません。** workgroup モードの CIFS サーバーに作ったローカル Windows ユーザーで読み書きが通りました |
+| `UNIX`（SVM のローカルユーザー） | SVM が名前解決できる UNIX ユーザー | **LDAP も NIS も不要です。** SVM のローカル（`files`）に作ったユーザーで AP が `AVAILABLE` になり、読み書きが通りました |
+| `UNIX`（LDAP のユーザー） | SVM の LDAP クライアントの設定と、`nsswitch` の `passwd` と `group` の両方に `ldap` が入っていること | **LDAP にだけある名前で Access Point を作れました**（2026-12-09、[下の節](#ldap-の-unix-ユーザーを-access-point-のユーザーにした測定)）。`nsswitch` から `ldap` を外すと 3/3 が `FAILED` になりました |
+| `WINDOWS`（ワークグループのローカルユーザー） | SVM が名前解決できる Windows ユーザー | **AD 参加は必須ではありません。** workgroup モードの CIFS サーバーに作ったローカル Windows ユーザーで読み書きが通りました |
+| `WINDOWS`（AD のドメインユーザー） | AD に参加した SVM が解決できるドメインのユーザー | ドメインユーザーの Access Point で `CopyObject` と `PutObject` が通りました（2026-12-09、[取り込みの節](#取り込みcopyobjectで作ったファイルの所有者acl監査)） |
 
 **ここは AWS のドキュメントより広い結果です。** AWS の [Troubleshooting access points](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/troubleshooting-access-points-for-fsxn.html) は Windows ID について「joined Active Directory domain」の場合だけを記述しています。**workgroup モードのローカル Windows ユーザーでも成立しました。**
 
@@ -597,6 +617,65 @@ aws s3control delete-access-point-policy \
 > ローカルユーザーは SVM ごとに独立します。** 複数 SVM や複数ファイルシステムで同じ ID を使い回す運用、
 > および ID の棚卸しが要件になる場合は、ディレクトリサービスに寄せる判断が別に必要です。
 > **その比較は本ノートでは扱いません。**
+
+#### LDAP の UNIX ユーザーを Access Point のユーザーにした測定
+
+**LDAP にだけ存在する UNIX ユーザーで Access Point を作れ、ファイルの所有者は LDAP の `uidNumber` と主グループ（`gidNumber`）になりました。** ユーザーを解決できないときは、作成の API がエラーを返さず、約 40 秒後に `FAILED` になります。2026-12-09（UTC）、ap-northeast-1、ONTAP 9.19.1P4D3、UNIX ボリュームで測りました。この節の測定は、frontmatter の `verified_on`（2026-08-18）とは別の検証です。
+
+| 項目 | 内容 |
+|---|---|
+| LDAP サーバー | Amazon EC2 の Ubuntu 24.04（t3.small）上の OpenLDAP 2.6.10 を 1 台。スキーマは RFC 2307、ポート 389 の平文、匿名で読み取り |
+| ONTAP の設定 | `POST /api/name-services/ldap`（スキーマ名は `RFC-2307`、匿名バインド）。SVM の `nsswitch.passwd` と `nsswitch.group` を `["files","ldap"]` にして読み戻した |
+| ユーザー | LDAP: `ldapuser1`（uid 20001、gid 20100）、`ldapuser2`（uid 20002、gid 20200）。グループ `ldapgrp`（gid 20100）の `memberUid` は `ldapuser1` だけ。対照: SVM のローカルユーザー `localuser1`（uid 30001、gid 30100） |
+| クライアント | Amazon Linux 2023。同じボリュームを NFSv3 と NFSv4.1 でマウント。NFSv4 の ID ドメインの対応づけは設定していない |
+| 回数 | 記載のあるものを除き、項目ごとに 3 回 |
+
+Access Point の作成は、解決の成否にかかわらず `CREATING` を返します。`describe-s3-access-point-attachments` で `AVAILABLE` か `FAILED` になるまで待ちます。
+
+| 条件 | 回数 | 結果（終端までの時間） |
+|---|---|---|
+| LDAP と `nsswitch` を設定済み、`ldapuser1` | 3 | 3/3 `AVAILABLE`（時間を測った 2 回は 34 秒） |
+| 同じ設定、`ldapuser2` | 1 | `AVAILABLE`（24 秒） |
+| 対照: ローカルの `localuser1` | 3 | 3/3 `AVAILABLE`（29〜40 秒） |
+| LDAP を設定する前、`ldapuser1` | 1 | `FAILED`（44 秒） |
+| 対照: LDAP にもローカルにもない名前 | 3 | 3/3 `FAILED`（45 秒） |
+| 数値の UID `20001` を名前として渡した | 3 | 3/3 `FAILED`（45 秒） |
+| `ldapuser5` で、`nsswitch` の `passwd` と `group` から `ldap` を外した | 3 | 3/3 `FAILED`（39 秒） |
+| 同じ `ldapuser5`、`files,ldap` に戻して 70 秒後 | 3 | 3/3 `AVAILABLE`（23 秒） |
+
+失敗のとき、`LifecycleTransitionReason.Message` は `Failed to lookup the provided user in ONTAP.` でした。API リファレンスにある `OntapError` の欄は空でした。AWS の [Troubleshooting S3 access point issues](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/troubleshooting-access-points-for-fsxn.html)（確認日 2026-12-09）は、UnixUser の名前を UID と GID に対応づけられる必要があること、対応づけは name service switch の設定で決まること、`passwd` と `group` の両方に有効な source（`files`、`ldap` など）が要ることを書いています。数値の UID と GID を名前の欄に渡したときの扱いは、`CreateAndAttachS3AccessPoint` の API リファレンスにも、ユーザーガイドにも書かれていません。実機では `FAILED` でした。ONTAP の `show-creds`（トラブルシューティングのページが勧める確認）は、`fsxadmin` の REST では `405 invalid operation` で使えず、名前解決は Access Point の作成の成否で確かめました。
+
+**取り込み（`CopyObject`）と書き込み（`PutObject`）のファイルの所有者。** 各 Access Point に `CopyObject` 3 回と `PutObject` 3 回。NFSv3 の `ls -ln` で読みました。
+
+| Access Point のユーザー | 所有者:グループ、モード（NFSv3、6/6） | NFSv4.1 での表示 |
+|---|---|---|
+| `ldapuser1`（LDAP のみ） | 20001:20100、644 | 65534:65534（`nobody`） |
+| `ldapuser2`（LDAP のみ） | 20002:20200、644 | 65534:65534 |
+| `localuser1`（SVM のローカル） | 30001:30100、644 | 65534:65534 |
+
+グループは LDAP の `gidNumber`（ユーザーの主グループ）で、`ldapgrp` の `memberUid` は使われていませんでした。NFSv4.1 で LDAP とローカルの区別なく `nobody` になったのは、NFSv4 の ID ドメインの対応づけを設定していないためと考えています（設定した場合は測っていません）。
+
+**モード 640 の読み取り。** `ldapuser1` の `CopyObject` で作った 3 ファイル（所有者 20001、グループ 20100）を、クライアントの root が `chmod 640` し、`setpriv` で uid と gid を切り替えて `cat` しました。
+
+| 読み手 | NFSv3 | NFSv4.1（1 回） | S3 の `GetObject` |
+|---|---|---|---|
+| uid 20001、gid 20100（`ldapuser1`、許可側） | 3/3 成功 | 成功 | `ldapuser1` の Access Point で 3/3 成功 |
+| uid 20002、gid 20200（`ldapuser2`） | 3/3 `Permission denied` | `Permission denied` | `ldapuser2` の Access Point で 3/3 `AccessDenied` |
+
+**LDAP サーバーを止めても、データ操作は失敗しませんでした。** `slapd` を停止し（ポート 389 が閉じたことを `ss` で確認）、`CopyObject` と `PutObject` を 1 組にして繰り返しました。
+
+| 条件 | 停止の長さ | プローブ | 結果 |
+|---|---|---|---|
+| 既定のキャッシュ（`unix-user` の `ttl=P1D`）、`ldapuser1` の Access Point | 5 分 8 秒 | 14 組（約 21 秒間隔） | 28/28 成功（0.30〜0.67 秒）。Access Point は `AVAILABLE` のまま |
+| `ttl=PT1M` に変更、`ldapuser3` の Access Point（`ldapuser3` は変更の後に初めて解決） | 32 分 25 秒 | 48 組（12 秒間隔 18 組、55 秒間隔 30 組） | 96/96 成功（0.28〜0.79 秒）。`AVAILABLE` のまま |
+| 停止中の Access Point の作成（既定の `ttl`、停止から約 3 分後）、解決済みの `ldapuser1` | | 1 回 | `AVAILABLE`（22 秒） |
+| 同じ条件、一度も解決していない `ldapuser9` | | 1 回 | `FAILED`（43 秒） |
+
+停止中は `MISCONFIGURED` になりませんでした（FSx for ONTAP の定期の確認の間隔は測っていません）。
+
+**LDAP の `uidNumber` を変えても、反映されませんでした。** LDAP が稼働中に、`ldapuser3` の `uidNumber` を 20003 から 29003 に変えました。既存の Access Point の `PutObject` 3 回（5 秒後、約 1 分 20 秒後、約 3 分 50 秒後）も、`ttl=PT1M` のもとで新しく作った Access Point（約 4 分後）も、ファイルの uid は変更前の 20003 でした。2 つの結果を合わせると、リクエストごとに LDAP を引いているのではなく、作成のとき、または ONTAP のどこかのキャッシュにある値が使われていると読めます。どの層のキャッシュか、`ttl` の変更がどこに及ぶかは確かめていません（`fsxadmin` の REST にキャッシュを消す API が見つからず、ONTAP の CLI は使っていません）。
+
+> **設計に関する補足**: LDAP の `uidNumber` の変更は、既存の Access Point にも新しい Access Point にも反映されませんでした。LDAP を ID の正本として運用する場合、変更が Access Point のファイル権限に反映される条件は、確かめていません。
 
 ---
 
@@ -751,10 +830,40 @@ IAM の側で表現する必要がある。
 **両方向で確認しました。** 許可 SLAG を足しても解消しないため、「DACL が空だから拒否された」という説明は成立しません。**原因は未確認です。** SLAG が NTFS のセマンティクスで評価され、UNIX ID には評価対象の Windows 資格情報が無い、という説明が有力ですが、**検証していません。**
 
 > **設計に関する補足**: **ファイル単位の監査が要件なら、ボリュームのセキュリティスタイルを
-> 設計段階で決めてください。** UNIX スタイルのまま後から監査を足す経路は、本検証では
-> データ経路を壊しました。監査の構成そのもの（イベント種別、ログ形式、転送）は
+> 設計段階で決めてください。** UNIX スタイルのまま後から SLAG で監査を足す経路は、
+> この検証ではデータ経路を壊しました（NFSv4 の監査 ACE で足す経路は壊しませんでした。
+> [次の節](#unix-ボリュームの-nfsv4-監査-ace-による記録)）。監査の構成そのもの（イベント種別、ログ形式、転送）は
 > [FSx-for-ONTAP-Observability-integrations](https://github.com/Yoshiki0705/FSx-for-ONTAP-Observability-integrations)
 > で扱っています。**本ノートは「S3 AP 経由のアクセスで主体がどう記録されるか」だけを扱います。**
+
+#### UNIX ボリュームの NFSv4 監査 ACE による記録
+
+**NFSv4 の監査 ACE を付けた親の下では、UNIX ボリュームでも Access Point 経由の取り込み、書き込み、読み取りが ONTAP の監査に記録されました。監査 ACE のない親の下は 0 件でした。** 前の節の SLAG で出た `AccessDenied` は、この経路では出ませんでした。
+
+2026-12-09（UTC）、ap-northeast-1、ONTAP 9.19.1P4D3、UNIX ボリューム（Access Point のユーザーは root）です。SVM の `v40_features.acl_enabled` と `v41_features.acl_enabled` を `true` にしました（既定は両方 `false`。読み戻しで確認）。監査は `POST /api/protocols/audit`（`file_operations`、XML）で有効にし、ログは別のボリュームへ書きました。親ディレクトリには `nfs4_setfacl -a U:fdSF:EVERYONE@:rwaDdxtTnNcCoy` で監査 ACE を付け、新しいファイルへ継承された `U:SF:EVERYONE@:rwadxtTnNcCoy` を読み戻しました。対照の親ディレクトリには監査 ACE を付けていません。SLAG は使っていません。各操作 3 回です。
+
+| 操作（監査 ACE のある親） | 監査の記録 | `Source` | 主体 |
+|---|---|---|---|
+| `CopyObject` 3 回 | `4656`（Create Object）3 件 | `HTTP` | `SubjectUnix` の Uid=0、Gid=1 |
+| `PutObject` 3 回 | `CopyObject` と同じ形。2 つを区別するフィールドはない | `HTTP` | 同じ |
+| `GetObject` 3 回 | `4663`（Read Object）3 件 | `HTTP` | 同じ |
+| NFSv3 の書き込み 3 回 | `4656`（Create Object）、`4663`（Write Object） | `NFSv3` | Uid=0、Gid=0 |
+| NFSv4.1 の書き込み 3 回と、uid 20001 での書き込み 1 回 | `4656`（Open Object）、`4663`（Write Object）、`4658`（Close Object） | `NFSv4` | Uid=0 と、Uid=20001、Gid=20100 |
+| NFS の読み取り（キャッシュを捨てた後）: NFSv3 6 回、NFSv4.1 3 回 | `4663`（Read Object）9 件 | `NFSv3` と `NFSv4` | Uid=0、Gid=0 |
+| 監査 ACE のない親の全操作（S3 と NFS、各 3 回） | 0 件 | | |
+
+- **主体は、Access Point のユーザーの uid と gid の数値です。** 名前は入りません。root の Access Point では Uid=0、Gid=1 で、ファイルの所有者（0:2）とは gid が違いました。IAM の呼び出し元は出ません。NTFS ボリュームでは SID が入り（前の節）、UNIX ボリュームでは数値の uid と gid が入ります
+- **Access Point 経由の作成は `4656` だけで、`4663`（Write Object）が付きませんでした。** NFS 経由の作成は、`Create` と `Write` の両方が付きます。
+- **NFS の読み取りは、クライアントのページキャッシュを捨てる（`echo 3 > /proc/sys/vm/drop_caches`）までは 0 件でした。** 書き込み直後の読み取りがキャッシュから返るためです。
+- **SLAG の `AccessDenied` との条件の違い。** 2 つの測定は条件が重ならず、どの違いが結果を分けたかは確かめていません。SLAG の拒否の原因は、今回も確かめていません。
+
+| 項目 | 2026-08-18（SLAG） | 2026-12-09（NFSv4 の監査 ACE） |
+|---|---|---|
+| ONTAP | 9.18.1P3D1 | 9.19.1P4D3 |
+| 監査の対象の付け方 | SLAG（storage-level access guard） | NFSv4 の ACL の監査 ACE（`nfs4_setfacl`）。付ける前に SVM の NFSv4 ACL を有効化 |
+| Access Point の `Put` / `Get` | 付けた直後に `AccessDenied` | `CopyObject`、`PutObject`、`GetObject` の 9/9 が成功 |
+| 監査の記録 | SLAG を付けた状態では 0 件 | 監査 ACE のある親は記録、ない親は 0 件 |
+| Access Point のユーザー | UNIX ID（ユーザー名の記録なし） | root |
 
 ### 取り込み（CopyObject）で作ったファイルの所有者・ACL・監査
 
@@ -839,6 +948,31 @@ ONTAP の監査は、`file_operations` と `cifs_logon_logoff`、XML 形式、`P
 
 **`resources` に載るコピー元のキーの形に注意。** AD 参加の測定では、コピー元のキーが「コピー先の Access Point の下のオブジェクト」を指す ARN の形（`accesspoint/<Access Point 名>/object/<コピー元のキー>`）で載りました。コピー元は別のバケットなので、この ARN は実在する Access Point のキーではありません。`resources` の ARN をそのまま読みに行く自動処理を書くときは、`x-amz-copy-source` を使います。
 
+#### OIDC でサインインした呼び出し元の ID が残る場所
+
+**OIDC でサインインしたユーザーは、CloudTrail では IAM ロールのセッションとして現れ、OIDC の `sub` は `webIdFederationData` に残ります。ファイル側（ONTAP の監査とファイルの所有者）には出ません。** 2026-12-09（UTC）、ap-northeast-1、ONTAP 9.19.1P4D3、UNIX ボリューム、Access Point のユーザーは `localuser1` で測りました。
+
+Amazon Cognito のユーザープール（ユーザー `oidc-allowed` と `oidc-denied`、ID トークンの有効期間 60 分）を IdP にし、IAM に OIDC プロバイダーを登録しました。ロールは 2 つで、信頼ポリシーは `aud` と `sub` が許可ユーザーのものだけを引き受けさせます。
+
+| 条件 | 回数 | 結果 |
+|---|---|---|
+| 許可ユーザーのトークンでロールを引き受け、`CopyObject` | 3 | 引き受け 3/3 成功、`CopyObject` 3/3 成功 |
+| 非許可ユーザーのトークンで同じロールを引き受け | 3 | 3/3 `AccessDenied`（`Not authorized to perform sts:AssumeRoleWithWebIdentity`） |
+| 対照: SSO の IAM ロールで `CopyObject` | 6 | 6/6 成功 |
+| Access Point のポリシーで、許可ロールだけを名指しで許可し、それ以外を `aws:PrincipalArn` で拒否。引き受けは成功するロールで `CopyObject` | 3 | 3/3 `AccessDenied`。CloudTrail の `errorMessage` は `with an explicit deny in a resource-based policy`。ファイルは作られない |
+
+| 記録 | 主体の種類 | OIDC の ID が残る場所 |
+|---|---|---|
+| CloudTrail の管理イベント `AssumeRoleWithWebIdentity`（成功 11 件） | `userIdentity.type` は `WebIdentityUser` | `userIdentity` の `identityProvider`（issuer）と `userName`（`sub`）、`responseElements` の `subjectFromWebIdentityToken` と `audience`、`roleSessionName` |
+| 同、失敗した引き受け（4 回） | 記録なし | 使った trail と `lookup-events` のどちらにも 0 件 |
+| CloudTrail のデータイベント（`CopyObject`、`GetObject`） | `type` は `AssumedRole`（`WebIdentityUser` ではない） | `sessionContext.webIdFederationData` の `federatedProvider` と `attributes`（`amr`、`aud`、`sub`）。ロール名は利用者に関係なく同じで、利用者の区別は `roleSessionName` と `sub` |
+| 対照: SSO の `CopyObject` | `type` は `AssumedRole`、`onBehalfOf` に Identity Center のユーザー | `webIdFederationData` なし |
+| ONTAP の監査とファイルの所有者（OIDC 6、SSO 6 の 12 回の作成） | 全部、uid 30001、gid 30100（Access Point のユーザー）、`Source=HTTP` | OIDC の `sub`、ロール、セッション名は出ない。OIDC と SSO の区別もない |
+
+- **役割の分け方は、IAM ユーザーや SSO のときと同じです。** 「誰が」は CloudTrail、「どのファイルの ID で」は ONTAP の監査にあり、キーと時刻で突き合わせます。
+- **CloudTrail の trail は、このセッションが作ったものではなく、既存の trail を読み取りだけで使いました。** 失敗した引き受けが記録に出なかったことは、使った trail の設定に依存する可能性があります（確認していません）。
+- **IAM の信頼ポリシーで、Cognito のグループは条件に使えませんでした。** `<issuer>:cognito:groups` と `<issuer>:groups` を書くと、`create-role` が `MalformedPolicyDocument: Conditions must be prefaced by a vendor.` で拒否しました。OIDC プロバイダーの条件キーの既定は `amr`、`aud`、`email`、`oaud`、`sub` で、この測定は `sub` で絞りました。グループで絞る場合は、ユーザープールでグループごとにアプリクライアント（`aud`）を分ける設計が考えられますが、試していません。
+
 #### POSIX メタデータ付きオブジェクトの取り込み
 
 コピー元に `file-owner=1234`、`file-group=5678`、`file-permissions=0100640`、`file-mtime`（2020-01-02 03:04:05 UTC）を付けて取り込みました。
@@ -853,6 +987,22 @@ ONTAP の監査は、`file_operations` と `cifs_logon_logoff`、XML 形式、`P
 **メタデータは保存されて `HeadObject` に出ますが、ファイルの所有者、ACL、更新時刻には適用されません。** NTFS と UNIX の両方で同じでした。メタデータの保存先は読んでいません。AD 参加の NTFS では、代替データストリームを調べて、メタデータ用のストリームはありませんでした（`::$DATA` だけ）。
 
 UNIX ボリュームの 2026-11-30 の測定（NFS の `stat` が `0:1`、`644` のままで、取り込んだあとの NFS の `chown` と `chmod` は効く。[S3 Files と Access Points のコピー連携](../../data-utilization/notes/s3-files-and-access-points-bridged-by-copy.md#属性の扱い)）と、この結果は同じ向きです。NTFS ボリュームでは、取り込んだあとに所有者を付け直す手段を測っていません（下の「測っていないこと」）。パターンの `reapply.sh`（`chown` と `chmod` を NFS で実行する）は、NTFS の所有者と ACL を戻さないとスクリプト自身が書いています。ワークグループの環境で、取り込みのステートマシンの通し（5 件がすべて取り込み後の検証に成功）は 1 回測りました。所有者は Access Point のユーザー、ACL は ACL を付けた親からの継承で、`reapply.sh` は実行していません。
+
+#### 復元待ちの取り込みと承認の有効期間
+
+**S3 Glacier Flexible Retrieval のオブジェクトを取り込むとき、復元の完了が承認の有効期間より後になると、復元の料金を払った後でコピーされません。** 取り込みの経路は、パターン [archive-verify-delete](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete) の、バケットから Access Point へのコピー（承認、復元の待ち、コピー、読み戻し）です。2026-12-09（UTC）、ap-northeast-1、ONTAP 9.19.1P4D3、UNIX ボリューム（root の Access Point）で測りました。256 KiB のオブジェクト 5 つ（`GLACIER`）、取り出しの種類 `Standard`、`MapConcurrency=5`、復元の確認の間隔 30 分（既定）です。承認の有効期間だけを変えた 2 つの実行を、同時に始めました。
+
+| 項目 | `ApprovalValidityHours=1` | `ApprovalValidityHours=24` |
+|---|---|---|
+| 復元の要求から完了まで | 3 時間 1 分 32 秒〜3 時間 11 分 | 3 時間 3 分 38 秒〜3 時間 8 分 54 秒 |
+| 実行が完了に気づいた時刻 | 承認の 3 時間 30 分後（30 分間隔の 7 回目の確認） | 同じ |
+| 結果 | 5/5 が `APPROVAL_EXPIRED`。コピーなし（`bytesCopied=0`、`outcome=COMPLETED_WITH_ERRORS`） | 5/5 が `INGEST_VERIFIED`（`outcome=COMPLETED`、`bytesCopied=1,310,720`） |
+
+- **復元は 1 時間の設定でも終わりました。** 完了の確認が承認の 3 時間 30 分後で、有効期間の 1 時間を超えていたので、コピーされませんでした。復元の料金は発生しています。
+- **復元の完了から実行が気づくまで、最大 28 分 34 秒かかりました。** 確認の間隔が 30 分のためです。
+- **2026-12-08 の別の実行（5 件）でも、復元の完了は 3 時間 2 分〜3 時間 13 分で、今回と同じ範囲でした。**
+- **この条件では、`Standard` の復元は 3 時間台でした。** 承認の有効期間は、復元の完了を確かめるまでの時間（この測定では承認から約 3 時間 30 分）より長く設定する必要があります。`Expedited` と `Bulk`、`MapConcurrency=1` の直列は測っていません。
+- **NTFS ボリュームへの 1,000 件の取り込み。** 1 KiB のオブジェクト 1,000 件（ワークグループの CIFS サーバー、`MapConcurrency=4`）は、1,000/1,000 が `INGEST_VERIFIED` で、承認の 7 秒後から 10 分 2 秒で終わりました。1 回の測定です。
 
 #### ドメインコントローラーに届かないときの `InvalidBucketState`
 
@@ -874,12 +1024,18 @@ AD 参加の環境で、ディレクトリのコントローラー用セキュ�
 | 項目 | 理由の分類 |
 |---|---|
 | NTFS ボリュームで、取り込んだあとに NFS から所有者を付け直したときの挙動 | 範囲外（書き込みの経路が NFS の root で、NTFS の所有者に及ぼす影響は別の問い） |
-| 5 GiB を超えるファイルと Fargate の経路、Glacier からの復元の待ち | 範囲外（この測定の問いと無関係） |
-| 1 MiB 以上のオブジェクトの `CopyObject`、1,000 件規模の取り込み | 範囲外（21 バイトのオブジェクトだけ） |
+| 5 GiB を超えるファイルと Fargate の経路 | 範囲外（この測定の問いと無関係） |
+| 1 MiB 以上のオブジェクトの `CopyObject`（1,000 件規模は NTFS で 1 KiB のオブジェクトを 1 回測った） | 範囲外（21 バイトと 1 KiB のオブジェクトだけ） |
+| 復元の `Expedited` と `Bulk`、`MapConcurrency=1` の直列の取り込み | 時間（直列は 16 時間以上） |
 | EVTX 形式の監査ログ、SACL を ONTAP の `vserver security file-directory ntfs sacl` で付ける経路 | 時間（XML 形式と、Windows 側と REST で付ける SACL だけ） |
 | AD 参加の SVM と同じファイルシステムでの、ワークグループとの対比 | 予算（SVM ごとに別のファイルシステムを作った） |
 | DC 到達不能の再測定と、`ms_ldap` の `unavailable` を解消する操作 | 時間（1 回きりの測定として扱う） |
-| UNIX ボリュームでの AD 参加の挙動、NFS からの読み取り | 範囲外（Linux クライアントがドメインに参加できなかった） |
+| AD 参加の SVM の UNIX ボリューム（AD のユーザーを UnixUser にする場合を含む） | 範囲外（Linux クライアントがドメインに参加できなかった。NFS からの読み取りは、LDAP とローカルの UNIX ユーザーで測った） |
+| LDAPS、STARTTLS、バインドありの LDAP、複数の LDAP サーバー、LDAP の応答の遅延 | 時間（平文の匿名で 1 台だけ） |
+| LDAP の `ttl` が効く層の特定、キャッシュの強制削除 | 技術的に難しい（`fsxadmin` の REST に該当する API が見つからず、ONTAP の CLI は使っていない） |
+| 32 分より長い LDAP の停止、FSx for ONTAP の `MISCONFIGURED` への遷移の間隔 | 時間（32 分の停止では遷移しなかった） |
+| OIDC のグループによる絞り込み（アプリクライアントの分離）、トークンの有効期限が切れた後の挙動、Kerberos、SAML | 時間と範囲外（OIDC は Amazon Cognito の 1 構成だけ） |
+| S3 Access Grants の grant の、ほかの指定の形 | 時間（試した 2 つの形が拒否された） |
 
 > **設計に関する補足**: 取り込み先の親ディレクトリの ACL は、取り込まれるすべてのファイルが継承します。**ファイルごとの権限を取り込み時に指定する手段は、この測定ではありませんでした。** 取り込む先のディレクトリを用途ごとに分け、先に ACL を決めておく設計になります。
 
@@ -976,7 +1132,10 @@ aws s3control get-access-point-policy --account-id <account-id> --name <access-p
 | ID を非 root にすれば読み取り専用になる | なりません。**その ID がボリュームに書き込み権限を持てば書けます。** 止まっていることを実際に確認してください |
 | `AccessDenied` はポリシーを見れば分かる | 修飾のない `Access Denied` は **Layer 2**（ファイル権限）です。ポリシーを探しても原因はありません |
 | AP ポリシーに `s3:` のアクションが 1 つも無ければ、ファイルには触れられない | 触れられます。**Layer 1 と Layer 2 は独立です。** identity-based ポリシーが許可し、AP の ID がファイル権限を持てば通ります |
-| UNIX ID を使うには LDAP、Windows ID を使うには AD 参加が必要 | どちらも必須ではありません。**SVM のローカルユーザー、および workgroup モードのローカル Windows ユーザーで実測しました** |
+| UNIX ID を使うには LDAP、Windows ID を使うには AD 参加が必要 | どちらも必須ではありません。**SVM のローカルユーザー、および workgroup モードのローカル Windows ユーザーで実測しました。** LDAP のユーザーも使えますが、`nsswitch` の `passwd` と `group` に `ldap` が要ります |
+| LDAP サーバーが止まると、LDAP のユーザーの Access Point は使えなくなる | 32 分の停止で、`CopyObject` と `PutObject` の 96/96 が成功しました（1 回の測定）。止まっている間に初めて解決する名前は `FAILED` になります |
+| OIDC でサインインしたユーザーの ID は、ONTAP の監査やファイルの所有者に残る | 残りません。CloudTrail のデータイベントの `webIdFederationData` にだけ残り、ファイル側は Access Point のユーザーです |
+| UNIX ボリュームの監査に、Access Point の呼び出し元の名前が出る | 出ません。数値の uid と gid だけが記録されます |
 | 監査ログを見れば呼び出し元の IAM プリンシパルが分かる | ONTAP 監査には AP に固定した ID が残ります。呼び出し元は、Access Point に構成した CloudTrail の S3 データイベントで確認します |
 | 監査ログの `SubjectIP` で呼び出し元を追える | 追えません。AWS のサービス側アドレスで、**同一セッションの連続リクエストでも変わりました** |
 | 取り込み（`CopyObject`）で作ったファイルは、`PutObject` と所有者や ACL が違う | 違いませんでした。所有者は Access Point のユーザー、ACL は親ディレクトリから継承され、ONTAP の監査の記録も同じ形です。コピー元のバケットの情報は CloudTrail の `x-amz-copy-source` にだけ残ります |
@@ -991,7 +1150,9 @@ aws s3control get-access-point-policy --account-id <account-id> --name <access-p
 - **Layer 1 の挙動は ONTAP のバージョンに依存しません。** アクセスポイントポリシーの評価は S3 と IAM 側の話です。**一方 Layer 2 と監査の挙動は ONTAP 側に属します。** 記録したバージョン（`9.18.1P3D1`）以外での再現性は確認していません。
 - **`Deny` に `s3:*` を書いた場合のロックアウトは実測していません。** 復旧に AP の作り直しが必要になる可能性があるため、意図的に試していません。
 - **Layer 1 のポリシー挙動を実測したボリュームは UNIX セキュリティスタイルのみです。** Layer 2 と監査は UNIX / NTFS の両方で測りましたが、**ポリシー評価の側を NTFS ボリュームで再測していません。** 変わることは想定していませんが、確認していません。
-- **SLAG を付けると UNIX ID 経路が拒否された原因は未確認です。** 現象は両方向（追加で拒否、削除で復帰）で確認していますが、**理由は検証していません。**
+- **SLAG を付けると UNIX ID 経路が拒否された原因は未確認です。** 現象は両方向（追加で拒否、削除で復帰）で確認していますが、**理由は検証していません。** 2026-12-09 に NFSv4 の監査 ACE を付けた測定では拒否が出ず（9/9 成功）、ONTAP のバージョン、付け方、Access Point のユーザーのどれが違いを生んだかは確かめていません。
+- **LDAP の測定は、OpenLDAP 1 台、平文の匿名、ONTAP 9.19.1P4D3、1 日分です。** LDAP 停止の 32 分の間に失敗がなかったことと、`uidNumber` の変更が反映されなかったことは、どちらも 1 回の観測です。キャッシュの機構は確かめていません。
+- **OIDC の測定は、Amazon Cognito のユーザープール 1 構成です。** CloudTrail は既存の trail を読み取りだけで使いました。
 - **2026-08-18 の測定の Windows ID の経路は、workgroup モードのローカルユーザーです。** AD 参加済み SVM での監査記録の見え方は、2026-12-09 の別の測定で確かめました（`SubjectUserName` は解決されず `Not Present`。[取り込みの節](#取り込みcopyobjectで作ったファイルの所有者acl監査)）。**取り込みの節の測定は 1 日分、ファイルシステム 2 つ、ONTAP 9.19.1P4D3 です。**
 - 監査の測定は **`file_operations` イベント、XML 形式**の 1 構成です。他のイベント種別やログ形式では記録されるフィールドが異なります。
 - **VPC エンドポイントポリシーの層と、条件キーの可用性の表は AWS のドキュメント記載で、本ノートでは実測していません。** 実測したのは `aws:SourceVpce` が S3 ゲートウェイエンドポイント経由で埋まることだけです。

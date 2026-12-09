@@ -32,6 +32,7 @@ docs/en/domains/security-governance/notes/access-point-authorization-layers.md#c
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#decision-flow
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#expected-output
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#fpolicy-does-not-see-this-path-at-all
+docs/en/domains/security-governance/notes/access-point-authorization-layers.md#ingest-that-waits-for-a-restore-and-the-approval-validity
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#ingesting-objects-that-carry-posix-metadata
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#inheritance-of-the-parent-directorys-acl-and-denial
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#invalidbucketstate-when-the-domain-controllers-are-unreachable
@@ -39,6 +40,7 @@ docs/en/domains/security-governance/notes/access-point-authorization-layers.md#l
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#layer-2--file-system-permissions-are-what-narrow-access
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#layer-2-prerequisite--the-identity-bound-to-the-access-point-must-exist-on-the-file-system
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#limits-of-this-note
+docs/en/domains/security-governance/notes/access-point-authorization-layers.md#measuring-an-ldap-unix-user-bound-to-an-access-point
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#not-measured
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#on-a-unix-security-style-volume-enabling-auditing-records-nothing
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#ontap-audit-and-cloudtrail-who-records-what
@@ -47,7 +49,9 @@ docs/en/domains/security-governance/notes/access-point-authorization-layers.md#o
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#prerequisite-level
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#primary-sources
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#read-next
+docs/en/domains/security-governance/notes/access-point-authorization-layers.md#recording-with-an-nfsv4-audit-ace-on-a-unix-volume
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#related-documents
+docs/en/domains/security-governance/notes/access-point-authorization-layers.md#s3-access-grants-cannot-be-combined-with-an-access-point-two-forms-tried
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#s3-access-point-authorization-design--evaluation-order-and-the-two-layers-that-narrow-access
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#the-policy-size-limit-is-checked-after-normalization
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#two-ways-to-write-an-explicit-deny-in-layer-1--avoid-notprincipal
@@ -56,6 +60,7 @@ docs/en/domains/security-governance/notes/access-point-authorization-layers.md#v
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#what-this-note-does-not-answer
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#what-you-are-actually-configuring
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#what-you-will-learn
+docs/en/domains/security-governance/notes/access-point-authorization-layers.md#where-an-oidc-callers-identity-is-recorded
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#which-of-the-two-layers-narrows-an-s3-access-point
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#who-appears-in-the-audit-log
 docs/en/domains/security-governance/notes/admin-plane-protection-depends-on-several-controls.md
@@ -106,12 +111,16 @@ docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#l
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#layer-1-で絞る--明示的な拒否の-2-つの書き方notprincipal-は避ける
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#layer-2--絞り込みを担うファイルシステム側の権限
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#layer-2-の前提--ファイルシステム側に実在している必要のある固定-id
+docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#ldap-の-unix-ユーザーを-access-point-のユーザーにした測定
+docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#oidc-でサインインした呼び出し元の-id-が残る場所
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#ontap-の監査と-cloudtrail-の役割分担
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#posix-メタデータ付きオブジェクトの取り込み
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#read-next
+docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#s3-access-grants-との併用不可試した-2-つの形
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#s3-access-point-の権限設計--評価順序と絞り込みを担う-2-つの層
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#s3-access-point-の認可は-2-層のどちらで絞るか
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#unix-セキュリティスタイルのボリュームでの監査記録の不在
+docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#unix-ボリュームの-nfsv4-監査-ace-による記録
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#①-特定のロールだけへの読み取り許可
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#②-書き込みの許可
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#③-特定の-vpc-エンドポイント経由への限定
@@ -130,6 +139,7 @@ docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#�
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#前提レベル
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#参照した一次情報
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#取り込みcopyobjectで作ったファイルの所有者acl監査
+docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#復元待ちの取り込みと承認の有効期間
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#所有者グループacl
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#期待結果
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#本文

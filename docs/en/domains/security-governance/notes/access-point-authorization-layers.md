@@ -22,6 +22,9 @@ An access point policy does not narrow access. An explicit deny and file-system 
 - That writing a narrower `Allow` in an access point policy does not narrow access; an explicit deny does
 - That AWS-side authorization (Layer 1) and file-system permissions (Layer 2) are evaluated independently
 - That a file created on an NTFS volume by ingesting with `CopyObject` (bucket to access point) has the same owner, ACL and ONTAP audit record as one written with `PutObject`, on both a workgroup SVM and an AD-joined SVM
+- That an LDAP UNIX user can be the access point's user (`ldap` must be in `nsswitch`, and data operations continued while LDAP was stopped), and that on a UNIX volume an NFSv4 audit ACE makes the ONTAP audit record them
+- That an OIDC caller's identity stays in CloudTrail and does not reach the file side (the ONTAP audit and the file owner)
+- That an FSx for ONTAP access point could not be given as the target of an S3 Access Grants grant
 
 ## What this note does not answer
 
@@ -461,6 +464,21 @@ Row 3 exists as the control, and that matters. **Without it, the refusal in row 
 
 ---
 
+### S3 Access Grants Cannot Be Combined with an Access Point (Two Forms Tried)
+
+**Giving an FSx for ONTAP access point as the target of an S3 Access Grants grant was refused in both forms tried.** Measured on 2026-12-09 in ap-northeast-1. An Access Grants instance was created and the location `s3://` registered (the IAM role for the location lacked conditions such as `aws:SourceArn` in its trust policy, so the first attempt returned `InvalidIamRole`; it succeeded after they were added).
+
+| What was tried | Result |
+|---|---|
+| Control: a `READ` grant on `t5/*` in a general purpose bucket | Succeeded. `GetDataAccess` returned `s3://<bucket>/t5/*` |
+| A grant naming the access point alias as a bucket | `InvalidAccessGrant: The requested S3 Bucket does not exist` |
+| A grant naming the access point in ARN form | `InvalidAccessGrant: The specified Access Grant is invalid` |
+| Passing the alias as the target of `GetDataAccess` | `AccessDenied` (there was no grant) |
+
+The FSx for ONTAP user guide pages [Access point compatibility](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/access-points-for-fsxn-object-api-support.html), [Managing access point access](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/s3-ap-manage-access-fsxn.html) and [Using access points with AWS services](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/using-access-points-with-aws-services.html) do not mention S3 Access Grants. The S3 user guide's [S3 Access Grants concepts](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-grants-concepts.html) lists only the default `s3://`, a bucket, and a prefix within a bucket as locations you can register (checked 2026-12-09). Neither says an FSx for ONTAP access point can or cannot be used. A 2026-12-04 measurement that was refused at the location-registration step is in the Japanese-only note on routes for agents outside a VPC (`docs/ja/domains/data-utilization/notes/agent-access-routes-after-reinvent-2026.md`). This section covers two forms at the grant step only; other forms were not tried. For cleanup, the grant, location, instance and role were deleted, and `get-access-grants-instance` then returned `AccessGrantsInstanceNotExistsError`.
+
+---
+
 ### Access Point Parameters — Everything Except the Policy Is Fixed at Creation
 
 Amazon FSx exposes exactly **three** operations for these attachments: `CreateAndAttachS3AccessPoint`, `DescribeS3AccessPointAttachments`, and `DetachAndDeleteS3AccessPoint`. **There is no update operation.**
@@ -585,8 +603,10 @@ The values are also recorded in [Limits and quotas](../../../../ja/reference/lim
 
 | Identity type | What is required | As measured |
 |---|---|---|
-| `UNIX` | A UNIX user the SVM can resolve | **Neither LDAP nor NIS is required.** A user created in the SVM's local (`files`) source brought the access point to `AVAILABLE` and served reads and writes |
-| `WINDOWS` | A Windows user the SVM can resolve | **Joining Active Directory is not required.** A local Windows user on a workgroup-mode CIFS server served reads and writes |
+| `UNIX` (SVM local user) | A UNIX user the SVM can resolve | **Neither LDAP nor NIS is required.** A user created in the SVM's local (`files`) source brought the access point to `AVAILABLE` and served reads and writes |
+| `UNIX` (LDAP user) | An LDAP client configured on the SVM, and `ldap` in both `passwd` and `group` of `nsswitch` | **An access point was created with a name that exists only in LDAP** (2026-12-09, [the section below](#measuring-an-ldap-unix-user-bound-to-an-access-point)). With `ldap` removed from `nsswitch`, 3 of 3 attempts ended `FAILED` |
+| `WINDOWS` (workgroup local user) | A Windows user the SVM can resolve | **Joining Active Directory is not required.** A local Windows user on a workgroup-mode CIFS server served reads and writes |
+| `WINDOWS` (AD domain user) | A domain user the AD-joined SVM can resolve | `CopyObject` and `PutObject` worked through an access point bound to a domain user (2026-12-09, [the ingest section](#owner-acl-and-audit-for-files-created-by-ingest-copyobject)) |
 
 **This is broader than the AWS documentation states.** [Troubleshooting access points](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/troubleshooting-access-points-for-fsxn.html) describes the Windows identity case only for a "joined Active Directory domain". **A local Windows user in workgroup mode also worked.**
 
@@ -602,6 +622,65 @@ Name resolution on the SVM was in this state during the measurement. **No extern
 > however, scoped to a single SVM.** Reusing one identity across several SVMs or file systems, and
 > any requirement to inventory or attest identities, is a separate reason to move to a directory
 > service. **That comparison is out of scope for this note.**
+
+#### Measuring an LDAP UNIX user bound to an access point
+
+**An access point was created with a UNIX user that exists only in LDAP, and the owner of the files became the LDAP `uidNumber` and the primary group (`gidNumber`).** When the user cannot be resolved, the create API returns no error and the access point becomes `FAILED` about 40 seconds later. Measured on 2026-12-09 (UTC) in ap-northeast-1, ONTAP 9.19.1P4D3, on a UNIX volume. This section's measurement is a separate verification from the frontmatter `verified_on` (2026-08-18).
+
+| Item | Detail |
+|---|---|
+| LDAP server | One OpenLDAP 2.6.10 on Ubuntu 24.04 (t3.small) on Amazon EC2. RFC 2307 schema, plain port 389, anonymous read |
+| ONTAP configuration | `POST /api/name-services/ldap` (schema name `RFC-2307`, anonymous bind). The SVM's `nsswitch.passwd` and `nsswitch.group` set to `["files","ldap"]` and read back |
+| Users | LDAP: `ldapuser1` (uid 20001, gid 20100) and `ldapuser2` (uid 20002, gid 20200). The `memberUid` of group `ldapgrp` (gid 20100) is `ldapuser1` only. Control: SVM-local `localuser1` (uid 30001, gid 30100) |
+| Client | Amazon Linux 2023. The same volume mounted over NFSv3 and NFSv4.1. No NFSv4 ID-domain mapping was configured |
+| Count | 3 per item unless stated |
+
+Creating an access point returns `CREATING` whether or not the user resolves. Wait with `describe-s3-access-point-attachments` until it reaches `AVAILABLE` or `FAILED`.
+
+| Condition | Count | Result (time to the final state) |
+|---|---|---|
+| LDAP and `nsswitch` configured, `ldapuser1` | 3 | 3/3 `AVAILABLE` (34 seconds in the two runs that were timed) |
+| Same configuration, `ldapuser2` | 1 | `AVAILABLE` (24 seconds) |
+| Control: local `localuser1` | 3 | 3/3 `AVAILABLE` (29 to 40 seconds) |
+| Before LDAP was configured, `ldapuser1` | 1 | `FAILED` (44 seconds) |
+| Control: a name in neither LDAP nor the local source | 3 | 3/3 `FAILED` (45 seconds) |
+| The numeric UID `20001` passed as the name | 3 | 3/3 `FAILED` (45 seconds) |
+| `ldapuser5`, with `ldap` removed from `passwd` and `group` in `nsswitch` | 3 | 3/3 `FAILED` (39 seconds) |
+| The same `ldapuser5`, 70 seconds after `files,ldap` was restored | 3 | 3/3 `AVAILABLE` (23 seconds) |
+
+On failure `LifecycleTransitionReason.Message` was `Failed to lookup the provided user in ONTAP.`, and the `OntapError` field from the API reference was empty. AWS's [Troubleshooting S3 access point issues](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/troubleshooting-access-points-for-fsxn.html) (checked 2026-12-09) says the UnixUser name must map to a UID and GID, that the mapping follows the name service switch configuration, and that both `passwd` and `group` need an entry with a valid source (`files`, `ldap` and so on). What happens when a numeric UID or GID is passed in the name field is not written in the `CreateAndAttachS3AccessPoint` API reference or in the user guide; on the real service it was `FAILED`. ONTAP's `show-creds` (the check the troubleshooting page recommends) returned `405 invalid operation` over the `fsxadmin` REST API, so name resolution was checked by whether the access point could be created.
+
+**Owner of files created by ingest (`CopyObject`) and by `PutObject`.** 3 `CopyObject` and 3 `PutObject` calls per access point, read with NFSv3 `ls -ln`.
+
+| Access point user | Owner:group, mode (NFSv3, 6 of 6) | As shown over NFSv4.1 |
+|---|---|---|
+| `ldapuser1` (LDAP only) | 20001:20100, 644 | 65534:65534 (`nobody`) |
+| `ldapuser2` (LDAP only) | 20002:20200, 644 | 65534:65534 |
+| `localuser1` (SVM local) | 30001:30100, 644 | 65534:65534 |
+
+The group was the LDAP `gidNumber` (the user's primary group); the `memberUid` of `ldapgrp` was not used. Over NFSv4.1 the owner showed as `nobody` for LDAP and local users alike; I think that is because no NFSv4 ID-domain mapping was configured (not measured with one configured).
+
+**Reads of a mode-640 file.** The 3 files created by `CopyObject` through the `ldapuser1` access point (owner 20001, group 20100) were set to `chmod 640` by the client's root, then read with `cat` after switching uid and gid with `setpriv`.
+
+| Reader | NFSv3 | NFSv4.1 (once) | S3 `GetObject` |
+|---|---|---|---|
+| uid 20001, gid 20100 (`ldapuser1`, the allowed side) | 3/3 succeeded | succeeded | 3/3 succeeded through the `ldapuser1` access point |
+| uid 20002, gid 20200 (`ldapuser2`) | 3/3 `Permission denied` | `Permission denied` | 3/3 `AccessDenied` through the `ldapuser2` access point |
+
+**Stopping the LDAP server did not make data operations fail.** `slapd` was stopped (port 389 confirmed closed with `ss`), and `CopyObject` plus `PutObject` were repeated as one probe.
+
+| Condition | Length of the stop | Probes | Result |
+|---|---|---|---|
+| Default cache (`unix-user` `ttl=P1D`), `ldapuser1` access point | 5 min 8 s | 14 probes (about 21 s apart) | 28/28 succeeded (0.30 to 0.67 s). The access point stayed `AVAILABLE` |
+| `ttl=PT1M`, `ldapuser3` access point (`ldapuser3` was first resolved after the change) | 32 min 25 s | 48 probes (18 at 12 s, 30 at 55 s) | 96/96 succeeded (0.28 to 0.79 s). Stayed `AVAILABLE` |
+| Creating an access point during the stop (default `ttl`, about 3 minutes in), already-resolved `ldapuser1` | | 1 | `AVAILABLE` (22 seconds) |
+| Same condition, `ldapuser9`, never resolved | | 1 | `FAILED` (43 seconds) |
+
+The access point did not become `MISCONFIGURED` during the stop (the interval of the periodic check by FSx for ONTAP was not measured).
+
+**Changing the LDAP `uidNumber` was not reflected.** While LDAP was running, the `uidNumber` of `ldapuser3` was changed from 20003 to 29003. Three `PutObject` calls through the existing access point (after 5 seconds, about 1 min 20 s, and about 3 min 50 s), and a new access point created under `ttl=PT1M` (about 4 minutes later), all produced files with the old uid 20003. Taken together, the two results read as the value from creation time, or from some ONTAP cache, being used rather than LDAP being queried on each request. Which cache layer, and where the `ttl` change applies, were not determined (no `fsxadmin` REST API to clear the cache was found, and the ONTAP CLI was not used).
+
+> **Design note**: a changed LDAP `uidNumber` was not reflected in either an existing or a new access point. If LDAP is run as the source of truth for identities, the conditions under which a change reaches an access point's file permissions were not determined.
 
 ---
 
@@ -761,10 +840,40 @@ Measured on the same SVM with the same audit configuration (`file_operations` en
 **Confirmed in both directions.** Adding an allow SLAG did not resolve it, so "the DACL was empty" does not explain the denial. **The cause is unconfirmed.** SLAG being evaluated with NTFS semantics, leaving a UNIX identity with no Windows credential to evaluate, is the plausible reading — **but it was not tested.**
 
 > **Design note**: **if per-file auditing is a requirement, decide the volume security style during
-> design.** Adding auditing later to a volume left in UNIX style broke the data path in this
-> measurement. The audit configuration itself — event classes, log format, delivery — is covered in
+> design.** Adding auditing later with SLAG to a volume left in UNIX style broke the data path in this
+> measurement (adding it with an NFSv4 audit ACE did not;
+> [next section](#recording-with-an-nfsv4-audit-ace-on-a-unix-volume)). The audit configuration itself — event classes, log format, delivery — is covered in
 > [FSx-for-ONTAP-Observability-integrations](https://github.com/Yoshiki0705/FSx-for-ONTAP-Observability-integrations).
 > **This note covers only how the subject is recorded for access through an S3 access point.**
+
+#### Recording with an NFSv4 audit ACE on a UNIX volume
+
+**Under a parent with an NFSv4 audit ACE, ingest, writes and reads through an access point on a UNIX volume were recorded in the ONTAP audit. Under a parent without the ACE there were 0 events.** The `AccessDenied` seen with SLAG in the previous section did not appear on this path.
+
+Measured on 2026-12-09 (UTC) in ap-northeast-1, ONTAP 9.19.1P4D3, on a UNIX volume (the access point user is root). The SVM's `v40_features.acl_enabled` and `v41_features.acl_enabled` were set to `true` (both default to `false`; read back). Auditing was enabled with `POST /api/protocols/audit` (`file_operations`, XML) and the log was written to a separate volume. An audit ACE was added to the parent directory with `nfs4_setfacl -a U:fdSF:EVERYONE@:rwaDdxtTnNcCoy`, and `U:SF:EVERYONE@:rwadxtTnNcCoy` was read back on a newly created file as inherited. The control parent had no audit ACE. SLAG was not used. 3 per operation.
+
+| Operation (parent with the audit ACE) | Audit records | `Source` | Subject |
+|---|---|---|---|
+| 3 `CopyObject` | 3 of `4656` (Create Object) | `HTTP` | `SubjectUnix` Uid=0, Gid=1 |
+| 3 `PutObject` | Same shape as `CopyObject`; no field tells them apart | `HTTP` | Same |
+| 3 `GetObject` | 3 of `4663` (Read Object) | `HTTP` | Same |
+| 3 NFSv3 writes | `4656` (Create Object), `4663` (Write Object) | `NFSv3` | Uid=0, Gid=0 |
+| 3 NFSv4.1 writes and 1 write as uid 20001 | `4656` (Open Object), `4663` (Write Object), `4658` (Close Object) | `NFSv4` | Uid=0, and Uid=20001, Gid=20100 |
+| NFS reads after dropping the cache: 6 over NFSv3, 3 over NFSv4.1 | 9 of `4663` (Read Object) | `NFSv3` and `NFSv4` | Uid=0, Gid=0 |
+| Every operation under the parent without the audit ACE (S3 and NFS, 3 each) | 0 | | |
+
+- **The subject is the numeric uid and gid of the access point's user.** No name is recorded. With a root access point it was Uid=0, Gid=1, while the file owner was 0:2. The IAM caller does not appear. On an NTFS volume a SID is recorded (previous sections); on a UNIX volume it is a numeric uid and gid.
+- **Creation through the access point produced only `4656`, with no `4663` (Write Object).** Creation over NFS produces both `Create` and `Write`.
+- **NFS reads produced 0 events until the client's page cache was dropped (`echo 3 > /proc/sys/vm/drop_caches`).** A read right after a write is served from the cache.
+- **Differences from the SLAG measurement.** The two measurements share no conditions, so which difference decided the result was not determined. The cause of the SLAG denial remains unconfirmed.
+
+| Item | 2026-08-18 (SLAG) | 2026-12-09 (NFSv4 audit ACE) |
+|---|---|---|
+| ONTAP | 9.18.1P3D1 | 9.19.1P4D3 |
+| How the audit target was set | SLAG (storage-level access guard) | An audit ACE in the NFSv4 ACL (`nfs4_setfacl`), after enabling NFSv4 ACLs on the SVM |
+| Access point `Put` / `Get` | `AccessDenied` right after it was added | 9 of 9 `CopyObject`, `PutObject` and `GetObject` succeeded |
+| Audit records | 0 with SLAG in place | Recorded under the parent with the ACE, 0 under the one without |
+| Access point user | UNIX identity (no user name recorded) | root |
 
 ### Owner, ACL and Audit for Files Created by Ingest (`CopyObject`)
 
@@ -849,6 +958,31 @@ ONTAP auditing was enabled with `file_operations` and `cifs_logon_logoff`, XML f
 
 **Watch the shape of the copy-source key in `resources`.** In the AD-joined measurement the copy-source key appeared as an ARN of an object under the destination access point (`accesspoint/<access point name>/object/<source key>`). The source is a different bucket, so that ARN is not a real access point key. Use `x-amz-copy-source` when automating over `resources`.
 
+#### Where an OIDC caller's identity is recorded
+
+**A user who signed in with OIDC appears in CloudTrail as an IAM role session, and the OIDC `sub` stays in `webIdFederationData`. It does not appear on the file side (the ONTAP audit and the file owner).** Measured on 2026-12-09 (UTC) in ap-northeast-1, ONTAP 9.19.1P4D3, on a UNIX volume with `localuser1` as the access point user.
+
+An Amazon Cognito user pool (users `oidc-allowed` and `oidc-denied`, ID token lifetime 60 minutes) was the IdP, and an OIDC provider was registered in IAM. There were two roles, and the trust policy of each lets only one user's token assume it, by `aud` and `sub`.
+
+| Condition | Count | Result |
+|---|---|---|
+| The allowed user's token assumes the role, then `CopyObject` | 3 | Assume 3/3 succeeded, `CopyObject` 3/3 succeeded |
+| The other user's token tries to assume the same role | 3 | 3/3 `AccessDenied` (`Not authorized to perform sts:AssumeRoleWithWebIdentity`) |
+| Control: `CopyObject` with an SSO IAM role | 6 | 6/6 succeeded |
+| An access point policy that allows only the named role and denies others by `aws:PrincipalArn`; `CopyObject` with a role that can be assumed | 3 | 3/3 `AccessDenied`. The CloudTrail `errorMessage` was `with an explicit deny in a resource-based policy`. No file was created |
+
+| Record | Kind of principal | Where the OIDC identity remains |
+|---|---|---|
+| CloudTrail management event `AssumeRoleWithWebIdentity` (11 successes) | `userIdentity.type` is `WebIdentityUser` | `identityProvider` (issuer) and `userName` (`sub`) in `userIdentity`; `subjectFromWebIdentityToken` and `audience` in `responseElements`; `roleSessionName` |
+| The same, failed assume attempts (4) | Not recorded | 0 events in the trail used and in `lookup-events` |
+| CloudTrail data events (`CopyObject`, `GetObject`) | `type` is `AssumedRole` (not `WebIdentityUser`) | `federatedProvider` and `attributes` (`amr`, `aud`, `sub`) in `sessionContext.webIdFederationData`. The role name is the same for every user; users are told apart by `roleSessionName` and `sub` |
+| Control: SSO `CopyObject` | `type` is `AssumedRole`, with the Identity Center user in `onBehalfOf` | No `webIdFederationData` |
+| ONTAP audit and file owner (12 creations: 6 OIDC, 6 SSO) | All uid 30001, gid 30100 (the access point user), `Source=HTTP` | The OIDC `sub`, role and session name do not appear, and OIDC and SSO are not told apart |
+
+- **The division of roles is the same as for IAM users and SSO.** "Who" is in CloudTrail; "with which file identity" is in the ONTAP audit; match them by key and time.
+- **The CloudTrail trails were existing ones, read only; none was created for this measurement.** That failed assume attempts were not recorded may depend on how the trail used was configured (not checked).
+- **Cognito groups could not be used as an IAM trust-policy condition.** Writing `<issuer>:cognito:groups` or `<issuer>:groups` made `create-role` fail with `MalformedPolicyDocument: Conditions must be prefaced by a vendor.` The default condition keys for an OIDC provider are `amr`, `aud`, `email`, `oaud` and `sub`; this measurement narrowed by `sub`. Narrowing by group could be designed with a separate app client (`aud`) per group in the user pool, but that was not tried.
+
 #### Ingesting objects that carry POSIX metadata
 
 Objects whose source carried `file-owner=1234`, `file-group=5678`, `file-permissions=0100640` and `file-mtime` (2020-01-02 03:04:05 UTC) were ingested.
@@ -863,6 +997,22 @@ Objects whose source carried `file-owner=1234`, `file-group=5678`, `file-permiss
 **The metadata is stored and shows up in `HeadObject`, but is not applied to the file's owner, ACL or modification time.** This was the same on NTFS and on UNIX. Where the metadata is stored was not read. On the AD-joined NTFS volume, alternate data streams were checked and there was none for metadata (`::$DATA` only).
 
 This points the same way as the 2026-11-30 UNIX measurement (NFS `stat` stayed `0:1` and `644`; an NFS `chown` and `chmod` after the ingest took effect; [S3 Files and Access Points bridged by copy](../../../../ja/domains/data-utilization/notes/s3-files-and-access-points-bridged-by-copy.md#属性の扱い) (日本語)). How to reset the owner on an NTFS volume after ingest was not measured (see "Not measured" below). The pattern's `reapply.sh` (which runs `chown` and `chmod` over NFS) says in its own header that it does not restore an NTFS owner or ACL. On the workgroup environment the ingest state machine was run through once (all 5 files passed the post-ingest verification); the owner was the access point's user and the ACL was inherited from the parent that carried the ACL. `reapply.sh` was not run.
+
+#### Ingest that waits for a restore, and the approval validity
+
+**When ingesting objects from S3 Glacier Flexible Retrieval, if the restore finishes after the approval validity has passed, the copy does not happen even though the restore has been paid for.** The ingest path is the bucket-to-access-point copy of the pattern [archive-verify-delete](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete) (approval, restore wait, copy, read-back). Measured on 2026-12-09 (UTC) in ap-northeast-1, ONTAP 9.19.1P4D3, on a UNIX volume (root access point). Five 256 KiB objects (`GLACIER`), retrieval tier `Standard`, `MapConcurrency=5`, restore check interval 30 minutes (the default). Two runs that differ only in the approval validity were started together.
+
+| Item | `ApprovalValidityHours=1` | `ApprovalValidityHours=24` |
+|---|---|---|
+| Restore request to completion | 3 h 1 min 32 s to 3 h 11 min | 3 h 3 min 38 s to 3 h 8 min 54 s |
+| When the run noticed completion | 3 h 30 min after approval (the 7th check at 30-minute intervals) | The same |
+| Result | 5/5 `APPROVAL_EXPIRED`. No copy (`bytesCopied=0`, `outcome=COMPLETED_WITH_ERRORS`) | 5/5 `INGEST_VERIFIED` (`outcome=COMPLETED`, `bytesCopied=1,310,720`) |
+
+- **The restore finished even with the 1-hour setting.** The completion was confirmed 3 hours 30 minutes after approval, past the 1-hour validity, so nothing was copied. The restore charge was incurred.
+- **From the restore finishing to the run noticing took up to 28 min 34 s**, because the check interval is 30 minutes.
+- **A separate run on 2026-12-08 (5 objects) also took 3 h 2 min to 3 h 13 min for the restore, the same range as this one.**
+- **Under these conditions a `Standard` restore took about 3 hours.** The approval validity has to be longer than the time until the restore is confirmed (about 3 hours 30 minutes after approval here). `Expedited`, `Bulk` and the serial `MapConcurrency=1` case were not measured.
+- **Ingesting 1,000 objects into an NTFS volume.** 1,000 objects of 1 KiB (workgroup CIFS server, `MapConcurrency=4`) ended 1,000/1,000 `INGEST_VERIFIED`, finishing 10 min 2 s starting 7 seconds after approval. One measurement.
 
 #### `InvalidBucketState` when the domain controllers are unreachable
 
@@ -883,12 +1033,18 @@ In the AD-joined environment, the 18 inbound rules of the directory controllers'
 | Item | Reason category |
 |---|---|
 | Resetting the owner from NFS on an NTFS volume after ingest | Out of scope (the write path is the NFS root, and its effect on an NTFS owner is a separate question) |
-| Files over 5 GiB, the Fargate path, waiting for a Glacier restore | Out of scope (unrelated to this measurement) |
-| `CopyObject` of objects of 1 MiB or more, ingest at the scale of 1,000 objects | Out of scope (21-byte objects only) |
+| Files over 5 GiB and the Fargate path | Out of scope (unrelated to this measurement) |
+| `CopyObject` of objects of 1 MiB or more (1,000 objects were measured once on NTFS, at 1 KiB each) | Out of scope (only 21-byte and 1 KiB objects) |
+| Restore tiers `Expedited` and `Bulk`, and serial ingest with `MapConcurrency=1` | Time (serial takes 16 hours or more) |
 | EVTX audit logs, setting the SACL with the ONTAP `vserver security file-directory ntfs sacl` | Time (only XML, with the SACL set from Windows and over REST) |
 | A workgroup comparison on the same file system as the AD-joined SVM | Budget (a separate file system was created for each SVM) |
 | Repeating the DC-unreachable measurement, and an action that clears `ms_ldap` `unavailable` | Time (treated as a one-off measurement) |
-| UNIX volumes on an AD-joined SVM, and reads over NFS | Out of scope (the Linux client could not join the domain) |
+| UNIX volumes on an AD-joined SVM (including an AD user used as the UnixUser) | Out of scope (the Linux client could not join the domain; NFS reads were measured with LDAP and local UNIX users) |
+| LDAPS, STARTTLS, an authenticated LDAP bind, several LDAP servers, slow LDAP responses | Time (one server, plain, anonymous) |
+| Which layer the LDAP `ttl` applies to, and forcibly clearing the cache | Technically difficult (no corresponding `fsxadmin` REST API was found, and the ONTAP CLI was not used) |
+| An LDAP stop longer than 32 minutes, and the interval before FSx for ONTAP moves to `MISCONFIGURED` | Time (no transition during a 32-minute stop) |
+| Narrowing OIDC by group (separate app clients), behaviour after the token expires, Kerberos, SAML | Time and out of scope (OIDC was one Amazon Cognito configuration) |
+| Other ways of specifying the access point in an S3 Access Grants grant | Time (the two forms tried were refused) |
 
 > **Design note**: every file that is ingested inherits the ACL of the parent directory it lands in. **In this measurement there was no way to specify per-file permissions at ingest time.** The design is to separate target directories by purpose and to decide their ACLs first.
 
@@ -985,7 +1141,10 @@ This reads only the current access point policy. It changes no policy and proves
 | Binding a non-root identity makes it read-only | It does not. **If that identity holds write permission on the volume, it writes.** Confirm that writes actually fail |
 | `AccessDenied` can be diagnosed from the policy | An unqualified `Access Denied` is **Layer 2** (file permissions). Searching the policy will not find the cause |
 | With no `s3:` action in the access point policy, the files cannot be touched | They can. **The two layers are independent.** If the identity-based policy allows it and the bound identity holds the file permission, it goes through |
-| A UNIX identity needs LDAP, and a Windows identity needs an AD join | Neither is required. **Measured with an SVM-local UNIX user and a workgroup-mode local Windows user** |
+| A UNIX identity needs LDAP, and a Windows identity needs an AD join | Neither is required. **Measured with an SVM-local UNIX user and a workgroup-mode local Windows user.** An LDAP user also works, but `ldap` must be in `passwd` and `group` of `nsswitch` |
+| When the LDAP server stops, an LDAP user's access point stops working | During a 32-minute stop, 96 of 96 `CopyObject` and `PutObject` calls succeeded (one measurement). A name first resolved during the stop becomes `FAILED` |
+| The identity of a user who signed in with OIDC stays in the ONTAP audit or the file owner | It does not. It stays only in `webIdFederationData` of the CloudTrail data events; the file side shows the access point's user |
+| The audit of a UNIX volume shows the name of the access point's caller | It does not. Only the numeric uid and gid are recorded |
 | The ONTAP audit log tells you the calling IAM principal | It records the identity bound to the access point. Configure CloudTrail S3 data events for the access point to record the caller |
 | `SubjectIP` in the audit log traces the caller | It does not. It is an AWS service-side address, and **it changed between consecutive requests in one session** |
 | A file created by ingest (`CopyObject`) has a different owner or ACL from one written with `PutObject` | It does not. The owner is the access point's user, the ACL is inherited from the parent directory, and the ONTAP audit record has the same shape. The source bucket's information remains only in CloudTrail's `x-amz-copy-source` |
@@ -1000,7 +1159,9 @@ This reads only the current access point policy. It changes no policy and proves
 - **Layer 1 behaviour does not depend on the ONTAP version**; access point policy evaluation happens on the S3 and IAM side. **Layer 2 and the audit behaviour do belong to ONTAP**, and reproducibility outside the recorded version (`9.18.1P3D1`) was not checked.
 - **The lockout from putting `s3:*` in a `Deny` was not measured.** Recovery might require re-creating the access point, so it was deliberately not attempted.
 - **Layer 1 policy behaviour was measured only on a UNIX-security-style volume.** Layer 2 and auditing were measured on both UNIX and NTFS, but **policy evaluation was not re-measured on the NTFS volume.** It is not expected to differ; that was not confirmed.
-- **The reason SLAG caused the UNIX identity path to be denied is unconfirmed.** The effect was confirmed in both directions (denied on add, restored on remove), but **the cause was not tested.**
+- **The reason SLAG caused the UNIX identity path to be denied is unconfirmed.** The effect was confirmed in both directions (denied on add, restored on remove), but **the cause was not tested.** A 2026-12-09 measurement that added an NFSv4 audit ACE produced no denial (9 of 9 succeeded); which of the ONTAP version, the way it was added, or the access point user made the difference was not determined.
+- **The LDAP measurement is one OpenLDAP server, plain anonymous, ONTAP 9.19.1P4D3, on one day.** That nothing failed during the 32-minute stop, and that the `uidNumber` change was not reflected, are each a single observation. The caching mechanism was not determined.
+- **The OIDC measurement is one Amazon Cognito user pool configuration.** CloudTrail used existing trails, read only.
 - **The Windows identity path in the 2026-08-18 measurement used a workgroup-mode local user.** How the audit record looks on an AD-joined SVM was checked in a separate measurement on 2026-12-09 (`SubjectUserName` is not resolved and stays `Not Present`; see the ingest section above). **The ingest section covers one day, two file systems and ONTAP 9.19.1P4D3.**
 - Auditing was measured in one configuration: **`file_operations` events, `xml` format.** Other event classes and log formats record different fields.
 - **The VPC endpoint policy layer and the condition-key availability table are documented by AWS, not measured here.** What was measured is that `aws:SourceVpce` is populated through an S3 gateway endpoint.
