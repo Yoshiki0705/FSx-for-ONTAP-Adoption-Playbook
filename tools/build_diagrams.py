@@ -507,8 +507,8 @@ LABELS: dict[str, dict[str, str]] = {
         "en": "The 4 things measured (one run each; values match the article's tables)",
     },
     "amo_m1": {
-        "ja": "① 消す前の整合性チェック<br>アーカイブ側のコピーを書き換えた 2 通りとも NOT_VERIFIED になり、ボリュームのファイルは残った",
-        "en": "① Integrity check before delete<br>Both ways of altering the archived copy gave NOT_VERIFIED, and the volume files stayed",
+        "ja": "① コピー元のファイルを取り除く前の<br>コピーの一致の確認<br>アーカイブ側のコピーを書き換えた 2 通りとも NOT_VERIFIED になり、ボリュームのファイルは残った",
+        "en": "① Check that the copy matches,<br>before removing the source file<br>Both ways of altering the copy gave NOT_VERIFIED,<br>and the volume files stayed",
     },
     "amo_m2": {
         "ja": "② 承認の署名と連鎖の検証<br>監査ツールが 15 件を検査。連鎖が正しいのに BREAK が 3 件。台帳の size の書き換えは未検出",
@@ -550,8 +550,8 @@ LABELS: dict[str, dict[str, str]] = {
     # --- archive and ingest overview, and the two direction figures (archive-ingest-overview,
     # archive-direction-flow, ingest-from-bucket) ---
     "aio_archive_frame": {
-        "ja": "アーカイブの向き: コピー → 整合性チェック → 承認 → 元ファイルの削除",
-        "en": "Archive direction: copy, integrity check, approval, delete the originals",
+        "ja": "アーカイブの向き: コピー → 整合性チェック → 承認 → コピー元のファイルを取り除く",
+        "en": "Archive direction: copy, integrity check, approval, remove the source files",
     },
     "aio_ingest_frame": {
         "ja": "取り込みの向き: 承認（既定は必要）→ コピー → 整合性チェック。削除も上書きもしない",
@@ -585,8 +585,8 @@ LABELS: dict[str, dict[str, str]] = {
     "aio_ask_edge": {"ja": "承認を依頼", "en": "Ask for approval"},
     "aio_ask_short": {"ja": "承認を依頼", "en": "Request"},
     "aio_delete_edge": {
-        "ja": "削除（承認済みの<br>ファイルだけ）",
-        "en": "Delete (approved<br>files only)",
+        "ja": "コピー元の<br>ファイルを取り除く<br>（承認済みのみ）",
+        "en": "Remove source file<br>(approved files only)",
     },
     "aio_reply_edge": {"ja": "承認", "en": "Approve"},
     "aio_archive_copy_edge": {
@@ -595,8 +595,8 @@ LABELS: dict[str, dict[str, str]] = {
     },
     "aio_ingest_copy_edge": {"ja": "コピー", "en": "Copy"},
     "adf_frame": {
-        "ja": "AWS Step Functions が順に呼ぶ: 選択 → 記録 → コピー → 整合性チェック → 承認 → 削除",
-        "en": "AWS Step Functions calls in order: select, record, copy, integrity check, approve, delete",
+        "ja": "AWS Step Functions が順に呼ぶ: 選択 → 記録 → コピー → 整合性チェック → 承認 → コピー元のファイルを取り除く",
+        "en": "AWS Step Functions calls in order: select, record, copy, integrity check, approve, remove the source file",
     },
     "adf_lambda_hash": {
         "ja": "AWS Lambda<br>（5 GiB 以下の<br>ハッシュ）",
@@ -631,8 +631,8 @@ LABELS: dict[str, dict[str, str]] = {
         "en": "Amazon S3 bucket<br>(second copy)",
     },
     "adf_note": {
-        "ja": "既定では最終更新時刻（MTIME）で選ぶ。最終アクセス時刻（ATIME）で選ぶ場合だけ、ONTAP REST API を使う。<br>2 つ目のバケットへのコピーは任意で、元の削除は、承認と整合性チェックの結果が揃ったファイルだけに行う。",
-        "en": "By default, files are selected by last modification time (MTIME). Selection by last access time (ATIME) uses the ONTAP REST API and is optional. The second bucket is optional. Only files with an approval and a matching integrity check are deleted.",
+        "ja": "既定では最終更新時刻（MTIME）で選ぶ。最終アクセス時刻（ATIME）で選ぶ場合だけ、ONTAP REST API を使う。<br>2 つ目のバケットへのコピーは任意で、ボリューム上のコピー元のファイルを取り除くのは、承認と整合性チェックの結果が揃ったファイルだけ。",
+        "en": "By default, files are selected by last modification time (MTIME). Selection by last access time (ATIME) uses the ONTAP REST API and is optional. The second bucket is optional. Source files on the volume are removed only when they have an approval and a matching integrity check.",
     },
     "ifb_frame": {
         "ja": "AWS Step Functions が順に呼ぶ: 一覧 → 承認（任意）→ 復元 → コピー → 整合性チェック",

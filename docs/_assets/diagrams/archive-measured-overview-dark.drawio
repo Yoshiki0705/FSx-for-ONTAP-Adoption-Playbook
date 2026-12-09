@@ -42,7 +42,7 @@
         <mxCell id="control" value="AWS Step Functions が呼ぶ: 承認、署名、台帳" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 4;strokeColor=#B0B8C1;fillColor=none;fontColor=#FFFFFF;fontSize=16;verticalAlign=top;align=center;spacingTop=8;" vertex="1" parent="1">
           <mxGeometry x="25" y="430" width="940" height="320" as="geometry" />
         </mxCell>
-        <mxCell id="m1" value="① 消す前の整合性チェック&lt;br&gt;アーカイブ側のコピーを書き換えた 2 通りとも NOT_VERIFIED になり、ボリュームのファイルは残った" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFFFFF;fillColor=none;fontColor=#FFFFFF;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
+        <mxCell id="m1" value="① コピー元のファイルを取り除く前の&lt;br&gt;コピーの一致の確認&lt;br&gt;アーカイブ側のコピーを書き換えた 2 通りとも NOT_VERIFIED になり、ボリュームのファイルは残った" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFFFFF;fillColor=none;fontColor=#FFFFFF;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
           <mxGeometry x="40" y="115" width="445" height="130" as="geometry" />
         </mxCell>
         <mxCell id="m2" value="② 承認の署名と連鎖の検証&lt;br&gt;監査ツールが 15 件を検査。連鎖が正しいのに BREAK が 3 件。台帳の size の書き換えは未検出" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFFFFF;fillColor=none;fontColor=#FFFFFF;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">

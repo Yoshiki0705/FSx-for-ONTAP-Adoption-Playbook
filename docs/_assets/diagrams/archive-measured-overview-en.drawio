@@ -42,7 +42,7 @@
         <mxCell id="control" value="AWS Step Functions calls: approval, signing, ledger" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 4;strokeColor=#666666;fillColor=none;fontColor=#232F3E;fontSize=16;verticalAlign=top;align=center;spacingTop=8;" vertex="1" parent="1">
           <mxGeometry x="25" y="430" width="940" height="320" as="geometry" />
         </mxCell>
-        <mxCell id="m1" value="① Integrity check before delete&lt;br&gt;Both ways of altering the archived copy gave NOT_VERIFIED, and the volume files stayed" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#232F3E;fillColor=none;fontColor=#232F3E;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
+        <mxCell id="m1" value="① Check that the copy matches,&lt;br&gt;before removing the source file&lt;br&gt;Both ways of altering the copy gave NOT_VERIFIED,&lt;br&gt;and the volume files stayed" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#232F3E;fillColor=none;fontColor=#232F3E;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
           <mxGeometry x="40" y="115" width="445" height="130" as="geometry" />
         </mxCell>
         <mxCell id="m2" value="② Approval signature and chain check&lt;br&gt;The audit tool checked 15 records: 3 BREAK on a valid chain, and an edited ledger size went unreported" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#232F3E;fillColor=none;fontColor=#232F3E;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
