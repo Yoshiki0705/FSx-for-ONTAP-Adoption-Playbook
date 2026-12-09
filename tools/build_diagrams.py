@@ -547,6 +547,75 @@ LABELS: dict[str, dict[str, str]] = {
         "ja": "コピーと整合性チェック<br>（取り込みは逆向き）",
         "en": "Copy and integrity check<br>(ingest runs the other way)",
     },
+    # --- measured figure for the archive direction (archive-direction-measured) ---
+    "adm_frame_measured": {
+        "ja": "測った 3 つの内容（東京リージョン、2026-12-08。値は記事の表と同じ）",
+        "en": "The 3 things measured (Tokyo Region, 2026-12-08; values match the article's tables)",
+    },
+    "adm_m1": {
+        "ja": "① コピー元のファイルを取り除く前のコピーの一致の確認<br>アーカイブ側のコピーを書き換えた 2 通りとも NOT_VERIFIED になり、<br>ボリュームのファイルは残った",
+        "en": "① Check that the copy matches, before removing the source file<br>Both ways of altering the archive copy gave NOT_VERIFIED,<br>and the files on the volume stayed",
+    },
+    "adm_m2": {
+        "ja": "② 承認の署名と連鎖の検証<br>監査ツールが 15 件を検査: OK 11 件、BREAK 4 件（うち 3 件は連鎖が正しいのに報告）<br>承認の後に台帳の size を書き換えても、監査ツールは報告しなかった",
+        "en": "② Approval signature and chain check<br>The audit tool checked 15 records: 11 OK, 4 BREAK (3 of them on a valid chain)<br>It did not report a ledger size edited after approval",
+    },
+    "adm_m3": {
+        "ja": "③ 最終アクセス時刻（ATIME）で選ぶと 0 件になる条件<br>Access Points 経由でファイルを読んだ直後に選び直すと、<br>3 回中 3 回が 0 件",
+        "en": "③ When selecting by last access time (ATIME) returns 0 files<br>Selecting again right after reading the files through an access point:<br>0 files in 3 of 3 runs",
+    },
+    "adm_lambda": {
+        "ja": "AWS Lambda<br>（一致の確認、<br>取り除き）",
+        "en": "AWS Lambda<br>(match check,<br>removal)",
+    },
+    "adm_ask_edge": {"ja": "承認を依頼", "en": "Ask for<br>approval"},
+    "adm_copy_edge": {
+        "ja": "コピーと<br>整合性チェック",
+        "en": "Copy and<br>integrity check",
+    },
+    # --- ingest under file governance (ingest-file-governance) ---
+    "igv_frame_control": {
+        "ja": "サーバーレスのコピー: AWS Step Functions が AWS Lambda を呼ぶ",
+        "en": "Serverless copy: AWS Step Functions calls AWS Lambda",
+    },
+    "igv_lambda": {
+        "ja": "AWS Lambda<br>（CopyObject を<br>呼ぶ）",
+        "en": "AWS Lambda<br>(calls<br>CopyObject)",
+    },
+    "igv_run_edge": {"ja": "呼び出し", "en": "Calls"},
+    "igv_bucket": {
+        "ja": "Amazon S3<br>汎用バケット<br>（コピー元）",
+        "en": "Amazon S3<br>bucket<br>(copy source)",
+    },
+    "igv_source_edge": {"ja": "コピー元", "en": "Copy source"},
+    "igv_ap": {
+        "ja": "Amazon S3 Access Points<br>（ファイルシステムの<br>Windows または UNIX の<br>ユーザー）",
+        "en": "Amazon S3 Access Points<br>(Windows or UNIX<br>file system user)",
+    },
+    "igv_fsx": {
+        "ja": "Amazon FSx for<br>NetApp ONTAP<br>（ボリューム）",
+        "en": "Amazon FSx for<br>NetApp ONTAP<br>(volume)",
+    },
+    "igv_frame_gov": {
+        "ja": "ファイルの統制",
+        "en": "File governance",
+    },
+    "igv_g1": {
+        "ja": "親ディレクトリから<br>継承される ACL<br>SMB で、許可したユーザーは成功、許可していないユーザーは拒否（ワークグループ 9/9、AD 参加 3/3）",
+        "en": "ACL inherited from the parent directory<br>Over SMB, the allowed user succeeded and the other user was refused (workgroup 9/9, AD-joined 3/3)",
+    },
+    "igv_g2": {
+        "ja": "ONTAP の監査ログ<br>CopyObject 3 回に 4656 が 3 件。Source=HTTP、SID のみ（名前は Not Present）",
+        "en": "ONTAP audit log<br>3 CopyObject calls gave 3 events of 4656. Source=HTTP, SID only (name Not Present)",
+    },
+    "igv_g3": {
+        "ja": "CloudTrail のデータイベント<br>呼び出し元（userIdentity）とコピー先のキーを記録（ワークグループ 36/36 件、AD 参加 122/122 件）",
+        "en": "CloudTrail data events<br>Caller (userIdentity) and destination key recorded (workgroup 36/36, AD-joined 122/122 events)",
+    },
+    "igv_note": {
+        "ja": "測定: 東京リージョン、2026-12-09、ONTAP 9.19.1P4D3、NTFS ボリューム。ワークグループの SVM と AD 参加の SVM で測り、3 つとも同じ結果だった。CloudTrail にファイルシステム側のユーザーは出ない。IAM の呼び出し元は CloudTrail、SID は ONTAP の監査ログにあり、時刻とキーで突き合わせる。",
+        "en": "Measured in the Tokyo Region on 2026-12-09, ONTAP 9.19.1P4D3, NTFS volume, on a workgroup SVM and an AD-joined SVM, with the same result for all three. CloudTrail does not show the file system user. The IAM caller is in CloudTrail and the SID is in the ONTAP audit log; match them by time and key.",
+    },
     # --- archive and ingest overview, and the two direction figures (archive-ingest-overview,
     # archive-direction-flow, ingest-from-bucket) ---
     "aio_archive_frame": {
@@ -2576,6 +2645,155 @@ def _archive_measured_overview() -> Diagram:
     )
 
 
+def _archive_direction_measured() -> Diagram:
+    """What the measured article measured in the archive direction: three results above the pieces.
+
+    The three boxes carry only values that are in the article's tables. The ingest results of the
+    older overview (1,000 files) belong to the ingest article and are not drawn here. Below them
+    the control frame and the data row follow the direction figures: AWS Step Functions on the left,
+    its trunk dropping to the approver, AWS Lambda, AWS KMS and Amazon DynamoDB, and one drop to the
+    access point on the data row, which copies from the volume to the archive bucket.
+    """
+    return Diagram(
+        name="archive-direction-measured",
+        diagram_id="archive-direction-measured",
+        width=990,
+        height=1000,
+        groups=(Group("aws_cloud", "aws_cloud", 10, 20, 960, 960),),
+        frames=(
+            Frame("measured", "adm_frame_measured", 25, 70, 940, 345),
+            Frame("control", "amo_frame_control", 25, 445, 940, 320),
+        ),
+        boxes=(
+            Box("m1", "adm_m1", 40, 115, 910, 90),
+            Box("m2", "adm_m2", 40, 215, 910, 90),
+            Box("m3", "adm_m3", 40, 315, 910, 90),
+            Box("approver", "amo_approver", 380, 595, 110, 80),
+        ),
+        nodes=(
+            Node("sfn", "step_functions", "avd_sfn", 170, 495),
+            Node("lam", "lambda", "adm_lambda", 530, 595),
+            Node("kms", "kms", "amo_kms", 690, 595),
+            Node("ddb", "dynamodb", "amo_ddb", 850, 595),
+            Node("fsx", "fsx_ontap", "avd_fsx", 60, 835),
+            Node("ap", "s3_access_point", "avd_ap", 300, 851),
+            Node("arc", "s3", "adf_archive_bucket", 560, 835),
+        ),
+        edges=(
+            Edge(
+                "e_calls",
+                "sfn",
+                "ap",
+                "adf_calls_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.5, 0.0),
+                label_at=0.85,
+                label_offset=(-115, -15),
+            ),
+            Edge(
+                "e_appr",
+                "sfn",
+                "approver",
+                "adm_ask_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.5, 0.0),
+                label_at=0.85,
+                label_offset=(-44, 0),
+            ),
+            Edge("e_lam", "sfn", "lam", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
+            Edge(
+                "e_kms",
+                "sfn",
+                "kms",
+                "amo_sign_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.5, 0.0),
+                label_at=0.85,
+                label_offset=(35, 0),
+            ),
+            Edge(
+                "e_ddb",
+                "sfn",
+                "ddb",
+                "amo_ledger_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.5, 0.0),
+                label_at=0.85,
+                label_offset=(35, 0),
+            ),
+            Edge("e_fsx", "fsx", "ap", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge(
+                "e_copy",
+                "ap",
+                "arc",
+                "adm_copy_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -40),
+            ),
+        ),
+    )
+
+
+def _ingest_file_governance() -> Diagram:
+    """An S3 object copied into a volume lands under the file's own controls.
+
+    Left to right: the source bucket, the access point (whose file system user owns what is
+    created), and the volume. Above the access point sits the serverless copy, AWS Step Functions
+    calling AWS Lambda. To the right of the volume, one column of the three controls the copy
+    falls under. Each carries only a value recorded on both the workgroup and the AD-joined SVM.
+    """
+    return Diagram(
+        name="ingest-file-governance",
+        diagram_id="ingest-file-governance",
+        width=990,
+        height=925,
+        groups=(Group("aws_cloud", "aws_cloud", 10, 20, 960, 875),),
+        frames=(
+            Frame("control", "igv_frame_control", 25, 70, 940, 190),
+            Frame("gov", "igv_frame_gov", 690, 275, 275, 600),
+        ),
+        boxes=(
+            Box("g1", "igv_g1", 705, 325, 245, 170),
+            Box("g2", "igv_g2", 705, 507, 245, 170),
+            Box("g3", "igv_g3", 705, 689, 245, 170),
+        ),
+        notes=(Note("note", "igv_note", 25, 560, 610, 135),),
+        nodes=(
+            Node("sfn", "step_functions", "avd_sfn", 70, 110),
+            Node("lam", "lambda", "igv_lambda", 270, 110),
+            Node("src", "s3", "igv_bucket", 40, 342),
+            Node("ap", "s3_access_point", "igv_ap", 350, 358),
+            Node("fsx", "fsx_ontap", "igv_fsx", 520, 342),
+        ),
+        edges=(
+            Edge(
+                "e_run",
+                "sfn",
+                "lam",
+                "igv_run_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -20),
+            ),
+            Edge("e_copy", "lam", "ap", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
+            Edge(
+                "e_src",
+                "src",
+                "ap",
+                "igv_source_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -20),
+            ),
+            Edge("e_fsx", "ap", "fsx", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge("e_g1", "fsx", "g1", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge("e_g2", "fsx", "g2", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge("e_g3", "fsx", "g3", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+        ),
+    )
+
+
 def _archive_direction_flow() -> Diagram:
     """The archive direction alone: who calls what, and where the bytes go.
 
@@ -2918,6 +3136,8 @@ DIAGRAMS = (
     _archive_ingest_overview(),
     _archive_direction_flow(),
     _archive_measured_overview(),
+    _archive_direction_measured(),
+    _ingest_file_governance(),
     _ingest_from_bucket(),
     _ebs_multi_az_block_storage_design(),
     _ebs_adaptive_volumes_trim_check(),
