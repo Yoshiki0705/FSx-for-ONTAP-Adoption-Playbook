@@ -1,5 +1,5 @@
 ---
-title: ファイルを消して S3 Glacier 系へ移す用途は戻しを待てるデータに限られ、連携できる AWS サービスの多くはバケット側にしか届かない
+title: ファイルを S3 Glacier 系へ移してボリュームから取り除く用途は戻しを待てるデータに限られ、連携できる AWS サービスの多くはバケット側にしか届かない
 lifecycle: [assess, design, operate]
 domains: [data-utilization, cost, data-protection]
 evidence: documented
@@ -7,7 +7,7 @@ source: https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/access-points-for-fsxn
 lang: ja
 ---
 
-# ファイルを消して S3 Glacier 系へ移す用途は戻しを待てるデータに限られ、連携できる AWS サービスの多くはバケット側にしか届かない
+# ファイルを S3 Glacier 系へ移してボリュームから取り除く用途は戻しを待てるデータに限られ、連携できる AWS サービスの多くはバケット側にしか届かない
 
 Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）のボリュームから、アクセス頻度の低いファイルを S3 Glacier 系のクラスへ移し、元を消す運用は、どのデータにも合うわけではありません。このノートは、公開された事例と規則の条文から、合う用途と合わない用途を分け、合わない場合の代替と、AWS のサービスや外部の製品が流れのどの段階につながるかを整理します。
 
