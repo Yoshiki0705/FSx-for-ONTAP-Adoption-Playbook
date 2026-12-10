@@ -677,14 +677,15 @@
       "question": "Can I move rarely accessed files from an FSx for ONTAP volume to S3 Glacier and remove them from the volume?",
       "keywords": [
         {
-          "en": ["S3 Glacier", "Glacier", "archive", "archiving"],
-          "ja": ["S3 Glacier", "Glacier", "アーカイブ"]
+          "en": ["S3 Glacier", "Glacier", "archive", "archiving", "cold data", "rarely accessed", "infrequently accessed"],
+          "ja": ["S3 Glacier", "Glacier", "アーカイブ", "コールドデータ", "アクセス頻度の低い", "長期保管", "取り除"]
         }
       ],
       "category": "workload",
       "scope": "hub",
       "targets": [
-        {"path": "docs/ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md"}
+        {"path": "docs/ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md"},
+        {"path": "docs/ja/reference/comparison/archive-tiering-library-options.md"}
       ],
       "rationale": "The note separates the uses that can wait for a restore from those that cannot, and links the serverless implementation that copies, verifies and removes after approval."
     },
@@ -708,6 +709,66 @@
         {"path": "docs/en/domains/security-governance/notes/access-point-authorization-layers.md", "anchor": "owner-acl-and-audit-for-files-created-by-ingest-copyobject"}
       ],
       "rationale": "The note's ingest section records the owner, ACL inheritance and audit results measured with a workgroup local user, an AD user and an OIDC caller."
+    },
+    {
+      "id": "wl-ingest-separate-files-per-oidc-user",
+      "question": "Can files ingested through an S3 access point be separated per OIDC (web identity) user, or traced to the user who wrote them?",
+      "keywords": [
+        {
+          "en": ["OIDC", "web identity", "webIdFederationData", "Cognito"],
+          "ja": ["OIDC", "ウェブ ID", "Cognito", "webIdFederationData"]
+        },
+        {
+          "en": ["owner", "audit", "CloudTrail", "caller"],
+          "ja": ["所有者", "監査", "CloudTrail", "呼び出し元", "ユーザーごと"]
+        }
+      ],
+      "category": "workload",
+      "scope": "hub",
+      "targets": [
+        {"path": "docs/en/domains/security-governance/notes/access-point-authorization-layers.md", "anchor": "where-an-oidc-callers-identity-is-recorded"}
+      ],
+      "rationale": "The note records that every ingested file is owned by the access point's user whichever OIDC user called, and that the OIDC sub appears only in CloudTrail."
+    },
+    {
+      "id": "wl-archive-integrations-reach-archive-bucket-or-access-point",
+      "question": "Can Amazon Macie, S3 Inventory or Amazon Bedrock Knowledge Bases read the files I archived from an FSx for ONTAP volume, and do they reach the S3 access point or only the archive bucket?",
+      "keywords": [
+        {
+          "en": ["Macie", "S3 Inventory", "Knowledge Bases", "integration", "integrations"],
+          "ja": ["Macie", "S3 Inventory", "Knowledge Bases", "連携"]
+        },
+        {
+          "en": ["archive bucket", "access point", "S3 Glacier"],
+          "ja": ["アーカイブ用のバケット", "Access Point", "S3 Glacier"]
+        }
+      ],
+      "category": "workload",
+      "scope": "hub",
+      "targets": [
+        {"path": "docs/ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md"}
+      ],
+      "rationale": "The note maps each integration to the flow step where it applies and marks whether it reaches the S3 access point or only the archive bucket."
+    },
+    {
+      "id": "wl-archive-bedrock-kb-permissions-not-carried",
+      "question": "If I index files from an FSx for ONTAP volume in Amazon Bedrock Knowledge Bases, are the file permissions carried into the index, and can a metadata filter enforce them?",
+      "keywords": [
+        {
+          "en": ["Knowledge Bases", "Bedrock", "RAG"],
+          "ja": ["Knowledge Bases", "Bedrock", "RAG"]
+        },
+        {
+          "en": ["permissions", "ACL", "metadata filter", "bedrock:Retrieve"],
+          "ja": ["権限", "ACL", "メタデータフィルタ", "bedrock:Retrieve"]
+        }
+      ],
+      "category": "workload",
+      "scope": "hub",
+      "targets": [
+        {"path": "docs/ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md"}
+      ],
+      "rationale": "The note records that file permissions are not carried into the index, that synced data is readable by every principal holding bedrock:Retrieve, and that the metadata filter is a caller-side condition, not enforcement."
     }
   ]
 }

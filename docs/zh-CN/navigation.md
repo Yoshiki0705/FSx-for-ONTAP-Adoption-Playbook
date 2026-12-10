@@ -62,7 +62,7 @@ graph TD
 | 想确认设计是否触及上限值 | [上限值与配额](../ja/reference/limits/) | [设计](../en/playbooks/02-design/) (English) |
 | 想通过 S3 API 或分析平台访问 | [FSx for ONTAP S3 AP 的前提条件](../ja/domains/data-utilization/notes/s3-access-point-constraints.md) (日本語) | [访问点策略的写法](../en/domains/security-governance/notes/access-point-authorization-layers.md) (English) |
 | **想把访问频率低的文件移到 S3 Glacier 类存储，并从卷中移除** | [移到 S3 Glacier 类并移除的用途与集成对象](../ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) (日本語) | [移到归档类存储的机制比较](../ja/reference/comparison/archive-tiering-library-options.md) (日本語) |
-| **想把 S3 数据导入卷，并置于文件权限之下** | [导入文件的所有者、ACL 与审计](../en/domains/security-governance/notes/access-point-authorization-layers.md#owner-acl-and-audit-for-files-created-by-ingest-copyobject) (English) | [移到 S3 Glacier 类并移除的用途与集成对象](../ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) (日本語) |
+| **想把 S3 数据导入卷，并确认文件从目标目录获得哪些权限** | [导入文件的所有者、ACL 与审计](../en/domains/security-governance/notes/access-point-authorization-layers.md#owner-acl-and-audit-for-files-created-by-ingest-copyobject) (English) | [移到 S3 Glacier 类并移除的用途与集成对象](../ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) (日本語) |
 | 想存放 AI / ML 训练数据并按实验分支 | [训练数据集版本与实验分支的约束](../ja/domains/data-utilization/notes/dataset-versions-and-experiment-branches.md) (日本語) | [分发实验分支时要约束的三个对象](../ja/domains/security-governance/notes/self-service-without-storage-admin.md) (日本語) |
 
 关于上述链接，有两点需要了解。

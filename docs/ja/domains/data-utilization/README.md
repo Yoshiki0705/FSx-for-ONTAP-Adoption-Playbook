@@ -8,19 +8,20 @@ NAS 上のデータを、コピーを増やさずに分析・AI・アプリケ�
 
 ## 最初に読むもの
 
-**手元にある材料から、次に読む 1 ページを決めます。** 下の「扱う問い」は目次で、これは入口です。
+**やりたいことから、次に読む 1 ページを決めます。** 下の「扱う問い」は目次で、これは入口です。
 
-| 手元にあるもの | 最初に読むもの | そこで分かること |
+| やりたいこと | 最初に読むもの | そこで分かること |
 |---|---|---|
 | **S3 API で読み書きしたい** | [FSx for ONTAP S3 AP は「S3 として使える」わけではない](notes/s3-access-point-constraints.md) | **同一アカウント・同一リージョンなどの前提が設計段階の制約になります** |
-| **AI / RAG に載せたい** | [権限が平坦化されることの意味](notes/reaching-data-without-copies.md#権限が平坦化されることの意味) | **元の ACL は引き継がれません。** 判定を索引側に設計する必要があります |
+| **AI / RAG に載せたい** | [権限が平坦化されることの意味](notes/reaching-data-without-copies.md#権限が平坦化されることの意味) | **元の ACL は引き継がれません。** 判定を索引側に設計する必要があります（メタデータフィルタは呼び出し側が付ける条件で、権限の強制ではありません） |
 | **コピーを増やしたくない** | [コピーを増やさない 3 つの手段](notes/reaching-data-without-copies.md#コピーを増やさない-3-つの手段) | 3 つの手段と、それぞれが引き受ける制約 |
 | **複製先を分析基盤から読みたい** | [SnapMirror の宛先は break せずに S3 API で読める](notes/serving-a-replication-destination-over-s3.md) | **break は不要です。** 止めているのは junction path であってボリューム種別ではありません |
 | **クローンをすぐ S3 Access Points につなぎたい** | [コンソールで作ったクローンは API に即座に現れ、S3 Access Points まで 1 回の観測で約 93 秒](notes/a-console-clone-attaches-s3-access-points-in-minutes.md) | **遅れるのは ONTAP 側で作ったクローンです。** コンソールで作る経路は、クローンと S3 アクセスを 1 回の操作で指定できます |
 | **ファイルの到着でパイプラインを起動したい** | [FPolicy が適合するかは、データをどう読むかではなく、どう書くかで決まる](notes/fpolicy-fits-by-how-writes-land.md) | **判定は書き込みが着地するプロトコルです。** 読む側は入りません |
 | **ゲノム / HPC の解析データをどこに置くか迷う** | [ゲノム・HPC パイプラインのデータは 3 か所に分かれる](notes/where-genomics-pipeline-data-lives.md) | **マネージドなオブジェクトストアは POSIX 共有ファイル層を置き換えません。** 共有層を自分で用意するかは実行基盤ごとに違います（HealthOmics の run は自前で提供） |
-| **バケットとボリュームの間でファイルを写したい、アーカイブしたい** | [S3 Access Points のサーバー側コピーは、どの用途で使い、どの用途で使わないか](notes/s3-access-points-server-side-copy-use-cases.md) | **直接読めるなら、コピーは要りません。** 属性は写らず、S3 Glacier 系から戻すときは先に復元が要ります |
-| **アクセス頻度の低いファイルを S3 Glacier 系へ移してボリュームから取り除いてよいか、業界ごとに知りたい** | [ファイルを S3 Glacier 系へ移してボリュームから取り除く用途は戻しを待てるデータに限られ、連携できる AWS サービスの多くはバケット側にしかつながらない](notes/archive-use-cases-and-integrations.md) | **戻しを数時間から 48 時間待てて、元のパスで開く必要のないデータが合います。** 連携できる AWS サービスの多くは、Access Points ではなくアーカイブ用のバケットにしか届きません |
+| **バケットとボリュームの間で、選んだファイルを `CopyObject` で写したい（アーカイブ以外の用途）** | [S3 Access Points のサーバー側コピーは、どの用途で使い、どの用途で使わないか](notes/s3-access-points-server-side-copy-use-cases.md) | **直接読めるなら、コピーは要りません。** 属性は写らず、S3 Glacier 系から戻すときは先に復元が要ります |
+| **アクセス頻度の低いファイルを S3 Glacier 系へ移してボリュームから取り除いてよいか、業界ごとに知りたい** | [S3 Glacier 系へ移して取り除く用途と連携先](notes/archive-use-cases-and-integrations.md) | **元のパスで開けなくなってよく、戻しを数時間から 48 時間待てるデータが合います。** 連携できる AWS サービスの多くは、Access Points ではなく、アーカイブ用のバケットでだけ使えます。元のパスで開き続けたいファイルは、容量プールの階層化で扱います |
+| **S3 のオブジェクトをボリュームへ取り込み、ファイルの権限と監査の下に置きたい** | [取り込んだファイルの所有者・ACL・監査](../security-governance/notes/access-point-authorization-layers.md#取り込みcopyobjectで作ったファイルの所有者acl監査) | **所有者は Access Point に結び付けたユーザーで、ACL は置き先の親から継承されます。** 呼び出し元の IAM の ID は ONTAP の監査に残らず、CloudTrail のデータイベントを構成していれば CloudTrail に残ります |
 | **S3 Files のバケットと FSx for ONTAP の間で、選んだファイルを渡したい** | [S3 Files のバケットと FSx for ONTAP のボリュームをサーバー側コピーでつなぐ](notes/s3-files-and-access-points-bridged-by-copy.md) | **属性は既定では写りません。** 反映の待ちは、ボリュームから S3 Files へ約 1.5 秒、S3 Files からボリュームへ約 60 秒 |
 | **S3 Access Points とコピーツールの検証環境を自分で作り直したい** | [S3 Access Points とコピーツールの検証環境を作り直して消す手順](notes/s3ap-copy-test-environment.md) | **テンプレート 1 つとスクリプト 3 つで作れます。** ボリュームを CloudFormation に消させると最終バックアップが残るので、削除は Amazon FSx の API で先に行います |
 | **S3 Access Points で受け入れたファイルを NFS か SMB で読みたい（プロトコルの版を選びたい）** | [S3 Access Points で書いたファイルを NFS と SMB で読むまで、プロトコルの版とクライアントのキャッシュでどれだけ違うか](notes/s3-access-points-write-read-over-nfs-versions.md) | **新しいファイルは NFS でも SMB でも数 ms で読めました。** NFSv3 の既定のマウントでは新しいディレクトリの最初の 1 件が約 28 秒遅れ、UNIX ボリュームを Linux の既定のオプションで SMB マウントすると、10 ms ごとに開き直す読み方では上書きが 120 秒以内に見えませんでした |
@@ -49,12 +50,12 @@ NAS 上のデータを、コピーを増やさずに分析・AI・アプリケ�
 | 14 | バケットとボリュームの間のサーバー側コピーは、どの用途で使い、どの用途で使わないか | [S3 Access Points のサーバー側コピーは、どの用途で使い、どの用途で使わないか](notes/s3-access-points-server-side-copy-use-cases.md) |
 | 15 | S3 Files のバケットと FSx for ONTAP のボリュームの間でファイルを写すと、何が写り、どれだけ待つか | [S3 Files のバケットと FSx for ONTAP のボリュームをサーバー側コピーでつなぐ](notes/s3-files-and-access-points-bridged-by-copy.md) |
 | 16 | S3 Access Points で書いたファイルを NFS と SMB で読むまで、プロトコルの版とクライアントのキャッシュでどれだけ違うか | [S3 Access Points で書いたファイルを NFS と SMB で読むまで](notes/s3-access-points-write-read-over-nfs-versions.md) |
-| 17 | アクセス頻度の低いファイルを S3 Glacier 系へ移してボリュームから取り除く流れは、どの業界の用途に合い、どの AWS サービスや製品とつながるか | [ファイルを S3 Glacier 系へ移してボリュームから取り除く用途は戻しを待てるデータに限られ、連携できる AWS サービスの多くはバケット側にしかつながらない](notes/archive-use-cases-and-integrations.md) |
+| 17 | アクセス頻度の低いファイルを S3 Glacier 系へ移してボリュームから取り除く流れは、どの業界の用途に合い、どの AWS サービスや製品とつながるか | [S3 Glacier 系へ移して取り除く用途と連携先](notes/archive-use-cases-and-integrations.md) |
 | 18 | VPC 外で動くエージェントは、FSx for ONTAP のデータへどの経路で届くか（2026-12 のアップデート後） | [VPC 外のエージェントからデータへ届く経路](notes/agent-access-routes-after-reinvent-2026.md) |
 
 ---
 
-## 動く実装 — sibling リポジトリ
+## 動く実装 — 関連リポジトリ
 
 このモジュールの知見を実装したリファレンスアーキテクチャです。知見だけでは判断しにくい「実際にどう組むか」を示します。
 
@@ -62,6 +63,7 @@ NAS 上のデータを、コピーを増やさずに分析・AI・アプリケ�
 |---|---|---|
 | [S3 Burst on ONTAP Files](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files) | S3 API でデータを収集し、FlexCache の NFS/SMB で利用する。コピージョブなし、反映 p50 8 ms。HiL テストベンチ・EDA・レンダリング・IoT に向く | CFn + SAM。[解説記事](https://hakobiya.hatenablog.com/entry/fsxn-s3burst-flexcache-collect-s3-consume-files)。続編: [Part 2（3 つの経路の天井）](https://hakobiya.hatenablog.com/entry/fsxn-s3burst-throughput-ceilings-three-paths)、[S3 Files の速さと月額の実測](https://hakobiya.hatenablog.com/entry/fsxn-s3files-value-measured)（English: [dev.to](https://dev.to/aws-builders/i-measured-the-speed-and-monthly-cost-of-amazon-s3-files-which-lets-you-use-s3-as-files-and-how-1970)） |
 | [ファイルポータル UI (Amplify Gen2)](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/amplify-portal) | NAS 上のファイルに VPN なしでブラウザアクセス + AI 処理（分類・異常検知・セマンティック検索）。Nextcloud との併用も可能 | Amplify Gen2 + Bedrock。[解説記事](https://hakobiya.hatenablog.com/entry/fsxn-file-portal-1-browser-access) |
+| [archive-verify-delete](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete)（FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns） | アクセス頻度の低いファイルを S3 Glacier 系のバケットへ写し、照合と承認の後にボリュームから取り除く。S3 のオブジェクトをボリュームへ取り込む向きも持つ | AWS SAM + AWS Step Functions + AWS Lambda + AWS Fargate。実測は [測定の記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/blob/main/solutions/data-lifecycle/archive-verify-delete/README.md#測定の記録) |
 | [Lakehouse 連携](https://github.com/Yoshiki0705/FSx-for-ONTAP-Lakehouse-Integrations) | Athena / Glue / Spark から S3 AP 経由でファイルを分析。データは NAS に残したまま | S3 AP + Glue / Athena |
 | [Agentic RAG](https://github.com/Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG) | 権限を意識した RAG。**元の ACL が引き継がれるのではなく、権限を別の索引に再構成して検索時に判定**します（[平坦化の意味](notes/reaching-data-without-copies.md#権限が平坦化されることの意味)を読んでから） | CDK + Bedrock |
 

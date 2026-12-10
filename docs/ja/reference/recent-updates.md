@@ -233,7 +233,7 @@ NFS/SMB で稼働するレガシーアプリとクラウドネイティブアプ
 | 設計への影響 | 関連ノート |
 |---|---|
 | 「S3 API でできること」の範囲がアプリケーションアーキテクチャに拡大 | [S3 AP は「S3 として使える」わけではない](../domains/data-utilization/notes/s3-access-point-constraints.md) |
-| Fargate から S3 API で直接アクセスすれば NFS クライアント設定が不要 | [データ活用ドメイン — 動く実装](../domains/data-utilization/README.md#動く実装--sibling-リポジトリ) |
+| Fargate から S3 API で直接アクセスすれば NFS クライアント設定が不要 | [データ活用ドメイン — 動く実装](../domains/data-utilization/README.md#動く実装--関連リポジトリ) |
 
 出典: [AWS Storage Blog](https://aws.amazon.com/blogs/storage/bridge-legacy-and-modern-applications-with-amazon-s3-access-points-for-amazon-fsx/)
 

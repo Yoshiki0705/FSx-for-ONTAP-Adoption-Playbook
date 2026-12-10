@@ -62,7 +62,7 @@ graph TD
 | 상한값에 걸리지 않는지 확인하고 싶다 | [상한값·쿼터](../ja/reference/limits/) | [설계](../en/playbooks/02-design/) (English) |
 | S3 API나 분석 플랫폼에서 접근하고 싶다 | [FSx for ONTAP S3 AP 전제 조건](../ja/domains/data-utilization/notes/s3-access-point-constraints.md) (日本語) | [액세스 포인트 정책 작성 방법](../en/domains/security-governance/notes/access-point-authorization-layers.md) (English) |
 | **접근 빈도가 낮은 파일을 S3 Glacier 계열로 옮기고 볼륨에서 제거하고 싶다** | [S3 Glacier 계열로 옮겨 제거하는 용도와 연계 대상](../ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) (日本語) | [아카이브 클래스로 옮기는 방식 비교](../ja/reference/comparison/archive-tiering-library-options.md) (日本語) |
-| **S3 데이터를 볼륨으로 가져와 파일 권한 아래에 두고 싶다** | [가져온 파일의 소유자·ACL·감사](../en/domains/security-governance/notes/access-point-authorization-layers.md#owner-acl-and-audit-for-files-created-by-ingest-copyobject) (English) | [S3 Glacier 계열로 옮겨 제거하는 용도와 연계 대상](../ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) (日本語) |
+| **S3 데이터를 볼륨으로 가져오고, 대상 디렉터리에서 파일에 어떤 권한이 적용되는지 확인하고 싶다** | [가져온 파일의 소유자·ACL·감사](../en/domains/security-governance/notes/access-point-authorization-layers.md#owner-acl-and-audit-for-files-created-by-ingest-copyobject) (English) | [S3 Glacier 계열로 옮겨 제거하는 용도와 연계 대상](../ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) (日本語) |
 | AI / ML 학습 데이터를 두고 실험별로 분기하고 싶다 | [학습 데이터셋 버전과 실험 브랜치의 제약](../ja/domains/data-utilization/notes/dataset-versions-and-experiment-branches.md) (日本語) | [실험 브랜치를 배포할 때 제한할 3가지 대상](../ja/domains/security-governance/notes/self-service-without-storage-admin.md) (日本語) |
 
 위 링크에 대해 알아 두실 두 가지입니다.
