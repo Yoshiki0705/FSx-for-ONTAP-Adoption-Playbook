@@ -119,6 +119,9 @@ MUTATING = re.compile(
       (?:create|update|put|modify|delete|initiate|complete|lock|enable|associate|tag)-
   | -X\s*(?:POST|PATCH|PUT|DELETE)
   | --method\s*(?:POST|PATCH|PUT|DELETE)
+  # A helper script that takes the REST verb as an argument (`ontap.py PATCH /api/...`) is as
+  # mutating as curl -X PATCH. Without this line such a call passed every BLOCK pattern.
+  | \b(?:POST|PATCH|PUT|DELETE)\s+['"]?/api/
   # ONTAP CLI. The verb must sit within two words of the object and be followed by a flag.
   # Real invocations carry flags - `volume delete` alone is not a complete ONTAP command, it
   # needs -vserver and -volume - and prose does not.
@@ -258,8 +261,21 @@ SELFTEST_CASES: list[tuple[int, str, str]] = [
     ),
     (
         2,
-        "enable snapshot locking on an existing volume",
-        "volume modify -vserver vs1 -volume vol1 -snapshot-locking-enabled true",
+        "disable snapshot locking (not the enable-only route)",
+        "volume modify -vserver vs1 -volume vol1 -snapshot-locking-enabled false",
+    ),
+    (
+        2,
+        "enable snapshot locking chained with another command",
+        "volume modify -vserver vs1 -volume vol1 -snapshot-locking-enabled true && make all",
+    ),
+    (
+        2,
+        "enable snapshot locking and set an expiry in one command",
+        (
+            "volume modify -vserver vs1 -volume vol1 -snapshot-locking-enabled true"
+            " -snaplock-expiry-time '11/10/2026 09:00:00'"
+        ),
     ),
     (
         2,
@@ -295,10 +311,18 @@ SELFTEST_CASES: list[tuple[int, str, str]] = [
     ),
     (
         2,
-        "snapshot locking via ONTAP REST",
+        "create a volume with snapshot locking via ONTAP REST",
         (
-            "curl -sk -X PATCH https://127.0.0.1:18443/api/storage/volumes/uuid"
-            " -d '{\"snapshot_locking_enabled\":true}'"
+            "curl -sk -X POST https://127.0.0.1:18443/api/storage/volumes"
+            ' -d \'{"name":"v1","snapshot_locking_enabled":true}\''
+        ),
+    ),
+    (
+        2,
+        "helper script that sets a snapshot expiry over REST",
+        (
+            "python3 ontap.py PATCH /api/storage/volumes/uuid/snapshots/s1"
+            ' \'{"snaplock_expiry_time":"2026-12-11T00:00:00Z"}\''
         ),
     ),
     # Other immutability features
@@ -382,6 +406,24 @@ SELFTEST_CASES: list[tuple[int, str, str]] = [
 ASK_CASES: list[tuple[str, str, str]] = [
     (
         "ask",
+        "enable snapshot locking on an existing volume (ONTAP CLI)",
+        "volume modify -vserver vs1 -volume vol1 -snapshot-locking-enabled true",
+    ),
+    (
+        "ask",
+        "enable snapshot locking on an existing volume (ONTAP REST)",
+        (
+            "curl -sk -X PATCH https://127.0.0.1:18443/api/storage/volumes/uuid"
+            " -d '{\"snapshot_locking_enabled\":true}'"
+        ),
+    ),
+    (
+        "ask",
+        "enable snapshot locking through a REST helper script",
+        "python3 ontap.py PATCH /api/storage/volumes/uuid '{\"snapshot_locking_enabled\":true}'",
+    ),
+    (
+        "ask",
         "file system deletion may silently not happen",
         "aws fsx delete-file-system --file-system-id fs-0123456789abcdef0",
     ),
@@ -434,6 +476,51 @@ ASK_PATTERNS: list[tuple[str, str]] = [
     ),
 ]
 
+# --------------------------------------------------------------------------
+# Exception to Tier 1: enabling snapshot locking on an existing volume, alone.
+#
+# The volume flag locks no snapshot by itself. What cannot be undone is a locked snapshot: an
+# expiry set on a snapshot, or a snapshot policy with a retention period on a volume that has the
+# flag. The flag cannot be turned off again until every locked snapshot has expired and been
+# deleted, and a volume that holds an unexpired locked snapshot cannot be deleted. Setting an
+# expiry, a retention period, SnapLock and every other area stay BLOCK.
+#
+# The flag alone goes to the human as an ask, decided by the user on 2026-12-10: a verification the
+# human has scoped (a throwaway volume, a stated lock period) should not need the command typed by
+# hand. Kept strictly narrow: one command with no chaining or substitution, no immutability term
+# other than the flag, `volume modify` or a REST PATCH on one volume, and the value `true`.
+# --------------------------------------------------------------------------
+LOCKING_ENABLE_AREA = "Snapshot locking / Tamperproof Snapshot"
+_LOCKING_FLAG = re.compile(r"(?i)^snapshot[-_]locking[-_]enabled$")
+_CHAINING = re.compile(r"[;&|\n`]|\$\(")
+LOCKING_ENABLE_FORMS = (
+    re.compile(r"(?i)\bvolume\s+modify\s.*-snapshot-locking-enabled\s+true\b"),
+    re.compile(
+        r"""(?i)(?:-X\s*PATCH|--method\s*PATCH|\bPATCH)\s+['"]?\S*/api/storage/volumes/[\w-]+(?=['"\s]|$)"""
+        r""".*["']?snapshot_locking_enabled["']?\s*:\s*true\b"""
+    ),
+)
+LOCKING_ENABLE_REASON = (
+    "ボリュームの Snapshot ロックの有効化です。有効化だけでは Snapshot はロックされません。"
+    "ただし、ボリュームの Snapshot ポリシーに保持期間（retention_period）があると、有効化の後に"
+    "そのポリシーで取られる Snapshot がロックされます。有効化は、ロック済みの Snapshot がすべて"
+    "期限を過ぎて削除されるまで元に戻せず、期限内のロック済み Snapshot がある間はボリュームを"
+    "削除できません。対象のボリューム、そのポリシー、使うロック期間を会話で示してから承認してください。"
+)
+
+
+def locking_enable_only(command: str) -> bool:
+    """True when the command only enables snapshot locking on one existing volume."""
+    if _CHAINING.search(command):
+        return False
+    areas, matches = find_matches(command)
+    if areas != [LOCKING_ENABLE_AREA] or not matches:
+        return False
+    if not all(_LOCKING_FLAG.match(m) for m in matches):
+        return False
+    return any(form.search(command) for form in LOCKING_ENABLE_FORMS)
+
+
 ASK_MESSAGE = """\
 CONFIRM REQUIRED: {why}
 
@@ -446,8 +533,11 @@ def verdict(command: str) -> str:
 
     Order matters: BLOCK is evaluated first so a broader ASK pattern can never
     downgrade an irreversible operation into a prompt the human might approve
-    without seeing the retention consequence.
+    without seeing the retention consequence. The one exception is checked before
+    it: `locking_enable_only`, which admits nothing but the volume flag.
     """
+    if locking_enable_only(command):
+        return "ask"
     if evaluate(command) == 2:
         return "block"
     for pattern, _why in ASK_PATTERNS:
@@ -457,6 +547,8 @@ def verdict(command: str) -> str:
 
 
 def ask_reason(command: str) -> str:
+    if locking_enable_only(command):
+        return LOCKING_ENABLE_REASON
     for pattern, why in ASK_PATTERNS:
         if re.search(pattern, command, re.IGNORECASE):
             return why
