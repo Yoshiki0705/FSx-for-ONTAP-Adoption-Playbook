@@ -81,7 +81,7 @@ The decision cannot be made on per-GB cost alone.
 
 | Data characteristics | Tiering suitability |
 |---|---|
-| Rarely read after being written (archives, audit log retention) | Well suited |
+| Rarely accessed after being written (archives, audit log retention) | Well suited |
 | Periodically scanned in full (backup targets, index rebuilds) | **Request charges accumulate** |
 | Access frequency unknown | Measure first, then decide |
 
@@ -169,7 +169,7 @@ graph TD
     C --> C1[Capacity pool also incurs<br/>per-request charges]
 
     C1 --> ACC{How often was capacity-pool data<br/>read during the measurement period}
-    ACC -->|Rarely read| TIER[Tiering is suitable]
+    ACC -->|Rarely accessed| TIER[Tiering is suitable]
     ACC -->|Periodically read| STAY[Keeping on SSD may be cheaper]
     ACC -->|Not measured| MEASURE[Measure access frequency]
 
