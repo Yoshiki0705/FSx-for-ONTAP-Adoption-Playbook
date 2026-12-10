@@ -61,6 +61,8 @@ graph TD
 | **想將既有產品與 FSx for ONTAP 組合** | [依課題劃分的 ISV / SaaS 解決方案圖](../en/reference/isv-solution-map.md) (English) | [未達收錄標準的候選](../en/reference/isv-solution-map.md#candidates-that-did-not-meet-the-bar) (English) |
 | 想確認設計是否觸及上限值 | [上限值與配額](../ja/reference/limits/) | [設計](../en/playbooks/02-design/) (English) |
 | 想透過 S3 API 或分析平台存取 | [FSx for ONTAP S3 AP 的前提條件](../ja/domains/data-utilization/notes/s3-access-point-constraints.md) (日本語) | [存取點政策的寫法](../en/domains/security-governance/notes/access-point-authorization-layers.md) (English) |
+| **想把存取頻率低的檔案移到 S3 Glacier 類儲存，並從磁碟區中移除** | [移到 S3 Glacier 類並移除的用途與整合對象](../ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) (日本語) | [移到封存類儲存的機制比較](../ja/reference/comparison/archive-tiering-library-options.md) (日本語) |
+| **想把 S3 資料匯入磁碟區，並置於檔案權限之下** | [匯入檔案的擁有者、ACL 與稽核](../en/domains/security-governance/notes/access-point-authorization-layers.md#owner-acl-and-audit-for-files-created-by-ingest-copyobject) (English) | [移到 S3 Glacier 類並移除的用途與整合對象](../ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) (日本語) |
 | 想存放 AI / ML 訓練資料並依實驗分支 | [訓練資料集版本與實驗分支的限制](../ja/domains/data-utilization/notes/dataset-versions-and-experiment-branches.md) (日本語) | [發放實驗分支時要約束的三個對象](../ja/domains/security-governance/notes/self-service-without-storage-admin.md) (日本語) |
 
 關於上述連結，有兩點需要了解。
