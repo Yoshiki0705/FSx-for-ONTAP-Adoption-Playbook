@@ -671,6 +671,43 @@
         {"path": "docs/ja/reference/ontap-release-features-and-fsx-for-ontap.md"}
       ],
       "rationale": "The table separates the release-note text from the check on a real file system and marks every row not yet checked as not confirmed, so the page makes no claim beyond what was observed."
+    },
+    {
+      "id": "wl-archive-rarely-accessed-files-to-glacier",
+      "question": "Can I move rarely accessed files from an FSx for ONTAP volume to S3 Glacier and remove them from the volume?",
+      "keywords": [
+        {
+          "en": ["S3 Glacier", "Glacier", "archive", "archiving"],
+          "ja": ["S3 Glacier", "Glacier", "アーカイブ"]
+        }
+      ],
+      "category": "workload",
+      "scope": "hub",
+      "targets": [
+        {"path": "docs/ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md"}
+      ],
+      "rationale": "The note separates the uses that can wait for a restore from those that cannot, and links the serverless implementation that copies, verifies and removes after approval."
+    },
+    {
+      "id": "wl-ingest-s3-objects-under-file-permissions",
+      "question": "When I ingest S3 objects into an FSx for ONTAP volume through an S3 access point, who owns the files and where is the caller recorded?",
+      "keywords": [
+        {
+          "en": ["ingest", "ingested", "CopyObject"],
+          "ja": ["取り込", "CopyObject"]
+        },
+        {
+          "en": ["owner", "ACL", "audit"],
+          "ja": ["所有者", "ACL", "監査"]
+        }
+      ],
+      "category": "workload",
+      "scope": "hub",
+      "targets": [
+        {"path": "docs/ja/domains/security-governance/notes/access-point-authorization-layers.md"},
+        {"path": "docs/en/domains/security-governance/notes/access-point-authorization-layers.md", "anchor": "owner-acl-and-audit-for-files-created-by-ingest-copyobject"}
+      ],
+      "rationale": "The note's ingest section records the owner, ACL inheritance and audit results measured with a workgroup local user, an AD user and an OIDC caller."
     }
   ]
 }

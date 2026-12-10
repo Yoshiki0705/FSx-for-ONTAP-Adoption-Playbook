@@ -69,7 +69,7 @@ lang: ja
 | tokenomics-foundation | https://www.linuxfoundation.org/press/linux-foundation-launches-the-tokenomics-foundation-to-define-the-economics-and-roi-of-ai-value | 2026-11-09 | 90 | Tokenomics の定義・ロードマップ・技術推進委員会の進捗。Big-T / 認定プログラムの公開状況 |
 | focus-spec | https://focus.finops.org/ | 2026-11-09 | 90 | FOCUS の現行版。トークンコストのテレメトリ（v1.5+）が追加されたか |
 | finops-framework | https://www.finops.org/framework/ | 2026-11-09 | 90 | FinOps Framework の能力・ドメイン。AI コストに関する更新 |
-| aws-fsx-ontap-pricing | https://aws.amazon.com/fsx/netapp-ontap/pricing/ | 2026-11-09 | 30 | FSx for ONTAP の課金次元。容量プールのリクエスト課金・S3 Access Points の課金の記載 |
+| aws-fsx-ontap-pricing | https://aws.amazon.com/fsx/netapp-ontap/pricing/ | 2026-12-10 | 30 | FSx for ONTAP の課金次元。容量プールのリクエスト課金・S3 Access Points の課金の記載 |
 | aws-cost-optimization-pillar | https://docs.aws.amazon.com/wellarchitected/latest/cost-optimization-pillar/welcome.html | 2026-11-09 | 90 | AWS Well-Architected のコスト最適化の原則。確保量課金リソースの扱い |
 | aws-bedrock-kb-datasource | https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-ds.html | 2026-11-09 | 90 | Bedrock Knowledge Bases のデータソース要件。S3 以外の経路が追加されたか |
 | azure-finops | https://learn.microsoft.com/azure/cost-management-billing/finops/ | 2026-11-09 | 90 | Microsoft の FinOps ガイダンス（中立性のための対等な一次情報） |
