@@ -1,5 +1,7 @@
 # Amazon FSx for NetApp ONTAP — Adoption Playbook
 
+FSx for ONTAP を採用するか、どう構成し、どう移し、どう運用するかを判断するための知見集です。知見ごとに、測定した環境と証拠の区分（[知見の分類ポリシー](docs/ja/evidence-policy.md)）を示します。
+
 ## 対象読者
 
 - FSx for ONTAP の採用可否や構成を判断するアーキテクト
@@ -17,7 +19,7 @@
 - 個別環境での採用判断や調達判断
 - 法務、コンプライアンス、規制上の最終判断
 
-公開情報に基づく判断材料と、文書化された事実から明確に分離した構築者の観測・設計上の見解は対象です。
+このリポジトリが扱うのは、公開情報に基づく判断材料と、構築者の観測や設計上の見解です。観測と見解は、文書に書かれた事実とは分けて書きます。
 
 ## 翻訳状況
 
@@ -53,9 +55,9 @@ Tier 1 の初回案内は 8 言語、Tier 2 のモジュールハブは日本語
 
 </details>
 
-> **最初の 1 行**: ファイルストレージの決定木は、適合しないと分かった時点で読むのをやめられる構造です。
-> 各モジュールの README は、そのモジュールが答える問いと対応するノートを一覧にしています。
-> 答えが未収録の問いは `_未追加_` と表示されます。
+> **読み方**: ファイルストレージの決定木は、適合しないと分かった時点で読むのをやめられます。
+> 各モジュールの README は、そのモジュールが答える問いと、対応するノートの一覧です。
+> 答えが未収録の問いは `_未追加_`（未追加）と表示されます。
 
 <details>
 <summary><strong>症状別の入口と収録内容</strong></summary>
@@ -75,16 +77,17 @@ Tier 1 の初回案内は 8 言語、Tier 2 のモジュールハブは日本語
 | **アクセスを絞りたいが手立てが多すぎる** | [アクセスを絞る手立ての比較](docs/ja/reference/comparison/access-restriction-options.md) — 手立ては 1 つの層に並んでいません |
 | **棚卸しの値が判断に使えない** | [棚卸しの値をどこから取るかの比較](docs/ja/reference/comparison/inventory-sources.md) — 設定情報から作った一覧は実態と一致しません |
 | **ONTAP 側の設定にどう届かせるか決まらない** | [ONTAP 側の設定に届く経路の比較](docs/ja/reference/comparison/ontap-configuration-routes.md) — どの経路でもテンプレートの管理外に出ます |
+| **ボリュームの使用量を下げたい（アクセス頻度の低いファイルを S3 Glacier 系へ移したい）** | [S3 Glacier 系へ移して取り除く用途と連携先](docs/ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) — 元のパスで開けなくなってよく、戻しを待てるデータに限られます |
 
 ---
 
 ### いま読める知見
 
-各ノートは「1 ファイル = 1 論点」で、**一次情報の出典**と**自分の環境で確かめる手順**を必ず含みます。
+各ノートは「1 ファイル = 1 論点」で、**一次情報の出典**と**自分の環境で確かめる手順**を必ず含みます。証拠の区分は、各ノートの冒頭（frontmatter の `evidence`）にあります。表に出る ONTAP の用語（SVM、aggregate、LIF、igroup など）は[用語集](docs/ja/reference/glossary/)で確認できます。
 
 | 知見 | 答えていること |
 |---|---|
-| [容量が余っていても書けなくなる](docs/ja/playbooks/01-assess/notes/counting-bytes-is-not-counting-files.md) | AWS 文書は inode の既定値を 648 GiB で上限としますが、2026-08-06 の観測では容量に比例しました。自環境の値を確認します |
+| [容量が余っていても書けなくなる](docs/ja/playbooks/01-assess/notes/counting-bytes-is-not-counting-files.md) | AWS の文書は、648 GiB 以上のボリュームの inode の数が既定で 21,251,126 個に頭打ちになると記載しています。2026-08-06 の観測では、1 TiB と 2 TiB のボリュームで inode の数が容量に比例し、頭打ちになっていませんでした。自環境の値を確認します |
 | [高ファイル数のワークロードに合うかは名前空間の形で決まる](docs/ja/playbooks/01-assess/notes/file-count-fit-depends-on-namespace-shape.md) | 総ファイル数では決まりません。inode・最大ディレクトリ・操作の集中を別々に見積もります |
 | [デプロイタイプは一度しか決められない](docs/ja/playbooks/02-design/notes/deployment-type-is-decided-once.md) | 可用性の選択がスケールアウトの上限も決めます。Multi-AZ は HA ペア 1 組で固定です |
 | [ACL 保持は権限の問題であってツールの問題ではない](docs/ja/playbooks/03-migrate/notes/preserving-acls-during-migration.md) | 既定値のまま実行すると ACL が黙って落ち、それでも「成功」で終わります |
@@ -92,26 +95,26 @@ Tier 1 の初回案内は 8 言語、Tier 2 のモジュールハブは日本語
 | [IaC の境界は API の表面で決まる](docs/ja/playbooks/04-build/notes/what-iac-cannot-reach.md) | テンプレートが成功しても構成は完成しません。ONTAP レベルの設定は届きません |
 | [本番投入前レビュー](docs/ja/playbooks/04-build/checklists/pre-production-review.md) | 不可逆な設定と、本番前に実際に試しておく項目のチェックリスト |
 | [監視は平均値で失敗する](docs/ja/playbooks/05-operate/notes/monitoring-fails-on-averages.md) | 閾値より先に統計値を決める理由。待機系ノードが平均を引き下げます |
-| [パッチ公開後 14 日以内にウィンドウがなければメンテナンスが実施される](docs/ja/playbooks/05-operate/notes/maintenance-cannot-be-deferred.md) | SSD 90% 超と route 不足が、パッチ適用を悪化させます |
+| [パッチ公開後 14 日以内にウィンドウがなければメンテナンスが実施される](docs/ja/playbooks/05-operate/notes/maintenance-cannot-be-deferred.md) | SSD の使用率が 90% を超えていると、パッチ適用の間、スループットが一時的に絞られます。Multi-AZ で route table に空きがなく route が欠けていると、パッチ適用の間、接続中のクライアントが切断されます |
 | [階層化の既定値は作成方法で違う](docs/ja/playbooks/06-optimize/notes/tiering-defaults-differ-by-creation-method.md) | コンソールと IaC で既定のポリシーが違います。変更は戻せる順に試します |
 | [Snapshot があることと復旧できることは別](docs/ja/domains/data-protection/notes/snapshots-are-not-a-recovery-plan.md) | 仕組みごとに守れる障害が違います。Snapshot はボリュームと一緒に失われます |
 | [SnapLock は有効化とロックが別](docs/ja/domains/data-protection/notes/snaplock-and-layered-ransomware-readiness.md) | 不可逆な選択が 3 段あります。特権削除は満了後には使えません |
 | [FSx for ONTAP S3 AP は「S3 として使える」わけではない](docs/ja/domains/data-utilization/notes/s3-access-point-constraints.md) | AP の作成は同一アカウント・同一リージョンに限定されます。クロスアカウント利用は両アカウント側の許可が必要です |
 | [AWS Transform の Finalize は後片付けではなく、物理容量が最大になる工程](docs/ja/playbooks/03-migrate/notes/atx-finalize-flexclone-capacity.md) | FlexClone のスプリットで移行データ 1 本分の物理容量が一時的に必要になります |
 | [S3 Access Point は全リクエストを 1 つの ID で認可する](docs/ja/domains/data-utilization/notes/reaching-data-without-copies.md) | 元の ACL は AI / RAG のパイプラインに引き継がれません |
-| [アクセス頻度の低いファイルを S3 Glacier 系へ移してボリュームから取り除く用途は、戻しを待てるデータに限られる](docs/ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) | 業種ごとに合う用途と、AWS のサービスや製品がバケット側と Access Point 側のどちらにつながるかを整理します。写す・照合する・承認の後に取り除く・S3 から戻すサーバーレスの実装は [archive-verify-delete](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete) にあります |
-| [S3 から取り込んだファイルの所有者は、Access Point に結び付けたユーザーになる](docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#取り込みcopyobjectで作ったファイルの所有者acl監査) | 親ディレクトリの ACL は継承されます。呼び出し元の ID は ONTAP の監査には残らず、CloudTrail に残ります。ワークグループのローカルユーザー、AD のユーザー、OIDC でサインインした呼び出し元での実測を含みます |
-| [保存時の暗号化は自動、転送時は方式ごとに条件が異なる](docs/ja/domains/security-governance/notes/what-the-platform-gives-and-what-stays-yours.md) | 監査ログには記録されない読み取りがあります。1 オブジェクトにつき最初の 1 回だけです |
-| [単一接続で測った値はストレージの性能ではない](docs/ja/domains/performance/notes/a-single-connection-measures-the-client.md) | 近い値でも、当たっている上限は別物です。EC2 のフロー単位の上限と、サービス側のクライアント単位のクォータを区別します。値は S3-Burst-on-ONTAP-Files の実測からの引用で、このリポジトリでは再測定していません |
-| [スループットは 1 つの設定値では決まらない](docs/ja/domains/performance/notes/where-throughput-is-determined-and-shared.md) | 第 2 世代 Single-AZ は最大 12 HA ペア、ブロック構成は最大 6。FlexVol は 1 HA ペアの aggregate に配置されます |
-| [ディレクトリ 1 つの大きさにはファイル数と別の上限がある](docs/ja/domains/performance/notes/directory-size-is-capped-separately-from-file-count.md) | ONTAP 一般の TR は既定 320 MB で通常の名前 4,341,758 個、日本語名で 2,129,918 個と記載します。FSx for ONTAP での挙動は未確認です |
-| [FlexGroup は新しいファイルを作るときに分散し、置いた後は動かさない](docs/ja/domains/performance/notes/flexgroup-balances-at-file-creation-not-afterward.md) | ONTAP 一般の TR は、置き場所が作成時に決まり、FlexVol から変換しても既存データは再配置されないと記載します。AWS は AWS DataSync での移行を推奨しています。TR の値は FSx for ONTAP では一部未確認です |
+| [アクセス頻度の低いファイルを S3 Glacier 系へ移してボリュームから取り除く用途は、元のパスで開けなくなってよく、戻しを待てるデータに限られる](docs/ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) | 元のパスで開き続けたいファイルは、移さずに容量プールへの階層化で扱います（[階層化ポリシーの比較](docs/ja/reference/comparison/tiering-policies.md)）。連携できる AWS のサービスや製品の多くは、FSx for ONTAP の S3 Access Points ではなく、アーカイブ用のバケットにつながります。取り除いた後に残る写しは、そのバケットのオブジェクトだけです。実装（archive-verify-delete）はバケットに Object Lock などの書き換え不能な保存を設定しないので、権限があれば削除できます。取り除く前に、ボリュームのバックアップの有無と保持期間を確かめてください。実装は、下の「関連リポジトリ」の表の S3AccessPoints-Serverless-Patterns の行にあります |
+| [S3 から取り込んだファイルの所有者は、Access Point に結び付けたユーザーになる](docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#取り込みcopyobjectで作ったファイルの所有者acl監査) | 取り込み（バケットから Access Point への `CopyObject`）で NTFS ボリューム（WINDOWS タイプの Access Point）に作ったファイルは、取り込み先の親ディレクトリの ACL を継承します。Access Point に結び付けたユーザーが親に書き込めないと、取り込みは `AccessDenied` になります。ファイルごとの権限を取り込み時に指定する手段は、測定では見つかりませんでした。UNIX ボリュームは別の結果で、ノートに書いています。ONTAP の監査は、監査を有効にして、SACL（UNIX ボリュームでは NFSv4 の監査 ACE）を付けた場所の下の操作だけを記録します（付けない親の下では 0 件でした）。記録される主体は、NTFS ボリュームでは Access Point に結び付けたユーザーの SID、UNIX ボリュームでは数値の uid と gid で、どちらでも呼び出した IAM 側の主体は残りません。呼び出した主体は、Access Point に構成した CloudTrail の S3 データイベント（既定では記録されません）に残ります。2 つの記録に共通する項目は、キーと時刻だけです。S3 Glacier の復元を待つ取り込みは、実行が復元の完了を確認した時点で承認の有効期間（既定 24 時間）が過ぎていると、復元の料金を払ってもコピーされません。実行は既定で 30 分ごとに完了を確かめるので、復元が終わってから最大 1 間隔遅れて気づきます。測定は ONTAP 9.19.1P4D3、同じアカウントのバケットからの `CopyObject` で、ワークグループのローカルユーザー、AD のユーザー、Amazon Cognito でサインインした OIDC の呼び出し元（この 1 構成だけ）を含みます |
+| [保存時の暗号化は自動、転送時は方式ごとに条件が異なる。監査ログには記録されない読み取りがある](docs/ja/domains/security-governance/notes/what-the-platform-gives-and-what-stays-yours.md) | 1 つのオブジェクトで SMB の監査に記録されるのは、最初の読み取りと最初の書き込みだけです。2 回目以降の読み取りは残らないので、何回読んだかは監査ログから答えられません |
+| [単一接続で測った値はストレージの性能ではない](docs/ja/domains/performance/notes/a-single-connection-measures-the-client.md) | 単一の接続で測った値は、ストレージではなくクライアント側の上限に近い値になることがあります。当たっている上限が、EC2 のフロー単位の上限か、サービス側のクライアント単位のクォータかで、値の意味が変わります。値は S3-Burst-on-ONTAP-Files の実測からの引用で、このリポジトリでは再測定していません |
+| [スループットは 1 つの設定値では決まらない](docs/ja/domains/performance/notes/where-throughput-is-determined-and-shared.md) | 第 2 世代 Single-AZ は最大 12 HA ペアです。ブロックプロトコルを使うファイルシステムは 6 HA ペア以下です。FlexVol は 1 HA ペアの aggregate に配置されます |
+| [ディレクトリ 1 つの大きさにはファイル数と別の上限がある](docs/ja/domains/performance/notes/directory-size-is-capped-separately-from-file-count.md) | NetApp の Technical Report（以下 TR）は、ONTAP 一般の値として、ディレクトリ 1 つの既定の大きさ 320 MB で、通常の名前なら 4,341,758 個、日本語名なら 2,129,918 個と記載します。FSx for ONTAP での挙動は未確認です |
+| [FlexGroup は新しいファイルを作るときに分散し、置いた後は動かさない](docs/ja/domains/performance/notes/flexgroup-balances-at-file-creation-not-afterward.md) | NetApp の TR は、ONTAP 一般では、置き場所が作成時に決まり、FlexVol から変換しても既存データは再配置されないと記載します。AWS は AWS DataSync での移行を推奨しています。TR の値は FSx for ONTAP では一部未確認です |
 | [ボリュームの操作時間メトリクスから p99 は出せない](docs/ja/domains/performance/notes/what-you-cannot-read-from-cloudwatch.md) | read/write/metadata の時間合計 ÷ 回数合計は平均です。ほかの系列には別の統計と次元があります |
 | [課金は「確保した量」と「使った量」に分かれる](docs/ja/domains/cost/notes/provisioned-versus-consumed.md) | 階層化には読み書きのリクエスト課金が伴います。重複排除は請求を下げません |
 | [ボリュームのセキュリティスタイルが権限評価のモデルを決める](docs/ja/domains/multiprotocol-identity/notes/security-style-and-permission-evaluation.md) | ID マッピングを止めても NTFS スタイルの SMB アクセスは止まりません |
 | [AD への依存は参加時ではなく生涯続く](docs/ja/domains/multiprotocol-identity/notes/ad-dependency-lasts-the-lifetime.md) | 資格情報の失効は平常時に無症状で、次のメンテナンスで顕在化します |
 | [SMB を提供できない SVM がある](docs/ja/domains/multiprotocol-identity/notes/smb-service-lost-on-cifs-server-delete.md) | 原因は作成時期ではなく CIFS サーバーの削除です。ONTAP REST で作り直せば戻ります |
-| [監査宛先の枯渇はアクセスを止める](docs/ja/domains/security-governance/notes/audit-log-space-and-client-access.md) | 止まるのは満杯の瞬間ではなく、書き込み失敗を示す EMS は参照できません |
+| [監査宛先の枯渇はアクセスを止める](docs/ja/domains/security-governance/notes/audit-log-space-and-client-access.md) | 止まるのは満杯になった瞬間ではなく、観測できない緩衝が吸収し切った時点です。書き込み失敗を直接示す EMS（`adt.dest.directory.full` など）は、利用者から参照できません |
 | [ブロックプロトコルの選択肢は世代と HA ペア数で先に狭まる](docs/ja/domains/block-storage/notes/protocol-choice-is-bounded-before-you-choose.md) | NVMe/TCP は第 2 世代のみ。iSCSI と同じ LIF を使い、ポート 4420 は要件表に載っていません |
 | [LUN の並べ方が決めているのは復旧の粒度](docs/ja/domains/block-storage/notes/lun-layout-decides-recovery-granularity.md) | 1 LUN 1 ボリュームは一律の推奨構成ではありません。`lun move` は無停止で WWID も変わりません |
 | [容量は 3 か所で数えられる](docs/ja/domains/block-storage/notes/capacity-is-counted-in-three-places.md) | 1,024 GiB の確保で aggregate は 907 GiB。予約付き LUN は書き込み 0 でも容量を食います |
@@ -286,30 +289,33 @@ Issue / Pull Request を歓迎します。執筆規約は [CONTRIBUTING.md](CONT
 
 ## 関連リポジトリ — 判断の場所と実装の場所
 
-**このリポジトリは判断を扱います。実装と実測はそれぞれのリポジトリにあります。**
-役割を分けているのは、同じことを 2 か所に書くと片方だけが更新され、古い側が新しい側を上書きするためです。
+このリポジトリを **Hub**、下の表のリポジトリを **Spoke**（関連リポジトリ）と呼びます。**Hub は、どの構成を選ぶか、何が不可逆か、どの値がどの条件で測られたかを書きます。Spoke は、テンプレート、スクリプト、測定の生データ、配備の手順を持ちます。** 同じことを 2 か所に書くと片方だけが更新され、古い側が新しい側を上書きするため、役割を分けています。
 
-**移る先は「何を決め終えたか」で決まります。**
+**FSx for ONTAP を使うと決めて、実際に組む段階に入ったら、Spoke を読みます。** 組む前に、その構成でよいかを確かめたいときは、Hub に戻ります。下の表は、状況から読む Spoke を引きます。
 
-| ここで決まったこと | 移る先 | そちらにあるもの |
+**Spoke のコードは、配備する前に読み、コミットを固定してください。** 各 Spoke は別々に更新され、Hub は中身を保証しません。Hub からのリンクは既定ブランチ（`main`）を指すので、読んだ時点と配備する時点で内容が変わりえます。テンプレートと Lambda のコードを自分で読み、配備するコミットを決めて、同じコミットを取得します。Spoke のテンプレートは、配備した自分のアカウントの権限で、リソース（IAM ロールを含むことがあります）を作ります。作るものを配備の前に確かめます。コンテナイメージを使う Spoke は、その手順に従って、イメージの出所を確かめます。
+
+**Hub が検査するのは、引用した主張が引用先に残っているかどうかだけです。** Hub が Spoke から引いた主張は、[引用索引](docs/ja/reference/cross-repo-index.md)の表に載せ、引用した文を特徴づける文字列が引用先のファイルにまだあるかを検査します。引用先のコードの安全性、正しさ、配備できることは、検査していません。
+
+| 状況 | 読む Spoke | Spoke にあるもの |
 |---|---|---|
-| **正本は Amazon S3、利用は読み取り中心** | [S3-Burst-on-ONTAP-Files](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files) | この構成を採るかの決定木（5 分岐）と、**ファイルプロトコルの性能実測**、ブロック（iSCSI / NVMe/TCP）と S3 Access Points の実測。このリポジトリの性能記述の多くはここからの引用です（[引用索引](docs/ja/reference/cross-repo-index.md)） |
-| **S3 Access Point でデータを出し、サーバーレスで処理する** | [FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns) | 処理パターンの実装（45+）と、ファイルシステムに対する運用パターン、S3 Access Points 経由のレイテンシ実測 |
+| **正本は Amazon S3、利用は読み取り中心** | [S3-Burst-on-ONTAP-Files](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files) | この構成を採るかの決定木（5 分岐）と、**ファイルプロトコルの性能実測**、ブロック（iSCSI / NVMe/TCP）と S3 Access Points の実測。Hub の性能記述の多くは、ここからの引用です（[引用索引](docs/ja/reference/cross-repo-index.md)） |
+| **S3 Access Point でデータを出し、サーバーレスで処理する** | [FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns) | 処理パターンの実装、ファイルシステムに対する運用パターン、S3 Access Points 経由のレイテンシ実測。パターンの数は、そちらの README が正です。ボリュームのファイルを S3 Glacier 系へ移し、照合と承認の後に取り除く実装と、S3 から取り込む実装は [archive-verify-delete](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete) です。使う前に、Hub の[用途と連携先のノート](docs/ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md)で、取り除く用途が合うかを確かめます |
 | **AI / RAG で使い、元の ACL を効かせたい** | [FSx-for-ONTAP-Agentic-Access-Aware-RAG](https://github.com/Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG) | Amazon Bedrock と AWS CDK による実装。**権限を別の索引に再構成して検索時に判定する**形です（[単一 ID 認可の制約](docs/ja/domains/data-utilization/notes/reaching-data-without-copies.md)を読んでから） |
-| **散在するエッジ / IoT のデータを集めてから分析したい** | [ONTAP-Edge-to-Cloud-AI](https://github.com/Yoshiki0705/ONTAP-Edge-to-Cloud-AI) | ONTAP に集約してから S3 Access Point 経由で Bedrock / Athena / SageMaker。**IoT 固有の差分だけを持ち、ストレージ層の選択はこちらを参照する分担**です |
-| **ランサムウェア対策をどの層で持つか** | [FSx-for-ONTAP-Cyber-Resilience-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns) | ONTAP ARP、FPolicy による事象駆動の対応、サードパーティ製品との統合 |
-| **監視の経路を決めた** | [FSx-for-ONTAP-Observability-integrations](https://github.com/Yoshiki0705/FSx-for-ONTAP-Observability-integrations) | メトリクス、アラート、自動対応の実装と、S3 Access Points 読み取りの階層別実測（[経路の比較](docs/ja/reference/comparison/observability-routes.md)で選んでから） |
+| **散在するエッジ / IoT のデータを集めてから分析したい** | [ONTAP-Edge-to-Cloud-AI](https://github.com/Yoshiki0705/ONTAP-Edge-to-Cloud-AI) | ONTAP に集約してから S3 Access Point 経由で Bedrock / Athena / SageMaker。**IoT 固有の差分だけを持ちます。ストレージ層の選択は、Hub の文書を参照します。** |
+| **ランサムウェア対策をどの層で持つか** | [FSx-for-ONTAP-Cyber-Resilience-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns) | ONTAP ARP、FPolicy による事象駆動の対応、SnapLock と Tamperproof Snapshot による不変性の設定、AWS Backup の論理エアギャップ ボールト、FlexClone と SnapMirror による復旧の手順、サードパーティ製品との統合 |
+| **監視の経路を決めた** | [FSx-for-ONTAP-Observability-integrations](https://github.com/Yoshiki0705/FSx-for-ONTAP-Observability-integrations) | 監査ログ、EMS イベント、FPolicy のファイル操作を監視基盤へ転送する実装、メトリクスとアラートの実装、S3 Access Points 読み取りの階層別実測（[経路の比較](docs/ja/reference/comparison/observability-routes.md)で選んでから） |
 | **分析基盤に載せる** | [FSx-for-ONTAP-Lakehouse-Integrations](https://github.com/Yoshiki0705/FSx-for-ONTAP-Lakehouse-Integrations) | Databricks / Snowflake / Athena / Glue / EMR との統合 |
 | **VMware から移す** | [VMware-Migration-EC2-ONTAP](https://github.com/Yoshiki0705/VMware-Migration-EC2-ONTAP) | Amazon EC2 と FSx for ONTAP への移行手順 |
-| **ECS / EKS のコンテナのデータストアにする** | [FSx-for-ONTAP-Container-Datastore-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-Container-Datastore-Patterns) | ECS on EC2 の NFS/SMB マウント、EKS on EC2 の NetApp Trident 永続ボリューム、Fargate の S3 Access Points 経由の 5 構成と CloudFormation テンプレート。**ドライバ選択やボリューム数の上限といった一般的な ONTAP 知見はこのリポジトリを参照する分担**です |
-| **データを FSx for ONTAP に置いたまま、アプリケーションをモダナイズする** | [FSx-for-ONTAP-App-Modernization-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-App-Modernization-Patterns) | データを FSx for ONTAP に残したままレガシーアプリケーションを近代化するパターン集（言語に依存しないスコープ）。現在の検証済みの実例は .NET のスライス 1 本（Windows 上の .NET Framework → Linux 上の .NET、一部サーバーレス）で、手順と CloudFormation テンプレートを提供する |
-| **FSx for ONTAP の S3 Access Points を、クライアントツール（AWS CLI、rclone、Mountpoint for Amazon S3、MCP クライアント等）から使う** | [FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns) | ツール別の手順、手動チェックリスト、互換性マトリクス、測定記録。**現状は確認前の雛形で、測定値はありません。** S3 Access Points の仕様と上限はこのリポジトリを参照する分担です |
+| **ECS / EKS のコンテナのデータストアにする** | [FSx-for-ONTAP-Container-Datastore-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-Container-Datastore-Patterns) | ECS on EC2 の NFS/SMB マウント、EKS on EC2 の NetApp Trident 永続ボリューム、Fargate の S3 Access Points 経由の 5 構成と CloudFormation テンプレート。**ドライバ選択やボリューム数の上限といった一般的な ONTAP 知見は、Hub の文書を参照します。** |
+| **データを FSx for ONTAP に置いたまま、アプリケーションをモダナイズする** | [FSx-for-ONTAP-App-Modernization-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-App-Modernization-Patterns) | データを FSx for ONTAP に残したままレガシーアプリケーションをモダナイズするパターン集（言語に依存しない範囲）。現在、実機で確認した実例は .NET の 1 本（Windows 上の .NET Framework から Linux 上の .NET への移行、一部サーバーレス）で、手順と CloudFormation テンプレートを提供します |
+| **FSx for ONTAP の S3 Access Points を、クライアントツール（AWS CLI、rclone、Mountpoint for Amazon S3、MCP クライアント等）から使う** | [FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns) | ツール別の手順、手動チェックリスト、互換性マトリクス、測定記録。**現状は確認前の雛形で、測定値はありません。** S3 Access Points の仕様と上限は、Hub の文書を参照します。 |
 
 **両方を通す順序がある場合は、決定ツリー側に書いてあります。**
 例として [ファイルストレージの決定木](docs/ja/reference/decision-trees/file-storage-selection.md#この決定木が送り出す先) は、
-終端 5 から先を扱わないことと、sibling 側の決定木へ渡す順序を明示しています。
+終端 5 から先を扱わないことと、Spoke の決定木へ渡す順序を明示しています。
 [コンテナから FSx for ONTAP をデータストアにできるか](docs/ja/reference/decision-trees/container-datastore-selection.md) も同様に、
-実行環境とドライバを決めたうえで、5 構成の実装を持つ sibling へ渡します。
+実行環境とドライバを決めたうえで、5 構成の実装を持つ Spoke へ渡します。
 
 ---
 

@@ -162,6 +162,9 @@ FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	docs/support-matrix-fsx-ontap-f
 FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	infrastructure/shared-backup-vault-lab/docs/verification-record.md	retraction	クロスリージョンでも同じ共有ボールトと復旧ポイントが受け手に見えます
 FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	infrastructure/shared-backup-vault-lab/docs/verification-record.md	retraction	ソースリージョンの list-copy-jobs に、宛先ボールト ARN（ap-northeast-3）付きで出ました
 FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	llms.txt	retraction	This repository holds **implementations**.
+FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	solutions/data-lifecycle/archive-verify-delete/README.en.md	retraction	I verified the behavior of this pattern with unit tests and with checks on AWS
+FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	solutions/data-lifecycle/archive-verify-delete/README.md	retraction	台帳やマニフェストの書き換えを、削除の前に検出します
+FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	solutions/data-lifecycle/archive-verify-delete/README.md	retraction	各ケースは 1 回だけ実行しました
 FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	solutions/flexcache/devops-cicd/README.md	retraction	に反映されるまで ~30 分かかる
 ONTAP-Edge-to-Cloud-AI	docs/en/agentic-ai-on-aws.md	retraction	The source of truth sits outside the AI.
 ONTAP-Edge-to-Cloud-AI	docs/en/iot-greengrass-flexcache-integration.md	retraction	In write-back mode, data commits to stable storage at the edge cache first.

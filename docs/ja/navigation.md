@@ -4,9 +4,9 @@
 
 ## 結論
 
-入口は 3 つです。**初見なら [自分の環境から引く](#自環境からの引き方) から始めてください。** 構成の特徴を選べば読む順序が決まります。
+入口は 4 つです。自分の環境の特徴から引く表、プロジェクトの進行から引く `playbooks/`、論点から引く `domains/`、選択肢を決める `reference/decision-trees/` です。**初見なら [自分の環境から引く](#自環境からの引き方) から始めてください。** 構成の特徴を選べば読む順序が決まります。
 
-プロジェクトの進行に沿って引くなら `playbooks/`、論点から引くなら `domains/`。どちらから入っても同じノートに到達します。選択肢が複数あって決めきれない場合は `reference/decision-trees/` から始めてください。
+どの入口から入っても、同じノートに着きます。選択肢が複数あって決めきれない場合は `reference/decision-trees/` から始めてください。
 
 ---
 
@@ -63,8 +63,9 @@ graph TD
 | **既存の製品を FSx for ONTAP と組み合わせたい** | [課題別 ISV / SaaS 選択肢マップ](reference/isv-solution-map.md) | [掲載基準を満たさないもの](reference/isv-solution-map.md#掲載基準を満たさないもの) |
 | 上限値に当たらないか確認したい | [上限値・クォータ](reference/limits/) | [設計](playbooks/02-design/) |
 | S3 API や分析基盤からアクセスしたい | [FSx for ONTAP S3 AP の前提条件](domains/data-utilization/notes/s3-access-point-constraints.md) | [アクセスポイントポリシーの書き方](domains/security-governance/notes/access-point-authorization-layers.md) |
-| **アクセス頻度の低いファイルを S3 Glacier 系へ移し、ボリュームから取り除きたい** | [S3 Glacier 系へ移して取り除く用途と連携先](domains/data-utilization/notes/archive-use-cases-and-integrations.md) | [アーカイブ用のクラスへ移す仕組みの比較](reference/comparison/archive-tiering-library-options.md) |
-| **S3 のデータをボリュームに取り込み、ファイルの権限の下に置きたい** | [取り込んだファイルの所有者・ACL・監査](domains/security-governance/notes/access-point-authorization-layers.md#取り込みcopyobjectで作ったファイルの所有者acl監査) | [S3 Glacier 系へ移して取り除く用途と連携先](domains/data-utilization/notes/archive-use-cases-and-integrations.md) |
+| **アクセス頻度の低いファイルを、元のパスで開けるまま保管料金だけ下げたい** | [階層化ポリシーの比較](reference/comparison/tiering-policies.md) | [S3 Glacier 系へ移して取り除く用途と連携先](domains/data-utilization/notes/archive-use-cases-and-integrations.md) |
+| **アクセス頻度の低いファイルを S3 Glacier 系へ移し、ボリュームから取り除きたい**（元のパスで開けなくなってよいデータ） | [S3 Glacier 系へ移して取り除く用途と連携先](domains/data-utilization/notes/archive-use-cases-and-integrations.md) | [S3 Glacier 系のクラスへ移す仕組みの比較](reference/comparison/archive-tiering-library-options.md) |
+| **S3 のデータをボリュームに取り込み、取り込み先の親ディレクトリの権限が付くことを確かめたい** | [取り込んだファイルの所有者・ACL・監査](domains/security-governance/notes/access-point-authorization-layers.md#取り込みcopyobjectで作ったファイルの所有者acl監査) | [取り込みの使い分け（Spoke の archive-verify-delete の README）](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete#取り込みの使い分け)、[復元待ちの取り込みと承認の有効期間](domains/security-governance/notes/access-point-authorization-layers.md#復元待ちの取り込みと承認の有効期間) |
 | **GCP と FSx for ONTAP の到達性とサンプルを検証したい** | [到達性とサンプルデータの事前確認](reference/gcp-to-fsx-ontap-preflight-and-sample-validation.md) | [ピアリングとレプリケーションの未解決項目](reference/gcp-to-fsx-ontap-peering-and-replication-open-items.md) |
 | AI / ML の学習データを置き、実験ごとに分岐させたい | [学習データセットの版と実験ブランチの制約](domains/data-utilization/notes/dataset-versions-and-experiment-branches.md) | [実験ブランチを配るときに縛る 3 つの対象](domains/security-governance/notes/self-service-without-storage-admin.md) |
 
@@ -114,9 +115,9 @@ graph TD
 | [業種別リソースマップ](reference/industry-resource-map.md) | 業種を入口に、読むモジュールと公開リソースを引きたい |
 | [課題別 ISV / SaaS 選択肢マップ](reference/isv-solution-map.md) | 課題を入口に、組み合わせが公表されている製品と判断ノートの有無を引きたい |
 | [ワークロード別の入口マップ](reference/workload-entry-map.md) | ワークロードを入口に、最初に読むノートの節と、それが防ぐ問題を引きたい |
-| [性能実測の所在マップ](reference/performance-evidence-map.md) | ある性能がどの Spoke のどの文書で実測済みかを探したい。**「性能は未測定」と書く前に確認する** |
+| [性能実測の所在マップ](reference/performance-evidence-map.md) | ある性能が、実装と実測を持つ別リポジトリ（Spoke。[一覧](../../README.md#関連リポジトリ--判断の場所と実装の場所)）のどの文書で実測済みかを探したい。**「性能は未測定」と書く前に確認する** |
 | [確認済みの所在マップ](reference/verification-evidence-locator.md) | SMB・NTFS・サイズ境界・Lambda・Athena・Bedrock などの実測の記録の所在を探したい。**「確認していません」と書く前に確認する** |
-| [プロジェクト間の引用索引](reference/cross-repo-index.md) | ある数値をどのリポジトリから引いているか確かめたい |
+| [プロジェクト間の引用索引](reference/cross-repo-index.md) | ある数値を、どの Spoke から引いているか確かめたい |
 | [上限値・クォータ](reference/limits/) | 設計が上限に当たらないか確認したい |
 | [用語集](reference/glossary/) | ONTAP / AWS の用語の定義を確認したい |
 

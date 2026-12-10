@@ -8,18 +8,23 @@ How to use NAS-resident data from analytics, AI, and applications without multip
 
 ## Read first
 
-**This turns what you already have in hand into the next single page to read.** The table below it is
+**This turns what you want to do into the next single page to read.** The table below it is
 the table of contents; this is the entry point.
 
-| What you have | Read first | What it settles |
+| What you want to do | Read first | What it settles |
 |---|---|---|
 | **Reading or writing through the S3 API** | [An FSx for ONTAP S3 AP is not a drop-in for S3](../../../ja/domains/data-utilization/notes/s3-access-point-constraints.md) (日本語) | **same account and same region are design-time constraints, not deployment details** |
-| **Feeding an AI or RAG pipeline** | [What flattened permissions mean](../../../ja/domains/data-utilization/notes/reaching-data-without-copies.md#権限が平坦化されることの意味) (日本語) | **the original ACLs are not carried through.** Scoping has to be designed into the index |
+| **Feeding an AI or RAG pipeline** | [What flattened permissions mean](../../../ja/domains/data-utilization/notes/reaching-data-without-copies.md#権限が平坦化されることの意味) (日本語) | **the original ACLs are not carried through.** Scoping has to be designed into the index (a metadata filter is a condition the caller attaches, not enforcement of permissions) |
+| **Copying selected files between a bucket and the volume (uses other than archiving)** | [Which uses suit server-side copy through S3 Access Points, and which do not](../../../ja/domains/data-utilization/notes/s3-access-points-server-side-copy-use-cases.md) (日本語) | **if the data can be read directly, no copy is needed.** Attributes are not carried over, and objects in S3 Glacier Flexible Retrieval or Deep Archive must be restored before they can be copied back |
+| **Moving rarely accessed files to S3 Glacier storage classes and removing them from the volume** | [Uses and integrations for moving files to S3 Glacier storage classes](../../../ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) (日本語) | **it suits only data that can lose its original path and can wait for a restore of hours to 48 hours.** Files that must keep opening at their original path use capacity pool tiering instead. Most AWS services connect to the archive bucket, not to the access point |
+| **Ingesting S3 objects into the volume under file permissions and audit** | [Owner, ACL and audit for files created by ingest (`CopyObject`)](../security-governance/notes/access-point-authorization-layers.md#owner-acl-and-audit-for-files-created-by-ingest-copyobject) | **the owner is the user bound to the access point and the ACL is inherited from the destination parent.** The IAM caller is not in the ONTAP audit; CloudTrail records it when data events are configured |
 | **Avoiding another copy of the data** | [Three ways to avoid a copy](../../../ja/domains/data-utilization/notes/reaching-data-without-copies.md#コピーを増やさない-3-つの手段) (日本語) | the three mechanisms and what each commits you to |
 
 ---
 
 ## Questions this module answers
+
+Questions 7 to 16 of the Japanese module README have no English translation yet, so this table skips from 6 to 17.
 
 | # | Question | Notes |
 |---|---|---|
@@ -29,10 +34,11 @@ the table of contents; this is the entry point.
 | 4 | What a copy-minimizing design looks like | [Three ways to reach data without copying](../../../ja/domains/data-utilization/notes/reaching-data-without-copies.md#コピーを増やさない-3-つの手段) (日本語) |
 | 5 | Where read acceleration is worth applying | [When FlexCache helps](../../../ja/domains/data-utilization/notes/reaching-data-without-copies.md#flexcache-が効く条件) (日本語) |
 | 6 | Which path exposes data to end users over a browser or SFTP | [Four paths end users take to the data](../../../ja/playbooks/02-design/notes/how-end-users-reach-the-data.md) (日本語) |
+| 17 | Which industries' uses fit moving rarely accessed files to S3 Glacier storage classes and removing them from the volume, and which AWS services and products connect | [Uses and integrations for moving files to S3 Glacier storage classes](../../../ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) (日本語) |
 
 ---
 
-## Working implementations — sibling repositories
+## Working implementations — related repositories
 
 Reference architectures that implement the concepts in this module. When you need concrete code beyond the knowledge notes, start here.
 
@@ -40,6 +46,7 @@ Reference architectures that implement the concepts in this module. When you nee
 |---|---|---|
 | [S3 Burst on ONTAP Files](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files) | Collect via S3 API, consume via FlexCache NFS/SMB. No copy job, p50 8 ms propagation. Suited for HiL test benches, EDA, rendering, IoT | CFn + SAM. [Blog post](https://hakobiya.hatenablog.com/entry/fsxn-s3burst-flexcache-collect-s3-consume-files) (日本語). Follow-ups: [Part 2, the ceilings of three paths](https://hakobiya.hatenablog.com/entry/fsxn-s3burst-throughput-ceilings-three-paths) (日本語), [Amazon S3 Files measured for speed and monthly cost](https://dev.to/aws-builders/i-measured-the-speed-and-monthly-cost-of-amazon-s3-files-which-lets-you-use-s3-as-files-and-how-1970) |
 | [File Portal UI (Amplify Gen2)](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/amplify-portal) | Browser access to NAS files without VPN + AI processing (classification, anomaly detection, semantic search). Works alongside Nextcloud | Amplify Gen2 + Bedrock. [Blog post](https://hakobiya.hatenablog.com/entry/fsxn-file-portal-1-browser-access) |
+| [archive-verify-delete](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete) (FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns) | Copies rarely accessed files to an S3 Glacier bucket, verifies the copies, and removes the originals from the volume after approval. It also has a direction that ingests S3 objects into the volume | AWS SAM + AWS Step Functions + AWS Lambda + AWS Fargate. Measurements: [measurement records](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/blob/main/solutions/data-lifecycle/archive-verify-delete/README.en.md#measurement-records) |
 | [Lakehouse integrations](https://github.com/Yoshiki0705/FSx-for-ONTAP-Lakehouse-Integrations) | Query files via Athena / Glue / Spark through S3 AP. Data stays on NAS | S3 AP + Glue / Athena |
 | [Agentic RAG](https://github.com/Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG) | Permission-aware RAG. **The original ACLs are not carried through; permissions are rebuilt in a separate index and evaluated at retrieval time** (read [what flattened permissions mean](../../../ja/domains/data-utilization/notes/reaching-data-without-copies.md#権限が平坦化されることの意味) (日本語) first) | CDK + Bedrock |
 

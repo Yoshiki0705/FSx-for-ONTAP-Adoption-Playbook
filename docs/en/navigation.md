@@ -4,9 +4,9 @@
 
 ## Conclusion
 
-There are three entry points. **If this is your first visit, start from [Start from your environment](#start-from-your-environment)** — pick the row that matches your configuration and it gives you a reading order.
+There are four entry points: a table keyed on your environment, the lifecycle axis (`playbooks/`), the topic axis (`domains/`), and the decision trees (`reference/decision-trees/`). **If this is your first visit, start from [Start from your environment](#start-from-your-environment)** — pick the row that matches your configuration and it gives you a reading order.
 
-Otherwise, enter through `playbooks/` when your question is "which phase am I in", and through `domains/` when it is "I need to research this concern." Either path reaches the same notes. If several options are on the table and you cannot pick, start from `reference/decision-trees/`.
+Enter through `playbooks/` when your question is "which phase am I in", and through `domains/` when it is "I need to research this concern." Every entry point reaches the same notes. If several options are on the table and you cannot pick, start from `reference/decision-trees/`.
 
 ---
 
@@ -63,8 +63,9 @@ rest gives a reading order.
 | **Combining a product you already run with FSx for ONTAP** | [ISV and SaaS solution map by problem](reference/isv-solution-map.md) | [Candidates that did not meet the bar](reference/isv-solution-map.md#candidates-that-did-not-meet-the-bar) |
 | Checking whether a design hits a limit | [Limits and quotas](../ja/reference/limits/) | [Design](playbooks/02-design/) |
 | Reaching the data over the S3 API or from an analytics platform | [Prerequisites for FSx for ONTAP S3 AP](../ja/domains/data-utilization/notes/s3-access-point-constraints.md) (日本語) | [Writing the access point policy](domains/security-governance/notes/access-point-authorization-layers.md) |
-| **Moving rarely accessed files to S3 Glacier classes and removing them from the volume** | [Uses and integrations for moving files to S3 Glacier classes](../ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) (日本語) | [Comparison of mechanisms that move files to archive classes](../ja/reference/comparison/archive-tiering-library-options.md) (日本語) |
-| **Ingesting S3 data into a volume under file permissions** | [Owner, ACL and audit for ingested files](domains/security-governance/notes/access-point-authorization-layers.md#owner-acl-and-audit-for-files-created-by-ingest-copyobject) | [Uses and integrations for moving files to S3 Glacier classes](../ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) (日本語) |
+| **Lowering the storage price of rarely accessed files while they still open at their original path** | [Tiering policy comparison](../ja/reference/comparison/tiering-policies.md) (日本語) | [Uses and integrations for moving files to S3 Glacier storage classes](../ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) (日本語) |
+| **Moving rarely accessed files to S3 Glacier storage classes and removing them from the volume** (data that can lose its original path) | [Uses and integrations for moving files to S3 Glacier storage classes](../ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) (日本語) | [Comparison of mechanisms that move files to S3 Glacier storage classes](../ja/reference/comparison/archive-tiering-library-options.md) (日本語) |
+| **Ingesting S3 data into a volume and checking which permissions the files get from the destination directory** | [Owner, ACL and audit for ingested files](domains/security-governance/notes/access-point-authorization-layers.md#owner-acl-and-audit-for-files-created-by-ingest-copyobject) | [Choosing how to ingest (README of the archive-verify-delete Spoke)](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete/README.en.md#choosing-how-to-ingest), [Ingest that waits for a restore, and the approval validity](domains/security-governance/notes/access-point-authorization-layers.md#ingest-that-waits-for-a-restore-and-the-approval-validity) |
 | **Checking GCP-to-FSx for ONTAP reachability and sample data** | [Preflight and sample validation](reference/gcp-to-fsx-ontap-preflight-and-sample-validation.md) | [Peering and replication open items](reference/gcp-to-fsx-ontap-peering-and-replication-open-items.md) |
 | Hosting AI/ML training data and branching it per experiment | [Constraints on dataset versions and experiment branches](../ja/domains/data-utilization/notes/dataset-versions-and-experiment-branches.md) (日本語) | [The three things to bound when handing out branches](../ja/domains/security-governance/notes/self-service-without-storage-admin.md) (日本語) |
 
@@ -73,7 +74,7 @@ Two things to know about the links above.
 | Marking | What to expect |
 |---|---|
 | **(日本語)** | Not translated. Prose *and* diagram labels are Japanese, so treat these as a pointer to the topic, not as the explanation. URLs, commands, and product terms are still language-neutral |
-| `reference/` links, unmarked | Written as bilingual single files — Japanese and English share the same tables, so these are readable as they are |
+| Unmarked | An English page, or a `reference/` hub page. Hub pages are single files holding English and Japanese text together, so some of their cells are in Japanese |
 
 Translation requests are welcome as an
 [Issue](https://github.com/Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook/issues).
