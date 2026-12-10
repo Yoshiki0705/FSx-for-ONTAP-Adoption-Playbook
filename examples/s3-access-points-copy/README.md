@@ -32,10 +32,38 @@ credentials. Decide these values first. The first three have no default.
 | Directory bucket AZ ID | `--param DirectoryBucketAzId=<id>` | `aws ec2 describe-availability-zones --query "AvailabilityZones[].[ZoneName,ZoneId]" --output table` | `apne1-az4` (default) | An Availability Zone ID in which Amazon S3 offers directory buckets in your Region. It does not have to match the subnet's zone. If your Region has none, remove the `DirectoryBucket` resource from the template |
 | Throughput capacity | `--param ThroughputCapacity=<MBps>` | You choose it | `128` (default) | One of 128, 256, 512, 1024, 2048, 4096. The measurements used 128; a different value changes what you measure |
 | Optional features | `--param InstallCopyTools=false`, `--param CreateDataSync=false` | You choose them | both `true` by default | `InstallCopyTools=true` downloads `rclone` and `s5cmd` and needs internet access from the subnet. `CreateDataSync=true` creates a DataSync task between two volumes |
+| Existing file system | `--existing-file-system-id fs-...` and `--fsxadmin-secret <name>` | `aws fsx describe-file-systems --query "FileSystems[?FileSystemType=='ONTAP'].[FileSystemId,VpcId,OntapConfiguration.ThroughputCapacity]" --output table` | not set (default: a new file system) | Puts the SVM on a file system you already run instead of creating one. See [Using an existing file system](#using-an-existing-file-system) for what it needs and what it leaves alone |
 | Backup retention | `--param AutomaticBackupRetentionDays=<days>` | You choose it | `0` (default) | `0` leaves no backup after teardown. The environment behind the notes' measurements kept 30 days (see [Differences](#differences-from-the-measured-environment)) |
 
 Everything else (file system, SVM, volume and share names, passwords) is fixed or generated. The
 scripts print the generated names; the next sections list them.
+
+### Using an existing file system
+
+By default the template creates a file system. With `--existing-file-system-id`, the stack instead adds
+one SVM (named by `--param SvmName=<name>`, default `ctdstsvm`) with its volumes and S3 Access Points to
+a file system you already run, and creates no file system and no file system security group. The cost
+of the environment then drops to the client instance and the buckets, because the SSD storage and
+throughput capacity are already billed for that file system.
+Before you choose it, check these on the existing file system:
+
+| Requirement | How to check | Why |
+|---|---|---|
+| A free SVM slot | `aws fsx describe-storage-virtual-machines --filters Name=file-system-id,Values=<fs-id> --query 'length(StorageVirtualMachines)'`, against the limit for its throughput capacity in [Maximum number of SVMs per file system](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-svms.html#max-svms) (6 at 128 MBps on one HA pair, checked 2026-12-10) | The stack creates one SVM; the create fails when the file system is at its limit |
+| The same VPC | `aws fsx describe-file-systems --file-system-ids <fs-id> --query 'FileSystems[0].VpcId'` | The client goes in `--subnet-id`; `setup-environment.sh` refuses a file system in another VPC |
+| Security groups that already allow the client | `aws ec2 describe-security-groups --group-ids <groups on the file system's network interfaces>` | The template does not change another file system's security groups. The client needs TCP 111, 635, 2049, 4045-4046, 445 and 443 and UDP 111, 635, 2049 and 4045-4046 to the file system, for example through a rule that allows the VPC's CIDR |
+| A secret with that file system's `fsxadmin` password | Tags or description of the secret that name the file system (`aws secretsmanager list-secrets --filters Key=tag-value,Values=<fs-id>`) | `setup-environment.sh` does not create or change it. A secret with the wrong password makes `ontap-setup.py` stop at the first `HTTP 401`; do not run it again with the same secret, since repeated failed logins can lock `fsxadmin` |
+| No SVM, volume or SMB server name that collides | `--param SvmName=` if `ctdstsvm` exists; the SMB server is the workgroup name `CTSMBSRV` on the new SVM | Names are per SVM, so other SVMs' volumes named `ct_*` do not collide |
+
+What changes on the existing file system: one SVM is added with the volumes `ct_src`, `ct_rsync`,
+`ct_dsnfs`, `ct_dd`, `ct_pv` (20 GiB each) and `ct_ntfs` (1 GiB), a workgroup SMB server, a local SMB user,
+two shares, one name mapping and two S3 Access Points on that SVM. Amazon FSx volumes are thin provisioned and
+consume capacity only for the data stored in them
+([Managing FSx for ONTAP volumes](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-volumes.html),
+checked 2026-12-10), so the sizes above are limits, not reservations. A measurement on this SVM shares the file system's throughput capacity
+with the other SVMs, so use a file system of its own for measurements of time or throughput.
+[Teardown](#teardown) removes only that SVM and what is on it, and keeps the file system, its other
+SVMs and the `fsxadmin` secret.
 
 ### Network routes
 
@@ -383,7 +411,13 @@ to create and delete.
 ./teardown.sh --region ap-northeast-1 --apply --delete-secrets
 ```
 
-Add `--stack-name` and `--name-prefix` if you changed them. **If you turned on ONTAP auditing and put
+Add `--stack-name` and `--name-prefix` if you changed them. **On an existing file system, the script
+removes only the stack's SVM** (output `SvmId`), the volumes and S3 Access Points on it and the stack, and
+keeps the file system, its other SVMs and the `fsxadmin` secret (`--delete-secrets` then removes only the SMB
+user's secret). It deletes a file system only when the stack output `FileSystemCreatedByStack` is `true`
+and the file system carries the tag `Purpose=s3ap-copy-test`; a stack from before that output existed
+is treated as having created its file system. Read the report-only run before `--apply`: it lists every
+volume, access point and SVM it would remove. **If you turned on ONTAP auditing and put
 its logs on an extra volume (see [SMB checks](#checking-who-can-open-the-files-over-smb)), remove the
 audit configuration first.** A volume that holds audit logs cannot be deleted
 ("Cannot delete the volume because it is configured to hold audit logs"); the volume returns to `CREATED`,
@@ -434,6 +468,29 @@ seconds, so the secret step now polls until it disappears.
 The `volume UUID:` lines of `ontap-setup.py`, the `FsxSecurityGroupId` output and the look-up commands in this
 README were added after that run. They passed static checks (`cfn-lint`, `shellcheck`, a stubbed call of the
 UUID function) and were not run against a live file system.
+
+### On an existing file system
+
+One run on 2026-12-10 (UTC) in `ap-northeast-1` against an existing first-generation Single-AZ file system
+(1,024 GiB, 128 MBps, ONTAP 9.19.1P4D3) that already held five SVMs used by other work, with
+`--existing-file-system-id`, `--fsxadmin-secret` (the file system's existing secret), `NamePrefix=ctmaru`
+and `CreateDataSync=false`. Each step ran once.
+
+| Step | Time | Result |
+|---|---|---|
+| `setup-environment.sh` (stack create) | 3 min 57 s (22:34:23 to 22:38:20 UTC), of which the SVM 2 min 2 s | `CREATE_COMPLETE`. Outputs `FileSystemCreatedByStack=false`, `FileSystemId` the existing file system. No file system and no file system security group created; the existing secret was neither created nor tagged |
+| `setup-ontap.sh --verify` | 1 min 23 s (22:39:02 to 22:40:25 UTC) | The first login with the existing secret succeeded. SMB server, local user, two shares and the name mapping created on the new SVM; NFS and SMB mounts wrote and removed one file each; `ctmaru-ntfs-ap` reached `AVAILABLE` in about 70 s; PutObject, GetObject and DeleteObject succeeded through both S3 Access Points |
+| `teardown.sh` report only, then `--apply --delete-secrets` | Not timed | The report listed the two access points, the six `ct_*` volumes and the SVM of this stack only, and `kept: file system ...`. The apply removed them, the stack, the buckets and the SMB user's secret, each read back as gone |
+
+The SVMs, volumes and S3 Access Points of the file system were listed before and after. The only
+difference was the stack's SVM, its seven volumes (six `ct_*` and the SVM root) and its two access points.
+The file system stayed `AVAILABLE`, no backup was created, and the existing `fsxadmin` secret was
+unchanged (its last-changed date stayed at the earlier one). The client security group reached the file
+system because that file system's security group already allowed the VPC's CIDR; a file system whose groups
+do not was not tried.
+
+A report-only run against a stack created before this change (no `FileSystemCreatedByStack` output, its own
+file system tagged `Purpose=s3ap-copy-test`) listed its SVM once and its file system for deletion, as before.
 
 ## Not tested with this template
 

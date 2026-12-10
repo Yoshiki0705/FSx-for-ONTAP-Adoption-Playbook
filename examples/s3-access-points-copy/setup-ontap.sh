@@ -50,7 +50,8 @@ SVM_DNS="$(aws fsx describe-storage-virtual-machines --storage-virtual-machine-i
   --query 'StorageVirtualMachines[0].Endpoints.Nfs.DNSName' --output text)"
 MGMT_DNS="$(aws fsx describe-file-systems --file-system-ids "$FS_ID" \
   --query 'FileSystems[0].OntapConfiguration.Endpoints.Management.DNSName' --output text)"
-FSX_SECRET="${NAME_PREFIX}-fsx-ontap-fsxadmin-credentials"
+FSX_SECRET="$(out FsxAdminSecretName)"
+case "$FSX_SECRET" in "" | None) FSX_SECRET="${NAME_PREFIX}-fsx-ontap-fsxadmin-credentials" ;; esac
 SMB_SECRET="${NAME_PREFIX}-smb-local-user"
 
 ssm_run() { # script text -> prints stdout, returns 1 unless Success
@@ -96,7 +97,8 @@ if aws fsx describe-s3-access-point-attachments --names "$AP_NAME" \
   --query 'S3AccessPointAttachments[0].Name' --output text 2>/dev/null | grep -qx "$AP_NAME"; then
   echo "==> S3 Access Point exists: $AP_NAME"
 else
-  NTFS_VOL="$(aws fsx describe-volumes --filters "Name=file-system-id,Values=$FS_ID" \
+  # Filter by this stack's SVM: an existing file system can hold a ct_ntfs volume in another SVM.
+  NTFS_VOL="$(aws fsx describe-volumes --filters "Name=storage-virtual-machine-id,Values=$SVM_ID" \
     --query "Volumes[?Name=='ct_ntfs'].VolumeId | [0]" --output text)"
   SMB_USER="$(aws secretsmanager get-secret-value --secret-id "$SMB_SECRET" --query SecretString --output text \
     | python3 -c 'import json,sys; print(json.load(sys.stdin)["username"])')"

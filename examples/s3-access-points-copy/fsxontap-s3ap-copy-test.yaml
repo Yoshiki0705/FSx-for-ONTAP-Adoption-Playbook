@@ -1,7 +1,8 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   Test environment for measuring S3 Access Points on Amazon FSx for NetApp ONTAP together with copy
-  tools: a first-generation Single-AZ file system (SINGLE_AZ_1), one SVM, UNIX and NTFS volumes, an S3
+  tools: a first-generation Single-AZ file system (SINGLE_AZ_1) or, with ExistingFileSystemId, an
+  existing file system, one SVM, UNIX and NTFS volumes, an S3
   Access Point on the UNIX copy-destination volume, one Amazon Linux 2023 client reachable only
   through Systems Manager, two general purpose buckets (one versioned with SSE-KMS, one with an
   EventBridge notification), one S3 directory bucket, and an optional DataSync task between two
@@ -17,7 +18,7 @@ Metadata:
         Parameters: [NamePrefix, VpcId, SubnetId]
       - Label:
           default: File system
-        Parameters: [FsxAdminSecretName, StorageCapacityGiB, ThroughputCapacity, AutomaticBackupRetentionDays]
+        Parameters: [ExistingFileSystemId, SvmName, FsxAdminSecretName, StorageCapacityGiB, ThroughputCapacity, AutomaticBackupRetentionDays]
       - Label:
           default: Client and options
         Parameters: [ImageId, InstanceType, InstallCopyTools, CreateDataSync, DirectoryBucketAzId]
@@ -36,13 +37,34 @@ Parameters:
       Existing subnet for the file system and the client. It needs a route to the Systems Manager
       endpoints (a NAT gateway or the three ssm / ssmmessages / ec2messages interface endpoints) and,
       when InstallCopyTools is true, to the internet.
+  ExistingFileSystemId:
+    Type: String
+    Default: ''
+    AllowedPattern: '^(fs-[0-9a-f]{17})?$'
+    Description: >-
+      Empty (the default) creates a new file system. An ID such as fs-0123456789abcdef0 puts the SVM,
+      volumes and S3 Access Point on that existing file system instead and creates no file system and
+      no file system security group. The file system must be in VpcId, its security groups must already
+      allow the client on TCP 111, 635, 2049, 4045-4046, 445 and 443 (and UDP 111, 635, 2049,
+      4045-4046), and it must have a free SVM slot. StorageCapacityGiB, ThroughputCapacity and
+      AutomaticBackupRetentionDays are then ignored, and FsxAdminSecretName must name a secret that
+      already holds that file system's fsxadmin password.
+  SvmName:
+    Type: String
+    Default: ctdstsvm
+    AllowedPattern: '^[a-zA-Z][a-zA-Z0-9_]{0,46}$'
+    Description: >-
+      Name of the SVM this stack creates. Change it when the existing file system already has an SVM
+      with this name.
   FsxAdminSecretName:
     Type: String
     MinLength: 1
     Description: >-
-      Name of an existing AWS Secrets Manager secret whose SecretString is JSON with a "password" key.
-      setup-environment.sh creates it when it does not exist. Resolved at create time, so the password
-      appears in no parameter and no output.
+      Name of an existing AWS Secrets Manager secret whose SecretString is JSON with "username" and
+      "password" keys. For a new file system, setup-environment.sh creates it when it does not exist
+      and the template sets the fsxadmin password from it, resolved at create time so the password
+      appears in no parameter and no output. For an existing file system, the template only reads the
+      name: the client and ontap-setup.py log in with it, and nothing changes the password.
   StorageCapacityGiB:
     Type: Number
     Default: 1024
@@ -90,6 +112,7 @@ Parameters:
       Availability Zone ID for the S3 directory bucket. It does not have to match the subnet's
       Availability Zone. Remove the DirectoryBucket resource if the Region has no directory buckets.
 Conditions:
+  CreateFileSystem: !Equals [!Ref ExistingFileSystemId, '']
   InstallTools: !Equals [!Ref InstallCopyTools, 'true']
   WithDataSync: !Equals [!Ref CreateDataSync, 'true']
 Resources:
@@ -105,6 +128,7 @@ Resources:
           Value: s3ap-copy-test
   FsxSecurityGroup:
     Type: AWS::EC2::SecurityGroup
+    Condition: CreateFileSystem
     Properties:
       GroupDescription: File system. NFS, SMB and ONTAP management from the client group only.
       VpcId: !Ref VpcId
@@ -126,6 +150,7 @@ Resources:
           Value: s3ap-copy-test
   FileSystem:
     Type: AWS::FSx::FileSystem
+    Condition: CreateFileSystem
     Properties:
       FileSystemType: ONTAP
       StorageCapacity: !Ref StorageCapacityGiB
@@ -145,8 +170,8 @@ Resources:
   Svm:
     Type: AWS::FSx::StorageVirtualMachine
     Properties:
-      FileSystemId: !Ref FileSystem
-      Name: ctdstsvm
+      FileSystemId: !If [CreateFileSystem, !Ref FileSystem, !Ref ExistingFileSystemId]
+      Name: !Ref SvmName
       RootVolumeSecurityStyle: UNIX
   VolumeSource:
     Type: AWS::FSx::Volume
@@ -266,7 +291,9 @@ Resources:
               - Sid: ReadOwnSecrets
                 Effect: Allow
                 Action: secretsmanager:GetSecretValue
-                Resource: !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${NamePrefix}-*'
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${NamePrefix}-*'
+                  - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${FsxAdminSecretName}-*'
               - Sid: ReadTemporaryParameters
                 Effect: Allow
                 Action: ssm:GetParameter
@@ -422,7 +449,14 @@ Resources:
         LogLevel: 'OFF'
 Outputs:
   FileSystemId:
-    Value: !Ref FileSystem
+    Value: !If [CreateFileSystem, !Ref FileSystem, !Ref ExistingFileSystemId]
+  FileSystemCreatedByStack:
+    Description: >-
+      true when this stack created the file system. teardown.sh deletes the file system only when this
+      is true; for an existing file system it removes only this stack's SVM and what is on it.
+    Value: !If [CreateFileSystem, 'true', 'false']
+  FsxAdminSecretName:
+    Value: !Ref FsxAdminSecretName
   SvmId:
     Value: !Ref Svm
   ClientInstanceId:
@@ -430,6 +464,7 @@ Outputs:
   ClientSecurityGroupId:
     Value: !Ref ClientSecurityGroup
   FsxSecurityGroupId:
+    Condition: CreateFileSystem
     Description: >-
       Security group on the file system network interfaces. It allows TCP 443 (ONTAP REST API) only from
       the client group. Add an inbound rule here for any other caller of the management endpoint.

@@ -92,6 +92,7 @@ intermediate
 | VPC とサブネット | `--vpc-id`、`--subnet-id` | 既存の VPC と、その VPC の中のサブネット 1 つ。ファイルシステムとクライアントが同じサブネットに入るので、ファイルシステムはそのサブネットのアベイラビリティゾーンに置かれます。テンプレートはネットワークを作らず、セキュリティグループだけを作ります |
 | 名前の接頭辞とスタック名 | `--name-prefix`（既定 `copytest`）、`--stack-name`（既定 `s3ap-copy-test`） | 接頭辞は 3〜21 文字の小文字、数字、ハイフンで、英字で始めます。シークレット、Access Point、EventBridge のルール、ロググループの名前に入るので、同じアカウントとリージョンに 2 つ目の環境を作るときは、別の接頭辞と別のスタック名にします |
 | ディレクトリバケットの AZ ID | `--param DirectoryBucketAzId=<ID>`（既定 `apne1-az4`） | リージョンでディレクトリバケットを使えるアベイラビリティゾーンの ID。サブネットのゾーンと同じでなくて構いません |
+| 既存のファイルシステム | `--existing-file-system-id fs-...`、`--fsxadmin-secret <名前>` | 指定しないと、ファイルシステムを新しく作ります。指定すると、そのファイルシステムに SVM を 1 つ足し、ボリュームと S3 Access Points をその SVM に作ります。ファイルシステムとそのセキュリティグループは作りません。SVM の空き（スループット容量 128 MBps の HA ペア 1 組では最大 6）、同じ VPC、クライアントを通すセキュリティグループ、そのファイルシステムの `fsxadmin` のパスワードが入ったシークレットが前提です。スループット容量は他の SVM と共有するので、時間やスループットの測定には向きません（[examples README の「Using an existing file system」](../../../../../examples/s3-access-points-copy/README.md#using-an-existing-file-system)） |
 | スループット、バックアップ、任意の機能 | `--param ThroughputCapacity=`、`AutomaticBackupRetentionDays=`、`InstallCopyTools=`、`CreateDataSync=` | 既定は 128 MBps、バックアップ 0 日、ツールの導入あり、DataSync あり。測定と同じ値は 128 MBps です |
 
 サブネットには経路が 2 つ要ります。
@@ -197,7 +198,7 @@ cd examples/s3-access-points-copy
 ./teardown.sh --region ap-northeast-1 --apply --delete-secrets
 ```
 
-この手順は 2026-12-07 に 1 回通しました（結果は「1 回通した結果」）。`--stack-name` と `--name-prefix` を変えたときは、削除でも同じ値を渡します。順番は、S3 Access Points、バケットの中身（全バージョンと削除マーカー）、ボリューム、SVM、ファイルシステム、残ったバックアップ、スタック、シークレットです。ボリュームを Amazon FSx の API で最終バックアップなしに先に消すのは、スタックにボリュームを消させると、既定でボリュームごとに最終バックアップが作られ、課金が残るためです。各手順の後に読み戻し、残っていればスクリプトは 0 以外で終わります。WORM 系の機能（SnapLock、スナップショットのロック、Object Lock、Vault Lock）は、どこにも設定していないので、保持の設定が削除を止めることはありません。ただし、順番を守らないと消せません（Access Point が付いたボリュームは、先に Access Point を消します）。`--delete-secrets` を付けないと、シークレット 2 つが残ります。
+この手順は 2026-12-07 に 1 回通しました（結果は「1 回通した結果」）。既存のファイルシステムに作った環境では、このスタックの SVM と、その上のボリュームと Access Point だけを消し、ファイルシステム、他の SVM、`fsxadmin` のシークレットは残します（結果は「既存のファイルシステムで 1 回通した結果」）。ファイルシステムを消すのは、スタックの出力 `FileSystemCreatedByStack` が `true` で、ファイルシステムにタグ `Purpose=s3ap-copy-test` があるときだけです。`--stack-name` と `--name-prefix` を変えたときは、削除でも同じ値を渡します。順番は、S3 Access Points、バケットの中身（全バージョンと削除マーカー）、ボリューム、SVM、ファイルシステム、残ったバックアップ、スタック、シークレットです。ボリュームを Amazon FSx の API で最終バックアップなしに先に消すのは、スタックにボリュームを消させると、既定でボリュームごとに最終バックアップが作られ、課金が残るためです。各手順の後に読み戻し、残っていればスクリプトは 0 以外で終わります。WORM 系の機能（SnapLock、スナップショットのロック、Object Lock、Vault Lock）は、どこにも設定していないので、保持の設定が削除を止めることはありません。ただし、順番を守らないと消せません（Access Point が付いたボリュームは、先に Access Point を消します）。`--delete-secrets` を付けないと、シークレット 2 つが残ります。
 
 ONTAP の監査を有効にして、ログの置き場に Amazon FSx の API で作った別のボリュームを使った場合は、削除の前に監査の設定を消します。そのボリュームは、監査の設定が残っている間は削除できず（`Cannot delete the volume because it is configured to hold audit logs`）、SVM とファイルシステムの削除も止まります。2026-12-09 に、`teardown.sh` がこのボリュームを 30 分待ってから SVM の削除で終了コード 1 になりました。監査の設定は ONTAP REST の `PATCH /api/protocols/audit/<SVM の UUID>`（`enabled` を `false`）のあと `DELETE` で消し、`DELETE` は 1 回目に「Final consolidation is in progress」で 500 になり、2 回目で成功しました。`teardown.sh` は、このボリュームで待ち続けずに理由を表示して終了するように変えました（`aws` コマンドを置き換えた確認だけで、実機では未確認）。手順の全体は [Hub の検証環境の README](../../../../../examples/s3-access-points-copy/README.md#teardown) にあります。
 
@@ -220,6 +221,18 @@ ONTAP の監査を有効にして、ログの置き場に Amazon FSx の API で
 3. Access Point が `FAILED` のままでも、PutObject が失敗しても、`setup-ontap.sh` が 0 で終わっていた。どちらでも 0 以外で終わるように直した
 4. `teardown.sh` の削除待ちが、`set -o pipefail` の下で `aws ... | grep -q` を使っていた。リソースが消えた後は AWS CLI の 0 以外の終了コードがパイプの結果になり、一致を判定できず、毎回 30 分の上限まで待っていた。出力を先に受けてから比べるように直した
 5. `--force-delete-without-recovery` で消したシークレットは数秒間 describe で見えるため、1 回だけの読み戻しが「残っている」と報告していた。シークレットの段階は、消えるまで繰り返し確かめるように直した
+
+### 既存のファイルシステムで 1 回通した結果
+
+2026-12-10（UTC）に `ap-northeast-1` で、他の作業の SVM が 5 つある既存のファイルシステム（第 1 世代 Single-AZ、1,024 GiB、128 MBps、ONTAP 9.19.1P4D3）に対して、`--existing-file-system-id` と既存のシークレットを指定して 1 回通しました（`NamePrefix=ctmaru`、`CreateDataSync=false`）。
+
+| 段階 | 所要時間（1 回） | 結果 |
+|---|---|---|
+| スタックの作成 | 3 分 57 秒（うち SVM が 2 分 2 秒） | `CREATE_COMPLETE`。出力の `FileSystemCreatedByStack` は `false`。ファイルシステムとそのセキュリティグループは作られず、既存のシークレットは作り直しもタグ付けもされなかった |
+| ONTAP の設定と確認（`setup-ontap.sh --verify`） | 1 分 23 秒 | 既存のシークレットでの最初のログインが成功した。新しい SVM に SMB サーバー、ローカルユーザー、共有 2 つ、名前マッピングを作り、NFS と SMB で各 1 ファイルを書いて消せた。2 つの Access Point で PutObject、GetObject、DeleteObject が成功した |
+| 削除（報告のみ、続けて `--apply --delete-secrets`） | 計っていない | 報告は、このスタックの Access Point 2 つ、`ct_*` のボリューム 6 つ、SVM だけを挙げ、ファイルシステムは「kept」と表示した。実行で、それらとスタック、バケット、SMB ユーザーのシークレットが消え、読み戻しで確かめた |
+
+前後でファイルシステムの SVM、ボリューム、S3 Access Points を一覧にして比べました。違いは、このスタックの SVM、そのボリューム 7 つ（`ct_*` の 6 つと SVM のルート）、Access Point 2 つだけでした。ファイルシステムは `AVAILABLE` のままで、バックアップは作られず、既存の `fsxadmin` のシークレットの最終変更日は変わりませんでした。クライアントからファイルシステムへ届いたのは、そのファイルシステムのセキュリティグループが VPC の CIDR を許可していたためです。許可していないファイルシステムでは試していません。
 
 ### 確認していないこと
 

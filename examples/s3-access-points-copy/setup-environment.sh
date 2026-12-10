@@ -7,6 +7,10 @@
 #                                             system password from it; ontap-setup.py logs in with it)
 #   <NamePrefix>-smb-local-user                   the local SMB user smbtest that ontap-setup.py creates on the SVM
 #
+# With --existing-file-system-id the stack puts its SVM on that file system and creates none. The
+# fsxadmin secret is then not created: --fsxadmin-secret must name an existing secret that already holds
+# that file system's fsxadmin password, and nothing here reads or changes the password.
+#
 # Next step: setup-ontap.sh, with the same --region, --stack-name and --name-prefix. Last step: teardown.sh.
 #
 # Requires: aws, python3. Passwords are generated locally, written to Secrets Manager through a
@@ -18,6 +22,8 @@ NAME_PREFIX="copytest"
 VPC_ID=""
 SUBNET_ID=""
 REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-}}"
+EXISTING_FS=""
+FSX_SECRET=""
 EXTRA_PARAMS=()
 
 usage() {
@@ -28,8 +34,13 @@ Usage: setup-environment.sh --vpc-id vpc-... --subnet-id subnet-... [options]
   --region REGION        Default: AWS_REGION or AWS_DEFAULT_REGION
   --param KEY=VALUE      Extra template parameter (repeatable), for example
                          --param ThroughputCapacity=256 --param CreateDataSync=false
+  --existing-file-system-id fs-...
+                         Put the SVM on this existing file system instead of creating one. Needs
+                         --fsxadmin-secret, a free SVM slot, and security groups on the file system
+                         that already allow the client (see the README)
+  --fsxadmin-secret NAME Existing secret {"username":"fsxadmin","password":...} for that file system
 Creates, if they do not exist:
-  <NamePrefix>-fsx-ontap-fsxadmin-credentials   {"username":"fsxadmin","password":...}
+  <NamePrefix>-fsx-ontap-fsxadmin-credentials   {"username":"fsxadmin","password":...} (new file system only)
   <NamePrefix>-smb-local-user                   {"username":"smbtest","password":...}
 An existing secret with that name is reused and its value is not checked. Pass the same --region,
 --stack-name and --name-prefix to setup-ontap.sh and teardown.sh when they differ from the defaults.
@@ -44,6 +55,8 @@ while [ $# -gt 0 ]; do
     --subnet-id) SUBNET_ID="$2"; shift 2 ;;
     --region) REGION="$2"; shift 2 ;;
     --param) EXTRA_PARAMS+=("$2"); shift 2 ;;
+    --existing-file-system-id) EXISTING_FS="$2"; shift 2 ;;
+    --fsxadmin-secret) FSX_SECRET="$2"; shift 2 ;;
     -h | --help) usage; exit 0 ;;
     *) echo "unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -52,7 +65,15 @@ done
 export AWS_DEFAULT_REGION="$REGION" AWS_PAGER=""
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-FSX_SECRET="${NAME_PREFIX}-fsx-ontap-fsxadmin-credentials"
+if [ -n "$EXISTING_FS" ]; then
+  [ -n "$FSX_SECRET" ] || { echo "--existing-file-system-id needs --fsxadmin-secret" >&2; exit 2; }
+  aws secretsmanager describe-secret --secret-id "$FSX_SECRET" >/dev/null \
+    || { echo "secret $FSX_SECRET not found; it must already hold the fsxadmin password of $EXISTING_FS" >&2; exit 2; }
+  [ "$(aws fsx describe-file-systems --file-system-ids "$EXISTING_FS" --query 'FileSystems[0].VpcId' --output text)" = "$VPC_ID" ] \
+    || { echo "file system $EXISTING_FS is not in $VPC_ID" >&2; exit 2; }
+else
+  FSX_SECRET="${FSX_SECRET:-${NAME_PREFIX}-fsx-ontap-fsxadmin-credentials}"
+fi
 SMB_SECRET="${NAME_PREFIX}-smb-local-user"
 
 ensure_secret() { # name username description
@@ -82,10 +103,19 @@ PY
   echo "==> created secret: $name"
 }
 
-ensure_secret "$FSX_SECRET" fsxadmin "fsxadmin for the disposable S3 Access Points copy-test file system. Delete with the environment."
+if [ -z "$EXISTING_FS" ]; then
+  ensure_secret "$FSX_SECRET" fsxadmin "fsxadmin for the disposable S3 Access Points copy-test file system. Delete with the environment."
+else
+  echo "==> using existing secret $FSX_SECRET for $EXISTING_FS (not created, not changed)"
+fi
 ensure_secret "$SMB_SECRET" smbtest "Local SMB user smbtest on the copy-test SVM. Delete with the environment."
 
-echo "==> deploying stack $STACK_NAME in $REGION (the file system takes about 20 to 30 minutes)"
+if [ -n "$EXISTING_FS" ]; then
+  EXTRA_PARAMS+=("ExistingFileSystemId=$EXISTING_FS")
+  echo "==> deploying stack $STACK_NAME in $REGION on existing file system $EXISTING_FS"
+else
+  echo "==> deploying stack $STACK_NAME in $REGION (the file system takes about 20 to 30 minutes)"
+fi
 aws cloudformation deploy \
   --stack-name "$STACK_NAME" \
   --template-file "$HERE/fsxontap-s3ap-copy-test.yaml" \
@@ -97,6 +127,6 @@ aws cloudformation deploy \
 
 FS_ID="$(aws cloudformation describe-stacks --stack-name "$STACK_NAME" \
   --query "Stacks[0].Outputs[?OutputKey=='FileSystemId'].OutputValue" --output text)"
-aws secretsmanager tag-resource --secret-id "$FSX_SECRET" --tags "Key=FileSystemId,Value=$FS_ID" >/dev/null
+[ -z "$EXISTING_FS" ] && aws secretsmanager tag-resource --secret-id "$FSX_SECRET" --tags "Key=FileSystemId,Value=$FS_ID" >/dev/null
 aws secretsmanager tag-resource --secret-id "$SMB_SECRET" --tags "Key=FileSystemId,Value=$FS_ID" >/dev/null
 echo "==> file system $FS_ID. Next: setup-ontap.sh --stack-name $STACK_NAME --name-prefix $NAME_PREFIX"
