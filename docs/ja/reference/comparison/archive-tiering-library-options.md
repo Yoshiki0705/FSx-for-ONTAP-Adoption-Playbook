@@ -25,7 +25,7 @@ lang: ja
 - 台帳: どのファイルを、いつ、どこへ移したかと、属性とハッシュを記録したものです。戻すときの索引になります
 - S3 Glacier 系のクラス: S3 Glacier Instant Retrieval（すぐに読める）、S3 Glacier Flexible Retrieval と S3 Glacier Deep Archive（読む前にバケットで復元が要る）の 3 つです。この資料で「復元が要る 2 クラス」と書くときは、後の 2 つを指します
 
-この資料が比べる「S3 API だけで照合と削除を行う仕組み」は、この Hub（FSx for ONTAP Adoption Playbook）で設計し、実装は別のリポジトリ [FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete) にあります。以下、この実装を「パターン」と書きます。FSx for ONTAP の 1 つのファイルシステムで、4 つの確認（「5.5 GiB を含む 7 ファイルの通し」「除外と承認を確かめる通し」「直接呼び出しを確かめる確認」「承認と戻しの経路を確かめる確認」）を実行しました。その欄は、公開ページの記載ではなく、この実装とその実行の結果です。多数のファイルと、この環境の外の構成は測っていません。中身は「[S3 API だけの照合と削除の仕組み](#s3-api-だけの照合と削除の仕組み)」の節にあります。どの用途に合うかは、[ファイルを消して S3 Glacier 系へ移す用途と連携先のノート](../../domains/data-utilization/notes/archive-use-cases-and-integrations.md)にあります。
+この資料が比べる「S3 API だけで照合と削除を行う仕組み」は、この Hub（FSx for ONTAP Adoption Playbook）で設計し、実装は別のリポジトリ [FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete) にあります。以下、この実装を「パターン」と書きます。FSx for ONTAP の 1 つのファイルシステムで、4 つの確認（「5.5 GiB を含む 7 ファイルの通し」「除外と承認を確かめる通し」「直接呼び出しを確かめる確認」「承認と戻しの経路を確かめる確認」）を実行しました。その欄は、公開ページの記載ではなく、この実装とその実行の結果です。多数のファイルと、この環境の外の構成は測っていません。中身は「[S3 API だけの照合と削除の仕組み](#s3-api-だけの照合と削除の仕組み)」の節にあります。どの用途に合うかは、[ファイルを S3 Glacier 系へ移してボリュームから取り除く用途と連携先のノート](../../domains/data-utilization/notes/archive-use-cases-and-integrations.md)にあります。
 
 > **実機での確認は 4 つで、値は確認ごとに書きます**: 「5.5 GiB を含む 7 ファイルの通し」は、Fargate を通る大きなファイルの写しと戻しを含みます。「除外と承認を確かめる通し」は 11 ファイルを作り、4 ファイルが選ばれた構成で、除外条件、承認の検査、戻した後の照合を確かめました。Fargate は通っていません。「直接呼び出しを確かめる確認」は 256 KiB のファイル 8 つで、承認が実行と時間に結び付いていることを、delete 関数の直接呼び出しで確かめました。「承認と戻しの経路を確かめる確認」は、別の IAM 主体による承認、CloudTrail の記録、5 GiB 超のファイルの Fargate での戻した後の照合、削除の再試行と再開、承認の有効期間の超過、承認待ちのアラームを確かめました。最初の 3 つは 2026-11-26、4 つ目は 2026-11-28 で、すべて ap-northeast-1、各手順 1 回です。たとえば 5.5 GiB を含む 7 ファイルの通しの 64 B のファイル 3 つは、除外と承認を確かめる通しの既定の最小サイズ（128 KiB）では選ばれません。承認の待ちが `ApprovalTimeoutHours` を過ぎて実行が終わることと、ウォッチドッグが残ったトークンを消すことは、単体テストだけで、実機では通していません。
 
@@ -347,7 +347,7 @@ delete 関数を直接呼ぶ入力が、承認と実行に結び付いている�
 ## 関連ドキュメント
 
 - [S3 Access Points のサーバー側コピーの用途](../../domains/data-utilization/notes/s3-access-points-server-side-copy-use-cases.md) — ストレージクラスごとの往復の実測、復元にかかった時間、アーカイブの往復の費用
-- [ファイルを消して S3 Glacier 系へ移す用途と連携先](../../domains/data-utilization/notes/archive-use-cases-and-integrations.md) — 業界別の用途、保持規則の例、連携先と流れの段階の対応、自環境での始め方
+- [ファイルを S3 Glacier 系へ移してボリュームから取り除く用途と連携先](../../domains/data-utilization/notes/archive-use-cases-and-integrations.md) — 業界別の用途、保持規則の例、連携先と流れの段階の対応、自環境での始め方
 - [S3 Access Points の制約](../../domains/data-utilization/notes/s3-access-point-constraints.md)
 - [階層化ポリシーの比較](tiering-policies.md)
 - [データ保護方式の比較](data-protection-methods.md)
