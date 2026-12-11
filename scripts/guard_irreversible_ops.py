@@ -122,6 +122,10 @@ MUTATING = re.compile(
   # A helper script that takes the REST verb as an argument (`ontap.py PATCH /api/...`) is as
   # mutating as curl -X PATCH. Without this line such a call passed every BLOCK pattern.
   | \b(?:POST|PATCH|PUT|DELETE)\s+['"]?/api/
+  # The same helper can take the path without the /api prefix (`ontap.py PATCH /storage/...`),
+  # which passed this check after the line above was added. The verb is matched in upper case
+  # only, as a helper's argument is written, so prose such as "put /tmp/x" stays out.
+  | (?-i:\b(?:POST|PATCH|PUT|DELETE))\s+['"]?/\w
   # ONTAP CLI. The verb must sit within two words of the object and be followed by a flag.
   # Real invocations carry flags - `volume delete` alone is not a complete ONTAP command, it
   # needs -vserver and -volume - and prose does not.
@@ -319,6 +323,19 @@ SELFTEST_CASES: list[tuple[int, str, str]] = [
     ),
     (
         2,
+        "helper script that sets a snapshot expiry, path without /api",
+        (
+            "python3 ontap.py PATCH /storage/volumes/uuid/snapshots/s1"
+            ' \'{"snaplock_expiry_time":"2026-12-11T00:00:00Z"}\''
+        ),
+    ),
+    (
+        0,
+        "helper script that reads the locking flag, path without /api",
+        "python3 ontap.py GET '/storage/volumes?fields=snapshot_locking_enabled'",
+    ),
+    (
+        2,
         "helper script that sets a snapshot expiry over REST",
         (
             "python3 ontap.py PATCH /api/storage/volumes/uuid/snapshots/s1"
@@ -419,6 +436,11 @@ ASK_CASES: list[tuple[str, str, str]] = [
     ),
     (
         "ask",
+        "enable snapshot locking through a REST helper script, path without /api",
+        "python3 ontap.py PATCH /storage/volumes/uuid '{\"snapshot_locking_enabled\":true}'",
+    ),
+    (
+        "ask",
         "enable snapshot locking through a REST helper script",
         "python3 ontap.py PATCH /api/storage/volumes/uuid '{\"snapshot_locking_enabled\":true}'",
     ),
@@ -496,7 +518,7 @@ _CHAINING = re.compile(r"[;&|\n`]|\$\(")
 LOCKING_ENABLE_FORMS = (
     re.compile(r"(?i)\bvolume\s+modify\s.*-snapshot-locking-enabled\s+true\b"),
     re.compile(
-        r"""(?i)(?:-X\s*PATCH|--method\s*PATCH|\bPATCH)\s+['"]?\S*/api/storage/volumes/[\w-]+(?=['"\s]|$)"""
+        r"""(?i)(?:-X\s*PATCH|--method\s*PATCH|\bPATCH)\s+['"]?\S*?(?:/api)?/storage/volumes/[\w-]+(?=['"\s]|$)"""
         r""".*["']?snapshot_locking_enabled["']?\s*:\s*true\b"""
     ),
 )
