@@ -19,6 +19,7 @@ Snapshot、SnapMirror、SnapLock、バックアップ、ランサムウェア対
 | **既存のバックアップ製品を使っている** | [第三者バックアップ製品が届く経路は AWS の API 側ではない](notes/third-party-backup-reaches-it-by-another-route.md) | **経路が違う場合があります。** 「非対応」と「書かれていない」の区別も要ります |
 | **コンソールの SnapMirror やスナップショットポリシーを自動化したい** | [コンソールの SnapMirror とスナップショットポリシーは Amazon FSx API の操作で、2026-11-23 に公開された](notes/console-snapmirror-and-snapshot-policies-use-unpublished-api-operations.md) | **AWS CLI v2 2.42.2 以降、SDK、CloudFormation から使えます。** ONTAP で作った関係も API から読めます |
 | **コンソールだけで SnapMirror をつなぎたい** | [コンソールの SnapMirror は、SVM ピアを宛先側から作らないと関係を作れない](notes/console-snapmirror-needs-the-svm-peer-on-the-destination-side.md) | **クラスターピア、SVM ピア、関係の順です。** SVM ピアは宛先側から作り、パスフレーズのシークレットにはカスタマー管理の KMS キーが要ります |
+| **アクセス頻度の低いファイルを S3 Glacier 系へ移してボリュームから取り除きたい** | [S3 Glacier 系へ移して取り除く用途と連携先](../data-utilization/notes/archive-use-cases-and-integrations.md) | 取り除いたファイルは Snapshot と SnapMirror の宛先に残り、**保持している間は容量が空きません。** 実測は実装の README の「実機の通しで確かめた挙動」の節にあります（[実装](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete)）。削除の後も残るコピーの一覧は [Cyber-Resilience-Patterns のページ](https://github.com/Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns/blob/main/docs/data-protection/deletion-requests-and-retained-copies.md)にあります |
 
 ---
 
@@ -42,6 +43,7 @@ Snapshot、SnapMirror、SnapLock、バックアップ、ランサムウェア対
 | 14 | オンプレミスの ONTAP や既存の FSx for ONTAP 利用者は、SnapMirror・スナップショット・クローンをどの場面で使い分けるか | [3 つの出発点と 6 組のパラメーター](notes/snapmirror-snapshot-clone-use-cases-and-ontap-parameters.md) |
 | 15 | AWS Backup の論理エアギャップボールトを隔離方式として選ぶとき、何が不可逆で何を先に決めるか | [4 つの隔離方式の置き場所と制約](notes/aws-backup-air-gapped-vault-as-isolation-option.md#4-つの隔離方式の置き場所と制約) |
 | 16 | 新しく作ったボリュームの ARP/AI は既定で有効か | [新規ボリュームの ARP/AI は既定で無効だった](notes/new-volumes-start-with-arp-disabled-on-first-generation.md) |
+| 17 | アクセス頻度の低いファイルを S3 Glacier 系へ移して取り除いたとき、Snapshot、SnapMirror の宛先、バックアップに何が残り、どう戻すか | [S3 Glacier 系へ移して取り除く用途と連携先](../data-utilization/notes/archive-use-cases-and-integrations.md) |
 
 ---
 

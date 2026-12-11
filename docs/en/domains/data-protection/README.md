@@ -17,6 +17,7 @@ the table of contents; this is the entry point.
 | **A copy is needed in another region or account** | [A backup copy holds no file system until it is restored](../../../ja/domains/data-protection/notes/backup-copies-across-regions-and-accounts.md) (日本語) | what exists at the destination and what does not, and how it differs from SnapMirror |
 | **An isolation target is needed for AWS-account compromise** | [AWS Backup's logically air-gapped vault as an isolation option](../../../ja/domains/data-protection/notes/aws-backup-air-gapped-vault-as-isolation-option.md) (日本語) | **the file system key and the vault key are decided first, and no documented way back was found for either** |
 | **Ransomware protection has been asked for** | [Enabling SnapLock and locking are separate](../../../ja/domains/data-protection/notes/snaplock-and-layered-ransomware-readiness.md) (日本語) | **three irreversible steps.** Privileged delete is unavailable once retention expires |
+| **Infrequently accessed files should move to an S3 Glacier storage class and be removed from the volume** | [Use cases and integrations for moving files to S3 Glacier and removing them](../../../ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) (日本語) | Removed files remain in Snapshots and at the SnapMirror destination, and **no capacity is freed while they are retained.** The [measured behavior](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/blob/main/solutions/data-lifecycle/archive-verify-delete/README.en.md#behavior-confirmed-in-end-to-end-runs) is in the implementation's README. The list of copies that remain after deletion is on [this page in the Cyber-Resilience-Patterns repository](https://github.com/Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns/blob/main/docs/data-protection/deletion-requests-and-retained-copies.md) |
 
 ---
 
@@ -32,6 +33,7 @@ the table of contents; this is the entry point.
 | 6 | Whether an existing third-party backup product can be used as it is | [It reaches it by a route that is not the AWS API](notes/third-party-backup-reaches-it-by-another-route.md) |
 | 7 | How to read "supported" in vendor material; whether absence from a list means non-support | [Telling a stated exclusion from an absence](notes/third-party-backup-reaches-it-by-another-route.md#telling-a-stated-exclusion-from-an-absence) |
 | 8 | When to choose AWS Backup's logically air-gapped vault as an isolation option, and what must be decided first | [Where the four isolation options keep recovery points](../../../ja/domains/data-protection/notes/aws-backup-air-gapped-vault-as-isolation-option.md) (日本語) |
+| 9 | What remains in Snapshots, at the SnapMirror destination, and in backups after infrequently accessed files are moved to an S3 Glacier storage class and removed, and how to bring them back | [Use cases and integrations for moving files to S3 Glacier and removing them](../../../ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) (日本語) |
 
 ---
 

@@ -57,8 +57,10 @@ FSx-for-ONTAP-Cyber-Resilience-Patterns	docs/architecture/continuum-security-age
 FSx-for-ONTAP-Cyber-Resilience-Patterns	docs/comparison-security-layers.md	retraction	FSx for ONTAP S3 Access Points 経由のオブジェクトは FSX_ONTAP ストレージクラスで、対象に入らない
 FSx-for-ONTAP-Cyber-Resilience-Patterns	docs/data-protection/aws-backup-logically-air-gapped-vault.md	retraction	AWS マネージドキーで暗号化されたファイルシステムのバックアップはボールトへコピーされない
 FSx-for-ONTAP-Cyber-Resilience-Patterns	docs/data-protection/aws-backup-logically-air-gapped-vault.md	retraction	MessageCategory は `KMS_KEY_ERROR`、メッセージは
+FSx-for-ONTAP-Cyber-Resilience-Patterns	docs/data-protection/deletion-requests-and-retained-copies.md	retraction	Copies That Hold Data After Deletion
 FSx-for-ONTAP-Cyber-Resilience-Patterns	docs/data-protection/deletion-requests-and-retained-copies.md	retraction	Snapshot が残っている間は、データはボリューム上に残る
 FSx-for-ONTAP-Cyber-Resilience-Patterns	docs/data-protection/deletion-requests-and-retained-copies.md	retraction	のキーで `GetObject` すると読めた
+FSx-for-ONTAP-Cyber-Resilience-Patterns	docs/data-protection/deletion-requests-and-retained-copies.md	retraction	削除後もデータを持つコピーの一覧
 FSx-for-ONTAP-Cyber-Resilience-Patterns	docs/en/cyber-resilience-framework-mapping.md	retraction	Protects the availability and integrity of files and recovery points; does not stop exfiltration through authorised reads
 FSx-for-ONTAP-Cyber-Resilience-Patterns	docs/en/cyber-resilience-programme.md	retraction	This document puts three pillars in one place: software supply chain visibility and response, RTO/RPO with SLA/SLO/SLI, and forensics.
 FSx-for-ONTAP-Cyber-Resilience-Patterns	docs/en/cyber-resilience-programme.md	retraction	is one pattern for that.
@@ -162,6 +164,7 @@ FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	docs/support-matrix-fsx-ontap-f
 FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	infrastructure/shared-backup-vault-lab/docs/verification-record.md	retraction	クロスリージョンでも同じ共有ボールトと復旧ポイントが受け手に見えます
 FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	infrastructure/shared-backup-vault-lab/docs/verification-record.md	retraction	ソースリージョンの list-copy-jobs に、宛先ボールト ARN（ap-northeast-3）付きで出ました
 FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	llms.txt	retraction	This repository holds **implementations**.
+FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	solutions/data-lifecycle/archive-verify-delete/README.en.md	retraction	Behavior confirmed in end-to-end runs
 FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	solutions/data-lifecycle/archive-verify-delete/README.en.md	retraction	I verified the behavior of this pattern with unit tests and with checks on AWS
 FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	solutions/data-lifecycle/archive-verify-delete/README.md	retraction	台帳やマニフェストの書き換えを、削除の前に検出します
 FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	solutions/data-lifecycle/archive-verify-delete/README.md	retraction	各ケースは 1 回だけ実行しました
