@@ -14,6 +14,7 @@ lang: ja
 
 Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）の S3 Access Points、サーバー側コピー、コピーツールの測定に使った環境を、[`examples/s3-access-points-copy/`](../../../../../examples/s3-access-points-copy/) の CloudFormation テンプレート 1 つとスクリプト 3 つ（作成 2 つ、削除 1 つ）で作り直せます。作成、ONTAP の設定、マウント、Access Point 経由の書き込み、削除までを 1 回通して確かめました。
 
+テンプレートは、使い捨てのファイルシステムを作るだけでなく、すでに動いているファイルシステム、SVM、ボリュームの上にも作れます（既存のファイルシステム、既存の SVM、既存のボリュームの 3 つの形）。形の選び方、デプロイと撤去は[運用者向けの手引き](s3ap-copy-env-operator-guide.md)、テンプレートとスクリプトの読み方と変更後の確認は[開発者向けの手引き](s3ap-copy-env-developer-guide.md)、作られた S3 Access Point の使い方は[利用者向けの手引き](s3ap-copy-env-user-guide.md)にあります。
 自分の環境の値（VPC、サブネット、名前の接頭辞）を決めて実行するための情報は、英語の [examples README](../../../../../examples/s3-access-points-copy/README.md) にまとめています。決める値、実行順、期待する出力、失敗時の見方です。このノートは、その導線と、検証用環境と本番の違いを書きます。
 
 ## このノートで学べること
@@ -25,6 +26,7 @@ Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）の S3 Access Points、サ�
 - 1 回通した所要時間と、通して見つかった不具合（5 件。作成側 3 件、削除側 2 件。修正済み）
 - 使う前に決める値、2 つのシークレットの中身、2 つの Access Point のファイルシステムユーザーとネットワーク起点
 - 別のパターン（archive-verify-delete）の試験台として使うときに、どの値をどこから取るか
+- 既存のファイルシステム、既存の SVM、既存のボリュームの上に作るときの値と、それぞれで通した結果、撤去が取り除く範囲
 - 検証用環境を本番へ持ち込むときに、別に決めること
 
 ## このノートが答えないこと
@@ -92,6 +94,10 @@ intermediate
 | VPC とサブネット | `--vpc-id`、`--subnet-id` | 既存の VPC と、その VPC の中のサブネット 1 つ。ファイルシステムとクライアントが同じサブネットに入るので、ファイルシステムはそのサブネットのアベイラビリティゾーンに置かれます。テンプレートはネットワークを作らず、セキュリティグループだけを作ります |
 | 名前の接頭辞とスタック名 | `--name-prefix`（既定 `copytest`）、`--stack-name`（既定 `s3ap-copy-test`） | 接頭辞は 3〜21 文字の小文字、数字、ハイフンで、英字で始めます。シークレット、Access Point、EventBridge のルール、ロググループの名前に入るので、同じアカウントとリージョンに 2 つ目の環境を作るときは、別の接頭辞と別のスタック名にします |
 | ディレクトリバケットの AZ ID | `--param DirectoryBucketAzId=<ID>`（既定 `apne1-az4`） | リージョンでディレクトリバケットを使えるアベイラビリティゾーンの ID。サブネットのゾーンと同じでなくて構いません |
+| 既存のファイルシステム | `--existing-file-system-id fs-...`、`--fsxadmin-secret <名前>` | 指定しないと、ファイルシステムを新しく作ります。指定すると、そのファイルシステムに SVM を 1 つ足し、ボリュームと S3 Access Points をその SVM に作ります。ファイルシステムとそのセキュリティグループは作りません。SVM の空き（スループット容量 128 MBps の HA ペア 1 組では最大 6）、同じ VPC、クライアントを通すセキュリティグループ、そのファイルシステムの `fsxadmin` のパスワードが入ったシークレットが前提です。スループット容量は他の SVM と共有するので、時間やスループットの測定には向きません（[examples README の「Using an existing file system, SVM or volume」](../../../../../examples/s3-access-points-copy/README.md#using-an-existing-file-system-svm-or-volume)） |
+| 既存の SVM | さらに `--existing-svm-id svm-...` | その SVM に、検証用のボリューム 6 つ、`ct_dsnfs` の S3 Access Point（UNIX、`root`）、クライアントなどを作ります。SVM の SMB サーバー、ローカルユーザー、共有、名前マッピングは作りません。DataSync のタスクも作りません。`ct_ntfs` の S3 Access Point は、`--access-point-user-type WINDOWS` と `--access-point-user-name`（その SVM の SMB サーバーに実在するユーザー）を渡したときだけ作ります |
+| 既存のボリューム | さらに `--existing-volume-id fsvol-...`、`--access-point-user-type UNIX`/`WINDOWS`、`--access-point-user-name <名前>` | その既存ボリュームに、S3 Access Point `<NamePrefix>-ap` を 1 つだけ作ります。ボリューム、クライアント、バケット、ルール、DataSync、ONTAP の設定は作りません。`--subnet-id` と `--fsxadmin-secret` は、この形でも渡します |
+| S3 Access Point のユーザーとネットワーク起点（既存のボリューム） | `--access-point-user-type`、`--access-point-user-name`、`--access-point-network-origin Internet`/`VPC`（既定 `Internet`） | **ユーザーは既存のボリュームで必須で、既定値はありません。** S3 Access Point を通るリクエストは、呼び出した IAM の主体に関わらず、結び付けた 1 つのファイルシステムユーザーとして、ボリュームの権限で判定されます。既定を `root` にすると、利用者が意識しないまま、ボリュームの全ファイルを読み書きできる S3 Access Point ができるため、誰として読ませるかを作る人に選ばせます。ユーザーは SVM に実在する必要があり、作成後に変えられません。ネットワーク起点も作成後に変えられず、変えるにはスタックを削除して作り直します（[運用者向けの手引き](s3ap-copy-env-operator-guide.md)） |
 | スループット、バックアップ、任意の機能 | `--param ThroughputCapacity=`、`AutomaticBackupRetentionDays=`、`InstallCopyTools=`、`CreateDataSync=` | 既定は 128 MBps、バックアップ 0 日、ツールの導入あり、DataSync あり。測定と同じ値は 128 MBps です |
 
 サブネットには経路が 2 つ要ります。
@@ -197,7 +203,7 @@ cd examples/s3-access-points-copy
 ./teardown.sh --region ap-northeast-1 --apply --delete-secrets
 ```
 
-この手順は 2026-12-07 に 1 回通しました（結果は「1 回通した結果」）。`--stack-name` と `--name-prefix` を変えたときは、削除でも同じ値を渡します。順番は、S3 Access Points、バケットの中身（全バージョンと削除マーカー）、ボリューム、SVM、ファイルシステム、残ったバックアップ、スタック、シークレットです。ボリュームを Amazon FSx の API で最終バックアップなしに先に消すのは、スタックにボリュームを消させると、既定でボリュームごとに最終バックアップが作られ、課金が残るためです。各手順の後に読み戻し、残っていればスクリプトは 0 以外で終わります。WORM 系の機能（SnapLock、スナップショットのロック、Object Lock、Vault Lock）は、どこにも設定していないので、保持の設定が削除を止めることはありません。ただし、順番を守らないと消せません（Access Point が付いたボリュームは、先に Access Point を消します）。`--delete-secrets` を付けないと、シークレット 2 つが残ります。
+この手順は 2026-12-07 に 1 回通しました（結果は「1 回通した結果」）。取り除く範囲は、スタックが作ったものに限ります。既存のファイルシステムに作った環境では、このスタックの SVM と、その上のボリュームと Access Point だけを消し、ファイルシステム、他の SVM、`fsxadmin` のシークレットは残します（結果は「既存のファイルシステムで 1 回通した結果」）。既存の SVM に作った環境では、スタックのリソースに載っているボリュームと、その Access Point だけを消し、SVM、SVM の既存のボリューム、ファイルシステム、SMB の設定は残します（結果は「既存の SVM で 1 回通した結果」）。既存のボリュームに作った環境では、ボリュームを 1 つも消さず、スタックの削除で S3 Access Point だけが消えます（結果は「既存のボリュームで 1 回通した結果」）。ファイルシステムを消すのは、スタックの出力 `FileSystemCreatedByStack` が `true` で、ファイルシステムにタグ `Purpose=s3ap-copy-test` があるときだけです。SVM を消すのは、出力 `SvmCreatedByStack` が `true` のときだけです。新しい出力がない古いスタックは、すべて作ったものとして扱います。`--stack-name` と `--name-prefix` を変えたときは、削除でも同じ値を渡します。順番は、S3 Access Points、バケットの中身（全バージョンと削除マーカー）、ボリューム、SVM、ファイルシステム、残ったバックアップ、スタック、シークレットです。ボリュームを Amazon FSx の API で最終バックアップなしに先に消すのは、スタックにボリュームを消させると、既定でボリュームごとに最終バックアップが作られ、課金が残るためです。各手順の後に読み戻し、残っていればスクリプトは 0 以外で終わります。WORM 系の機能（SnapLock、スナップショットのロック、Object Lock、Vault Lock）は、どこにも設定していないので、保持の設定が削除を止めることはありません。ただし、順番を守らないと消せません（Access Point が付いたボリュームは、先に Access Point を消します）。`--delete-secrets` を付けないと、シークレット 2 つが残ります。
 
 ONTAP の監査を有効にして、ログの置き場に Amazon FSx の API で作った別のボリュームを使った場合は、削除の前に監査の設定を消します。そのボリュームは、監査の設定が残っている間は削除できず（`Cannot delete the volume because it is configured to hold audit logs`）、SVM とファイルシステムの削除も止まります。2026-12-09 に、`teardown.sh` がこのボリュームを 30 分待ってから SVM の削除で終了コード 1 になりました。監査の設定は ONTAP REST の `PATCH /api/protocols/audit/<SVM の UUID>`（`enabled` を `false`）のあと `DELETE` で消し、`DELETE` は 1 回目に「Final consolidation is in progress」で 500 になり、2 回目で成功しました。`teardown.sh` は、このボリュームで待ち続けずに理由を表示して終了するように変えました（`aws` コマンドを置き換えた確認だけで、実機では未確認）。手順の全体は [Hub の検証環境の README](../../../../../examples/s3-access-points-copy/README.md#teardown) にあります。
 
@@ -221,11 +227,50 @@ ONTAP の監査を有効にして、ログの置き場に Amazon FSx の API で
 4. `teardown.sh` の削除待ちが、`set -o pipefail` の下で `aws ... | grep -q` を使っていた。リソースが消えた後は AWS CLI の 0 以外の終了コードがパイプの結果になり、一致を判定できず、毎回 30 分の上限まで待っていた。出力を先に受けてから比べるように直した
 5. `--force-delete-without-recovery` で消したシークレットは数秒間 describe で見えるため、1 回だけの読み戻しが「残っている」と報告していた。シークレットの段階は、消えるまで繰り返し確かめるように直した
 
+### 既存のファイルシステムで 1 回通した結果
+
+2026-12-10（UTC）に `ap-northeast-1` で、他の作業の SVM が 5 つある既存のファイルシステム（第 1 世代 Single-AZ、1,024 GiB、128 MBps、ONTAP 9.19.1P4D3）に対して、`--existing-file-system-id` と既存のシークレットを指定して 1 回通しました（`NamePrefix=ctmaru`、`CreateDataSync=false`）。
+
+| 段階 | 所要時間（1 回） | 結果 |
+|---|---|---|
+| スタックの作成 | 3 分 57 秒（うち SVM が 2 分 2 秒） | `CREATE_COMPLETE`。出力の `FileSystemCreatedByStack` は `false`。ファイルシステムとそのセキュリティグループは作られず、既存のシークレットは作り直しもタグ付けもされなかった |
+| ONTAP の設定と確認（`setup-ontap.sh --verify`） | 1 分 23 秒 | 既存のシークレットでの最初のログインが成功した。新しい SVM に SMB サーバー、ローカルユーザー、共有 2 つ、名前マッピングを作り、NFS と SMB で各 1 ファイルを書いて消せた。2 つの Access Point で PutObject、GetObject、DeleteObject が成功した |
+| 削除（報告のみ、続けて `--apply --delete-secrets`） | 計っていない | 報告は、このスタックの Access Point 2 つ、`ct_*` のボリューム 6 つ、SVM だけを挙げ、ファイルシステムは「kept」と表示した。実行で、それらとスタック、バケット、SMB ユーザーのシークレットが消え、読み戻しで確かめた |
+
+前後でファイルシステムの SVM、ボリューム、S3 Access Points を一覧にして比べました。違いは、このスタックの SVM、そのボリューム 7 つ（`ct_*` の 6 つと SVM のルート）、Access Point 2 つだけでした。ファイルシステムは `AVAILABLE` のままで、バックアップは作られず、既存の `fsxadmin` のシークレットの最終変更日は変わりませんでした。クライアントからファイルシステムへ届いたのは、そのファイルシステムのセキュリティグループが VPC の CIDR を許可していたためです。許可していないファイルシステムでは試していません。
+
+### 既存の SVM で 1 回通した結果
+
+2026-12-10（UTC）に `ap-northeast-1` で、同じ既存のファイルシステム（第 1 世代 Single-AZ、1,024 GiB、128 MBps、ONTAP 9.19.1P4D3、他の作業の SVM が 5 つ）の、SMB サーバーのある（AD 非参加の）SVM に対して、`--existing-svm-id`、`--access-point-user-type WINDOWS`、`--access-point-user-name administrator`（その SMB サーバーのユーザー）を指定して 1 回通しました（`NamePrefix=ctsvm`）。
+
+| 段階 | 所要時間（1 回） | 結果 |
+|---|---|---|
+| スタックの作成（`setup-environment.sh`） | 3 分 38 秒（23:28:24 から 23:32:02 UTC） | 検証用のボリューム 6 つ、クライアント、バケットが作られた。SVM、DataSync のタスク、SMB ユーザーのシークレットは作られなかった |
+| ONTAP の設定と確認（`setup-ontap.sh --verify`） | 約 1 分 11 秒（23:32:02 から 23:33:13 UTC） | `existing SVM ...: no SMB server, local user, share or name mapping created` が出て、SMB の作成の行は 0 行。NFS v4.1 で `ct_dsnfs` と `ct_src` に書いて取り除けた。`ct_ntfs` の Access Point は、既存の Windows ユーザーで約 50 秒で `AVAILABLE`。2 つの Access Point で PutObject、GetObject、DeleteObject が成功 |
+| 削除（報告のみ、続けて実行） | 計っていない | 報告は、スタックの 6 つのボリューム（`list-stack-resources` と一致）と Access Point 2 つだけを挙げ、`kept: SVM`、`kept: file system` を表示した。実行後、その SVM のボリュームの一覧（11 本）とファイルシステムの Access Point の一覧（8 つ）は、作成前と同じだった |
+
+### 既存のボリュームで 1 回通した結果
+
+2026-12-10（UTC）に `ap-northeast-1` で、同じ SVM の既存の UNIX ボリューム（2 GiB。ルートは uid 0、gid 0、モード 755。Access Point なし）に対して、`--existing-volume-id`、`--access-point-user-type UNIX`、`--access-point-user-name pcuser`、ネットワーク起点は既定の `Internet` で 1 回通しました（`NamePrefix=ctvol`）。
+
+| 段階 | 所要時間（1 回） | 結果 |
+|---|---|---|
+| スタックの作成 | 38 秒（23:37:23 から 23:38:01 UTC） | 作られたリソースは `AWS::FSx::S3AccessPointAttachment` 1 つだけ |
+| `setup-ontap.sh --verify` | 計っていない | 読み取りだけ（ListObjectsV2、1 件）で成功（`KeyCount` 1）。ボリュームには何も書いていない |
+| 削除（報告のみ、続けて実行） | 実行 1 分 4 秒（23:40:27 から 23:41:31 UTC） | 報告は `kept: SVM`、`kept: the existing volume`、`kept: file system` と、スタックの削除だけ。読み戻しで Access Point とスタックが消えたことを確かめた。ボリュームの一覧と Access Point の一覧は、作成前と同じだった |
+
+`pcuser` での書き込みは試していません。この通しは、既存のボリュームに何も書かない設定でした。ルートのモード 755 から、`pcuser` はルートに書けないと考えられますが、確かめていません。`setup-environment.sh` にボリュームだけを渡してユーザーを渡さないと、終了コード 2 で止まりました。テンプレートの Rules は、偽のボリューム ID で `create-stack` を呼ぶと、作成の開始から 3 秒で `ExistingVolumeId needs AccessPointUserType (UNIX or WINDOWS).` を返して止まり、リソースは作られませんでした。変更セットの作成は止まらず、実行の時点で止まります。
+
 ### 確認していないこと
 
 - `ap-northeast-1` 以外のリージョンと、ONTAP 9.19.1P4D1 と 9.19.1P4D3 以外のバージョン（理由: 予算。リージョンごと、版ごとに別のファイルシステムが要る）
 - 第 2 世代と Multi-AZ のファイルシステム（理由: このテンプレートの範囲外。価格の行と `DeploymentType` のパラメータが変わる）
-- AD に参加した SVM（理由: 範囲外。[`examples/multiprotocol-ad/`](../../../../../examples/multiprotocol-ad/) を使う）
+- AD に参加した SVM、新規でも既存でも（理由: 範囲外。[`examples/multiprotocol-ad/`](../../../../../examples/multiprotocol-ad/) を使う）
 - Systems Manager と Amazon S3 へ、VPC エンドポイントだけで到達するサブネット（理由: 時間。2026-12-07 の通しが使った経路は記録していない）
 - ボリュームの `-atime-update-period` の値、エクスポートポリシーの `-superuser` の値、読み取りだけの権限の ONTAP REST ユーザーで足りるか（理由: 時間。この環境では読んでいない）
 - 2026-12-07 の通しの中での、NTFS ボリュームへの `CopyObject` の所有者と ACL（理由: 範囲外。2026-12-09 に同じテンプレートの環境で別に測った。結果は [S3 Access Point の権限設計](../../security-governance/notes/access-point-authorization-layers.md#取り込みcopyobjectで作ったファイルの所有者acl監査)）
+- セキュリティグループがクライアントを通さない既存のファイルシステム（理由: 予算。テンプレートは他のファイルシステムのセキュリティグループを変えないので、専用の環境が要る）
+- `AccessPointNetworkOrigin=VPC` の S3 Access Point と、VPC エンドポイントを経由した呼び出し（理由: 時間。VPC エンドポイントの用意が別に要る）
+- 既存のボリュームの形での Windows ユーザーの S3 Access Point（理由: 時間。実測は UNIX ユーザーだけ）
+- 既存の SVM で、新しいボリュームのエクスポートポリシーがクライアントを通さない場合（理由: 時間。測った SVM では通った）
+- 既存のボリュームの形での、S3 Access Point を通した書き込み（理由: 範囲外。この通しは、既存のボリュームに何も書かない設定だった）

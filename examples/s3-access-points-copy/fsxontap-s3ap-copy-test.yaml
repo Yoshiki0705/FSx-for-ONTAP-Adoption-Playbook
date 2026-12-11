@@ -1,14 +1,13 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
-  Test environment for measuring S3 Access Points on Amazon FSx for NetApp ONTAP together with copy
-  tools: a first-generation Single-AZ file system (SINGLE_AZ_1), one SVM, UNIX and NTFS volumes, an S3
-  Access Point on the UNIX copy-destination volume, one Amazon Linux 2023 client reachable only
-  through Systems Manager, two general purpose buckets (one versioned with SSE-KMS, one with an
-  EventBridge notification), one S3 directory bucket, and an optional DataSync task between two
-  volumes. No S3 Object Lock, no SnapLock, no Vault Lock. The workgroup SMB server, the local SMB
-  user, the SMB shares, the name mapping and the S3 Access Point on the NTFS volume are NOT created
-  here - the Amazon FSx API has no action for the first three, and the last needs the SMB user to
-  exist first. Run setup-ontap.sh afterwards.
+  Test environment for S3 Access Points on Amazon FSx for NetApp ONTAP with copy tools. By default a
+  first-generation Single-AZ file system, one SVM, UNIX and NTFS volumes, an S3 Access Point on the
+  UNIX copy-destination volume, one Amazon Linux 2023 client reachable only through Systems Manager,
+  two general purpose buckets, one S3 directory bucket, and an optional DataSync task.
+  ExistingFileSystemId and ExistingSvmId reuse a file system or an SVM instead. ExistingVolumeId
+  creates only one S3 Access Point on that volume, as AccessPointUserType and AccessPointUserName.
+  No S3 Object Lock, SnapLock or Vault Lock. The SMB server, local user, shares, name mapping and
+  NTFS-volume access point come from setup-ontap.sh, not from this template.
 Metadata:
   AWS::CloudFormation::Interface:
     ParameterGroups:
@@ -17,7 +16,10 @@ Metadata:
         Parameters: [NamePrefix, VpcId, SubnetId]
       - Label:
           default: File system
-        Parameters: [FsxAdminSecretName, StorageCapacityGiB, ThroughputCapacity, AutomaticBackupRetentionDays]
+        Parameters: [ExistingFileSystemId, ExistingSvmId, SvmName, FsxAdminSecretName, StorageCapacityGiB, ThroughputCapacity, AutomaticBackupRetentionDays]
+      - Label:
+          default: S3 Access Point on an existing volume
+        Parameters: [ExistingVolumeId, AccessPointUserType, AccessPointUserName, AccessPointNetworkOrigin]
       - Label:
           default: Client and options
         Parameters: [ImageId, InstanceType, InstallCopyTools, CreateDataSync, DirectoryBucketAzId]
@@ -36,13 +38,75 @@ Parameters:
       Existing subnet for the file system and the client. It needs a route to the Systems Manager
       endpoints (a NAT gateway or the three ssm / ssmmessages / ec2messages interface endpoints) and,
       when InstallCopyTools is true, to the internet.
+  ExistingFileSystemId:
+    Type: String
+    Default: ''
+    AllowedPattern: '^(fs-[0-9a-f]{17})?$'
+    Description: >-
+      Empty (the default) creates a new file system. An ID such as fs-0123456789abcdef0 puts the SVM,
+      volumes and S3 Access Point on that existing file system instead and creates no file system and
+      no file system security group. The file system must be in VpcId, its security groups must already
+      allow the client on TCP 111, 635, 2049, 4045-4046, 445 and 443 (and UDP 111, 635, 2049,
+      4045-4046), and it must have a free SVM slot. StorageCapacityGiB, ThroughputCapacity and
+      AutomaticBackupRetentionDays are then ignored, and FsxAdminSecretName must name a secret that
+      already holds that file system's fsxadmin password.
+  ExistingSvmId:
+    Type: String
+    Default: ''
+    AllowedPattern: '^(svm-[0-9a-f]{17})?$'
+    Description: >-
+      Empty (the default) creates an SVM. An SVM ID on ExistingFileSystemId puts the volumes, or with
+      ExistingVolumeId only the S3 Access Point, in that SVM. setup-ontap.sh then creates no SMB server,
+      local user, share or name mapping on it.
+  ExistingVolumeId:
+    Type: String
+    Default: ''
+    AllowedPattern: '^(fsvol-[0-9a-f]{17})?$'
+    Description: >-
+      Empty (the default) creates the test volumes. A volume ID in ExistingSvmId makes the stack create
+      only one S3 Access Point on that volume: no volume, client, bucket, rule or DataSync task. Needs
+      AccessPointUserType and AccessPointUserName.
+  AccessPointUserType:
+    Type: String
+    Default: ''
+    AllowedValues: ['', UNIX, WINDOWS]
+    Description: >-
+      File system user type of the S3 Access Point on ExistingVolumeId (required with it), or of the
+      NTFS-volume S3 Access Point on an existing SVM (optional; without it that access point is not
+      created). Every request through the access point is authorized as this one user, so there is
+      no default.
+  AccessPointUserName:
+    Type: String
+    Default: ''
+    AllowedPattern: '^[^\s]{0,256}$'
+    Description: >-
+      The UNIX user name, or the Windows user name as DOMAIN\user or a local user of the SVM's SMB
+      server. It must already exist on the SVM; the access point goes to FAILED otherwise. Fixed when
+      the access point is created.
+  AccessPointNetworkOrigin:
+    Type: String
+    Default: Internet
+    AllowedValues: [Internet, VPC]
+    Description: >-
+      Network origin of the S3 Access Point on ExistingVolumeId. VPC accepts requests only from VpcId
+      through an S3 gateway or interface endpoint. Fixed when the access point is created; changing it
+      means replacing the access point.
+  SvmName:
+    Type: String
+    Default: ctdstsvm
+    AllowedPattern: '^[a-zA-Z][a-zA-Z0-9_]{0,46}$'
+    Description: >-
+      Name of the SVM this stack creates. Change it when the existing file system already has an SVM
+      with this name.
   FsxAdminSecretName:
     Type: String
     MinLength: 1
     Description: >-
-      Name of an existing AWS Secrets Manager secret whose SecretString is JSON with a "password" key.
-      setup-environment.sh creates it when it does not exist. Resolved at create time, so the password
-      appears in no parameter and no output.
+      Name of an existing AWS Secrets Manager secret whose SecretString is JSON with "username" and
+      "password" keys. For a new file system, setup-environment.sh creates it when it does not exist
+      and the template sets the fsxadmin password from it, resolved at create time so the password
+      appears in no parameter and no output. For an existing file system, the template only reads the
+      name: the client and ontap-setup.py log in with it, and nothing changes the password.
   StorageCapacityGiB:
     Type: Number
     Default: 1024
@@ -89,12 +153,35 @@ Parameters:
     Description: >-
       Availability Zone ID for the S3 directory bucket. It does not have to match the subnet's
       Availability Zone. Remove the DirectoryBucket resource if the Region has no directory buckets.
+Rules:
+  ExistingSvmNeedsExistingFileSystem:
+    RuleCondition: !Not [!Equals [!Ref ExistingSvmId, '']]
+    Assertions:
+      - Assert: !Not [!Equals [!Ref ExistingFileSystemId, '']]
+        AssertDescription: ExistingSvmId needs ExistingFileSystemId (the file system that holds the SVM).
+  ExistingVolumeNeedsExistingSvm:
+    RuleCondition: !Not [!Equals [!Ref ExistingVolumeId, '']]
+    Assertions:
+      - Assert: !Not [!Equals [!Ref ExistingSvmId, '']]
+        AssertDescription: ExistingVolumeId needs ExistingSvmId (the SVM that holds the volume).
+      - Assert: !Not [!Equals [!Ref AccessPointUserType, '']]
+        AssertDescription: ExistingVolumeId needs AccessPointUserType (UNIX or WINDOWS).
+      - Assert: !Not [!Equals [!Ref AccessPointUserName, '']]
+        AssertDescription: ExistingVolumeId needs AccessPointUserName.
 Conditions:
+  CreateFileSystem: !Equals [!Ref ExistingFileSystemId, '']
+  CreateSvm: !Equals [!Ref ExistingSvmId, '']
+  CreateTestVolumes: !Equals [!Ref ExistingVolumeId, '']
+  AttachExistingVolume: !Not [!Condition CreateTestVolumes]
+  WindowsUser: !Equals [!Ref AccessPointUserType, WINDOWS]
+  HasUserName: !Not [!Equals [!Ref AccessPointUserName, '']]
+  VpcOrigin: !Equals [!Ref AccessPointNetworkOrigin, VPC]
   InstallTools: !Equals [!Ref InstallCopyTools, 'true']
-  WithDataSync: !Equals [!Ref CreateDataSync, 'true']
+  WithDataSync: !And [!Condition CreateTestVolumes, !Condition CreateSvm, !Equals [!Ref CreateDataSync, 'true']]
 Resources:
   ClientSecurityGroup:
     Type: AWS::EC2::SecurityGroup
+    Condition: CreateTestVolumes
     Properties:
       GroupDescription: Client instance. No inbound rules; access is through Systems Manager.
       VpcId: !Ref VpcId
@@ -105,6 +192,7 @@ Resources:
           Value: s3ap-copy-test
   FsxSecurityGroup:
     Type: AWS::EC2::SecurityGroup
+    Condition: CreateFileSystem
     Properties:
       GroupDescription: File system. NFS, SMB and ONTAP management from the client group only.
       VpcId: !Ref VpcId
@@ -126,6 +214,7 @@ Resources:
           Value: s3ap-copy-test
   FileSystem:
     Type: AWS::FSx::FileSystem
+    Condition: CreateFileSystem
     Properties:
       FileSystemType: ONTAP
       StorageCapacity: !Ref StorageCapacityGiB
@@ -144,17 +233,19 @@ Resources:
           Value: s3ap-copy-test
   Svm:
     Type: AWS::FSx::StorageVirtualMachine
+    Condition: CreateSvm
     Properties:
-      FileSystemId: !Ref FileSystem
-      Name: ctdstsvm
+      FileSystemId: !If [CreateFileSystem, !Ref FileSystem, !Ref ExistingFileSystemId]
+      Name: !Ref SvmName
       RootVolumeSecurityStyle: UNIX
   VolumeSource:
     Type: AWS::FSx::Volume
+    Condition: CreateTestVolumes
     Properties:
       Name: ct_src
       VolumeType: ONTAP
       OntapConfiguration:
-        StorageVirtualMachineId: !Ref Svm
+        StorageVirtualMachineId: !If [CreateSvm, !Ref Svm, !Ref ExistingSvmId]
         JunctionPath: /ct_src
         SizeInMegabytes: '20480'
         SecurityStyle: UNIX
@@ -163,11 +254,12 @@ Resources:
         TieringPolicy: {Name: NONE}
   VolumeRsync:
     Type: AWS::FSx::Volume
+    Condition: CreateTestVolumes
     Properties:
       Name: ct_rsync
       VolumeType: ONTAP
       OntapConfiguration:
-        StorageVirtualMachineId: !Ref Svm
+        StorageVirtualMachineId: !If [CreateSvm, !Ref Svm, !Ref ExistingSvmId]
         JunctionPath: /ct_rsync
         SizeInMegabytes: '20480'
         SecurityStyle: UNIX
@@ -176,11 +268,12 @@ Resources:
         TieringPolicy: {Name: NONE}
   VolumeDsnfs:
     Type: AWS::FSx::Volume
+    Condition: CreateTestVolumes
     Properties:
       Name: ct_dsnfs
       VolumeType: ONTAP
       OntapConfiguration:
-        StorageVirtualMachineId: !Ref Svm
+        StorageVirtualMachineId: !If [CreateSvm, !Ref Svm, !Ref ExistingSvmId]
         JunctionPath: /ct_dsnfs
         SizeInMegabytes: '20480'
         SecurityStyle: UNIX
@@ -189,11 +282,12 @@ Resources:
         TieringPolicy: {Name: NONE}
   VolumeDd:
     Type: AWS::FSx::Volume
+    Condition: CreateTestVolumes
     Properties:
       Name: ct_dd
       VolumeType: ONTAP
       OntapConfiguration:
-        StorageVirtualMachineId: !Ref Svm
+        StorageVirtualMachineId: !If [CreateSvm, !Ref Svm, !Ref ExistingSvmId]
         JunctionPath: /ct_dd
         SizeInMegabytes: '20480'
         SecurityStyle: UNIX
@@ -202,11 +296,12 @@ Resources:
         TieringPolicy: {Name: NONE}
   VolumePv:
     Type: AWS::FSx::Volume
+    Condition: CreateTestVolumes
     Properties:
       Name: ct_pv
       VolumeType: ONTAP
       OntapConfiguration:
-        StorageVirtualMachineId: !Ref Svm
+        StorageVirtualMachineId: !If [CreateSvm, !Ref Svm, !Ref ExistingSvmId]
         JunctionPath: /ct_pv
         SizeInMegabytes: '20480'
         SecurityStyle: UNIX
@@ -215,11 +310,12 @@ Resources:
         TieringPolicy: {Name: NONE}
   VolumeNtfs:
     Type: AWS::FSx::Volume
+    Condition: CreateTestVolumes
     Properties:
       Name: ct_ntfs
       VolumeType: ONTAP
       OntapConfiguration:
-        StorageVirtualMachineId: !Ref Svm
+        StorageVirtualMachineId: !If [CreateSvm, !Ref Svm, !Ref ExistingSvmId]
         JunctionPath: /ct_ntfs
         SizeInMegabytes: '1024'
         SecurityStyle: NTFS
@@ -228,6 +324,7 @@ Resources:
         TieringPolicy: {Name: NONE}
   AccessPointUnix:
     Type: AWS::FSx::S3AccessPointAttachment
+    Condition: CreateTestVolumes
     Properties:
       Name: !Sub '${NamePrefix}-dst-ap'
       Type: ONTAP
@@ -236,8 +333,27 @@ Resources:
         FileSystemIdentity:
           Type: UNIX
           UnixUser: {Name: root}
+  AccessPointExisting:
+    Type: AWS::FSx::S3AccessPointAttachment
+    Condition: AttachExistingVolume
+    Properties:
+      Name: !Sub '${NamePrefix}-ap'
+      Type: ONTAP
+      OntapConfiguration:
+        VolumeId: !Ref ExistingVolumeId
+        # The Rules section refuses this resource without a user name. The 'unset' branch is never
+        # deployed; it only keeps the template valid for the modes that leave the name empty.
+        FileSystemIdentity: !If
+          - WindowsUser
+          - {Type: WINDOWS, WindowsUser: {Name: !If [HasUserName, !Ref AccessPointUserName, unset]}}
+          - {Type: UNIX, UnixUser: {Name: !If [HasUserName, !Ref AccessPointUserName, unset]}}
+      S3AccessPoint: !If
+        - VpcOrigin
+        - VpcConfiguration: {VpcId: !Ref VpcId}
+        - !Ref AWS::NoValue
   ClientRole:
     Type: AWS::IAM::Role
+    Condition: CreateTestVolumes
     Properties:
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
@@ -266,18 +382,21 @@ Resources:
               - Sid: ReadOwnSecrets
                 Effect: Allow
                 Action: secretsmanager:GetSecretValue
-                Resource: !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${NamePrefix}-*'
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${NamePrefix}-*'
+                  - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${FsxAdminSecretName}-*'
               - Sid: ReadTemporaryParameters
                 Effect: Allow
                 Action: ssm:GetParameter
                 Resource: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${NamePrefix}/tmp-*'
   ClientInstanceProfile:
     Type: AWS::IAM::InstanceProfile
+    Condition: CreateTestVolumes
     Properties:
       Roles: [!Ref ClientRole]
   Client:
     Type: AWS::EC2::Instance
-    DependsOn: [Svm]
+    Condition: CreateTestVolumes
     Properties:
       ImageId: !Ref ImageId
       InstanceType: !Ref InstanceType
@@ -318,6 +437,7 @@ Resources:
           Value: s3ap-copy-test
   BucketPlain:
     Type: AWS::S3::Bucket
+    Condition: CreateTestVolumes
     Properties:
       BucketEncryption:
         ServerSideEncryptionConfiguration:
@@ -333,6 +453,7 @@ Resources:
         - {Key: Purpose, Value: s3ap-copy-test}
   BucketVersioned:
     Type: AWS::S3::Bucket
+    Condition: CreateTestVolumes
     Properties:
       VersioningConfiguration: {Status: Enabled}
       BucketEncryption:
@@ -348,6 +469,7 @@ Resources:
         - {Key: Purpose, Value: s3ap-copy-test}
   DirectoryBucket:
     Type: AWS::S3Express::DirectoryBucket
+    Condition: CreateTestVolumes
     Properties:
       BucketName: !Sub
         - '${NamePrefix}-xz-${Suffix}--${DirectoryBucketAzId}--x-s3'
@@ -356,11 +478,13 @@ Resources:
       LocationName: !Ref DirectoryBucketAzId
   RestoreLogGroup:
     Type: AWS::Logs::LogGroup
+    Condition: CreateTestVolumes
     Properties:
       LogGroupName: !Sub '/aws/events/${NamePrefix}-restore'
       RetentionInDays: 3
   RestoreLogPolicy:
     Type: AWS::Logs::ResourcePolicy
+    Condition: CreateTestVolumes
     Properties:
       PolicyName: !Sub '${NamePrefix}-events'
       PolicyDocument: !Sub
@@ -369,6 +493,7 @@ Resources:
         - LogGroupArn: !GetAtt RestoreLogGroup.Arn
   RestoreRule:
     Type: AWS::Events::Rule
+    Condition: CreateTestVolumes
     DependsOn: [RestoreLogPolicy]
     Properties:
       Name: !Sub '${NamePrefix}-restore'
@@ -422,23 +547,48 @@ Resources:
         LogLevel: 'OFF'
 Outputs:
   FileSystemId:
-    Value: !Ref FileSystem
+    Value: !If [CreateFileSystem, !Ref FileSystem, !Ref ExistingFileSystemId]
+  FileSystemCreatedByStack:
+    Description: >-
+      true when this stack created the file system. teardown.sh deletes the file system only when this
+      is true; for an existing file system it removes only this stack's SVM and what is on it.
+    Value: !If [CreateFileSystem, 'true', 'false']
+  FsxAdminSecretName:
+    Value: !Ref FsxAdminSecretName
   SvmId:
-    Value: !Ref Svm
+    Value: !If [CreateSvm, !Ref Svm, !Ref ExistingSvmId]
   ClientInstanceId:
+    Condition: CreateTestVolumes
     Value: !Ref Client
   ClientSecurityGroupId:
+    Condition: CreateTestVolumes
     Value: !Ref ClientSecurityGroup
   FsxSecurityGroupId:
+    Condition: CreateFileSystem
     Description: >-
       Security group on the file system network interfaces. It allows TCP 443 (ONTAP REST API) only from
       the client group. Add an inbound rule here for any other caller of the management endpoint.
     Value: !Ref FsxSecurityGroup
   BucketPlainName:
+    Condition: CreateTestVolumes
     Value: !Ref BucketPlain
   BucketVersionedName:
+    Condition: CreateTestVolumes
     Value: !Ref BucketVersioned
   DirectoryBucketName:
+    Condition: CreateTestVolumes
     Value: !Ref DirectoryBucket
   UnixAccessPointName:
+    Condition: CreateTestVolumes
     Value: !Sub '${NamePrefix}-dst-ap'
+  ExistingVolumeAccessPointName:
+    Condition: AttachExistingVolume
+    Value: !Sub '${NamePrefix}-ap'
+  SvmCreatedByStack:
+    Description: true when this stack created the SVM. teardown.sh deletes the SVM only then.
+    Value: !If [CreateSvm, 'true', 'false']
+  VolumesCreatedByStack:
+    Description: >-
+      true when this stack created the test volumes. With ExistingVolumeId this is false and
+      teardown.sh removes only the S3 Access Point.
+    Value: !If [CreateTestVolumes, 'true', 'false']

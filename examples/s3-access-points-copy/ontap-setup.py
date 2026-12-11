@@ -65,19 +65,29 @@ def main():
     ap.add_argument("--nfs-host", required=True, help="SVM NFS/SMB DNS name")
     ap.add_argument("--region", required=True)
     ap.add_argument("--secret-fsx", required=True)
-    ap.add_argument("--secret-smb", required=True)
+    ap.add_argument("--secret-smb", help="required unless --skip-smb")
+    ap.add_argument("--skip-smb", action="store_true",
+                    help="existing SVM: create no SMB server, local user, share or name mapping")
     ap.add_argument("--cifs-name", default="CTSMBSRV")
     ap.add_argument("--workgroup", default="CTSMB")
     ap.add_argument("--verify", action="store_true", help="also mount NFS and SMB and write one file each")
     a = ap.parse_args()
 
     fsx = secret(a.secret_fsx, a.region)
-    smb = secret(a.secret_smb, a.region)
+    if not a.skip_smb and not a.secret_smb:
+        raise SystemExit("--secret-smb is required unless --skip-smb")
+    smb = None if a.skip_smb else secret(a.secret_smb, a.region)
     o = Ontap(a.mgmt, fsx["username"], fsx["password"])
     svm = {"name": a.svm}
 
     version = o.call("GET", "cluster?fields=version")["version"]["full"]
     print("ONTAP: %s" % version)
+    if a.skip_smb:
+        print("existing SVM %s: no SMB server, local user, share or name mapping created" % a.svm)
+        print_volume_uuids(o, a.svm)
+        if a.verify:
+            verify(a, None)
+        return
 
     if not o.records("protocols/cifs/services?svm.name=%s" % a.svm):
         o.call("POST", "protocols/cifs/services",
@@ -145,6 +155,10 @@ def verify(a, smb):
             f.write("probe\n")
         print("NFS mount and write OK: %s (%s)" % (vol, run(["findmnt", "-no", "FSTYPE,OPTIONS", mp]).stdout.split(",")[0].strip()))
         os.remove(probe)
+    if smb is None:
+        if not ok:
+            sys.exit(1)
+        return
     mp = "/mnt/ct_ntfs"
     os.makedirs(mp, exist_ok=True)
     cred = "/root/.copytest-smb-cred"

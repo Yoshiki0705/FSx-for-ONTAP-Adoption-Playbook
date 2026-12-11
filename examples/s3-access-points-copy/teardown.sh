@@ -6,6 +6,12 @@
 #
 # Order: S3 Access Points -> bucket contents -> volumes (no final backup) -> SVM -> file system ->
 # remaining backups -> CloudFormation stack -> secrets (only with --delete-secrets).
+#
+# Scope: only this stack's SVM (output SvmId) and what is on it. The file system and its backups are
+# deleted only when the stack created the file system (output FileSystemCreatedByStack is true) and
+# the file system carries the tag Purpose=s3ap-copy-test. On an existing file system (stack parameter
+# ExistingFileSystemId) the other SVMs, their volumes and S3 Access Points, the file system and the
+# fsxadmin secret are left alone.
 # The file system objects go before the stack so that no volume is deleted by CloudFormation with a final
 # backup, which is the Amazon FSx default and would leave billable backups behind.
 #
@@ -60,6 +66,24 @@ stack_out() { aws cloudformation describe-stacks --stack-name "$STACK_NAME" \
   --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text 2>/dev/null || true; }
 
 FS_ID="$(stack_out FileSystemId)"
+SVM_ID="$(stack_out SvmId)"
+FS_CREATED="$(stack_out FileSystemCreatedByStack)"
+SVM_CREATED="$(stack_out SvmCreatedByStack)"
+VOLS_CREATED="$(stack_out VolumesCreatedByStack)"
+AP_EXISTING="$(stack_out ExistingVolumeAccessPointName)"
+# Stacks from before these outputs existed always created their SVM and volumes.
+[ -n "$SVM_ID" ] && [ -z "$SVM_CREATED" ] && SVM_CREATED="true"
+[ -n "$SVM_ID" ] && [ -z "$VOLS_CREATED" ] && VOLS_CREATED="true"
+# Stacks from before FileSystemCreatedByStack existed always created their file system.
+[ -n "$FS_ID" ] && [ -z "$FS_CREATED" ] && FS_CREATED="true"
+if [ "$FS_CREATED" = "true" ] && [ -n "$FS_ID" ]; then
+  PURPOSE="$(aws fsx describe-file-systems --file-system-ids "$FS_ID" \
+    --query "FileSystems[0].Tags[?Key=='Purpose'].Value | [0]" --output text 2>/dev/null || true)"
+  if [ "$PURPOSE" != "s3ap-copy-test" ]; then
+    say "file system $FS_ID has no tag Purpose=s3ap-copy-test; it will not be deleted"
+    FS_CREATED="false"
+  fi
+fi
 BUCKETS="$(stack_out BucketPlainName) $(stack_out BucketVersionedName)"
 DIR_BUCKET="$(stack_out DirectoryBucketName)"
 if [ -z "$FS_ID" ]; then
@@ -141,17 +165,30 @@ wait_volume_gone() { # volume id
   say "    STILL THERE after 30 minutes: volume $v"; FAILED=1
 }
 
-# ---- 1. S3 Access Points on this file system's volumes
-if [ -n "$FS_ID" ]; then
-  VOLS="$(aws fsx describe-volumes --filters "Name=file-system-id,Values=$FS_ID" \
-    --query 'Volumes[].VolumeId' --output text)"
-  for ap in $(aws fsx describe-s3-access-point-attachments --filters "Name=file-system-id,Values=$FS_ID" \
-      --query 'S3AccessPointAttachments[].Name' --output text 2>/dev/null); do
-    act "detach and delete S3 Access Point $ap" aws fsx detach-and-delete-s3-access-point --name "$ap" --query Lifecycle --output text
+# ---- 1. S3 Access Points on this stack's SVM's volumes
+VOLS=""
+if [ -n "$SVM_ID" ]; then
+  # A file system this stack created goes away whole, so every volume on it is in scope (an SVM added by
+  # hand cannot be deleted while it holds volumes). Otherwise only the volumes the stack itself lists
+  # as its resources: never a volume of an existing SVM, and none at all with ExistingVolumeId.
+  if [ "$FS_CREATED" = "true" ]; then
+    VOLS="$(aws fsx describe-volumes --filters "Name=file-system-id,Values=$FS_ID" \
+      --query 'Volumes[].VolumeId' --output text 2>/dev/null || true)"
+  elif [ "$VOLS_CREATED" = "true" ]; then
+    VOLS="$(aws cloudformation list-stack-resources --stack-name "$STACK_NAME" \
+      --query "StackResourceSummaries[?ResourceType=='AWS::FSx::Volume'].PhysicalResourceId" --output text 2>/dev/null || true)"
+  fi
+  for v in $VOLS; do
+    for ap in $(aws fsx describe-s3-access-point-attachments --filters "Name=volume-id,Values=$v" \
+        --query 'S3AccessPointAttachments[].Name' --output text 2>/dev/null); do
+      act "detach and delete S3 Access Point $ap (volume $v)" aws fsx detach-and-delete-s3-access-point --name "$ap" --query Lifecycle --output text
+    done
   done
   if [ "$APPLY" = "true" ]; then
-    wait_gone "S3 Access Points of $FS_ID" '"S3AccessPointAttachments": \[\]\|^$' \
-      aws fsx describe-s3-access-point-attachments --filters "Name=file-system-id,Values=$FS_ID" --output json
+    for v in $VOLS; do
+      wait_gone "S3 Access Points of volume $v" '"S3AccessPointAttachments": \[\]\|^$' \
+        aws fsx describe-s3-access-point-attachments --filters "Name=volume-id,Values=$v" --output json
+    done
   fi
 fi
 
@@ -161,8 +198,8 @@ for b in $BUCKETS; do
 done
 [ -n "$DIR_BUCKET" ] && act "empty directory bucket $DIR_BUCKET" empty_directory_bucket "$DIR_BUCKET"
 
-# ---- 3. FSx: volumes without final backup, SVM, file system
-if [ -n "$FS_ID" ]; then
+# ---- 3. FSx: volumes without final backup, this stack's SVM, and the file system only if the stack made it
+if [ -n "$SVM_ID" ]; then
   for v in $VOLS; do
     TYPE="$(aws fsx describe-volumes --volume-ids "$v" --query 'Volumes[0].OntapConfiguration.StorageVirtualMachineRoot' --output text)"
     [ "$TYPE" = "True" ] && continue
@@ -176,8 +213,22 @@ if [ -n "$FS_ID" ]; then
       wait_volume_gone "$v"
     done
   fi
+  if [ "$SVM_CREATED" = "true" ]; then
+    act "delete SVM $SVM_ID" aws fsx delete-storage-virtual-machine --storage-virtual-machine-id "$SVM_ID" --query Lifecycle --output text
+    [ "$APPLY" = "true" ] && wait_gone "SVM $SVM_ID" 'StorageVirtualMachineNotFound' \
+      aws fsx describe-storage-virtual-machines --storage-virtual-machine-ids "$SVM_ID"
+  else
+    say "    kept: SVM $SVM_ID (not created by this stack)"
+    [ "$VOLS_CREATED" = "false" ] && say "    kept: the existing volume; the stack's S3 Access Point on it goes with the stack"
+  fi
+fi
+if [ -n "$FS_ID" ] && [ "$FS_CREATED" != "true" ]; then
+  say "    kept: file system $FS_ID (not created by this stack), its other SVMs, and the fsxadmin secret"
+fi
+if [ -n "$FS_ID" ] && [ "$FS_CREATED" = "true" ]; then
   for s in $(aws fsx describe-storage-virtual-machines --filters "Name=file-system-id,Values=$FS_ID" \
       --query 'StorageVirtualMachines[].StorageVirtualMachineId' --output text); do
+    [ "$s" = "$SVM_ID" ] && continue
     act "delete SVM $s" aws fsx delete-storage-virtual-machine --storage-virtual-machine-id "$s" --query Lifecycle --output text
     [ "$APPLY" = "true" ] && wait_gone "SVM $s" 'StorageVirtualMachineNotFound' \
       aws fsx describe-storage-virtual-machines --storage-virtual-machine-ids "$s"
@@ -208,9 +259,11 @@ if aws cloudformation describe-stacks --stack-name "$STACK_NAME" >/dev/null 2>&1
   fi
 fi
 
-# ---- 6. secrets
+# ---- 6. secrets (the fsxadmin secret only when the stack created the file system)
 if [ "$DELETE_SECRETS" = "true" ]; then
-  for s in "${NAME_PREFIX}-fsx-ontap-fsxadmin-credentials" "${NAME_PREFIX}-smb-local-user"; do
+  SECRETS="${NAME_PREFIX}-smb-local-user"
+  [ "$FS_CREATED" = "true" ] && SECRETS="${NAME_PREFIX}-fsx-ontap-fsxadmin-credentials $SECRETS"
+  for s in $SECRETS; do
     if aws secretsmanager describe-secret --secret-id "$s" >/dev/null 2>&1; then
       act "force-delete secret $s" aws secretsmanager delete-secret --secret-id "$s" --force-delete-without-recovery --query Name --output text
       # A force delete returns before the secret disappears; poll instead of reading once.
@@ -221,7 +274,11 @@ fi
 
 if [ "$APPLY" = "true" ]; then
   say "==> read-back"
-  [ -n "$FS_ID" ] && readback "file system $FS_ID" FileSystemNotFound aws fsx describe-file-systems --file-system-ids "$FS_ID"
+  [ -n "$FS_ID" ] && [ "$FS_CREATED" = "true" ] && readback "file system $FS_ID" FileSystemNotFound aws fsx describe-file-systems --file-system-ids "$FS_ID"
+  [ -n "$SVM_ID" ] && [ "$SVM_CREATED" = "true" ] && readback "SVM $SVM_ID" StorageVirtualMachineNotFound aws fsx describe-storage-virtual-machines --storage-virtual-machine-ids "$SVM_ID"
+  for v in $VOLS; do readback "volume $v" VolumeNotFound aws fsx describe-volumes --volume-ids "$v"; done
+  [ -n "$AP_EXISTING" ] && readback "S3 Access Point $AP_EXISTING" '"S3AccessPointAttachments": \[\]\|AccessPointNotFound\|S3AccessPointAttachmentNotFound' \
+    aws fsx describe-s3-access-point-attachments --names "$AP_EXISTING" --output json
   readback "stack $STACK_NAME" "does not exist" aws cloudformation describe-stacks --stack-name "$STACK_NAME"
   for b in $BUCKETS; do readback "bucket $b" "404\|NoSuchBucket\|Not Found" aws s3api head-bucket --bucket "$b"; done
   [ -n "$DIR_BUCKET" ] && readback "directory bucket $DIR_BUCKET" "404\|NoSuchBucket\|Not Found" aws s3api head-bucket --bucket "$DIR_BUCKET"
