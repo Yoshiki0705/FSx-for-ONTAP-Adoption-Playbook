@@ -23,7 +23,8 @@ lang: ja
 - AWS 側の認可（Layer 1）とファイルシステム側の権限（Layer 2）が独立して評価されること
 - バケットから Access Point への取り込み（`CopyObject`）で NTFS ボリュームに作ったファイルの所有者、ACL、ONTAP の監査の記録が、`PutObject` と同じ形になること（ワークグループの SVM と AD 参加の SVM の両方）
 - Access Point のユーザーに LDAP の UNIX ユーザーを使えること（`nsswitch` に `ldap` が要ること、LDAP を止めてもデータ操作が続いたこと）、UNIX ボリュームでも NFSv4 の監査 ACE があれば ONTAP の監査に記録されること
-- OIDC でサインインした呼び出し元の ID が、CloudTrail には残り、ファイル側（ONTAP の監査とファイルの所有者）には残らないこと
+- OIDC でサインインした呼び出し元の ID が、CloudTrail には残り、ファイル側（ONTAP の監査とファイルの所有者）には残らないこと。SAML と、OIDC のグループによる絞り込みでも同じ形だったこと
+- LDAP の `uidNumber` の変更が Access Point に反映される条件、LDAPS と STARTTLS の成否、AD のドメインユーザー名を UNIX の Access Point に使うときの条件、SSE-KMS の取り込み元に要る権限、Deep Archive と直列の復元待ちの時間
 - S3 Access Grants の対象に、FSx for ONTAP の Access Point を指定できなかったこと
 
 ## このノートが答えないこと
@@ -600,6 +601,7 @@ aws s3control delete-access-point-policy \
 |---|---|---|
 | `UNIX`（SVM のローカルユーザー） | SVM が名前解決できる UNIX ユーザー | **LDAP も NIS も不要です。** SVM のローカル（`files`）に作ったユーザーで AP が `AVAILABLE` になり、読み書きが通りました |
 | `UNIX`（LDAP のユーザー） | SVM の LDAP クライアントの設定と、`nsswitch` の `passwd` と `group` の両方に `ldap` が入っていること | **LDAP にだけある名前で Access Point を作れました**（2026-12-09、[下の節](#ldap-の-unix-ユーザーを-access-point-のユーザーにした測定)）。`nsswitch` から `ldap` を外すと 3/3 が `FAILED` になりました |
+| `UNIX`（AD のドメインユーザーの名前） | SVM の `files` か LDAP に、同じ名前の UNIX ユーザー | AD のユーザー名をそのまま `UnixUser` に渡すと、SVM に同名の UNIX ユーザーがないときは `FAILED` でした。名前マッピングの `win_unix` があっても同じです。SVM の `files` に同名のユーザーを足すと `AVAILABLE` になりました（2026-12-09〜10、[下の節](#ad-のドメインユーザー名を-unix-の-access-point-のユーザーにした測定)） |
 | `WINDOWS`（ワークグループのローカルユーザー） | SVM が名前解決できる Windows ユーザー | **AD 参加は必須ではありません。** workgroup モードの CIFS サーバーに作ったローカル Windows ユーザーで読み書きが通りました |
 | `WINDOWS`（AD のドメインユーザー） | AD に参加した SVM が解決できるドメインのユーザー | ドメインユーザーの Access Point で `CopyObject` と `PutObject` が通りました（2026-12-09、[取り込みの節](#取り込みcopyobjectで作ったファイルの所有者acl監査)） |
 
@@ -673,9 +675,97 @@ Access Point の作成は、解決の成否にかかわらず `CREATING` を返�
 
 停止中は `MISCONFIGURED` になりませんでした（FSx for ONTAP の定期の確認の間隔は測っていません）。
 
-**LDAP の `uidNumber` を変えても、反映されませんでした。** LDAP が稼働中に、`ldapuser3` の `uidNumber` を 20003 から 29003 に変えました。既存の Access Point の `PutObject` 3 回（5 秒後、約 1 分 20 秒後、約 3 分 50 秒後）も、`ttl=PT1M` のもとで新しく作った Access Point（約 4 分後）も、ファイルの uid は変更前の 20003 でした。2 つの結果を合わせると、リクエストごとに LDAP を引いているのではなく、作成のとき、または ONTAP のどこかのキャッシュにある値が使われていると読めます。どの層のキャッシュか、`ttl` の変更がどこに及ぶかは確かめていません（`fsxadmin` の REST にキャッシュを消す API が見つからず、ONTAP の CLI は使っていません）。
+**6 時間の停止でも、既存の Access Point は `MISCONFIGURED` になりませんでした。** 2026-12-10（UTC）に、`ttl=PT1M`、`negative_ttl=PT1M` で、`slapd` を 6 時間 0 分 7 秒停止しました（1 回）。UNIX ボリュームに、LDAP のユーザー `ldapuser1` の Access Point 3 つと、対照として SVM ローカルのユーザー `localuser1` の Access Point 3 つを置き、15 分ごとに 6 つへ `CopyObject` を 1 回ずつ行いました（25 回、計 150 回）。停止から 15 分、120 分、240 分の時点で、`ldapuser1` と、一度も解決していない `ldapuser9` の Access Point を新しく作りました。
 
-> **設計に関する補足**: LDAP の `uidNumber` の変更は、既存の Access Point にも新しい Access Point にも反映されませんでした。LDAP を ID の正本として運用する場合、変更が Access Point のファイル権限に反映される条件は、確かめていません。
+| 項目 | 結果 |
+|---|---|
+| 既存の Access Point 6 つへの `CopyObject`（停止中） | 150/150 成功。0.70〜1.35 秒（1 回だけ 11.21 秒）。LDAP の 3 つと対照の 3 つに差はなかった |
+| 既存の Access Point の `Lifecycle` | 6 つとも、停止の前から起動の後まで `AVAILABLE`。`MISCONFIGURED` は出なかった |
+| 停止中の作成、`ldapuser1` | 3/3 `AVAILABLE`（18〜23 秒） |
+| 停止中の作成、`ldapuser9` | 3/3 `FAILED`（39〜45 秒） |
+| 起動の後 | 15 秒、31 秒、48 秒の時点で 6/6 成功 |
+| 停止から約 4 時間 48 分の ONTAP | LDAP クライアントの状態は `down`（接続拒否）。名前の引きは失敗。`unix-user` のキャッシュ（`user-by-name`）に LDAP のユーザーはなく、ローカルの 3 件だけ。`show-creds` は `ldapuser1` の UID と GID を返した |
+
+- **観測**: `ttl` を 1 分にしたのに、6 時間の停止の間、LDAP のユーザーの Access Point が使え、解決済みの名前の Access Point も作れました。ONTAP の名前の引きは失敗し、`unix-user` のキャッシュにもそのユーザーはありませんでした。新しい名前（`ldapuser9`）の Access Point は作れませんでした。
+- **仕様の記述**: `unix-user` のキャッシュの `ttl` は正のエントリの寿命で、既定は 24 時間です（[vserver services name-service cache unix-user settings modify](https://docs.netapp.com/us-en/ontap-cli/vserver-services-name-service-cache-unix-user-settings-modify.html)、2026-12-09 確認）。NFS の資格情報キャッシュは別の層で、`-cached-cred-positive-ttl` の既定は 1 時間、`-cached-cred-harvest-timeout` の既定は 24 時間です（[vserver nfs modify](https://docs.netapp.com/us-en/ontap-cli/vserver-nfs-modify.html)、2026-12-10 確認）。AWS のページは、名前サービスに届かないと Access Point が `MISCONFIGURED` になり、FSx for ONTAP が定期的に確認すると書きますが、確認の間隔は書いていません（[Troubleshooting S3 access point issues](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/troubleshooting-access-points-for-fsxn.html)、2026-12-10 確認）。
+- **判断**: 分かること。既に解決したユーザーの Access Point は、`unix-user` のキャッシュが空でも 6 時間使えました。データ操作は、`unix-user` のキャッシュの外にある値で動いています。どの層かは、上の 3 ページに記述がありません。資格情報キャッシュの正の寿命の既定は 1 時間で、6 時間の停止はそれを超えるので、この層だけでも説明できません（設定値は読んでいません）。分からないこと。6 時間より長い停止で `MISCONFIGURED` へ遷移する条件と間隔、資格情報キャッシュを消した後の結果です。消す操作は REST で 404 になり、実行できませんでした。
+- **次の一手**: LDAP は複数のサーバーにします。停止中は、初めて使うユーザーの Access Point を作れません。`aws fsx describe-s3-access-point-attachments` の `Lifecycle` と `LifecycleTransitionReason` を定期的に読み、ONTAP では `GET /api/name-services/ldap/{svm.uuid}?fields=status` を読みます。「LDAP が止まっても Access Point は止まらない」と一般化しないでください（6 時間、1 回、`ttl=PT1M` の観測です）。測り直す条件は、`-cached-cred-positive-ttl` と `-cached-cred-harvest-timeout` の値を読み戻したうえで、停止を 24 時間より長くし、`CopyObject` と `Lifecycle` を記録することです。
+
+**LDAP の `uidNumber` を変えても、反映されませんでした。** LDAP が稼働中に、`ldapuser3` の `uidNumber` を 20003 から 29003 に変えました。既存の Access Point の `PutObject` 3 回（5 秒後、約 1 分 20 秒後、約 3 分 50 秒後）も、`ttl=PT1M` のもとで新しく作った Access Point（約 4 分後）も、ファイルの uid は変更前の 20003 でした。2 つの結果を合わせると、リクエストごとに LDAP を引いているのではなく、作成のとき、または ONTAP のどこかのキャッシュにある値が使われていると読めます。この測定の後に、キャッシュを消す操作と条件を分けて 3 回ずつ測り直しました（[次の節](#ldap-の-uidnumber-の変更とキャッシュの測定)）。
+
+> **設計に関する補足**: LDAP の `uidNumber` の変更は、既存の Access Point にも新しい Access Point にも反映されませんでした。次の節の測定では、そのユーザーの Access Point を全部削除して作り直すと反映されました。LDAP を ID の正本として運用する場合、`uidNumber` を付け替える運用は避け、付け替えるなら Access Point の作り直しを手順に入れます。
+
+#### LDAP の `uidNumber` の変更とキャッシュの測定
+
+**LDAP の `uidNumber` を変えても、既存の Access Point にも、キャッシュを消してから作った新しい Access Point にも反映されませんでした。そのユーザーの Access Point を全部削除して作り直すと反映されました。** 2026-12-09〜10（UTC）、ap-northeast-1、ONTAP 9.19.1P4D3、UNIX ボリュームで測りました。LDAP サーバーは前の節と同じ構成（OpenLDAP 2.6.10、Ubuntu 24.04、t3.small、平文の匿名）の別の 1 台です。前の節の 1 ユーザー、1 回の観測を、条件を分けて 3 回ずつに広げました。
+
+手順は、LDAP のユーザーを作り、Access Point を作ってから、LDAP の `uidNumber` を変更前の値から 900 大きい値に変えます。変えた時刻を 0 として、10 秒後、約 100 秒後、約 320 秒後に、(a) 既存の Access Point への `PutObject`、(b) その時点で新しく作った Access Point への `PutObject` を行います。そのあと ONTAP の `unix-user` キャッシュ（`user-by-name` と `user-by-id`）を消し、5 秒後と 60 秒後に同じことを行います。ファイルの所有者は NFSv3 の `ls -ln` で読みました。
+
+| 条件 | 回数 | 変更後に作ったファイルの uid（既存の Access Point、新しい Access Point、キャッシュを消した後） |
+|---|---|---|
+| A: `unix-user` の `ttl` が既定（`P1D`）、`uidNumber` を変更 | 3 | 全部、変更前の uid（31001、31002、31003）。変更後の値は 0 件 |
+| B: `ttl` を `PT1M` に変更（REST の `PATCH`、読み戻して確認）、`uidNumber` を変更 | 3 | 全部、変更前の uid（32001〜32003）。変更後の値は 0 件 |
+| C（対照）: LDAP を変えない | 3 | 全部、LDAP の uid（33001〜33003）のまま |
+
+追加の確認（各 1 回）は次のとおりです。
+
+- ONTAP の `user-by-name` のキャッシュには変更前の uid のエントリがあり、REST の `DELETE`（`user-by-name` と `user-by-id`）で消えました（残りのエントリは 1 件から 0 件）
+- 消した後、ONTAP の `getpwbyname` 相当（`vserver services name-service getxxbyyy getpwbyname`）は、`Source used for lookup: LDAP` で変更後の uid を返しました。`show-creds` の出力も変更後の uid でした（先の測定の REST での `405` と違い、今回の記録には実行の経路が残っていません）
+- それでも、消した後の 5 秒後と 60 秒後に作った新しい Access Point のファイルは、変更前の uid でした
+- `vserver nfs modify -cached-cred-positive-ttl` を変えても結果は同じでした（値は記録していません）。`vserver nfs credentials flush` を REST から呼ぶ試みは 404 で、実行できていません
+- そのユーザーの Access Point を全部削除してから作り直すと、変更後の uid（1 回）。最初の Access Point だけを削除して残りを残したまま作ると、変更前の uid のまま（1 回）
+
+- **観測**: uid の変更は、条件 A と B のどちらでも（各 3/3）、既存の Access Point にも、キャッシュを消した後に作った新しい Access Point にも反映されませんでした。Access Point を全部削除して作り直すと反映されました（1/1）。ONTAP 自身の LDAP の引きは変更後の uid を返しました
+- **仕様の記述**: `unix-user` のキャッシュは `ttl` の既定が 24 時間で、`user-by-name` の削除で消えます（[settings modify](https://docs.netapp.com/us-en/ontap-cli/vserver-services-name-service-cache-unix-user-settings-modify.html)、[user-by-name delete](https://docs.netapp.com/us-en/ontap-cli/vserver-services-name-service-cache-unix-user-user-by-name-delete.html)、2026-12-09 確認）。AWS のページは、Access Point が `MISCONFIGURED` になる条件として、ユーザーが名前サービスから消えた場合や名前サービスに到達できない場合を挙げます。uid を作成時に決めるのか、リクエストごとに決めるのかは書かれていません（[Troubleshooting S3 access point issues](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/troubleshooting-access-points-for-fsxn.html)、[OntapFileSystemIdentity](https://docs.aws.amazon.com/fsx/latest/APIReference/API_OntapFileSystemIdentity.html)、2026-12-10 確認。仕様に記述なし）
+- **判断**: 分かること。ONTAP の `unix-user` のキャッシュは古い uid を保持していましたが、消しても `ttl` を 1 分にしても、新しい Access Point の uid は変わりませんでした。ONTAP は新しい uid を引ける状態だったので、古い uid を保持している層は `unix-user` のキャッシュの外にあります。分からないこと。その層の名前です。全部削除すると反映され、1 本だけ削除すると反映されなかった差から、「同じユーザー名の Access Point が 1 本でも残っていると、最初に解決した uid が使われる」という仮説を立てました。各 1 回の観測で、機構は確かめていません
+- **次の一手**: `uidNumber` を変える運用では、そのユーザーの Access Point を全部削除して作り直します。確認は、ONTAP の解決を `vserver services access-check authentication show-creds -node <ノード> -vserver <SVM> -unix-user-name <名前> -show-partial-unix-creds true` で、実際のファイルを `ls -ln` で、両方を見ます。キャッシュの削除や `ttl` の短縮で反映されると書かないでください。測り直す条件は、Access Point を全部削除するだけで足りるか（削除から作成までの間隔を変える）と、`vserver nfs credentials flush` を CLI で実行した場合です
+
+新しい Access Point への最初の `PutObject` が、`AVAILABLE` になった直後に失敗する観測もありました（`ServiceUnavailable`、HTTP 503）。作成直後の最初の `PutObject` は 9 回中 3 回、別の 6 本を作って直後に書く確認では 6 回中 3 回が失敗し、3〜4 秒後の 2 回目は 6/6 成功しました。仕様に記述なし（探した範囲は上の 3 ページ）。次の一手は、作成直後の 503 を再試行することです。
+
+#### LDAPS と STARTTLS の測定
+
+**自己署名の CA を SVM に入れ、LDAP サーバーの証明書がその CA の署名で、サーバーのアドレスが証明書の CN か SAN と一致すれば、STARTTLS も LDAPS も Access Point を作れました。CA の不一致、アドレスの不一致、サーバーが TLS を持たない場合は、Access Point を作れませんでした。** 2026-12-10（UTC）、ap-northeast-1、ONTAP 9.19.1P4D3 で、各ケース 3 回測りました。
+
+LDAP サーバーは 2 台目（Ubuntu 24.04、OpenLDAP 2.6.10、`olcLogLevel stats`）で、自己署名の CA が署名した証明書（CN は `ldap.example.test`、SAN にサーバーの IP と DNS 名）を置きました。ONTAP は同じファイルシステムの 2 つ目の SVM（UNIX ボリューム 2 GiB）で、CA を `security/certificates`（`type=server_ca`）に入れ、LDAP クライアントを `servers` にサーバーの IP、スキーマ `RFC-2307`、匿名で設定しました。ケースごとにサーバーの証明書か TLS の設定を替えて `slapd` を再起動し（既存の接続を切るため）、ONTAP の LDAP の設定を `PATCH` して、一度も引いていない LDAP ユーザー 3 つ（名前は毎回違う）の Access Point を作りました。証拠は `slapd` のログの `TLS established` と `STARTTLS` です。
+
+| ケース | ONTAP の設定 | サーバーの状態 | Access Point の作成（3 回） | `slapd` のログ |
+|---|---|---|---|---|
+| 対照 | 平文、389 | 有効な証明書あり | 3/3 `AVAILABLE`（28〜34 秒） | TLS なし |
+| STARTTLS | STARTTLS、389 | 有効な証明書 | 3/3 `AVAILABLE`（23 秒） | `STARTTLS` と `TLS established` が各 4。TLS 1.3、AES-256-GCM |
+| LDAPS | LDAPS（`ldaps_enabled`）、636 | 有効な証明書 | 3/3 `AVAILABLE`（23〜29 秒） | `TLS established` 5、`STARTTLS` 0 |
+| STARTTLS、入れていない CA | STARTTLS、389 | 入れていない CA が署名した証明書 | 3/3 `FAILED`（44〜45 秒） | `closed (TLS negotiation failure)` 6 |
+| STARTTLS、アドレスの不一致 | STARTTLS、389 | CA は入れてあるが、SAN と CN がサーバーの IP と合わない | 3/3 `FAILED`（40 秒） | `TLS established` 15（確立後に ONTAP のクライアントが証明書を拒否。状態の文言による） |
+| STARTTLS、サーバーが TLS なし | STARTTLS、389 | TLS を設定していない別の `slapd`（STARTTLS に `Protocol error (2)` を返す） | 3/3 `FAILED`（50 秒） | TLS なし |
+| LDAPS、入れていない CA | LDAPS、636 | 入れていない CA が署名した証明書 | 3/3 `FAILED`（34〜56 秒） | `closed (TLS negotiation failure)` 6 |
+| LDAPS、アドレスの不一致 | LDAPS、636 | SAN と CN が合わない | 3/3 `FAILED`（45 秒） | `TLS established` 15 |
+| STARTTLS でポート 636 | STARTTLS、636 | 有効な証明書 | 設定の `PATCH` が `400`（`Cannot use port "636" when "ldaps_enabled" is "false"`）。設定は直前の LDAPS のまま、Access Point は 3/3 `AVAILABLE` | `TLS established` 3（LDAPS の接続） |
+
+- **観測**: 失敗した Access Point の理由は、どれも同じ文言（`Failed to lookup the provided user in ONTAP`）でした。原因は ONTAP の LDAP の状態（`GET name-services/ldap/{svm.uuid}?fields=status`）にあり、入れていない CA では `certificate verify failed (unable to get local issuer certificate)`、アドレスの不一致では `TLS: hostname (<IP>) does not match CN (...) in peer certificate` でした。ONTAP は LDAP の設定を `PATCH` した時点で接続を検証し、証明書が不正だと `400`（`Certificate verification failed`）で拒否しました。`skip_config_validation=true` を付けると設定でき、状態は `down` になりました（5 ケースで各 1 回）。証明書が不正なとき、TLS を使う設定のまま平文に戻ることはありませんでした（`FAILED` 15/15）
+- **仕様の記述**: STARTTLS では、LDAP サーバーの自己署名のルート CA 証明書をインストールする必要があり、ポートは既定の 389 のままにします。変えると失敗すると書かれています（[Create an LDAP client configuration](https://docs.netapp.com/us-en/ontap/nfs-config/create-ldap-client-config-task.html)、2026-12-10 確認）。REST の項目は [name-services/ldap](https://docs.netapp.com/us-en/ontap-restapi/name-services_ldap_endpoint_overview.html) にあります。LDAPS の手順のページは読んでいません
+- **判断**: 分かること。サーバーの IP を `servers` に使うなら、証明書の SAN に同じ IP が要ります。Access Point の `FAILED` の文言は証明書が原因でも同じで、原因は ONTAP の LDAP の状態にだけ出ます。分からないこと。証明書の期限切れ（理由: 技術的に難しい。OpenSSL 3.0 の `x509 -req` では過去の期限の証明書を作れません）、LDAP サーバーが複数あるときの挙動（理由: 時間）、LDAPS の手順の仕様です
+- **次の一手**: LDAP の設定を変えたら、Access Point の状態ではなく `GET name-services/ldap/{svm.uuid}?fields=status` を読みます。STARTTLS でポートを変えないでください（仕様どおり失敗し、REST でも `ldaps_enabled=false` のまま 636 を指定できません）
+
+測定では、`slapd` の TLS の設定を `ldapmodify` で消す方法が `Server is unwilling to perform (53)` で消せず、証明書が前のケースのままになったので、その方法の結果は外しました。TLS を設定していない別の `slapd` を起動して測り直したのが、表の「サーバーが TLS なし」です。
+
+#### AD のドメインユーザー名を UNIX の Access Point のユーザーにした測定
+
+**AD のドメインユーザー名をそのまま UNIX の Access Point の `UnixUser` に渡すと、SVM に同じ名前の UNIX ユーザー（`files` か LDAP）がなければ作成が `FAILED` になりました。名前マッピング（`win_unix`）は参照されませんでした。** 2026-12-09〜10（UTC）、ap-northeast-1、ONTAP 9.19.1P4D3、AWS Managed Microsoft AD に参加した SVM の UNIX ボリュームで測りました。作成の状態は 60 秒後に読みました。
+
+| `UnixUser` の指定 | SVM の状態 | 回数 | 結果 |
+|---|---|---|---|
+| `<ドメイン>\authorized` | UNIX ユーザーなし。`win_unix` で `authorized` を別名の UNIX ユーザーに対応づけてある | 1 | `FAILED`（`Failed to lookup the provided user in ONTAP.`） |
+| `authorized` | 同上 | 1 | `FAILED`（同じ文言） |
+| `denied` | UNIX ユーザーなし。`win_unix` もなし | 3 | 3/3 `FAILED` |
+| `authorized@<ドメイン>`、`<ドメイン>/authorized` | UNIX ユーザーなし | 各 1 | `FAILED` |
+| 対照: `win_unix` の対応先の UNIX ユーザー（`files`、uid 20001） | あり | 1 | `AVAILABLE` |
+| `authorized`（`files` に UNIX ユーザー `authorized`、uid 21001、gid 1000 を足した後） | あり | 1 | `AVAILABLE` |
+
+所有者は ONTAP REST の `file-security/permissions` で読みました（各 Access Point に `PutObject` 3 件、うち 2 件を読み取り）。`UnixUser=authorized` は uid 21001、gid 1000、モード 644、対照は uid 20001、gid 1000 でした。NFS クライアントの `ls -ln` は、`authorized` を `21001 65534`、対照を `65534 65534` と表示しました。
+
+- **観測**: `win_unix` で対応づけてあっても、`authorized` は `FAILED` でした。`files` に同名の UNIX ユーザーを足すと `AVAILABLE` になりました。NFS クライアントの所有者の表示は、REST の値と一部違いました（対照は uid も gid も 65534、`authorized` は gid だけ 65534）
+- **仕様の記述**: AWS は、`UnixUser` が ONTAP の ns-switch の passwd と group（`files`、`ldap`）で uid と gid に解決できる必要があると書き、名前マッピングには触れません（[Troubleshooting S3 access point issues](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/troubleshooting-access-points-for-fsxn.html)、2026-12-10 確認。ほかに `create-access-points.html` と `s3-ap-manage-access-fsxn.html` を読みました）。NFSv4 の所有者は名前で渡され、ID ドメインは NIS ドメイン、なければ DNS ドメインです（[Specify the ONTAP user ID domain for NFSv4](https://docs.netapp.com/us-en/ontap/nfs-admin/specify-user-id-domain-nfsv4-task.html)、2026-12-10 確認）
+- **判断**: 分かること。`UnixUser` の解決は ns-switch の passwd と group だけで、`win_unix` は使われません。AD のユーザーを UNIX の Access Point に使うには、SVM の `files` か LDAP に UNIX ユーザーが要ります。NFS クライアントの `nobody` 表示は、クライアントが NFSv4 の名前を解決できないためと考えています。クライアントにその UNIX ユーザーとグループが存在せず（`getent` が空）、`idmapd.conf` の `Domain` は未設定でした。ドメインの一致は確かめていません。ファイルの所有者そのものは ONTAP の値が正です。分からないこと。`FAILED` の再現は `authorized` と `<ドメイン>\authorized` で 1 回ずつ（理由: 時間。UNIX ユーザーを足した後に元へ戻す測定をしていません）
+- **次の一手**: UNIX ボリュームの Access Point は、先に `vserver services name-service unix-user create`（または LDAP）で uid と gid を決めてから作ります。AD の SID との対応が要るなら、NTFS ボリュームと `WINDOWS` の Access Point を使います。uid の比較は、ONTAP REST か `sec=sys` の NFSv3 で行います。NFSv4 で名前を一致させるなら、クライアントに同名のユーザーとグループを作ります
 
 ---
 
@@ -869,9 +959,9 @@ IAM の側で表現する必要がある。
 
 **バケットから Access Point への `CopyObject`（取り込み）で NTFS ボリュームに作ったファイルは、所有者、ACL、ONTAP の監査の記録のどれも `PutObject` と区別がつきませんでした。** 2026-12-09（UTC）に、ワークグループの SVM と AD 参加の SVM で測りました。この節の測定日（2026-12-09）は、ノート冒頭の `verified_on`（2026-08-18）と別です。`verified_on` は主たる検証の日付で、取り込みの測定の日付はこの節に書きます。
 
-この節の「取り込み」は、別のリポジトリ FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns にある [archive-verify-delete](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete) の、S3 バケットのオブジェクトをボリュームへコピーする向きと同じ呼び出し（`CopyObject`）です。この節の測定の大半は、`aws s3api copy-object` を直接呼んだもので、archive-verify-delete を通したのは、「POSIX メタデータ付きオブジェクトの取り込み」の節の最後の 1 回と、「復元待ちの取り込みと承認の有効期間」の節の測定です。
+この節の「取り込み」は、別のリポジトリ FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns にある [archive-verify-delete](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete) の、S3 バケットのオブジェクトをボリュームへコピーする向きと同じ呼び出し（`CopyObject`）です。この節の測定の大半は、`aws s3api copy-object` を直接呼んだもので、archive-verify-delete を通したのは、「POSIX メタデータ付きオブジェクトの取り込み」の節の最後の 1 回と、「復元待ちの取り込みと承認の有効期間」、「取り込みのステートマシンを AD 参加の SVM に通した測定」、「継承を切った NTFS の親への 1,000 件の取り込み」、「SSE-KMS のバケットからの取り込み」の各節の測定です。
 
-**測定した範囲。** 取り込みの経路は、同じアカウントの汎用バケットから `aws s3api copy-object` で Access Point のエイリアスへコピーする 1 通りだけです。
+**測定した範囲。** 取り込みの経路は、同じアカウントの汎用バケットから Access Point のエイリアスへ `CopyObject` でコピーする 1 通りだけです。次の表の測定は `aws s3api copy-object` で呼んでいます。
 
 | 項目 | ワークグループの SVM | AD 参加の SVM |
 |---|---|---|
@@ -978,7 +1068,57 @@ Amazon Cognito のユーザープール（ユーザー `oidc-allowed` と `oidc-
 
 - **役割の分け方は、IAM ユーザーや SSO のときと同じです。** 「誰が」は CloudTrail、「どのファイルの ID で」は ONTAP の監査にあり、キーと時刻で突き合わせます。
 - **失敗した引き受けが CloudTrail に出なかった理由は、分かっていません。** AWS の文書は、CloudTrail は認証されていない `AssumeRoleWithWebIdentity` の要求も記録するが、正当とみなせる条件を満たさない要求は記録されないことがあると書いています（[Logging IAM and AWS STS API calls](https://docs.aws.amazon.com/IAM/latest/UserGuide/cloudtrail-integration.html)、2026-12-10 確認）。この 4 回がその条件に当たるかは分かりません。成功した引き受けは記録されたので、管理イベントを記録する設定そのものは原因ではありません。同じ文書は、グローバルエンドポイントの要求の記録は us-east-1 に出ると書きます。この 4 回のエンドポイントは記録していません。別の測定（`AccessDenied` 18 回以上と `ExpiredTokenException` 20 回以上）でも、ap-northeast-1 と us-east-1 の `lookup-events` で 0 件でした。拒否された OIDC の試行の調査では、CloudTrail の管理イベントだけに頼らず、IdP 側のログも見ます。CloudTrail の trail は、このセッションが作ったものではなく、既存の trail を読み取りだけで使いました。
-- **IAM の信頼ポリシーで、Cognito のグループは条件に使えませんでした。** `<issuer>:cognito:groups` と `<issuer>:groups` を書くと、`create-role` が `MalformedPolicyDocument: Conditions must be prefaced by a vendor.` で拒否しました。OIDC プロバイダーの条件キーの既定は `amr`、`aud`、`email`、`oaud`、`sub` で、この測定は `sub` で絞りました。グループで絞る場合は、ユーザープールでグループごとにアプリクライアント（`aud`）を分ける設計が考えられますが、試していません。
+- **IAM の信頼ポリシーで、Cognito のグループは条件に使えませんでした。** `<issuer>:cognito:groups` と `<issuer>:groups` を書くと、`create-role` が `MalformedPolicyDocument: Conditions must be prefaced by a vendor.` で拒否しました。OIDC プロバイダーの条件キーの既定は `amr`、`aud`、`email`、`oaud`、`sub` で、この測定は `sub` で絞りました。グループで絞る設計は、次の節で、セッションタグ（`aws:PrincipalTag`）を使う形を測りました。グループごとにアプリクライアント（`aud`）を分ける設計は試していません。
+
+#### OIDC のグループによる絞り込みとトークンの期限
+
+**グループは信頼ポリシーの条件キーにできませんが、ID トークンのグループをセッションタグ（`aws:PrincipalTag/group`）として渡せば、ロールの引き受け、ロールの ID ポリシー、Access Point のポリシーのいずれでも絞れました。** 2026-12-09〜10（UTC）、ap-northeast-1、ONTAP 9.19.1P4D3、UNIX ボリュームで、Access Point のユーザーは `localuser1` として測りました。
+
+Amazon Cognito のユーザープール（Essentials、Pre token generation の Lambda は `V2_0`）に、ユーザー `oidc-allowed`（グループ `ingest-writers`）と `oidc-denied`（グループなし）を作りました。Lambda はグループ名を ID トークンの `https://aws.amazon.com/tags` の `principal_tags.group` に入れます（許可は `["ingest-writers"]`、拒否は `["none"]`）。このユーザープールの ID トークンは `exp` − `iat` が 300 秒で、前の節の測定のユーザープール（60 分）とは別の設定です。IAM の OIDC プロバイダー（audience はアプリクライアント）とロール 4 つを使い、各条件で 6 回ずつ測りました。
+
+| 条件 | `oidc-allowed` | `oidc-denied` |
+|---|---|---|
+| a: 信頼ポリシーに `aws:RequestTag/group=ingest-writers` と `sts:TagSession` | 引き受け 6/6、`CopyObject` 6/6 成功 | 引き受け 6/6 `AccessDenied`（`Not authorized to perform sts:AssumeRoleWithWebIdentity`） |
+| b: 信頼ポリシーは条件なし。ロールの ID ポリシーが `aws:PrincipalTag/group=ingest-writers` のときだけ Access Point を許す | 引き受け 6/6、`CopyObject` 6/6 成功 | 引き受け 6/6 成功、`CopyObject` 6/6 `AccessDenied`（`no identity-based policy allows the s3:PutObject action`） |
+| c: ロールの ID ポリシーは無条件で許す。Access Point のポリシーが `aws:PrincipalTag/group` が違うときの `Deny` | 引き受け 6/6、`CopyObject` 6/6 成功 | 引き受け 6/6 成功、`CopyObject` 6/6 `AccessDenied` |
+| d（対照）: 信頼ポリシーに `sts:TagSession` がない | 引き受け 6/6 `AccessDenied` | 引き受け 6/6 `AccessDenied` |
+
+作られたファイル 42 件は、すべて uid 30001、gid 30100（`localuser1`）で、OIDC の `sub` やグループはファイルの所有者に出ませんでした。拒否した呼び出しは、ファイルを作りませんでした。
+
+トークンの期限が切れた後は、次のとおりでした（各 3 トークン、20 秒間隔の確認）。
+
+| 操作 | 結果 |
+|---|---|
+| `exp` を過ぎた後の `AssumeRoleWithWebIdentity` | 288 秒後まで成功、308 秒後に `ExpiredTokenException`（3/3 同じ境界） |
+| 引き受け済みのセッション（`DurationSeconds=900`）での `CopyObject` | トークンの期限切れ後も 3/3 成功。引き受けから 900 秒を過ぎた後は 3/3 `ExpiredToken` |
+
+- **観測**: 期限切れの境界は、`exp` の後 288〜308 秒でした。引き受け済みのセッションは、トークンの期限と無関係にセッションの期限まで使えました
+- **仕様の記述**: IAM は、クロックのずれのために、JWT の `exp` の後 5 分の猶予を設けます。条件キーは `amr`、`aud`、`email`、`oaud`、`sub` で、グループは使えません（[OIDC federation](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_oidc.html)、2026-12-10 確認）。`AssumeRoleWithWebIdentity` の `ExpiredToken` は、トークンが期限切れか無効のときに返ります（[API リファレンス](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRoleWithWebIdentity.html)、2026-12-10 確認）
+- **判断**: 分かること。「トークンが期限切れなら引き受けられない」は、期限の約 5 分後まで成り立ちません。観測の 288〜308 秒は仕様の 5 分と一致します。グループで絞るなら、セッションタグを信頼ポリシー、ロールの ID ポリシー、Access Point のポリシーのどこで評価するかを選べます。分からないこと。トークンを無効にしたとき（Cognito の `GlobalSignOut` など）に引き受け済みのセッションが止まるか（理由: 範囲外）
+- **次の一手**: グループで絞るときは、Pre token generation でグループを `principal_tags` に入れ、信頼ポリシーに `sts:TagSession` を許可します。`sts:TagSession` がないと、許可ユーザーも引き受けられません（条件 d）。ユーザーを即時に止める要件があるなら、ロールのセッションの `DurationSeconds` を短くします
+
+CloudTrail の記録は次のとおりです。管理イベント `AssumeRoleWithWebIdentity` は 101 件が成功で、`userIdentity.type` は `WebIdentityUser`、`requestParameters.principalTags` に `{"group":"ingest-writers"}`（87 件）か `{"group":"none"}`（14 件）が記録されました。失敗した引き受け（`AccessDenied` 18 回以上と `ExpiredTokenException` 20 回以上）は、ap-northeast-1 と us-east-1 の `lookup-events` で 0 件でした。AWS の文書は、正当とみなせる条件を満たさない要求は記録されないことがあると書いており、観測はこの記述と食い違いません（[Logging IAM and AWS STS API calls](https://docs.aws.amazon.com/IAM/latest/UserGuide/cloudtrail-integration.html)、2026-12-10 確認）。失敗の監視は、CloudTrail の管理イベントだけに頼らず、Cognito 側のログや IdP のログを併用します。データイベント（`CopyObject`、`GetObject`）は `AssumedRole` で、`sessionContext.webIdFederationData` に `amr`、`aud`、`sub` が出ますが、`principal_tags` は出ません。
+
+#### SAML 2.0 でサインインした呼び出し元
+
+**SAML 2.0 の IdP（Keycloak）でサインインした呼び出し元は、`AssumeRoleWithSAML` でロールを引き受けて `CopyObject` でき、ファイル側の所有者は Access Point のユーザーのままで、SAML の NameID は出ませんでした。** 2026-12-10（UTC）、ap-northeast-1、ONTAP 9.19.1P4D3、UNIX ボリュームで、各 3 回測りました。
+
+Amazon EC2（t3.medium、Amazon Linux 2023）で Keycloak 26.8.2 を `start-dev` で動かし、レルムに SAML クライアント `urn:amazon:webservices` と、ロールを割り当てたユーザー `saml-allowed`、割り当てていない `saml-denied` を作りました。IAM に SAML プロバイダー（Keycloak のメタデータ）とロール（信頼に `sts:AssumeRoleWithSAML` と `SAML:aud`）を作り、SAMLResponse は EC2 上で Keycloak の IdP 起点のログイン URL に `curl` で取得して、`aws sts assume-role-with-saml` で引き受けました。
+
+| 条件 | 回数 | 結果 |
+|---|---|---|
+| `saml-allowed` の SAMLResponse（Role 属性あり）で引き受け、`CopyObject` | 3 | 引き受け 3/3、`CopyObject` 3/3 成功 |
+| 同じ SAMLResponse をもう 1 回使う（有効期間内） | 3 | 3/3 成功 |
+| `saml-denied` の SAMLResponse（Role 属性なし） | 3 | 3/3 `InvalidIdentityToken`（`Invalid base64 SAMLResponse`） |
+| 発行から 330 秒後に同じ SAMLResponse | 3 | 3/3 `ExpiredTokenException`（`Token must be redeemed within 5 minutes of issuance`） |
+| 引き受け済みのセッションを 330 秒後に使う | 3 | `CopyObject` 3/3 成功 |
+
+作られたファイル 9 件は、OIDC と同じく uid 30001、gid 30100（`localuser1`）でした。CloudTrail の管理イベント `AssumeRoleWithSAML` は 6 件（成功 6 回に一致）で、`userIdentity.type` は `SAMLUser`、`userName` と `principalId` の末尾に NameID が入りました。`requestParameters` に `sAMLAssertionID`、`roleSessionName`、`roleArn`、`principalArn` が、`responseElements` に `issuer`、`audience`、`subject` が出ます。失敗した 6 回（Role 属性なし 3、期限切れ 3）は 0 件でした。データイベントは `AssumedRole` で、ユーザーを示す場所はロールのセッション名だけです。`sessionContext` に SAML の項目はありませんでした。
+
+- **観測**: Role 属性のない SAMLResponse は、`Invalid base64 SAMLResponse` と返りました（3/3）。レスポンスは有効な base64 で、同じ形で Role 属性があれば成功します。最初に取得した SAMLResponse は、Role 属性に ARN の値 1 つと Keycloak の既定のクライアントロールの名前 6 つが入り、署名の設定が反映されていない状態で、同じエラーでした。Keycloak の `fullScopeAllowed` を無効にし、ARN のロールだけをスコープに入れ、署名の属性を設定した後は成功しました。同じ SAMLResponse は、有効期間内に 2 回使えました（3/3）
+- **仕様の記述**: Role 属性は 1 つ以上のロールとプロバイダーの組を含む必要があります（[Configure SAML assertions](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_saml_assertions.html)、2026-12-10 確認）。エラーの文言と、SAMLResponse の再利用の可否は、仕様に記述なし（探した範囲は上のページと `troubleshoot_saml.html`）
+- **判断**: 分かること。Role 属性がない拒否は仕様どおりですが、文言は原因を示しません。「base64 が壊れている」と読んで IdP の符号化を疑うと遠回りになります。署名の欠落、ARN でない Role の値、設定の反映のどれが原因だったかは、3 つを同時に直したので切り分けていません。取得した SAMLResponse は 5 分以内なら再利用できます。分からないこと。`SubjectConfirmationData` の `NotOnOrAfter`（発行の 1 分後、Keycloak の既定）と `Conditions`（5 分後）のどちらが拒否を決めたか（理由: 時間。5 分を超える時間でしか測っていません）。IdP のメタデータの証明書の更新と SAML の暗号化（理由: 範囲外）
+- **次の一手**: このエラーが出たら、まず SAMLResponse をデコードして Role 属性の有無を見ます。SAMLResponse は漏えいに備えて、記録に残しません。失敗の監視は、CloudTrail の管理イベントに頼らず、IdP のログを併用します
 
 #### POSIX メタデータ付きオブジェクトの取り込み
 
@@ -1008,10 +1148,23 @@ UNIX ボリュームの 2026-11-30 の測定（NFS の `stat` が `0:1`、`644` 
 - **復元は 1 時間の設定でも終わりました。** 完了の確認が承認の 3 時間 30 分後で、有効期間の 1 時間を超えていたので、コピーされませんでした。復元の料金は発生しています。
 - **復元の完了から実行が気づくまで、最大 28 分 34 秒かかりました。** 確認の間隔が 30 分のためです。
 - **2026-12-08 の別の実行（5 件）でも、復元の完了は 3 時間 2 分〜3 時間 13 分で、今回と同じ範囲でした。**
-- **この条件では、`Standard` の復元は 3 時間台でした。** 承認の有効期間は、復元の完了を確かめるまでの時間（この測定では承認から約 3 時間 30 分）より長く設定する必要があります。`Expedited` と `Bulk`、`MapConcurrency=1` の直列は、この節の測定では測っていません。
-- **承認の有効期間は、次の式で見積もった時間より長くします。** (ファイル数 ÷ `MapConcurrency`、切り上げ) × 復元の所要 + `RestorePollMinutes`。`MapConcurrency=1` では、ファイル数 × 復元の所要になります（archive-verify-delete の README の確認表）。復元の所要には、AWS の記載を使います。通常の所要で、上限の保証ではありません。S3 Glacier Flexible Retrieval は `Standard` が 3〜5 時間、`Bulk` が 5〜12 時間、S3 Glacier Deep Archive は `Standard` が 12 時間以内、`Bulk` が 48 時間以内です（[Understanding archive retrieval options](https://docs.aws.amazon.com/AmazonS3/latest/userguide/restoring-objects-retrieval-options.html)、2026-12-10 確認）。archive-verify-delete の既定は、取り込みの取り出しの種類（`tier`）が `Bulk`、`ApprovalValidityHours` が 24、`MapConcurrency` が 1 です（README）。この既定では、S3 Glacier Deep Archive の `Bulk`（48 時間以内）は 24 時間に収まりません。取り出しの種類を `Standard` に変えても、S3 Glacier Flexible Retrieval のファイルが 8 つあると仮定し、この測定の最大の 3 時間 11 分を直列で 8 回待つと約 25 時間で、24 時間を超えます（この 25 時間は測定ではなく、この節の値を使った算術です。式の単位は、復元の所要を時間、`RestorePollMinutes` を分から時間に換算して足します）。archive-verify-delete の README には、戻しの流れ（取り込みではありません）で `MapConcurrency` が 1 と 4 の復元待ちを測った記録があります（条件は README 側）。
+- **この条件では、`Standard` の復元は 3 時間台でした。** 承認の有効期間は、復元の完了を確かめるまでの時間（この測定では承認から約 3 時間 30 分）より長く設定する必要があります。Deep Archive の `Standard` と `Bulk`、Flexible Retrieval の `Standard` の直列は、この表の後の「Deep Archive と直列の復元待ち」に書きます。
+- **承認の有効期間は、次の式で見積もった時間より長くします。** (ファイル数 ÷ `MapConcurrency`、切り上げ) × (復元の所要 + `RestorePollMinutes`)。`MapConcurrency=1` では、ファイル数 × (復元の所要 + `RestorePollMinutes`) になります。この節の以前の式は、`RestorePollMinutes` を全体で 1 回しか足しておらず、直列の測定（「Deep Archive と直列の復元待ち」）より短い見積りになるので、波ごとに足す形に直しました。復元の所要には、AWS の記載を使います。通常の所要で、上限の保証ではありません。S3 Glacier Flexible Retrieval は `Standard` が 3〜5 時間、`Bulk` が 5〜12 時間、S3 Glacier Deep Archive は `Standard` が 12 時間以内、`Bulk` が 48 時間以内です（[Understanding archive retrieval options](https://docs.aws.amazon.com/AmazonS3/latest/userguide/restoring-objects-retrieval-options.html)、2026-12-10 確認）。archive-verify-delete の既定は、取り込みの取り出しの種類（`tier`）が `Bulk`、`ApprovalValidityHours` が 24、`MapConcurrency` が 1 です（README）。この既定では、S3 Glacier Deep Archive の `Bulk`（48 時間以内）は 24 時間に収まりません。取り出しの種類を `Standard` に変えても、S3 Glacier Flexible Retrieval のファイルが 8 つあると仮定し、この測定の最大の 3 時間 11 分に確認の間隔 30 分を足して直列で 8 回待つと約 29 時間 30 分で、24 時間を超えます（この値は測定ではなく、この節の値を使った算術です。式の単位は、復元の所要を時間、`RestorePollMinutes` を分から時間に換算して足します）。archive-verify-delete の README には、戻しの流れ（取り込みではありません）で `MapConcurrency` が 1 と 4 の復元待ちを測った記録があります（条件は README 側）。
 - **期限切れになったら、有効期間を延ばして取り込みをやり直します。** 復元の料金は払った後です。`ApprovalValidityHours` は削除側の承認の有効期間と共有で、上げると、承認の後に実行を止めたときに承認済みの項目が有効なままの時間も延びます（README）。期限切れの項目は、結果の JSON の `approvalExpired` と、台帳の `notCopiedReason=APPROVAL_EXPIRED` に残ります。
 - **NTFS ボリュームへの 1,000 件の取り込み。** 1 KiB のオブジェクト 1,000 件（ワークグループの CIFS サーバー、`MapConcurrency=4`）は、1,000/1,000 が `INGEST_VERIFIED` で、承認の 7 秒後から 10 分 2 秒で終わりました。1 回の測定です。
+
+**Deep Archive と直列の復元待ち。** 同じ取り込みの経路（archive-verify-delete、UNIX ボリュームの root の Access Point）で、2026-12-09 23:35（UTC）に 3 つの実行を承認し、取り出しの種類と取り込み元のクラスを変えて測りました。256 KiB のオブジェクト 5 件、各 1 回です。Deep Archive の 2 つは承認の有効期間 72 時間、`MapConcurrency=5`、直列は承認の有効期間 24 時間、`MapConcurrency=1` です。復元の確認の間隔は 30 分、復元を待つ上限は 72 時間です。
+
+| 取り込み元のクラスと取り出しの種類 | 並列度、承認の有効期間 | 復元の完了（要求から） | 実行の開始から終了まで | 結果 |
+|---|---|---|---|---|
+| Deep Archive、`Standard` | 5、72 時間 | 8 時間 10 分〜8 時間 25 分（完了の観測は 5 件とも 07:45〜08:00 UTC） | 8 時間 30 分 35 秒 | `SUCCEEDED` |
+| Deep Archive、`Bulk` | 5、72 時間 | 36 時間 01 分〜36 時間 31 分（5 件とも 73 回目の確認で完了を検知） | 36 時間 31 分 36 秒 | `SUCCEEDED`。5/5 `INGEST_VERIFIED`、`bytesCopied=1,310,720`、`approvalExpired` と `mismatches` は空 |
+| Flexible Retrieval、`Standard`、直列 | 1、24 時間 | 各ファイル 3 時間 30 分以内（子の実行は 1 件ずつ順に動き、3 時間 30 分 12 秒前後で終了） | 17 時間 31 分 14 秒 | `SUCCEEDED`。5/5 `INGEST_VERIFIED`、`bytesCopied=1,310,720`、`approvalExpired` は空 |
+
+- **観測**: Deep Archive の `Bulk` の復元は、5 件とも要求から 36 時間台で終わりました。72 回目の確認（要求から 36 時間 01 分後）ではまだ復元中でした。Deep Archive の `Standard` は 8 時間台でした。Flexible Retrieval の直列 5 件は 1 件あたり約 3 時間 30 分で、合計 17 時間 31 分でした。24 時間の承認の有効期間に収まり、`APPROVAL_EXPIRED` にはなりませんでした
+- **仕様の記述**: Flexible Retrieval の `Standard` は 3〜5 時間、Deep Archive の `Standard` は 12 時間以内、`Bulk` は 48 時間以内です（[Understanding archive retrieval options](https://docs.aws.amazon.com/AmazonS3/latest/userguide/restoring-objects-retrieval-options.html)、2026-12-09 確認）。`Map` の `MaxConcurrency=1` は、前の反復が終わるまで次を始めません（[Inline Map state](https://docs.aws.amazon.com/step-functions/latest/dg/state-map-inline.html)、2026-12-10 確認）
+- **判断**: 分かること。3 つの測定とも、仕様の範囲の内側でした。直列の 1 件あたり 3 時間 30 分は、確認の間隔 30 分の 7 回目で、復元はその時点までに終わっていました。5 件 × 3 時間 30 分 = 17 時間 30 分で、実測の 17 時間 31 分と一致します。直した式（波の数 ×（復元の所要 + 確認の間隔））は、この測定と矛盾しません。既定の承認の有効期間 24 時間では、Deep Archive の `Bulk` の 36 時間 31 分は収まりません（算術で、24 時間では実行していません）。分からないこと。Deep Archive の `Bulk` の復元が終わった分単位の時刻と、直列の各ファイルの復元が何分で終わったか（理由: 記録の不備。手元の 1 分ごとのポーリングが、スリープとセッションの期限切れで途切れ、完了の時刻は実行の履歴（30 分間隔の確認の時刻）からしか求められていません）。この測定は取り込みの経路（バケットから Access Point への `CopyObject`）での値で、`RestoreObject` を単独で呼んだ値とは別です
+- **次の一手**: 取り込み元が Deep Archive の `Bulk` なら、`ApprovalValidityHours` を 48 時間以上にし、復元を待つ上限の `RestoreMaxWaitHours`（既定 72 時間）の内側に収めます。直列にしたいときは、ファイル数 × 3 時間 30 分（Flexible Retrieval の `Standard`）で見積もります。測り直す条件は、1 分ごとの記録を途切れさせない常駐の環境です
 
 #### ドメインコントローラーに届かないときの `InvalidBucketState`
 
@@ -1028,6 +1181,79 @@ AD 参加の環境で、ディレクトリのコントローラー用セキュ�
 - **戻したあとの ONTAP の DC の状態（05:04 と 05:13）。** `ms_ldap` が 2 台とも `unavailable`（測定の前は `undetermined`）、`ms_dc` が 1 台 `ok`、もう 1 台 `undetermined` でした。同じ時刻に Windows クライアントからは、389、636、445、88、53 が両方のドメインコントローラーへ届き、`nltest /dsgetdc` も成功しました。LDAP の `unavailable` が間欠的な失敗の原因かどうかは確かめていません（リセット操作は試していません）
 - **失敗したときの CloudTrail の記録。** `InvalidBucketState` も `AccessDenied` と同じ形で `CopyObject` の記録に残ります（25 件）
 
+#### 取り込みのステートマシンを AD 参加の SVM に通した測定
+
+**AD 参加の SVM の NTFS ボリュームに、取り込みのステートマシンで 5 件を 3 回取り込むと、所有者、ACL、ONTAP の監査の形は、上の `aws s3api copy-object` の測定と同じでした。** 2026-12-09〜10（UTC）、ap-northeast-1、ONTAP 9.19.1P4D3、第 1 世代 Single-AZ（1,024 GiB、128 MBps）で測りました。SVM は AWS Managed Microsoft AD に参加し、CIFS と NFSv4.1 を有効にして監査を有効にしました。Access Point は `WINDOWS` タイプで、ユーザーはドメインユーザー `authorized`（グループ `GrpA` の所属）です。ほかに `denied` と、Administrators ではない `Admin` を作りました。取り込みは archive-verify-delete（`MapConcurrency=4`、承認あり）で、256 KiB のオブジェクトを使いました。
+
+| 項目 | 結果 |
+|---|---|
+| 取り込み 5 件を承認つきで 3 回 | 3/3 `COMPLETED`、各回 5/5 `INGEST_VERIFIED`、`mismatches` は空。所要は 20.4、18.0、18.0 秒（承認後 15.1 秒） |
+| 対照: `PutObject` 4 件、同じ Access Point の `CopyObject` 3 件 | `GetObject` の内容が一致 |
+| 所有者と ACL（`authorized` が SMB で読む、15 件） | 全件、所有者は `authorized`（SID の末尾 -1150）、グループは `Domain Users`。ACL は親（`GrpA` Modify、SYSTEM、Administrators）から継承。`PutObject` と `CopyObject` の対照も同じ |
+| SMB の許可と拒否（各 3 回） | `authorized` は読み取り、一覧、作成、追記、ACL の読み取りがすべて許可。`denied` と `Admin` は 9/9 拒否 |
+| ONTAP の監査（XML） | 取り込みは `Source=HTTP` の 4656 が 22 件、4663 が 18 件。主体は SID 末尾 -1150 で、`SubjectUserName` と `SubjectDomainName` は `Not Present`、`SubjectUnix` は 65535/65535。SMB（`Source=CIFS`）は同じ SID に名前が付く |
+
+- **観測**: 上の測定と違う点はありませんでした。取り込みでも、AD 参加の SVM で `SubjectUserName` は `Not Present` のままでした
+- **判断**: 分かること。別のファイルシステムと別のドメインでも、取り込みのファイルの所有者は Access Point のユーザーで、ACL は親から継承され、`PutObject` と区別がつきません。分からないこと。1 MiB 以上のオブジェクト（理由: 範囲外）
+
+#### 継承を切った NTFS の親への 1,000 件の取り込み
+
+**ACL の継承を切って、SYSTEM、Administrators、`authorized`、`GrpA` だけに絞った親ディレクトリへ 1,000 件（各 1 KiB）を取り込むと、全 1,000 件がその 4 つの主体の ACL を継承し、Everyone は付きませんでした。** 2026-12-09〜10（UTC）、上の節と同じ環境で、`MapConcurrency=4` で測りました。親は `icacls /inheritance:r` で継承を切りました。対照の親は、ボリュームの既定（Everyone フルコントロールを継承）です。
+
+| 実行 | 条件 | 所要（秒） | 承認後（秒） |
+|---|---|---|---|
+| 1 | 単独 | 705.5 | 695.0 |
+| 2 | 実行 3 と対照の実行との同時 | 642.5 | 632.0 |
+| 3 | 実行 2 と対照の実行との同時 | 1027.1 | 1016.6 |
+| 4 | 単独 | 669.0 | 659.3 |
+| 対照の親 | 実行 2 と 3 と同時 | 637.4 | 626.9 |
+
+5 実行とも 1,000/1,000 が `INGEST_VERIFIED`、`mismatches` は空、`bytesCopied` は 1,024,000、Lambda の失敗とスロットルは 0 でした。継承を切った親の下の全件を `authorized` で SMB から読むと、ACL は 1 種類（`authorized` Modify、`GrpA` Modify、Administrators フルコントロール、SYSTEM フルコントロール、すべて継承）で、所有者は `authorized` でした（全件の走査は 4.7〜9.8 秒）。対照の親の 1,000 件は、すべて Everyone フルコントロール 1 種類でした。SMB の許可と拒否は、継承を切った親で `authorized` が読み取り、一覧、作成、追記のすべて許可、`denied` と `Admin` が 12 回中 12 回拒否、対照の親では 3 人とも 9/9 許可でした。
+
+- **観測**: 同じ 1,000 件で、実行 3 だけが 1,027.1 秒でした。単独の実行は 705.5 秒と 669.0 秒、同時に流した実行 2 は 642.5 秒、対照は 637.4 秒です。`IngestFunction` の所要は 5 分平均で約 296〜320 ミリ秒、最大は 6.2〜6.6 秒でした
+- **仕様の記述**: 取り込みの並列度は `MapConcurrency` で決まります（archive-verify-delete の README に、同じ 1,000 件で並列度 4 のとき 10 分 7 秒と 10 分 2 秒の記載があります）。AWS の Lambda と Step Functions の公開文書に、1 件あたりの所要時間の保証は見つかっていません（探した範囲は README だけで、AWS の文書は検索していません）
+- **判断**: 分かること。継承を切った親では、Everyone は付かず、親の ACL の 4 つの主体だけが全件に継承されます。分からないこと。実行 3 が遅かった原因（特定できていません）。1 回の所要時間は一般化しません
+- **次の一手**: 時間の見積りは単独実行の 669〜705 秒（1,000 件）を使い、並列実行は個別に測ります。継承を切った親から `Everyone` を後から外す操作は測っていません（理由: 範囲外。この測定は継承を切った親への取り込みだけです）
+
+#### NTFS ボリュームを Kerberos の NFS で読む測定
+
+**取り込んだ NTFS のファイルを、NFS の Kerberos（krb5、krb5i、krb5p）で、AD のユーザーが読めました。チケットのないユーザーは拒否されました。取り込みの監査には Kerberos のログオンは伴いませんでした。** 2026-12-09〜10（UTC）、上の節と同じ環境で測りました。NTFS ボリュームを NFS でマウントし、Linux クライアント（`realm join` 済み）のユーザー `authorized`（uid 21001）と `denied`（uid 21002）が `kinit`（AD の資格）で操作しました。取り込みは Kerberos を使わず、ステートマシンで 5 件ずつ 5 回です。
+
+| 条件 | 回数 | 結果 |
+|---|---|---|
+| `authorized` が krb5、krb5i、krb5p でマウントして読む、一覧、作成 | 3 | 3/3 成功（262,144 バイトを読み取り） |
+| `denied`（チケットあり）が krb5 で操作 | 3 | 読み取り 0、一覧 0、作成は `Permission denied`（3/3） |
+| 対照: `sec=sys`、uid 20001 | 3 | 読み取り成功。uid 20002 は `Permission denied`。root を名乗る uid 20001 も成功 |
+| export policy が Kerberos のみのときの `sec=sys` のマウント | 3 | `Operation not permitted`（3/3）。同じ条件の krb5 のマウントは 3/3 成功 |
+| チケットを `kdestroy` して新しくマウント | 3 | `authorized` も `Permission denied`（3/3） |
+| マウントを維持したまま `kdestroy` | 3 | 読み取りも作成も成功 |
+
+ONTAP の監査（2,271 件）では、取り込みの 4656 と 4663 は `Source=HTTP`（25 件ずつ）で、`4624`（ログオン）は伴いませんでした。Kerberos のログオン（`4624`、認証は KRB5）は `Source=CIFS` の 2 件だけで、Windows クライアントの SMB です。NFSv4 のイベントは 4656 と 4663 で、主体は SID 末尾 -1150、`SubjectUserName` は `Not Present` でした。NFSv4 の Kerberos のログオンは監査に出ませんでした（監査のイベント種別を絞った可能性は確かめていません）。
+
+- **観測 1（チケットの削除）**: マウントを維持したまま `kdestroy` した後も、読み取りと作成が成功しました（3 回）。新しいマウントは `Permission denied` でした（3 回）
+  - 仕様の記述: `rpc.gssd(8)` は、RPCSEC_GSS のセキュリティコンテキストは資格情報で確立し、両端が共有する状態だと書きます（man7.org、2026-12-10 確認）。コンテキストの有効期間とチケット削除の関係は、この man に書かれていません
+  - 判断: 確立済みのコンテキストが使われ続けたと考えています（未確認。コンテキストの期限切れまで待っていません。理由: 時間。既定のチケットの有効期間は 10 時間です）。チケットの失効や削除で、使用中のマウントのアクセスが直ちに止まるとは限りません
+  - 次の一手: 失効でアクセスを止めたいときは、マウントを外します
+- **観測 2（`sec=sys` のマウント）**: 1 回目と 2 回目は `access denied by server`（`rc=32`）、3 回目は成功しました。間に、export policy の rule を `any`、`sys`、4 方式の順に変え、NFS の資格情報キャッシュを消し、root の `unix_win` マッピング（`root` を機械アカウントに対応づける）を追加しました
+  - 仕様の記述: NFS の Kerberos の要件を書いた NetApp の文書（2026-12-10 確認）に、NTFS ボリュームで UNIX ユーザーを Windows ユーザーに引くマッピングが要る旨の記述はありません
+  - 判断: 原因は root の `unix_win` の不在か、export policy の rule か、キャッシュのどれかです。変えた条件が 3 つあり、切り分けていません（root の `unix_win` が原因だと考えていますが、未確認です）
+  - 次の一手: 切り分けるなら、root の `unix_win` だけを外して `sec=sys` のマウントが失敗に戻るかを 3 回測ります。NTFS ボリュームを NFS で使う手順には、root と各 UNIX ユーザーの `unix_win` を先に置きます
+
+#### SSE-KMS のバケットからの取り込み
+
+**取り込み元のバケットが SSE-KMS（カスタマー管理のキー）のとき、テンプレートが作る既定のロールでは取り込めず、取り込み関数のロールとステートマシンのロールの両方に `kms:Decrypt` を足すと取り込めました。** 2026-12-10（UTC）、ap-northeast-1、ONTAP 9.19.1P4D3 で、256 KiB のオブジェクト 3 件を、承認ありで取り込みました。
+
+| 条件 | 回数 | 結果 |
+|---|---|---|
+| 既定のロール（`kms:Decrypt` なし） | 3 | `COMPLETED_WITH_ERRORS`、`FAILED` 3 件、コピー 0 B。取り込み関数の `GetObject`（ハッシュの計算）が `AccessDenied: ... is not authorized to perform: kms:Decrypt`。実行は 16〜18 秒で終了 |
+| 対照 1: 取り込み関数のロールだけに `kms:Decrypt` を足す | 1 | `COMPLETED_WITH_ERRORS`、`FAILED` 3 件。失敗の段階が 1 つ先へ進み、Step Functions の S3 `copyObject`（ステートマシンのロール）が同じ `kms:Decrypt` で `S3.AccessDeniedException` |
+| 対照 2: 両方のロールに足す | 3 | `COMPLETED`、`INGEST_VERIFIED` 3 件、786,432 B |
+
+- **観測**: 片方のロールだけを直すと、失敗が次の段階へ移るだけでした
+- **仕様の記述**: SSE-KMS のオブジェクトをダウンロードするには、キーに対する `kms:Decrypt` が要ります（[Using server-side encryption with AWS KMS keys](https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html)、2026-12-10 確認）。archive-verify-delete のテンプレートの説明にも、SSE-KMS の取り込み元には `kms:Decrypt` が要り、テンプレートは足さないと書かれています
+- **判断**: 失敗は仕様どおりです。権限が要るロールは 2 つ（ハッシュと検証を読む関数のロール、コピーを呼ぶステートマシンのロール）です。分からないこと。5 GiB を超えるオブジェクトを扱う AWS Fargate のタスクのロールにも要るか（理由: 範囲外。Fargate は別の構成です）
+- **次の一手**: 取り込み元が SSE-KMS なら、`IngestFunctionRole` と `IngestStateMachineRole` の両方に、そのキーへの `kms:Decrypt` を足してから承認します
+
 #### 測っていないこと
 
 | 項目 | 理由の分類 |
@@ -1035,15 +1261,21 @@ AD 参加の環境で、ディレクトリのコントローラー用セキュ�
 | NTFS ボリュームで、取り込んだあとに NFS から所有者を付け直したときの挙動 | 範囲外（書き込みの経路が NFS の root で、NTFS の所有者に及ぼす影響は別の問い） |
 | 5 GiB を超えるファイルと Fargate の経路 | 範囲外（この測定の問いと無関係） |
 | 1 MiB 以上のオブジェクトの `CopyObject`（1,000 件規模は NTFS で 1 KiB のオブジェクトを 1 回測った） | 範囲外（21 バイトと 1 KiB のオブジェクトだけ） |
-| 復元の `Expedited` と `Bulk`、`MapConcurrency=1` の直列の取り込み | 時間（直列は 16 時間以上） |
+| Flexible Retrieval の `Bulk` と `Expedited` の取り込み、Deep Archive の `Expedited`（取り込みの経路） | 範囲外（上の測定は Deep Archive の `Standard` と `Bulk`、Flexible Retrieval の `Standard` の直列だけ） |
+| 復元が終わった分単位の時刻（Deep Archive の `Bulk`、直列の各ファイル） | 記録の不備（1 分ごとのポーリングの記録が欠けた） |
 | EVTX 形式の監査ログ、SACL を ONTAP の `vserver security file-directory ntfs sacl` で付ける経路 | 時間（XML 形式と、Windows 側と REST で付ける SACL だけ） |
 | AD 参加の SVM と同じファイルシステムでの、ワークグループとの対比 | 予算（SVM ごとに別のファイルシステムを作った） |
 | DC 到達不能の再測定と、`ms_ldap` の `unavailable` を解消する操作 | 時間（1 回きりの測定として扱う） |
-| AD 参加の SVM の UNIX ボリューム（AD のユーザーを UnixUser にする場合を含む） | 範囲外（Linux クライアントがドメインに参加できなかった。NFS からの読み取りは、LDAP とローカルの UNIX ユーザーで測った） |
-| LDAPS、STARTTLS、バインドありの LDAP、複数の LDAP サーバー、LDAP の応答の遅延 | 時間（平文の匿名で 1 台だけ） |
-| LDAP の `ttl` が効く層の特定、キャッシュの強制削除 | 技術的に難しい（`fsxadmin` の REST に該当する API が見つからず、ONTAP の CLI は使っていない） |
-| 32 分より長い LDAP の停止、FSx for ONTAP の `MISCONFIGURED` への遷移の間隔 | 時間（32 分の停止では遷移しなかった） |
-| OIDC のグループによる絞り込み（アプリクライアントの分離）、トークンの有効期限が切れた後の挙動、Kerberos、SAML | 時間と範囲外（OIDC は Amazon Cognito の 1 構成だけ） |
+| AD 参加の SVM の UNIX ボリュームで、AD のユーザーを `UnixUser` にして取り込んだときの NFSv4 の名前の一致 | 範囲外（Access Point の作成と REST の所有者までを測った。NFSv4 の ID ドメインの一致は確かめていない） |
+| バインドありの LDAP、複数の LDAP サーバー、LDAP の応答の遅延 | 時間（匿名の LDAP 1 台） |
+| 期限切れの証明書、LDAPS の手順の仕様の確認 | 技術的に難しい（OpenSSL 3.0 の `x509 -req` では過去の期限の証明書を作れない）、時間（LDAPS の手順のページは読んでいない） |
+| `uidNumber` の古い値を保持している層の名前、`vserver nfs credentials flush` の CLI での実行 | 技術的に難しい（REST からの呼び出しは 404。CLI の経路は測っていない） |
+| 6 時間より長い LDAP の停止、FSx for ONTAP の `MISCONFIGURED` への遷移の間隔、NFS の資格情報キャッシュを消した後の結果 | 時間（6 時間の停止では遷移しなかった）、技術的に難しい（資格情報キャッシュを消す操作が REST で 404 になった） |
+| OIDC のアプリクライアントを分ける設計、トークンを無効にした（`GlobalSignOut`）後の引き受け済みセッション | 範囲外（OIDC は Amazon Cognito の 1 構成だけ） |
+| SAML の IdP のメタデータの証明書の更新と暗号化 | 範囲外（SAML は Keycloak 1 構成） |
+| SAML の `NotOnOrAfter`（発行の 1 分後）と `Conditions`（5 分後）のどちらが拒否を決めるか | 時間（5 分を超える時間でしか測っていない） |
+| NFSv4 の Kerberos 認証の監査イベント、チケットの期限切れまで待つ測定 | 時間（NFSv4 の Kerberos のログオンは出なかったが、イベント種別を絞った可能性を確かめていない。既定のチケットの有効期間は 10 時間） |
+| 5 GiB を超えるオブジェクトを扱う Fargate のタスクのロールに `kms:Decrypt` が要るか | 範囲外（Fargate は別の構成） |
 | S3 Access Grants の grant の、ほかの指定の形 | 時間（試した 2 つの形が拒否された） |
 
 > **設計に関する補足**: 取り込み先の親ディレクトリの ACL は、取り込まれるすべてのファイルが継承します。**ファイルごとの権限を取り込み時に指定する手段は、この測定ではありませんでした。** 取り込む先のディレクトリを用途ごとに分け、先に ACL を決めておく設計になります。
@@ -1142,7 +1374,7 @@ aws s3control get-access-point-policy --account-id <account-id> --name <access-p
 | `AccessDenied` はポリシーを見れば分かる | 修飾のない `Access Denied` は **Layer 2**（ファイル権限）です。ポリシーを探しても原因はありません |
 | AP ポリシーに `s3:` のアクションが 1 つも無ければ、ファイルには触れられない | 触れられます。**Layer 1 と Layer 2 は独立です。** identity-based ポリシーが許可し、AP の ID がファイル権限を持てば通ります |
 | UNIX ID を使うには LDAP、Windows ID を使うには AD 参加が必要 | どちらも必須ではありません。**SVM のローカルユーザー、および workgroup モードのローカル Windows ユーザーで実測しました。** LDAP のユーザーも使えますが、`nsswitch` の `passwd` と `group` に `ldap` が要ります |
-| LDAP サーバーが止まると、LDAP のユーザーの Access Point は使えなくなる | 32 分の停止で、`CopyObject` と `PutObject` の 96/96 が成功しました（1 回の測定）。止まっている間に初めて解決する名前は `FAILED` になります |
+| LDAP サーバーが止まると、LDAP のユーザーの Access Point は使えなくなる | 32 分の停止で `CopyObject` と `PutObject` の 96/96 が、6 時間の停止で `CopyObject` の 150/150 が成功し、`MISCONFIGURED` にもなりませんでした（それぞれ 1 回の測定）。止まっている間に初めて解決する名前は `FAILED` になります |
 | OIDC でサインインしたユーザーの ID は、ONTAP の監査やファイルの所有者に残る | 残りません。CloudTrail のデータイベントの `webIdFederationData` にだけ残り、ファイル側は Access Point のユーザーです |
 | UNIX ボリュームの監査に、Access Point の呼び出し元の名前が出る | 出ません。数値の uid と gid だけが記録されます |
 | 監査ログを見れば呼び出し元の IAM プリンシパルが分かる | ONTAP 監査には AP に固定した ID が残ります。呼び出し元は、Access Point に構成した CloudTrail の S3 データイベントで確認します |
@@ -1160,8 +1392,8 @@ aws s3control get-access-point-policy --account-id <account-id> --name <access-p
 - **`Deny` に `s3:*` を書いた場合のロックアウトは実測していません。** 復旧に AP の作り直しが必要になる可能性があるため、意図的に試していません。
 - **Layer 1 のポリシー挙動を実測したボリュームは UNIX セキュリティスタイルのみです。** Layer 2 と監査は UNIX / NTFS の両方で測りましたが、**ポリシー評価の側を NTFS ボリュームで再測していません。** 変わることは想定していませんが、確認していません。
 - **SLAG を付けると UNIX ID 経路が拒否された原因は未確認です。** 現象は両方向（追加で拒否、削除で復帰）で確認していますが、**理由は検証していません。** 2026-12-09 に NFSv4 の監査 ACE を付けた測定では拒否が出ず（9/9 成功）、ONTAP のバージョン、付け方、Access Point のユーザーのどれが違いを生んだかは確かめていません。
-- **LDAP の測定は、OpenLDAP 1 台、平文の匿名、ONTAP 9.19.1P4D3、1 日分です。** LDAP 停止の 32 分の間に失敗がなかったことと、`uidNumber` の変更が反映されなかったことは、どちらも 1 回の観測です。キャッシュの機構は確かめていません。
-- **OIDC の測定は、Amazon Cognito のユーザープール 1 構成です。** SAML、ロールの連鎖、ほかの IdP で `sub` が残るかは測っていません。CloudTrail は既存の trail を読み取りだけで使いました。失敗した引き受けの記録が出なかった理由は未確認です（OIDC の節）。
+- **LDAP の測定は、OpenLDAP 1 台ずつ、匿名、ONTAP 9.19.1P4D3、2026-12-09〜10 の分です。** LDAP 停止の 32 分の間と 6 時間の間に、既存の Access Point の失敗がなかったことは、それぞれ 1 回の観測です。6 時間より長い停止は測っていません。`uidNumber` の変更が反映されなかったことは、条件ごとに 3 回ずつ測りましたが、古い値を保持している層の機構は確かめていません。STARTTLS と LDAPS は、自己署名の CA 1 つで測りました。
+- **OIDC の測定は、Amazon Cognito のユーザープール（設定は 2 通り）です。SAML は Keycloak 1 構成です。** ロールの連鎖と、ほかの IdP で `sub` が残るかは測っていません。CloudTrail は既存の trail を読み取りだけで使いました。失敗した引き受けの記録が出なかった理由は未確認です（OIDC の節）。
 - **2026-08-18 の測定の Windows ID の経路は、workgroup モードのローカルユーザーです。** AD 参加済み SVM での監査記録の見え方は、2026-12-09 の別の測定で確かめました（`SubjectUserName` は解決されず `Not Present`。[取り込みの節](#取り込みcopyobjectで作ったファイルの所有者acl監査)）。**取り込みの節の測定は 1 日分、ファイルシステム 2 つ、ONTAP 9.19.1P4D3 です。**
 - 監査の測定は **`file_operations` イベント、XML 形式**の 1 構成です。他のイベント種別やログ形式では記録されるフィールドが異なります。
 - **VPC エンドポイントポリシーの層と、条件キーの可用性の表は AWS のドキュメント記載で、本ノートでは実測していません。** 実測したのは `aws:SourceVpce` が S3 ゲートウェイエンドポイント経由で埋まることだけです。

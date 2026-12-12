@@ -23,7 +23,8 @@ An access point policy does not narrow access. An explicit deny and file-system 
 - That AWS-side authorization (Layer 1) and file-system permissions (Layer 2) are evaluated independently
 - That a file created on an NTFS volume by ingesting with `CopyObject` (bucket to access point) has the same owner, ACL and ONTAP audit record as one written with `PutObject`, on both a workgroup SVM and an AD-joined SVM
 - That an LDAP UNIX user can be the access point's user (`ldap` must be in `nsswitch`, and data operations continued while LDAP was stopped), and that on a UNIX volume an NFSv4 audit ACE makes the ONTAP audit record them
-- That an OIDC caller's identity stays in CloudTrail and does not reach the file side (the ONTAP audit and the file owner)
+- That an OIDC caller's identity stays in CloudTrail and does not reach the file side (the ONTAP audit and the file owner), and that SAML and narrowing OIDC by group take the same shape
+- When a changed LDAP `uidNumber` reaches an access point, whether LDAPS and STARTTLS work, what an AD domain user name needs to be used for a UNIX access point, what an SSE-KMS source needs, and how long Deep Archive and serial restore waits take
 - That an FSx for ONTAP access point could not be given as the target of an S3 Access Grants grant
 
 ## What this note does not answer
@@ -605,6 +606,7 @@ The values are also recorded in [Limits and quotas](../../../../ja/reference/lim
 |---|---|---|
 | `UNIX` (SVM local user) | A UNIX user the SVM can resolve | **Neither LDAP nor NIS is required.** A user created in the SVM's local (`files`) source brought the access point to `AVAILABLE` and served reads and writes |
 | `UNIX` (LDAP user) | An LDAP client configured on the SVM, and `ldap` in both `passwd` and `group` of `nsswitch` | **An access point was created with a name that exists only in LDAP** (2026-12-09, [the section below](#measuring-an-ldap-unix-user-bound-to-an-access-point)). With `ldap` removed from `nsswitch`, 3 of 3 attempts ended `FAILED` |
+| `UNIX` (name of an AD domain user) | A UNIX user with the same name in the SVM's `files` or in LDAP | Passing the AD user name as the `UnixUser` ended `FAILED` when the SVM had no UNIX user of that name, even with a `win_unix` name mapping. Adding a user of that name to the SVM's `files` brought it to `AVAILABLE` (2026-12-09 to 10, [the section below](#measuring-an-ad-domain-user-name-as-a-unix-access-point-user)) |
 | `WINDOWS` (workgroup local user) | A Windows user the SVM can resolve | **Joining Active Directory is not required.** A local Windows user on a workgroup-mode CIFS server served reads and writes |
 | `WINDOWS` (AD domain user) | A domain user the AD-joined SVM can resolve | `CopyObject` and `PutObject` worked through an access point bound to a domain user (2026-12-09, [the ingest section](#owner-acl-and-audit-for-files-created-by-ingest-copyobject)) |
 
@@ -678,9 +680,97 @@ The group was the LDAP `gidNumber` (the user's primary group); the `memberUid` o
 
 The access point did not become `MISCONFIGURED` during the stop (the interval of the periodic check by FSx for ONTAP was not measured).
 
-**Changing the LDAP `uidNumber` was not reflected.** While LDAP was running, the `uidNumber` of `ldapuser3` was changed from 20003 to 29003. Three `PutObject` calls through the existing access point (after 5 seconds, about 1 min 20 s, and about 3 min 50 s), and a new access point created under `ttl=PT1M` (about 4 minutes later), all produced files with the old uid 20003. Taken together, the two results read as the value from creation time, or from some ONTAP cache, being used rather than LDAP being queried on each request. Which cache layer, and where the `ttl` change applies, were not determined (no `fsxadmin` REST API to clear the cache was found, and the ONTAP CLI was not used).
+**Existing access points did not become `MISCONFIGURED` during a 6-hour stop either.** On 2026-12-10 (UTC), with `ttl=PT1M` and `negative_ttl=PT1M`, `slapd` was stopped for 6 hours 0 minutes 7 seconds (one run). On a UNIX volume there were 3 access points for the LDAP user `ldapuser1` and, as a control, 3 for the SVM-local user `localuser1`; one `CopyObject` went through each of the 6 every 15 minutes (25 rounds, 150 calls). At 15, 120 and 240 minutes into the stop, new access points were created for `ldapuser1` and for `ldapuser9`, a name never resolved.
 
-> **Design note**: a changed LDAP `uidNumber` was not reflected in either an existing or a new access point. If LDAP is run as the source of truth for identities, the conditions under which a change reaches an access point's file permissions were not determined.
+| Item | Result |
+|---|---|
+| `CopyObject` through the 6 existing access points (during the stop) | 150/150 succeeded. 0.70 to 1.35 s (one call took 11.21 s). No difference between the 3 LDAP and the 3 control access points |
+| `Lifecycle` of the existing access points | All 6 stayed `AVAILABLE` from before the stop to after the restart. `MISCONFIGURED` never appeared |
+| Creation during the stop, `ldapuser1` | 3/3 `AVAILABLE` (18 to 23 s) |
+| Creation during the stop, `ldapuser9` | 3/3 `FAILED` (39 to 45 s) |
+| After the restart | 6/6 succeeded at 15, 31 and 48 seconds |
+| ONTAP about 4 h 48 min into the stop | The LDAP client status was `down` (connection refused). The name lookup failed. The `unix-user` cache (`user-by-name`) held no LDAP user, only the 3 local ones. `show-creds` returned the UID and GID of `ldapuser1` |
+
+- **Observation**: although `ttl` was 1 minute, the LDAP user's access points kept working through the 6-hour stop, and an access point for an already-resolved name could still be created. The ONTAP name lookup failed and the `unix-user` cache did not hold that user. An access point for a new name (`ldapuser9`) could not be created.
+- **What the specification says**: the `unix-user` cache `ttl` is the lifetime of positive entries, with a default of 24 hours ([vserver services name-service cache unix-user settings modify](https://docs.netapp.com/us-en/ontap-cli/vserver-services-name-service-cache-unix-user-settings-modify.html), checked 2026-12-09). The NFS credential cache is a separate layer; the default of `-cached-cred-positive-ttl` is 1 hour and that of `-cached-cred-harvest-timeout` is 24 hours ([vserver nfs modify](https://docs.netapp.com/us-en/ontap-cli/vserver-nfs-modify.html), checked 2026-12-10). The AWS page says an access point becomes `MISCONFIGURED` when the name service cannot be reached and that FSx for ONTAP checks periodically, but gives no interval ([Troubleshooting S3 access point issues](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/troubleshooting-access-points-for-fsxn.html), checked 2026-12-10).
+- **Judgment**: what can be said: an access point for an already-resolved user worked for 6 hours with the `unix-user` cache empty, so data operations run on a value held outside the `unix-user` cache. Which layer holds it is not described on the 3 pages above. The credential cache's positive lifetime defaults to 1 hour and the stop was longer, so that layer alone does not explain it either (the configured values were not read). What cannot be said: the condition and interval for a transition to `MISCONFIGURED` in a stop longer than 6 hours, and the result after the credential cache is cleared; the clearing operation returned 404 over REST and could not be run.
+- **Next step**: run LDAP on several servers, because during a stop an access point for a user never used before cannot be created. Read `Lifecycle` and `LifecycleTransitionReason` regularly with `aws fsx describe-s3-access-point-attachments`, and on ONTAP read `GET /api/name-services/ldap/{svm.uuid}?fields=status`. Do not generalize this to "access points keep working when LDAP stops" (one 6-hour observation with `ttl=PT1M`). To measure again, read back `-cached-cred-positive-ttl` and `-cached-cred-harvest-timeout`, stop LDAP for longer than 24 hours, and record `CopyObject` and `Lifecycle`.
+
+**Changing the LDAP `uidNumber` was not reflected.** While LDAP was running, the `uidNumber` of `ldapuser3` was changed from 20003 to 29003. Three `PutObject` calls through the existing access point (after 5 seconds, about 1 min 20 s, and about 3 min 50 s), and a new access point created under `ttl=PT1M` (about 4 minutes later), all produced files with the old uid 20003. Taken together, the two results read as the value from creation time, or from some ONTAP cache, being used rather than LDAP being queried on each request. After this measurement the cache-clearing step and the conditions were separated and measured again, 3 times each ([next section](#measuring-a-change-to-the-ldap-uidnumber-and-the-cache)).
+
+> **Design note**: a changed LDAP `uidNumber` was not reflected in either an existing or a new access point. In the next section's measurement, deleting all of that user's access points and creating them again did reflect it. If LDAP is run as the source of truth for identities, avoid re-pointing a `uidNumber`, and if you do, put re-creating the access points in the procedure.
+
+#### Measuring a change to the LDAP `uidNumber` and the cache
+
+**Changing the LDAP `uidNumber` was reflected neither in an existing access point nor in a new access point created after the cache was cleared. Deleting all of that user's access points and creating them again did reflect it.** Measured on 2026-12-09 to 10 (UTC) in ap-northeast-1, ONTAP 9.19.1P4D3, on a UNIX volume. The LDAP server was another one with the same configuration as the previous section (OpenLDAP 2.6.10, Ubuntu 24.04, t3.small, plain, anonymous). The one-user, one-time observation of the previous section was widened to 3 runs per condition.
+
+The procedure: create an LDAP user, create an access point, then change the LDAP `uidNumber` to a value 900 higher. With the time of the change as 0, after 10 seconds, about 100 seconds and about 320 seconds, do (a) `PutObject` through the existing access point and (b) `PutObject` through an access point created at that moment. Then clear the ONTAP `unix-user` cache (`user-by-name` and `user-by-id`) and do the same after 5 and 60 seconds. File owners were read with NFSv3 `ls -ln`.
+
+| Condition | Count | uid of files created after the change (existing access point, new access point, after clearing the cache) |
+|---|---|---|
+| A: `unix-user` `ttl` at its default (`P1D`), `uidNumber` changed | 3 | All the old uid (31001, 31002, 31003). 0 files with the new value |
+| B: `ttl` changed to `PT1M` (REST `PATCH`, read back), `uidNumber` changed | 3 | All the old uid (32001 to 32003). 0 files with the new value |
+| C (control): LDAP not changed | 3 | All the LDAP uid (33001 to 33003) |
+
+Further checks (once each):
+
+- The ONTAP `user-by-name` cache held an entry with the old uid, and a REST `DELETE` (on `user-by-name` and `user-by-id`) removed it (the number of entries went from 1 to 0)
+- After clearing, the ONTAP `getpwbyname` equivalent (`vserver services name-service getxxbyyy getpwbyname`) returned the new uid with `Source used for lookup: LDAP`. The `show-creds` output also showed the new uid (unlike the `405` over REST in the earlier measurement, this record does not keep the route it was run through)
+- Even so, the files from a new access point created 5 and 60 seconds after clearing had the old uid
+- Changing `vserver nfs modify -cached-cred-positive-ttl` gave the same result (the value was not recorded). An attempt to call `vserver nfs credentials flush` over REST returned 404 and was not run
+- After deleting all of that user's access points and creating them again, the uid was the new one (once). When only the first access point was deleted and the rest left, a newly created one still had the old uid (once)
+
+- **Observation**: the uid change was reflected neither in an existing access point nor in a new access point created after clearing the cache, under both condition A and B (3/3 each). Deleting all the access points and creating them again reflected it (1/1). ONTAP's own LDAP lookup returned the new uid
+- **What the specification says**: the `unix-user` cache has a default `ttl` of 24 hours, and `user-by-name` delete clears it ([settings modify](https://docs.netapp.com/us-en/ontap-cli/vserver-services-name-service-cache-unix-user-settings-modify.html), [user-by-name delete](https://docs.netapp.com/us-en/ontap-cli/vserver-services-name-service-cache-unix-user-user-by-name-delete.html), checked 2026-12-09). AWS names, as conditions for an access point becoming `MISCONFIGURED`, the user disappearing from the name service or the name service being unreachable. It does not say whether the uid is decided at creation or per request ([Troubleshooting S3 access point issues](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/troubleshooting-access-points-for-fsxn.html), [OntapFileSystemIdentity](https://docs.aws.amazon.com/fsx/latest/APIReference/API_OntapFileSystemIdentity.html), checked 2026-12-10; no description found)
+- **Judgment**: what can be said: the ONTAP `unix-user` cache held the old uid, but neither clearing it nor setting `ttl` to 1 minute changed the uid of a new access point. ONTAP could look up the new uid, so the layer holding the old uid is outside the `unix-user` cache. What cannot be said: the name of that layer. From the difference (deleting all reflected it, deleting one did not), I formed the hypothesis that "while even one access point with the same user name remains, the uid resolved first is used". It rests on one observation each, and the mechanism was not confirmed
+- **Next step**: when you change a `uidNumber`, delete all of that user's access points and create them again. Check both ONTAP's resolution with `vserver services access-check authentication show-creds -node <node> -vserver <SVM> -unix-user-name <name> -show-partial-unix-creds true` and the real file with `ls -ln`. Do not write that clearing the cache or shortening `ttl` makes the change take effect. Conditions to measure again: whether deleting all the access points is enough on its own (vary the gap between deleting and creating), and running `vserver nfs credentials flush` from the CLI
+
+A separate observation: the first `PutObject` through a new access point sometimes failed right after it became `AVAILABLE` (`ServiceUnavailable`, HTTP 503). The first `PutObject` right after creation failed 3 times in 9, and in a separate check that created 6 access points and wrote straight away it failed 3 times in 6; the second attempt 3 to 4 seconds later succeeded 6/6. No description found (the three pages above were searched). Next step: retry a 503 right after creation.
+
+#### Measuring LDAPS and STARTTLS
+
+**With a self-signed CA installed on the SVM, an LDAP server certificate signed by that CA, and the server address matching the certificate CN or SAN, both STARTTLS and LDAPS could create an access point. A CA mismatch, an address mismatch, or a server without TLS could not.** Measured on 2026-12-10 (UTC) in ap-northeast-1, ONTAP 9.19.1P4D3, 3 times per case.
+
+The LDAP server was a second one (Ubuntu 24.04, OpenLDAP 2.6.10, `olcLogLevel stats`) with a certificate signed by a self-signed CA (CN `ldap.example.test`, the server IP and DNS name in the SAN). On the ONTAP side, a second SVM on the same file system (a 2 GiB UNIX volume) had the CA installed under `security/certificates` (`type=server_ca`) and an LDAP client configured with the server IP in `servers`, schema `RFC-2307`, anonymous. For each case the server certificate or TLS setting was changed and `slapd` restarted (to drop existing connections), the ONTAP LDAP configuration was changed with `PATCH`, and access points were created for 3 LDAP users never looked up before (a different name each time). The evidence was `TLS established` and `STARTTLS` in the `slapd` log.
+
+| Case | ONTAP setting | Server state | Access point creation (3 runs) | `slapd` log |
+|---|---|---|---|---|
+| Control | Plain, 389 | Valid certificate | 3/3 `AVAILABLE` (28 to 34 s) | No TLS |
+| STARTTLS | STARTTLS, 389 | Valid certificate | 3/3 `AVAILABLE` (23 s) | 4 each of `STARTTLS` and `TLS established`. TLS 1.3, AES-256-GCM |
+| LDAPS | LDAPS (`ldaps_enabled`), 636 | Valid certificate | 3/3 `AVAILABLE` (23 to 29 s) | `TLS established` 5, `STARTTLS` 0 |
+| STARTTLS, CA not installed | STARTTLS, 389 | Certificate signed by a CA that was not installed | 3/3 `FAILED` (44 to 45 s) | `closed (TLS negotiation failure)` 6 |
+| STARTTLS, address mismatch | STARTTLS, 389 | CA installed, but SAN and CN do not match the server IP | 3/3 `FAILED` (40 s) | `TLS established` 15 (the ONTAP client refused the certificate after the handshake, per the status message) |
+| STARTTLS, server without TLS | STARTTLS, 389 | A separate `slapd` with no TLS (returns `Protocol error (2)` to STARTTLS) | 3/3 `FAILED` (50 s) | No TLS |
+| LDAPS, CA not installed | LDAPS, 636 | Certificate signed by a CA that was not installed | 3/3 `FAILED` (34 to 56 s) | `closed (TLS negotiation failure)` 6 |
+| LDAPS, address mismatch | LDAPS, 636 | SAN and CN do not match | 3/3 `FAILED` (45 s) | `TLS established` 15 |
+| STARTTLS on port 636 | STARTTLS, 636 | Valid certificate | The configuration `PATCH` returned `400` (`Cannot use port "636" when "ldaps_enabled" is "false"`). The configuration stayed as the previous LDAPS one, and the access point was 3/3 `AVAILABLE` | `TLS established` 3 (LDAPS connections) |
+
+- **Observation**: every failed access point had the same message (`Failed to lookup the provided user in ONTAP`). The cause was in the ONTAP LDAP status (`GET name-services/ldap/{svm.uuid}?fields=status`): `certificate verify failed (unable to get local issuer certificate)` for a CA that was not installed, and `TLS: hostname (<IP>) does not match CN (...) in peer certificate` for an address mismatch. ONTAP verified the connection at the time the LDAP configuration was changed with `PATCH` and refused a bad certificate with `400` (`Certificate verification failed`). With `skip_config_validation=true` it could be configured and the status was `down` (once for each of 5 cases). With a bad certificate it never fell back to plain text while TLS was configured (`FAILED` 15/15)
+- **What the specification says**: STARTTLS needs the LDAP server's self-signed root CA certificate installed, and the port stays at the default 389; changing it fails ([Create an LDAP client configuration](https://docs.netapp.com/us-en/ontap/nfs-config/create-ldap-client-config-task.html), checked 2026-12-10). The REST fields are in [name-services/ldap](https://docs.netapp.com/us-en/ontap-restapi/name-services_ldap_endpoint_overview.html). The LDAPS procedure page was not read
+- **Judgment**: what can be said: if you use the server IP in `servers`, the certificate SAN needs the same IP. The access point's `FAILED` message is the same even when the certificate is the cause; the cause appears only in the ONTAP LDAP status. What cannot be said: an expired certificate (reason: technically difficult; OpenSSL 3.0 `x509 -req` cannot make a certificate with a past expiry), the behaviour with several LDAP servers (reason: time), and the LDAPS procedure specification
+- **Next step**: after changing LDAP configuration, read `GET name-services/ldap/{svm.uuid}?fields=status` rather than the access point's state. Do not change the port with STARTTLS (it fails as documented, and over REST 636 cannot be specified while `ldaps_enabled=false`)
+
+In the measurement, removing the TLS settings from `slapd` with `ldapmodify` failed with `Server is unwilling to perform (53)` and left the certificate from the previous case, so that method's result was discarded. Starting a separate `slapd` without TLS and measuring again gave the "server without TLS" row.
+
+#### Measuring an AD domain user name as a UNIX access point user
+
+**Passing an AD domain user name as it is to the `UnixUser` of a UNIX access point made creation `FAILED` unless the SVM had a UNIX user of the same name (`files` or LDAP). The name mapping (`win_unix`) was not consulted.** Measured on 2026-12-09 to 10 (UTC) in ap-northeast-1, ONTAP 9.19.1P4D3, on a UNIX volume of an SVM joined to AWS Managed Microsoft AD. The creation state was read after 60 seconds.
+
+| `UnixUser` given | State of the SVM | Count | Result |
+|---|---|---|---|
+| `<domain>\authorized` | No UNIX user. `win_unix` maps `authorized` to a differently named UNIX user | 1 | `FAILED` (`Failed to lookup the provided user in ONTAP.`) |
+| `authorized` | Same | 1 | `FAILED` (same message) |
+| `denied` | No UNIX user and no `win_unix` | 3 | 3/3 `FAILED` |
+| `authorized@<domain>`, `<domain>/authorized` | No UNIX user | 1 each | `FAILED` |
+| Control: the UNIX user `win_unix` maps to (`files`, uid 20001) | Present | 1 | `AVAILABLE` |
+| `authorized` (after adding a `files` UNIX user `authorized`, uid 21001, gid 1000) | Present | 1 | `AVAILABLE` |
+
+Owners were read with ONTAP REST `file-security/permissions` (3 `PutObject` files per access point, 2 of them read). `UnixUser=authorized` gave uid 21001, gid 1000, mode 644; the control gave uid 20001, gid 1000. The NFS client's `ls -ln` showed `21001 65534` for `authorized` and `65534 65534` for the control.
+
+- **Observation**: `authorized` was `FAILED` even though `win_unix` mapped it. Adding a UNIX user of the same name to `files` made it `AVAILABLE`. The owner shown by the NFS client differed in part from the REST value (uid and gid both 65534 for the control, gid only for `authorized`)
+- **What the specification says**: AWS says the `UnixUser` must resolve to a uid and gid through the ONTAP ns-switch passwd and group (`files`, `ldap`) and does not mention name mapping ([Troubleshooting S3 access point issues](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/troubleshooting-access-points-for-fsxn.html), checked 2026-12-10; `create-access-points.html` and `s3-ap-manage-access-fsxn.html` were also read). ONTAP passes an NFSv4 owner as a name, and the ID domain is the NIS domain, or the DNS domain if there is none ([Specify the ONTAP user ID domain for NFSv4](https://docs.netapp.com/us-en/ontap/nfs-admin/specify-user-id-domain-nfsv4-task.html), checked 2026-12-10)
+- **Judgment**: what can be said: the `UnixUser` is resolved through the ns-switch passwd and group only, and `win_unix` is not used. To use an AD user for a UNIX access point, the SVM's `files` or LDAP needs a UNIX user. I think the `nobody` display on the NFS client is because the client cannot resolve the NFSv4 name: the client had no such UNIX user or group (`getent` returned nothing) and `idmapd.conf` had no `Domain`. The domain match was not checked. The file's owner itself is correctly the ONTAP value. What cannot be said: reproduction of the `FAILED` beyond one run each for `authorized` and `<domain>\authorized` (reason: time; no measurement restored the state after adding the UNIX user)
+- **Next step**: for a UNIX volume access point, decide the uid and gid first with `vserver services name-service unix-user create` (or LDAP) and then create the access point. If you need the correspondence with the AD SID, use an NTFS volume and a `WINDOWS` access point. Compare uids with ONTAP REST or `sec=sys` NFSv3. To match names over NFSv4, create a user and group of the same names on the client
 
 ---
 
@@ -988,7 +1078,57 @@ An Amazon Cognito user pool (users `oidc-allowed` and `oidc-denied`, ID token li
 
 - **The division of roles is the same as for IAM users and SSO.** "Who" is in CloudTrail; "with which file identity" is in the ONTAP audit; match them by key and time.
 - **Why the failed assume attempts did not appear in CloudTrail is not known.** AWS documents that CloudTrail also records unauthenticated `AssumeRoleWithWebIdentity` requests, but that requests that do not meet the conditions to be treated as legitimate may not be recorded ([Logging IAM and AWS STS API calls](https://docs.aws.amazon.com/IAM/latest/UserGuide/cloudtrail-integration.html), checked 2026-12-10). Whether these 4 attempts fall under that condition is not known. Successful assumes were recorded, so the setting that records management events is not the cause. The same page says that records of requests to the global endpoint go to us-east-1; the endpoint used for these 4 attempts was not recorded. In a separate measurement (18 or more `AccessDenied` and 20 or more `ExpiredTokenException`), `lookup-events` in both ap-northeast-1 and us-east-1 also returned 0 events. When investigating refused OIDC attempts, do not rely on the CloudTrail management events alone; read the IdP's logs as well. The CloudTrail trails were existing ones, read only; none was created for this measurement.
-- **Cognito groups could not be used as an IAM trust-policy condition.** Writing `<issuer>:cognito:groups` or `<issuer>:groups` made `create-role` fail with `MalformedPolicyDocument: Conditions must be prefaced by a vendor.` The default condition keys for an OIDC provider are `amr`, `aud`, `email`, `oaud` and `sub`; this measurement narrowed by `sub`. Narrowing by group could be designed with a separate app client (`aud`) per group in the user pool, but that was not tried.
+- **Cognito groups could not be used as an IAM trust-policy condition.** Writing `<issuer>:cognito:groups` or `<issuer>:groups` made `create-role` fail with `MalformedPolicyDocument: Conditions must be prefaced by a vendor.` The default condition keys for an OIDC provider are `amr`, `aud`, `email`, `oaud` and `sub`; this measurement narrowed by `sub`. Narrowing by group using a session tag (`aws:PrincipalTag`) is measured in the next section. A design with a separate app client (`aud`) per group was not tried.
+
+#### Narrowing OIDC by group, and token expiry
+
+**A group cannot be a trust-policy condition key, but passing the ID token's group as a session tag (`aws:PrincipalTag/group`) narrowed access in each of the role assumption, the role's identity policy and the access point policy.** Measured on 2026-12-09 to 10 (UTC) in ap-northeast-1, ONTAP 9.19.1P4D3, on a UNIX volume with `localuser1` as the access point user.
+
+In an Amazon Cognito user pool (Essentials, Pre token generation Lambda `V2_0`), users `oidc-allowed` (group `ingest-writers`) and `oidc-denied` (no group) were created. The Lambda puts the group name in `principal_tags.group` under `https://aws.amazon.com/tags` in the ID token (`["ingest-writers"]` for the allowed user, `["none"]` for the other). This user pool's ID token has `exp` − `iat` of 300 seconds, a different setting from the user pool in the previous section (60 minutes). An IAM OIDC provider (audience is the app client) and 4 roles were used, 6 runs per condition.
+
+| Condition | `oidc-allowed` | `oidc-denied` |
+|---|---|---|
+| a: trust policy with `aws:RequestTag/group=ingest-writers` and `sts:TagSession` | Assume 6/6, `CopyObject` 6/6 succeeded | Assume 6/6 `AccessDenied` (`Not authorized to perform sts:AssumeRoleWithWebIdentity`) |
+| b: trust policy without a condition. The role's identity policy allows the access point only when `aws:PrincipalTag/group=ingest-writers` | Assume 6/6, `CopyObject` 6/6 succeeded | Assume 6/6 succeeded, `CopyObject` 6/6 `AccessDenied` (`no identity-based policy allows the s3:PutObject action`) |
+| c: the role's identity policy allows unconditionally. The access point policy has a `Deny` when `aws:PrincipalTag/group` differs | Assume 6/6, `CopyObject` 6/6 succeeded | Assume 6/6 succeeded, `CopyObject` 6/6 `AccessDenied` |
+| d (control): no `sts:TagSession` in the trust policy | Assume 6/6 `AccessDenied` | Assume 6/6 `AccessDenied` |
+
+All 42 files created had uid 30001 and gid 30100 (`localuser1`); the OIDC `sub` and the group did not appear in the file owner. Refused calls created no file.
+
+After the token expired, the results were as follows (3 tokens each, checked every 20 seconds).
+
+| Operation | Result |
+|---|---|
+| `AssumeRoleWithWebIdentity` after `exp` | Succeeded until 288 seconds, `ExpiredTokenException` at 308 seconds (the same boundary 3/3) |
+| `CopyObject` with an already assumed session (`DurationSeconds=900`) | 3/3 succeeded even after the token expired. After 900 seconds from assuming, 3/3 `ExpiredToken` |
+
+- **Observation**: the expiry boundary was 288 to 308 seconds after `exp`. An already assumed session stayed usable until the session's own expiry, regardless of the token's expiry
+- **What the specification says**: IAM allows 5 minutes after the JWT `exp` for clock skew. The condition keys are `amr`, `aud`, `email`, `oaud` and `sub`; a group cannot be used ([OIDC federation](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_oidc.html), checked 2026-12-10). `ExpiredToken` from `AssumeRoleWithWebIdentity` is returned when the token is expired or invalid ([API reference](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRoleWithWebIdentity.html), checked 2026-12-10)
+- **Judgment**: what can be said: "an expired token cannot assume a role" does not hold until about 5 minutes after expiry. The observed 288 to 308 seconds match the documented 5 minutes. To narrow by group, you can choose whether the session tag is evaluated in the trust policy, the role's identity policy or the access point policy. What cannot be said: whether an already assumed session stops when the token is invalidated (for example Cognito `GlobalSignOut`) (reason: out of scope)
+- **Next step**: to narrow by group, put the group in `principal_tags` in Pre token generation and allow `sts:TagSession` in the trust policy. Without `sts:TagSession` even the allowed user cannot assume the role (condition d). If you need to stop a user immediately, shorten the role session's `DurationSeconds`
+
+The CloudTrail records were as follows. The management event `AssumeRoleWithWebIdentity` had 101 successes, with `userIdentity.type` `WebIdentityUser` and `requestParameters.principalTags` of `{"group":"ingest-writers"}` (87) or `{"group":"none"}` (14). The failed assume attempts (18 or more `AccessDenied` and 20 or more `ExpiredTokenException`) returned 0 events from `lookup-events` in ap-northeast-1 and us-east-1. AWS documents that requests that do not meet the conditions to be treated as legitimate may not be recorded, and the observation does not conflict with that description ([Logging IAM and AWS STS API calls](https://docs.aws.amazon.com/IAM/latest/UserGuide/cloudtrail-integration.html), checked 2026-12-10). Do not monitor failures through CloudTrail management events alone; read the Cognito and IdP logs as well. Data events (`CopyObject`, `GetObject`) were `AssumedRole` and showed `amr`, `aud` and `sub` in `sessionContext.webIdFederationData`, but not `principal_tags`.
+
+#### A caller who signed in with SAML 2.0
+
+**A caller who signed in with a SAML 2.0 IdP (Keycloak) could assume a role with `AssumeRoleWithSAML` and run `CopyObject`; the file owner stayed the access point's user and the SAML NameID did not appear.** Measured on 2026-12-10 (UTC) in ap-northeast-1, ONTAP 9.19.1P4D3, on a UNIX volume, 3 runs each.
+
+Keycloak 26.8.2 ran with `start-dev` on Amazon EC2 (t3.medium, Amazon Linux 2023). The realm had the SAML client `urn:amazon:webservices`, the user `saml-allowed` with a role assigned and `saml-denied` without. In IAM, a SAML provider (the Keycloak metadata) and a role (trust with `sts:AssumeRoleWithSAML` and `SAML:aud`) were created. The SAMLResponse was fetched on the EC2 instance with `curl` against Keycloak's IdP-initiated login URL and assumed with `aws sts assume-role-with-saml`.
+
+| Condition | Count | Result |
+|---|---|---|
+| Assume with the `saml-allowed` SAMLResponse (Role attribute present), then `CopyObject` | 3 | Assume 3/3, `CopyObject` 3/3 succeeded |
+| Use the same SAMLResponse once more (within its validity) | 3 | 3/3 succeeded |
+| The `saml-denied` SAMLResponse (no Role attribute) | 3 | 3/3 `InvalidIdentityToken` (`Invalid base64 SAMLResponse`) |
+| The same SAMLResponse 330 seconds after issuance | 3 | 3/3 `ExpiredTokenException` (`Token must be redeemed within 5 minutes of issuance`) |
+| Use an already assumed session after 330 seconds | 3 | `CopyObject` 3/3 succeeded |
+
+The 9 files created had uid 30001 and gid 30100 (`localuser1`), as with OIDC. The CloudTrail management event `AssumeRoleWithSAML` had 6 records (matching the 6 successes), with `userIdentity.type` `SAMLUser` and the NameID at the end of `userName` and `principalId`. `requestParameters` held `sAMLAssertionID`, `roleSessionName`, `roleArn` and `principalArn`, and `responseElements` held `issuer`, `audience` and `subject`. The 6 failed attempts (3 without a Role attribute, 3 expired) returned 0 events. Data events were `AssumedRole`, and the role session name was the only place that identified the user; `sessionContext` had no SAML field.
+
+- **Observation**: a SAMLResponse without a Role attribute returned `Invalid base64 SAMLResponse` (3/3). The response was valid base64, and the same shape with a Role attribute succeeds. The first SAMLResponse fetched had one ARN value and 6 default Keycloak client role names in the Role attribute and had no signature configuration applied, and gave the same error. After disabling Keycloak's `fullScopeAllowed`, scoping in only the ARN role and setting the signature attribute, it succeeded. The same SAMLResponse could be used twice within its validity (3/3)
+- **What the specification says**: the Role attribute must contain one or more role and provider pairs ([Configure SAML assertions](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_saml_assertions.html), checked 2026-12-10). The wording of the error and whether a SAMLResponse can be reused: no description found (the page above and `troubleshoot_saml.html` were searched)
+- **Judgment**: what can be said: refusing a missing Role attribute is as documented, but the message does not name the cause. Reading it as "the base64 is broken" and suspecting the IdP's encoding is a detour. Which of the missing signature, the non-ARN Role value or the configuration not being applied was the cause was not separated, because the three were fixed together. A fetched SAMLResponse can be reused within 5 minutes. What cannot be said: which of the `SubjectConfirmationData` `NotOnOrAfter` (1 minute after issuance, the Keycloak default) and `Conditions` (5 minutes) decided the refusal (reason: time; only times past 5 minutes were measured). Renewing the IdP metadata certificate and SAML encryption (reason: out of scope)
+- **Next step**: when you see this error, first decode the SAMLResponse and check for a Role attribute. Keep SAMLResponses out of records in case of leakage. Do not monitor failures through CloudTrail management events alone; read the IdP's logs as well
 
 #### Ingesting objects that carry POSIX metadata
 
@@ -1018,10 +1158,23 @@ This points the same way as the 2026-11-30 UNIX measurement (NFS `stat` stayed `
 - **The restore finished even with the 1-hour setting.** The completion was confirmed 3 hours 30 minutes after approval, past the 1-hour validity, so nothing was copied. The restore charge was incurred.
 - **From the restore finishing to the run noticing took up to 28 min 34 s**, because the check interval is 30 minutes.
 - **A separate run on 2026-12-08 (5 objects) also took 3 h 2 min to 3 h 13 min for the restore, the same range as this one.**
-- **Under these conditions a `Standard` restore took about 3 hours.** The approval validity has to be longer than the time until the restore is confirmed (about 3 hours 30 minutes after approval here). `Expedited`, `Bulk` and the serial `MapConcurrency=1` case were not measured in this section.
-- **Make the approval validity longer than the time estimated by this formula.** (number of files ÷ `MapConcurrency`, rounded up) × restore time + `RestorePollMinutes`. With `MapConcurrency=1` this is the number of files × the restore time (the check table in the archive-verify-delete README). Use AWS's documented restore times, which are typical and not guaranteed: S3 Glacier Flexible Retrieval takes 3–5 hours for `Standard` and 5–12 hours for `Bulk`; S3 Glacier Deep Archive takes within 12 hours for `Standard` and within 48 hours for `Bulk` ([Understanding archive retrieval options](https://docs.aws.amazon.com/AmazonS3/latest/userguide/restoring-objects-retrieval-options.html), checked 2026-12-10). The archive-verify-delete defaults are `Bulk` for the ingest tier (`tier`), 24 for `ApprovalValidityHours` and 1 for `MapConcurrency` (README). With these defaults, S3 Glacier Deep Archive `Bulk` (within 48 hours) does not fit in 24 hours. Even if you change the ingest tier to `Standard`, S3 Glacier Flexible Retrieval does not fit if 8 files are restored one after another at the maximum measured here, 3 hours 11 minutes each (about 25 hours); that figure is arithmetic on this section's value, not a measurement. In the formula, add the restore time in hours and `RestorePollMinutes` converted from minutes to hours. The archive-verify-delete README has measurements of the restore wait with `MapConcurrency` 1 and 4 in the restore direction, not ingest (conditions are stated there).
+- **Under these conditions a `Standard` restore took about 3 hours.** The approval validity has to be longer than the time until the restore is confirmed (about 3 hours 30 minutes after approval here). Deep Archive `Standard` and `Bulk`, and the serial Flexible Retrieval `Standard` case, are in "Deep Archive and serial restore waits" after this list.
+- **Make the approval validity longer than the time estimated by this formula.** (number of files ÷ `MapConcurrency`, rounded up) × (restore time + `RestorePollMinutes`). With `MapConcurrency=1` this is the number of files × (restore time + `RestorePollMinutes`). An earlier version of this section added `RestorePollMinutes` once for the whole run, which gives a shorter estimate than the serial measurement ("Deep Archive and serial restore waits"), so it was changed to add it per wave. Use AWS's documented restore times, which are typical and not guaranteed: S3 Glacier Flexible Retrieval takes 3–5 hours for `Standard` and 5–12 hours for `Bulk`; S3 Glacier Deep Archive takes within 12 hours for `Standard` and within 48 hours for `Bulk` ([Understanding archive retrieval options](https://docs.aws.amazon.com/AmazonS3/latest/userguide/restoring-objects-retrieval-options.html), checked 2026-12-10). The archive-verify-delete defaults are `Bulk` for the ingest tier (`tier`), 24 for `ApprovalValidityHours` and 1 for `MapConcurrency` (README). With these defaults, S3 Glacier Deep Archive `Bulk` (within 48 hours) does not fit in 24 hours. Even if you change the ingest tier to `Standard`, S3 Glacier Flexible Retrieval does not fit if 8 files are restored one after another at the maximum measured here, 3 hours 11 minutes each (about 29 hours 30 minutes when the 30-minute check interval is added for each); that figure is arithmetic on this section's value, not a measurement. In the formula, add the restore time in hours and `RestorePollMinutes` converted from minutes to hours. The archive-verify-delete README has measurements of the restore wait with `MapConcurrency` 1 and 4 in the restore direction, not ingest (conditions are stated there).
 - **If the approval expires, raise the validity and run the ingest again.** The restore has already been paid for. `ApprovalValidityHours` is shared with the approval validity on the delete side, so raising it also lengthens the time an approved item stays valid if a run is stopped after approval (README). Expired items stay in `approvalExpired` in the result JSON and in `notCopiedReason=APPROVAL_EXPIRED` in the ledger.
 - **Ingesting 1,000 objects into an NTFS volume.** 1,000 objects of 1 KiB (workgroup CIFS server, `MapConcurrency=4`) ended 1,000/1,000 `INGEST_VERIFIED`, finishing 10 min 2 s starting 7 seconds after approval. One measurement.
+
+**Deep Archive and serial restore waits.** On the same ingest path (archive-verify-delete, root access point on a UNIX volume), 3 runs were approved at 2026-12-09 23:35 (UTC), varying the retrieval tier and the source class. Five 256 KiB objects, once each. The two Deep Archive runs had an approval validity of 72 hours and `MapConcurrency=5`; the serial run had an approval validity of 24 hours and `MapConcurrency=1`. The restore check interval was 30 minutes and the restore wait limit was 72 hours.
+
+| Source class and retrieval tier | Concurrency, approval validity | Restore completion (from the request) | Run start to end | Result |
+|---|---|---|---|---|
+| Deep Archive, `Standard` | 5, 72 hours | 8 h 10 min to 8 h 25 min (all 5 completions observed 07:45 to 08:00 UTC) | 8 h 30 min 35 s | `SUCCEEDED` |
+| Deep Archive, `Bulk` | 5, 72 hours | 36 h 01 min to 36 h 31 min (all 5 detected at the 73rd check) | 36 h 31 min 36 s | `SUCCEEDED`. 5/5 `INGEST_VERIFIED`, `bytesCopied=1,310,720`, `approvalExpired` and `mismatches` empty |
+| Flexible Retrieval, `Standard`, serial | 1, 24 hours | Within 3 h 30 min per file (child executions ran one at a time, each ending in about 3 h 30 min 12 s) | 17 h 31 min 14 s | `SUCCEEDED`. 5/5 `INGEST_VERIFIED`, `bytesCopied=1,310,720`, `approvalExpired` empty |
+
+- **Observation**: the Deep Archive `Bulk` restores of all 5 objects finished 36 hours after the request. At the 72nd check (36 h 01 min after the request) they were still restoring. Deep Archive `Standard` took 8 hours. The 5 serial Flexible Retrieval objects took about 3 h 30 min each and 17 h 31 min in total. That fitted in the 24-hour approval validity and did not produce `APPROVAL_EXPIRED`
+- **What the specification says**: Flexible Retrieval `Standard` takes 3 to 5 hours, Deep Archive `Standard` within 12 hours and `Bulk` within 48 hours ([Understanding archive retrieval options](https://docs.aws.amazon.com/AmazonS3/latest/userguide/restoring-objects-retrieval-options.html), checked 2026-12-09). A `Map` with `MaxConcurrency=1` does not start the next iteration until the previous one ends ([Inline Map state](https://docs.aws.amazon.com/step-functions/latest/dg/state-map-inline.html), checked 2026-12-10)
+- **Judgment**: what can be said: all three measurements were inside the documented range. The serial 3 h 30 min per object is the 7th check at the 30-minute interval, and the restore had finished by then. 5 objects × 3 h 30 min = 17 h 30 min matches the measured 17 h 31 min. The corrected formula (waves × (restore time + check interval)) is consistent with this measurement. The default approval validity of 24 hours does not fit the 36 h 31 min of Deep Archive `Bulk` (arithmetic; not run with 24 hours). What cannot be said: the minute-level time at which the Deep Archive `Bulk` restore finished and how many minutes each serial object's restore took (reason: gap in the record; the local 1-minute polling broke off through sleep and an expired session, so completion times come only from the run history, at the 30-minute checks). These are values on the ingest path (bucket to access point `CopyObject`), separate from calling `RestoreObject` alone
+- **Next step**: if the source is Deep Archive `Bulk`, set `ApprovalValidityHours` to 48 hours or more and keep it inside the restore wait limit `RestoreMaxWaitHours` (default 72 hours). If you want serial, estimate the number of files × 3 h 30 min (Flexible Retrieval `Standard`). To measure again, use an always-on environment that does not break the 1-minute record
 
 #### `InvalidBucketState` when the domain controllers are unreachable
 
@@ -1037,6 +1190,79 @@ In the AD-joined environment, the 18 inbound rules of the directory controllers'
 - **ONTAP's view of the DCs after the restore (05:04 and 05:13).** `ms_ldap` was `unavailable` for both (it was `undetermined` before the test), `ms_dc` was `ok` for one and `undetermined` for the other. In the same period the Windows client reached ports 389, 636, 445, 88 and 53 on both domain controllers and `nltest /dsgetdc` succeeded. Whether the LDAP `unavailable` caused the intermittent failures was not confirmed (no reset was tried)
 - **Failures are recorded in CloudTrail.** `InvalidBucketState` appears in the `CopyObject` records in the same shape as `AccessDenied` (25 records)
 
+#### Running the ingest state machine on an AD-joined SVM
+
+**Ingesting 5 objects 3 times through the ingest state machine into an NTFS volume of an AD-joined SVM gave an owner, ACL and ONTAP audit shape the same as the `aws s3api copy-object` measurements above.** Measured on 2026-12-09 to 10 (UTC) in ap-northeast-1, ONTAP 9.19.1P4D3, first generation Single-AZ (1,024 GiB, 128 MBps). The SVM was joined to AWS Managed Microsoft AD, with CIFS and NFSv4.1 enabled and auditing enabled. The access point was `WINDOWS` type with the domain user `authorized` (a member of group `GrpA`). `denied`, and `Admin` who is not in Administrators, were also created. Ingest used archive-verify-delete (`MapConcurrency=4`, with approval) on 256 KiB objects.
+
+| Item | Result |
+|---|---|
+| 5 objects ingested with approval, 3 times | 3/3 `COMPLETED`, 5/5 `INGEST_VERIFIED` each, `mismatches` empty. 20.4, 18.0 and 18.0 s (15.1 s after approval) |
+| Control: 4 `PutObject` and 3 `CopyObject` through the same access point | `GetObject` contents matched |
+| Owner and ACL (`authorized` reading over SMB, 15 files) | All owned by `authorized` (SID ending -1150), group `Domain Users`. The ACL inherited from the parent (`GrpA` Modify, SYSTEM, Administrators). The `PutObject` and `CopyObject` controls were the same |
+| SMB allow and deny (3 runs each) | `authorized`: read, list, create, append and read ACL all allowed. `denied` and `Admin`: 9/9 refused |
+| ONTAP audit (XML) | Ingest produced 22 `Source=HTTP` 4656 events and 18 4663 events. The principal was the SID ending -1150, `SubjectUserName` and `SubjectDomainName` were `Not Present`, and `SubjectUnix` was 65535/65535. SMB (`Source=CIFS`) showed a name for the same SID |
+
+- **Observation**: nothing differed from the measurements above. With ingest too, `SubjectUserName` stayed `Not Present` on the AD-joined SVM
+- **Judgment**: what can be said: on another file system and another domain, the owner of an ingested file is the access point's user, the ACL is inherited from the parent, and it is indistinguishable from `PutObject`. What cannot be said: objects of 1 MiB or more (reason: out of scope)
+
+#### Ingesting 1,000 objects into an NTFS parent with inheritance removed
+
+**Ingesting 1,000 objects (1 KiB each) into a parent directory whose ACL inheritance was removed and which was narrowed to SYSTEM, Administrators, `authorized` and `GrpA` gave all 1,000 files the ACL of those four principals and no Everyone entry.** Measured on 2026-12-09 to 10 (UTC) in the same environment as the previous section, with `MapConcurrency=4`. The parent had inheritance removed with `icacls /inheritance:r`. The control parent was the volume default (inheriting Everyone full control).
+
+| Run | Condition | Time (s) | After approval (s) |
+|---|---|---|---|
+| 1 | Alone | 705.5 | 695.0 |
+| 2 | Together with run 3 and the control run | 642.5 | 632.0 |
+| 3 | Together with run 2 and the control run | 1027.1 | 1016.6 |
+| 4 | Alone | 669.0 | 659.3 |
+| Control parent | Together with runs 2 and 3 | 637.4 | 626.9 |
+
+All 5 runs ended 1,000/1,000 `INGEST_VERIFIED`, with `mismatches` empty, `bytesCopied` 1,024,000 and no Lambda failures or throttling. Reading every file under the inheritance-removed parent as `authorized` over SMB showed one ACL (`authorized` Modify, `GrpA` Modify, Administrators full control, SYSTEM full control, all inherited) and `authorized` as the owner (scanning all files took 4.7 to 9.8 s). All 1,000 files under the control parent had a single Everyone full-control ACL. For SMB allow and deny, under the inheritance-removed parent `authorized` was allowed read, list, create and append, and `denied` and `Admin` were refused 12 times in 12; under the control parent all 3 users were allowed 9/9.
+
+- **Observation**: for the same 1,000 objects, only run 3 took 1,027.1 seconds. The runs alone took 705.5 and 669.0 seconds, run 2 started together took 642.5 and the control 637.4. The `IngestFunction` duration was about 296 to 320 ms as a 5-minute average and 6.2 to 6.6 s at most
+- **What the specification says**: the ingest parallelism is set by `MapConcurrency` (the archive-verify-delete README gives 10 min 7 s and 10 min 2 s for the same 1,000 objects at 4). No published Lambda or Step Functions document was found that guarantees a time per item (only the README was searched; AWS documents were not)
+- **Judgment**: what can be said: under an inheritance-removed parent, no Everyone entry is added, and only the four principals of the parent ACL are inherited by every file. What cannot be said: why run 3 was slower (not identified). Do not generalize a single run time
+- **Next step**: estimate time from the 669 to 705 seconds of the runs alone (1,000 objects), and measure concurrent runs separately. Removing `Everyone` from the parent afterwards was not measured (reason: out of scope; this measurement covers ingest into an inheritance-removed parent only)
+
+#### Reading an NTFS volume over Kerberos NFS
+
+**An AD user could read ingested NTFS files over NFS Kerberos (krb5, krb5i, krb5p), and a user without a ticket was refused. Ingest auditing did not come with a Kerberos logon.** Measured on 2026-12-09 to 10 (UTC) in the same environment as the previous section. The NTFS volume was mounted over NFS, and the users `authorized` (uid 21001) and `denied` (uid 21002) on a Linux client (`realm join` done) worked with `kinit` (AD credentials). Ingest did not use Kerberos, and was 5 objects at a time, 5 times, through the state machine.
+
+| Condition | Count | Result |
+|---|---|---|
+| `authorized` mounts with krb5, krb5i and krb5p and reads, lists, creates | 3 | 3/3 succeeded (262,144 bytes read) |
+| `denied` (with a ticket) works over krb5 | 3 | Read 0, list 0, create `Permission denied` (3/3) |
+| Control: `sec=sys`, uid 20001 | 3 | Read succeeded. uid 20002 `Permission denied`. uid 20001 claiming to be root also succeeded |
+| `sec=sys` mount when the export policy is Kerberos only | 3 | `Operation not permitted` (3/3). A krb5 mount under the same condition succeeded 3/3 |
+| `kdestroy` the ticket, then a new mount | 3 | Even `authorized` got `Permission denied` (3/3) |
+| `kdestroy` while keeping the mount | 3 | Read and create both succeeded |
+
+In the ONTAP audit (2,271 events), the ingest 4656 and 4663 events were `Source=HTTP` (25 each) and did not come with a `4624` (logon). The Kerberos logon (`4624`, authentication KRB5) appeared in only 2 `Source=CIFS` events, from the Windows client's SMB. The NFSv4 events were 4656 and 4663, with the SID ending -1150 as the principal and `SubjectUserName` `Not Present`. No NFSv4 Kerberos logon appeared in the audit (whether the audited event types had been narrowed was not checked).
+
+- **Observation 1 (deleting the ticket)**: reads and creates still succeeded after `kdestroy` while the mount was kept (3 runs). A new mount got `Permission denied` (3 runs)
+  - What the specification says: `rpc.gssd(8)` says the RPCSEC_GSS security context is established with a credential and is state shared by both ends (man7.org, checked 2026-12-10). The relationship between the context's lifetime and deleting the ticket is not in that man page
+  - Judgment: I think the established context kept being used (not confirmed; I did not wait for the context to expire; reason: time; the default ticket lifetime is 10 hours). Expiring or deleting a ticket does not necessarily stop access over a mount in use
+  - Next step: to stop access by expiry, unmount
+- **Observation 2 (`sec=sys` mount)**: the 1st and 2nd runs gave `access denied by server` (`rc=32`) and the 3rd succeeded. In between, the export policy rule was changed through `any`, `sys` and 4 methods, the NFS credential cache was cleared, and a `unix_win` mapping for root (mapping `root` to a machine account) was added
+  - What the specification says: the NetApp document on NFS Kerberos requirements (checked 2026-12-10) does not say that a mapping from a UNIX user to a Windows user is needed on an NTFS volume
+  - Judgment: the cause is the absence of the root `unix_win`, the export policy rule, or the cache. Three conditions were changed and were not separated (I think the root `unix_win` is the cause, but this is unconfirmed)
+  - Next step: to separate them, remove only the root `unix_win` and measure 3 times whether the `sec=sys` mount returns to failing. For using an NTFS volume over NFS, put the `unix_win` for root and each UNIX user in place first
+
+#### Ingesting from an SSE-KMS bucket
+
+**When the source bucket used SSE-KMS (a KMS key managed in your own account), the default roles the template creates could not ingest, and adding `kms:Decrypt` to both the ingest function's role and the state machine's role made it work.** Measured on 2026-12-10 (UTC) in ap-northeast-1, ONTAP 9.19.1P4D3, ingesting three 256 KiB objects with approval.
+
+| Condition | Count | Result |
+|---|---|---|
+| Default roles (no `kms:Decrypt`) | 3 | `COMPLETED_WITH_ERRORS`, 3 `FAILED`, 0 B copied. The ingest function's `GetObject` (hash calculation) returned `AccessDenied: ... is not authorized to perform: kms:Decrypt`. The run ended in 16 to 18 s |
+| Control 1: add `kms:Decrypt` to the ingest function's role only | 1 | `COMPLETED_WITH_ERRORS`, 3 `FAILED`. The failure moved one stage on: the Step Functions S3 `copyObject` (state machine role) got `S3.AccessDeniedException` for the same `kms:Decrypt` |
+| Control 2: add it to both roles | 3 | `COMPLETED`, 3 `INGEST_VERIFIED`, 786,432 B |
+
+- **Observation**: fixing only one role just moved the failure to the next stage
+- **What the specification says**: downloading an SSE-KMS object needs `kms:Decrypt` on the key ([Using server-side encryption with AWS KMS keys](https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html), checked 2026-12-10). The archive-verify-delete template description also says an SSE-KMS source needs `kms:Decrypt` and the template does not add it
+- **Judgment**: the failure is as documented. Two roles need the permission (the role of the function that reads for hashing and verification, and the role of the state machine that calls the copy). What cannot be said: whether the role of the AWS Fargate task that handles objects over 5 GiB needs it too (reason: out of scope; Fargate is a different configuration)
+- **Next step**: if the source is SSE-KMS, add `kms:Decrypt` on that key to both `IngestFunctionRole` and `IngestStateMachineRole` before approving
+
 #### Not measured
 
 | Item | Reason category |
@@ -1044,15 +1270,21 @@ In the AD-joined environment, the 18 inbound rules of the directory controllers'
 | Resetting the owner from NFS on an NTFS volume after ingest | Out of scope (the write path is the NFS root, and its effect on an NTFS owner is a separate question) |
 | Files over 5 GiB and the Fargate path | Out of scope (unrelated to this measurement) |
 | `CopyObject` of objects of 1 MiB or more (1,000 objects were measured once on NTFS, at 1 KiB each) | Out of scope (only 21-byte and 1 KiB objects) |
-| Restore tiers `Expedited` and `Bulk`, and serial ingest with `MapConcurrency=1` | Time (serial takes 16 hours or more) |
+| Flexible Retrieval `Bulk` and `Expedited` ingest, and Deep Archive `Expedited` (ingest path) | Out of scope (the measurements above are Deep Archive `Standard` and `Bulk`, and serial Flexible Retrieval `Standard`, only) |
+| The minute-level time restores finished (Deep Archive `Bulk`, each serial object) | Gap in the record (the 1-minute polling record broke off) |
 | EVTX audit logs, setting the SACL with the ONTAP `vserver security file-directory ntfs sacl` | Time (only XML, with the SACL set from Windows and over REST) |
 | A workgroup comparison on the same file system as the AD-joined SVM | Budget (a separate file system was created for each SVM) |
 | Repeating the DC-unreachable measurement, and an action that clears `ms_ldap` `unavailable` | Time (treated as a one-off measurement) |
-| UNIX volumes on an AD-joined SVM (including an AD user used as the UnixUser) | Out of scope (the Linux client could not join the domain; NFS reads were measured with LDAP and local UNIX users) |
-| LDAPS, STARTTLS, an authenticated LDAP bind, several LDAP servers, slow LDAP responses | Time (one server, plain, anonymous) |
-| Which layer the LDAP `ttl` applies to, and forcibly clearing the cache | Technically difficult (no corresponding `fsxadmin` REST API was found, and the ONTAP CLI was not used) |
-| An LDAP stop longer than 32 minutes, and the interval before FSx for ONTAP moves to `MISCONFIGURED` | Time (no transition during a 32-minute stop) |
-| Narrowing OIDC by group (separate app clients), behaviour after the token expires, Kerberos, SAML | Time and out of scope (OIDC was one Amazon Cognito configuration) |
+| NFSv4 name matching on a UNIX volume of an AD-joined SVM when an AD user is the `UnixUser` and ingests | Out of scope (access point creation and the REST owner were measured; the NFSv4 ID-domain match was not checked) |
+| An authenticated LDAP bind, several LDAP servers, slow LDAP responses | Time (one anonymous LDAP server) |
+| An expired certificate, and checking the LDAPS procedure specification | Technically difficult (OpenSSL 3.0 `x509 -req` cannot make a certificate with a past expiry), time (the LDAPS procedure page was not read) |
+| The name of the layer that holds the old `uidNumber`, and running `vserver nfs credentials flush` from the CLI | Technically difficult (the call over REST returned 404; the CLI route was not measured) |
+| An LDAP stop longer than 6 hours, the interval before FSx for ONTAP moves to `MISCONFIGURED`, and the result after the NFS credential cache is cleared | Time (no transition during a 6-hour stop), technically difficult (the clearing operation returned 404 over REST) |
+| An OIDC design with separate app clients, and an already assumed session after the token is invalidated (`GlobalSignOut`) | Out of scope (OIDC was one Amazon Cognito configuration) |
+| Renewing the SAML IdP metadata certificate, and SAML encryption | Out of scope (SAML was one Keycloak configuration) |
+| Which of the SAML `NotOnOrAfter` (1 minute after issuance) and `Conditions` (5 minutes) decides the refusal | Time (only times past 5 minutes were measured) |
+| NFSv4 Kerberos authentication audit events, and waiting for a ticket to expire | Time (no NFSv4 Kerberos logon appeared, but whether the event types were narrowed was not checked; the default ticket lifetime is 10 hours) |
+| Whether the role of a Fargate task handling objects over 5 GiB needs `kms:Decrypt` | Out of scope (Fargate is a different configuration) |
 | Other ways of specifying the access point in an S3 Access Grants grant | Time (the two forms tried were refused) |
 
 > **Design note**: every file that is ingested inherits the ACL of the parent directory it lands in. **In this measurement there was no way to specify per-file permissions at ingest time.** The design is to separate target directories by purpose and to decide their ACLs first.
@@ -1151,7 +1383,7 @@ This reads only the current access point policy. It changes no policy and proves
 | `AccessDenied` can be diagnosed from the policy | An unqualified `Access Denied` is **Layer 2** (file permissions). Searching the policy will not find the cause |
 | With no `s3:` action in the access point policy, the files cannot be touched | They can. **The two layers are independent.** If the identity-based policy allows it and the bound identity holds the file permission, it goes through |
 | A UNIX identity needs LDAP, and a Windows identity needs an AD join | Neither is required. **Measured with an SVM-local UNIX user and a workgroup-mode local Windows user.** An LDAP user also works, but `ldap` must be in `passwd` and `group` of `nsswitch` |
-| When the LDAP server stops, an LDAP user's access point stops working | During a 32-minute stop, 96 of 96 `CopyObject` and `PutObject` calls succeeded (one measurement). A name first resolved during the stop becomes `FAILED` |
+| When the LDAP server stops, an LDAP user's access point stops working | During a 32-minute stop, 96 of 96 `CopyObject` and `PutObject` calls succeeded, and during a 6-hour stop 150 of 150 `CopyObject` calls succeeded without a `MISCONFIGURED` state (one measurement each). A name first resolved during the stop becomes `FAILED` |
 | The identity of a user who signed in with OIDC stays in the ONTAP audit or the file owner | It does not. It stays only in `webIdFederationData` of the CloudTrail data events; the file side shows the access point's user |
 | The audit of a UNIX volume shows the name of the access point's caller | It does not. Only the numeric uid and gid are recorded |
 | The ONTAP audit log tells you the calling IAM principal | It records the identity bound to the access point. Configure CloudTrail S3 data events for the access point to record the caller |
@@ -1169,8 +1401,8 @@ This reads only the current access point policy. It changes no policy and proves
 - **The lockout from putting `s3:*` in a `Deny` was not measured.** Recovery might require re-creating the access point, so it was deliberately not attempted.
 - **Layer 1 policy behaviour was measured only on a UNIX-security-style volume.** Layer 2 and auditing were measured on both UNIX and NTFS, but **policy evaluation was not re-measured on the NTFS volume.** It is not expected to differ; that was not confirmed.
 - **The reason SLAG caused the UNIX identity path to be denied is unconfirmed.** The effect was confirmed in both directions (denied on add, restored on remove), but **the cause was not tested.** A 2026-12-09 measurement that added an NFSv4 audit ACE produced no denial (9 of 9 succeeded); which of the ONTAP version, the way it was added, or the access point user made the difference was not determined.
-- **The LDAP measurement is one OpenLDAP server, plain anonymous, ONTAP 9.19.1P4D3, on one day.** That nothing failed during the 32-minute stop, and that the `uidNumber` change was not reflected, are each a single observation. The caching mechanism was not determined.
-- **The OIDC measurement is one Amazon Cognito user pool configuration.** Whether the `sub` remains with SAML, role chaining or other identity providers was not measured. CloudTrail used existing trails, read only. Why failed assume attempts were not recorded is unknown (see the OIDC section).
+- **The LDAP measurements are one OpenLDAP server each, anonymous, ONTAP 9.19.1P4D3, on 2026-12-09 to 10.** That no existing access point failed during the 32-minute stop and during the 6-hour stop is one observation each. A stop longer than 6 hours was not measured. That the `uidNumber` change was not reflected was measured 3 times per condition, but the mechanism of the layer holding the old value was not determined. STARTTLS and LDAPS were measured with one self-signed CA.
+- **The OIDC measurements are an Amazon Cognito user pool (two settings), and SAML is one Keycloak configuration.** Whether the `sub` remains with role chaining or other identity providers was not measured. CloudTrail used existing trails, read only. Why failed assume attempts were not recorded is unknown (see the OIDC section).
 - **The Windows identity path in the 2026-08-18 measurement used a workgroup-mode local user.** How the audit record looks on an AD-joined SVM was checked in a separate measurement on 2026-12-09 (`SubjectUserName` is not resolved and stays `Not Present`; see the ingest section above). **The ingest section covers one day, two file systems and ONTAP 9.19.1P4D3.**
 - Auditing was measured in one configuration: **`file_operations` events, `xml` format.** Other event classes and log formats record different fields.
 - **The VPC endpoint policy layer and the condition-key availability table are documented by AWS, not measured here.** What was measured is that `aws:SourceVpce` is populated through an S3 gateway endpoint.
