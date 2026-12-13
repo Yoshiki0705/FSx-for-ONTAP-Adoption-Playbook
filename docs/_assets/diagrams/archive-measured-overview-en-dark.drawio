@@ -28,7 +28,7 @@
         <mxCell id="e_fsx" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#FFFFFF;strokeWidth=1;fontSize=16;fontColor=#FFFFFF;labelBackgroundColor=#232F3E;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="fsx" target="ap" parent="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e_copy" value="Copy and integrity check&lt;br&gt;(ingest runs the other way)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#FFFFFF;strokeWidth=1;fontSize=16;fontColor=#FFFFFF;labelBackgroundColor=#232F3E;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="ap" target="s3" parent="1">
+        <mxCell id="e_copy" value="Copy and integrity check&lt;br&gt;(ingest process: reverse)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#FFFFFF;strokeWidth=1;fontSize=16;fontColor=#FFFFFF;labelBackgroundColor=#232F3E;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="ap" target="s3" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint as="offset" x="0" y="-45" />
           </mxGeometry>

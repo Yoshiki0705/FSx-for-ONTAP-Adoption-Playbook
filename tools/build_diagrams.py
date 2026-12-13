@@ -526,8 +526,8 @@ LABELS: dict[str, dict[str, str]] = {
         "en": "Data management software such as Komprise<br>(selects only)",
     },
     "avd_restore_note": {
-        "ja": "復元の流れ（図にない向き）: バケットで復元を要求し、完了を待ち、Access Points へ CopyObject でコピーし直す。所有者、モード、更新時刻は NFS で付け直す。",
-        "en": "Restore (the direction not drawn): request a restore in the bucket, wait, then CopyObject back through the access point. Owner, mode and mtime are re-applied over NFS.",
+        "ja": "復元の流れ（図にない処理）: バケットで復元を要求し、完了を待ち、Access Points へ CopyObject でコピーし直す。所有者、モード、更新時刻は NFS で付け直す。",
+        "en": "Restore (the process not drawn): request a restore in the bucket, wait, then CopyObject back through the access point. Owner, mode and mtime are re-applied over NFS.",
     },
     # --- measured-results figure (archive-measured-overview) ---
     "amo_frame_measured": {
@@ -572,8 +572,8 @@ LABELS: dict[str, dict[str, str]] = {
     "amo_ledger_edge": {"ja": "記録", "en": "Record"},
     "amo_calls_edge": {"ja": "呼び出し", "en": "Calls"},
     "amo_copy_edge": {
-        "ja": "コピーと整合性チェック<br>（取り込みは逆向き）",
-        "en": "Copy and integrity check<br>(ingest runs the other way)",
+        "ja": "コピーと整合性チェック<br>（取り込み処理は逆の処理）",
+        "en": "Copy and integrity check<br>(ingest process: reverse)",
     },
     # --- measured figure for the archive direction (archive-direction-measured) ---
     "adm_frame_measured": {
@@ -760,12 +760,12 @@ LABELS: dict[str, dict[str, str]] = {
     # --- archive and ingest overview, and the two direction figures (archive-ingest-overview,
     # archive-direction-flow, ingest-from-bucket) ---
     "aio_archive_frame": {
-        "ja": "アーカイブの向き: コピー → 整合性チェック → 承認 → コピー元のファイルを取り除く",
-        "en": "Archive direction: copy, integrity check, approval, remove the source files",
+        "ja": "アーカイブ処理（ボリュームから S3 Glacier へ）: コピー → 整合性チェック → 承認 → コピー元のファイルを取り除く",
+        "en": "Archive process (volume to S3 Glacier): copy, integrity check, approval, remove the source files",
     },
     "aio_ingest_frame": {
-        "ja": "取り込みの向き: 承認（既定は必要）→ コピー → 整合性チェック。削除も上書きもしない",
-        "en": "Ingest direction: approval (on by default), copy, integrity check. No delete, no overwrite",
+        "ja": "取り込み処理（S3 からボリュームへ）: 承認（既定は必要）→ コピー → 整合性チェック。削除も上書きもしない",
+        "en": "Ingest process (S3 to the volume): approval (on by default), copy, integrity check. No delete, no overwrite",
     },
     "aio_sfn": {"ja": "AWS Step Functions", "en": "AWS Step Functions"},
     "aio_lambda": {

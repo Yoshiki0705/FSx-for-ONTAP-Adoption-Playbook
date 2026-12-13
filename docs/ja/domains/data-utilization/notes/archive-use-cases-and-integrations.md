@@ -9,9 +9,9 @@ lang: ja
 
 # ファイルを S3 Glacier 系へ移してボリュームから取り除く用途は、元のパスで開けなくなってよく戻しを待てるデータに限られ、連携できる AWS サービスの多くはバケット側にしかつながらない
 
-アーカイブレスは、サーバーレスでサーバーの所在やリソースを意識しなくてよいのと同じように、アーカイブしたデータの所在やリソースを利用者が意識しなくてよくする考え方です。向きは 2 つあります。1 つは、Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）のボリュームでアクセス頻度の低いファイルを S3 Glacier 系のクラスへコピーし、コピーが元と一致するかを整合性チェックで確かめ、人が承認した後に元を取り除いて、ボリュームの容量を空ける向きです。もう 1 つは、S3 のデータを FSx for ONTAP のボリュームにファイルとして取り込み、ファイルのアクセス権限（Windows の ACL、UNIX の所有者）と ONTAP の監査ログの下に置く向きです。どちらも AWS Step Functions と AWS Lambda による、確認と承認の付いたサーバーレスの流れで、再利用できるコード（archive-verify-delete）として公開しています。東京リージョンでの実機の確認は、このコードが書かれたとおりに動くことの裏付けです。
+アーカイブレスは、サーバーレスでサーバーの所在やリソースを意識しなくてよいのと同じように、アーカイブしたデータの所在やリソースを利用者が意識しなくてよくする考え方です。処理は 2 つあります。1 つは、Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）のボリュームでアクセス頻度の低いファイルを S3 Glacier 系のクラスへコピーし、コピーが元と一致するかを整合性チェックで確かめ、人が承認した後に元を取り除いて、ボリュームの容量を空けるアーカイブ処理（ボリュームから S3 Glacier へ）です。もう 1 つは、S3 のデータを FSx for ONTAP のボリュームにファイルとして取り込み、ファイルのアクセス権限（Windows の ACL、UNIX の所有者）と ONTAP の監査ログの下に置く取り込み処理（S3 からボリュームへ）です。どちらも AWS Step Functions と AWS Lambda による、確認と承認の付いたサーバーレスの流れで、再利用できるコード（archive-verify-delete）として公開しています。東京リージョンでの実機の確認は、このコードが書かれたとおりに動くことの裏付けです。
 
-ここで「意識しなくてよい」は、元のパスで透過的に開けるという意味ではありません。取り除いたファイルは元のパスでは開けず、戻すには復元の要求と待ち（クラスと取り出し階層によって数分から 48 時間）が要ります。所在を追う手間が減るのは、どのファイルがどこへ移ったかを台帳（Amazon DynamoDB）が記録し、コピーする、整合性チェックをする、取り除く、戻す、取り込むをステートマシンが行い、運用中の運用者は実行の開始と承認を行うからです（初回の設定と、戻した後の属性の付け直しも人が行います）。このノートは、そのうち取り除く向きが自分のデータに合うかを判断するためのものです。取り込む向きの権限と監査は、[取り込んだファイルの所有者・ACL・監査](../../security-governance/notes/access-point-authorization-layers.md#取り込みcopyobjectで作ったファイルの所有者acl監査)と[復元待ちの取り込みと承認の有効期間](../../security-governance/notes/access-point-authorization-layers.md#復元待ちの取り込みと承認の有効期間)にあります。
+ここで「意識しなくてよい」は、元のパスで透過的に開けるという意味ではありません。取り除いたファイルは元のパスでは開けず、戻すには復元の要求と待ち（クラスと取り出し階層によって数分から 48 時間）が要ります。所在を追う手間が減るのは、どのファイルがどこへ移ったかを台帳（Amazon DynamoDB）が記録し、コピーする、整合性チェックをする、取り除く、戻す、取り込むをステートマシンが行い、運用中の運用者は実行の開始と承認を行うからです（初回の設定と、戻した後の属性の付け直しも人が行います）。このノートは、そのうちアーカイブ処理が自分のデータに適しているかを判断するためのものです。取り込み処理の権限と監査は、[取り込んだファイルの所有者・ACL・監査](../../security-governance/notes/access-point-authorization-layers.md#取り込みcopyobjectで作ったファイルの所有者acl監査)と[復元待ちの取り込みと承認の有効期間](../../security-governance/notes/access-point-authorization-layers.md#復元待ちの取り込みと承認の有効期間)にあります。
 
 FSx for ONTAP のボリュームから、アクセス頻度の低いファイルを S3 Glacier 系のクラスへ移し、元を取り除く運用は、どのデータにも合うわけではありません。このノートは、公開された事例と規則の条文から、合う用途と合わない用途を分け、合わない場合の代替と、AWS のサービスや外部の製品が流れのどの段階につながるかを整理します。元のパスでファイルを開き続けたいデータは、この運用ではなく、ボリュームの階層化（容量プール）で扱います。取り除いた後の唯一の写しは、Object Lock などを設定していないアーカイブ用のバケットのオブジェクトで、権限があれば消せます（[結論](#結論)の 6）。
 
@@ -28,11 +28,11 @@ FSx for ONTAP のボリュームから、アクセス頻度の低いファイル
 | 確認 3 | 2026-11-26 | 256 KiB のファイル 8 つでの、承認と実行の結び付け（delete 関数の直接呼び出し） | 対象外（256 KiB のファイルだけ） |
 | 確認 4 | 2026-11-28 | 別の IAM 主体による承認、CloudTrail の記録、戻した後の整合性チェック、削除の再試行と再開、承認の有効期間の超過 | 通った（戻した後の整合性チェック） |
 
-![構成図。上段のアーカイブの向きでは、AWS Step Functions が人に承認を依頼し、承認を AWS Lambda が記録する。Amazon FSx for NetApp ONTAP のボリュームのファイルは、Amazon S3 Access Points を通ってアーカイブ先の汎用バケットへコピーされ、整合性チェックの後に元が削除される。下段の取り込みの向きでは、取り込み元の汎用バケットのオブジェクトが、S3 Access Points を通って Amazon FSx for NetApp ONTAP のボリュームへコピーされる。承認は既定で必要で、削除も上書きもしない](../../../../_assets/images/archive-ingest-overview.svg)
+![構成図。上段のアーカイブ処理では、AWS Step Functions が人に承認を依頼し、承認を AWS Lambda が記録する。Amazon FSx for NetApp ONTAP のボリュームのファイルは、Amazon S3 Access Points を通ってアーカイブ先の汎用バケットへコピーされ、整合性チェックの後に元が削除される。下段の取り込み処理では、取り込み元の汎用バケットのオブジェクトが、S3 Access Points を通って Amazon FSx for NetApp ONTAP のボリュームへコピーされる。承認は既定で必要で、削除も上書きもしない](../../../../_assets/images/archive-ingest-overview.svg)
 
-図は、archive-verify-delete の 2 つの向きを並べたものです。上段のアーカイブの向きが、このノートの主題です。下段の取り込みの向きは、S3 汎用バケットにあるオブジェクトを、同じ S3 Access Points を通して FSx for ONTAP のボリュームへコピーし、読み戻してチェックサムを比べます。
+図は、archive-verify-delete の 2 つの処理を並べたものです。上段のアーカイブ処理が、このノートの主題です。下段の取り込み処理は、S3 汎用バケットにあるオブジェクトを、同じ S3 Access Points を通して FSx for ONTAP のボリュームへコピーし、読み戻してチェックサムを比べます。
 
-取り込みの向きでは、承認が既定で必要です（`requireApproval`、既定は `true`）。取り込み元のオブジェクトも Access Points 側のファイルも削除せず、既にあるキーは上書きしません（`EXISTS`）。S3 Glacier Flexible Retrieval と S3 Glacier Deep Archive のオブジェクトは、復元してからコピーします。実行が復元の完了を確認した時点で承認をもう一度確かめるため、その時点で承認の有効期間（`ApprovalValidityHours`、既定 24 時間）が過ぎていると、復元の料金は払ったのにコピーされません（`APPROVAL_EXPIRED`）。確認は既定で 30 分ごとなので、復元の完了から最大 1 間隔遅れます。取り込みの経路（バケットから Access Points への `CopyObject`）で測った復元待ちは、Deep Archive の `Standard` が要求から 8 時間 10 分〜8 時間 25 分、`Bulk` が 36 時間 01 分〜36 時間 31 分、Flexible Retrieval の `Standard` を `MapConcurrency=1` で直列に 5 件取り込むと 1 件あたり約 3 時間 30 分で合計 17 時間 31 分でした（256 KiB のオブジェクト 5 件、各 1 回、2026-12-09〜11、ap-northeast-1）。値の決め方は、[復元待ちの取り込みと承認の有効期間](../../security-governance/notes/access-point-authorization-layers.md#復元待ちの取り込みと承認の有効期間)と、archive-verify-delete の README の `ApprovalValidityHours` の項にあります。5 GiB を超えるものは AWS Fargate でコピーし、50 GiB を超えるものはバケットに残します。
+取り込み処理では、承認が既定で必要です（`requireApproval`、既定は `true`）。取り込み元のオブジェクトも Access Points 側のファイルも削除せず、既にあるキーは上書きしません（`EXISTS`）。S3 Glacier Flexible Retrieval と S3 Glacier Deep Archive のオブジェクトは、復元してからコピーします。実行が復元の完了を確認した時点で承認をもう一度確かめるため、その時点で承認の有効期間（`ApprovalValidityHours`、既定 24 時間）が過ぎていると、復元の料金は払ったのにコピーされません（`APPROVAL_EXPIRED`）。確認は既定で 30 分ごとなので、復元の完了から最大 1 間隔遅れます。取り込みの経路（バケットから Access Points への `CopyObject`）で測った復元待ちは、Deep Archive の `Standard` が要求から 8 時間 10 分〜8 時間 25 分、`Bulk` が 36 時間 01 分〜36 時間 31 分、Flexible Retrieval の `Standard` を `MapConcurrency=1` で直列に 5 件取り込むと 1 件あたり約 3 時間 30 分で合計 17 時間 31 分でした（256 KiB のオブジェクト 5 件、各 1 回、2026-12-09〜11、ap-northeast-1）。値の決め方は、[復元待ちの取り込みと承認の有効期間](../../security-governance/notes/access-point-authorization-layers.md#復元待ちの取り込みと承認の有効期間)と、archive-verify-delete の README の `ApprovalValidityHours` の項にあります。5 GiB を超えるものは AWS Fargate でコピーし、50 GiB を超えるものはバケットに残します。
 
 取り込みの手順と実機での確認は、[archive-verify-delete の README の「取り込み」](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/45af3d5cbb61679322e161a2d1ae7ea5268a7faa/solutions/data-lifecycle/archive-verify-delete#取り込み)（コミットを固定したリンク）にあります。この図には、[暗い背景の版](../../../../_assets/images/archive-ingest-overview-dark.svg)と [English の版](../../../../_assets/images/archive-ingest-overview-en.svg)があります。
 
@@ -46,8 +46,8 @@ FSx for ONTAP のボリュームから、アクセス頻度の低いファイル
 
 ## このノートで学べること
 
-- オンプレミスの ONTAP の利用者が、冷えたデータをオブジェクトストレージやテープへ移している理由と、移した後にファイルが見えるかどうか
-- FSx for ONTAP の新規の利用者と既存の利用者が、冷えたデータについて公開している根拠
+- オンプレミスの ONTAP の利用者が、コールドデータ（長いあいだアクセスされないデータ）をオブジェクトストレージやテープへ移している理由と、移した後にファイルが見えるかどうか
+- FSx for ONTAP の新規の利用者と既存の利用者が、コールドデータについて公開している根拠
 - 業界ごとの用途について、データの種類、読まれにくい理由、戻しに待てる時間、保持規則の例、写して取り除く流れが合うかどうかと、合わないときの代替
 - 流れの 12 段階（選ぶ、記録する、コピーする、整合性チェックをする、承認する、取り除く、戻す、検索する、保護する、監査する、通知する、費用を報告する）に、AWS のサービスと外部の製品がどうつながるか。Access Points まで届くのか、アーカイブ用のバケットにしか届かないのか
 - 検討、検証、構築、運用の各段階で、自分の環境について何を決めるか
@@ -73,8 +73,8 @@ intermediate
 
 誰のためのノートか。FSx for ONTAP のボリュームに、数か月から数年アクセスされないファイルがあり、S3 Glacier 系のクラスへ移すかどうかを決める人です。決めるのは次の 3 点です。自分のデータが「コピーして、整合性チェックをして、承認の後に取り除く」流れに合うか。合わないなら何を使うか。連携したい AWS サービスや製品が、どの段階まで届くか。
 
-1. **合うのは、戻しの待ち（クラスと取り出し階層によって数分から 48 時間）に耐えられて、元のパスで開く必要のないデータです。** 公開事例で挙がる、生のシーケンサー出力、完了した制作物の素材、公刊後の研究データがこれに当たります。元のパスで開く前提の事例（FabricPool、容量プール、動的リンクを使うもの）は、元のパスで開ける階層化の話で、写して取り除く流れとは別の仕組みです。単一ファイルが 50 GiB を超えると Access Points へ戻せないため、生映像や生のシーケンスデータなど大きなファイルは、archive-verify-delete は対象に選びません（確認 2 で、51 GiB の疎ファイルが `SKIPPED_TOO_LARGE` で外れることだけを確認。写しと戻しは行っていない）
-2. **合わないのは、診療の途中で再参照する画像、書き換え不能な保存を条文が求める記録、保全の義務が続く資料です。** 診療での再参照なら容量プールか S3 Glacier Instant Retrieval、書き換え不能な保存ならバケット側の機能が前提になります。バケット側の Object Lock は不可逆で、保持期間を名指しした承認が要ります
+1. **アーカイブ処理に適しているのは、戻しの待ち（クラスと取り出し階層によって数分から 48 時間）に耐えられて、元のパスで開く必要のないデータです。** 公開事例で挙がる、生のシーケンサー出力、完了した制作物の素材、公刊後の研究データがこれに当たります。元のパスで開く前提の事例（FabricPool、容量プール、動的リンクを使うもの）は、元のパスで開ける階層化の話で、写して取り除く流れとは別の仕組みです。単一ファイルが 50 GiB を超えると Access Points へ戻せないため、生映像や生のシーケンスデータなど大きなファイルは、archive-verify-delete は対象に選びません（確認 2 で、51 GiB の疎ファイルが `SKIPPED_TOO_LARGE` で外れることだけを確認。写しと戻しは行っていない）
+2. **適さないのは、診療の途中で再参照する画像、書き換え不能な保存を条文が求める記録、保全の義務が続く資料です。** 診療での再参照なら容量プールか S3 Glacier Instant Retrieval、書き換え不能な保存ならバケット側の機能が前提になります。バケット側の Object Lock は不可逆で、保持期間を名指しした承認が要ります。データの大半が数週間で作り直されて削除されるボリューム（定期的に自動削除する scratch、回帰テストや CI の出力）も適しません。何年も残るデータがほとんどなく、アーカイブしても空く容量が小さいためです
 3. **連携先の多くは、アーカイブ用のバケットにしか届きません。** S3 Inventory、S3 Metadata、S3 Storage Lens、Amazon Macie、AWS Backup は、読んだページに FSx for ONTAP の Access Points の記載がありませんでした。Access Points 側は、イベント通知、`RestoreObject`、バージョニング、Object Lock、ライフサイクルを使えません。元のボリュームの側を見る道具は、ONTAP REST API、NFS、`ListObjectsV2`、Amazon CloudWatch のメトリクスです
 4. **表形式のデータ、データベースのファイル、VM のディスクイメージは、ファイル単位で移しません。** 表やアプリケーションのメタデータが元のパスを指し続けるため、ファイルだけを取り除くと読み取りが失敗します（[ファイル単位で移してはいけないデータ](#ファイル単位で移してはいけないデータ)）
 5. **移して得になるかは、単価の差だけでは決まりません。** 1 オブジェクトにつき 40 KB の追加メタデータ、最小保管期間、取り出しとリクエストの料金で、小さなファイルが多いほど差が縮みます（[保管料金の損益分岐の考え方](#保管料金の損益分岐の考え方)）
@@ -110,14 +110,14 @@ intermediate
 
 ### オンプレミスの ONTAP で公開されている階層化とアーカイブの用途
 
-オンプレミスの ONTAP から Amazon S3 へ移す方法の対応表（FabricPool、SnapMirror Cloud、Copy and Sync など）は、[サーバー側コピーのノート](s3-access-points-server-side-copy-use-cases.md#オンプレミスの-ontap-での運用からの置き換え)にあります。ここでは、公開された導入事例と製品文書が、冷えたデータをなぜ、どう移しているかを足します。業界で示し、数値は条件が書かれていないものを転記しません。
+オンプレミスの ONTAP から Amazon S3 へ移す方法の対応表（FabricPool、SnapMirror Cloud、Copy and Sync など）は、[サーバー側コピーのノート](s3-access-points-server-side-copy-use-cases.md#オンプレミスの-ontap-での運用からの置き換え)にあります。ここでは、公開された導入事例と製品文書が、コールドデータをなぜ、どう移しているかを足します。業界で示し、数値は条件が書かれていないものを転記しません。
 
 | 用途 | 業界 | 移す理由 | 移した後にファイルは見えるか | 取り出しの記述 | 出典 |
 |---|---|---|---|---|---|
 | FabricPool と StorageGRID で、使われていないブロックを階層化 | 医療・生命科学の非営利の財団 | 高価な記憶域に画像、動画、測定ファイルのすべてを置き続けると容量と予算が逼迫する | 見える。階層化は透過的で、必要になれば自動で性能層へ戻る | 時間の記載なし | N9、N2 |
 | FabricPool と StorageGRID で、データを自動階層化 | 大学の宇宙物理の研究所 | 観測データの保管費用を下げる | 見える（FabricPool は透過）。事例は戻し方に触れていない | 記載なし | N10、N2 |
 | FabricPool で媒体コンテンツを階層化 | メディア事業者（欧州） | 制作と保管の費用と需要の均衡 | 見える | 記載なし | N11 |
-| データ管理ソフトで最終アクセスの分布を測り、冷えたデータを容量ストレージへ | 生命科学企業 | 最終アクセスの分布から、移せる比率を出し、予算要求の根拠にした | 製品の記述は、ユーザーとアプリを止めずに移すとだけ | 記載なし | K2 |
+| データ管理ソフトで最終アクセスの分布を測り、コールドデータを容量ストレージへ | 生命科学企業 | 最終アクセスの分布から、移せる比率を出し、予算要求の根拠にした | 製品の記述は、ユーザーとアプリを止めずに移すとだけ | 記載なし | K2 |
 | データ管理ソフトの階層化で、主 NAS の容量を空ける | 製薬企業（匿名） | 非構造データの増加、ハードウェア追加の回避 | 見える。パスを保つと書く | 研究者は変化に気づかないと書く（時間の記載なし） | K3 |
 | 自動階層化で NAS のファイルをテープへ | 大学（米国、匿名。ONTAP ではない） | 高速 NAS に数か月から数年アクセスされないファイルを置くのは高価で、将来のために保持は要る | 見える。テープにしかないファイルは自動でディスクへ戻る | 時間の記載なし | Q1 |
 | S3 互換のテープ基盤での長期保存 | 放送事業者（英国。ONTAP ではない） | アナログカセットの置き換え。サイバー攻撃からの隔離 | 見えない。素材管理から検索して取り出す | 制作チームは「ほぼ即時」と書く（ベンダーの事例） | SP1 |
@@ -127,7 +127,7 @@ intermediate
 
 読み取れることは 3 つです。
 
-1. 公開事例の動機は、容量の逼迫と費用です。冷えた比率を最終アクセスで測ってから移す順序（K2、A4）は、流れの S1 に使えます
+1. 公開事例の動機は、容量の逼迫と費用です。コールドデータの比率を最終アクセスで測ってから移す順序（K2、A4）は、流れの S1 に使えます
 2. 元のパスで開ける事例（N9、N10、K3、Q1）が大半で、ファイルを S3 Glacier Flexible Retrieval と S3 Glacier Deep Archive へ写してボリュームから取り除く ONTAP の公開事例は、読んだ範囲に見つかりませんでした。FabricPool と Cloud Tiering の対象クラスは、この 2 クラスを含まないと書かれています（N1、N6）。archive-verify-delete の `CopyObject` による書き込みに、公開された先例はありません
 3. 数値の多くはベンダーのページの記述で、条件が書かれていません。順序（アーカイブが先、階層化が後）だけを引く方針は、[アーカイブと階層化の順序のノート](../../cost/notes/archiving-and-tiering-are-ordered-not-alternatives.md)と同じです
 
@@ -135,11 +135,11 @@ intermediate
 
 ### FSx for ONTAP の新規の利用者と既存の利用者の用途
 
-「新規」はこれから入れる利用者で、冷えたデータの行き先を選ぶ段階です。「既存」はすでにボリュームを運用していて、容量の逼迫、費用、保持のどれかに向き合う段階です。サーバー側コピーそのものの用途（バケットとボリュームの間の移動、5 GiB 超のコピーなど）は、[新規の利用者と既存の利用者の用途](s3-access-points-server-side-copy-use-cases.md#新規の利用者と既存の利用者の用途)の表にあるので、ここでは繰り返しません。
+「新規」はこれから入れる利用者で、コールドデータの行き先を選ぶ段階です。「既存」はすでにボリュームを運用していて、容量の逼迫、費用、保持のどれかに向き合う段階です。サーバー側コピーそのものの用途（バケットとボリュームの間の移動、5 GiB 超のコピーなど）は、[新規の利用者と既存の利用者の用途](s3-access-points-server-side-copy-use-cases.md#新規の利用者と既存の利用者の用途)の表にあるので、ここでは繰り返しません。
 
 | 利用者 | 用途 | 公開されている根拠 | 出典 |
 |---|---|---|---|
-| 新規 | 移行の前に、冷えたデータの比率を測り、SSD 層の大きさを決める | 測り方として、アクセスログ、最終アクセス時刻、アプリの担当者への聞き取り、パイロットを挙げる。ブログは 80 対 20 を例にする | A5 |
+| 新規 | 移行の前に、コールドデータの比率を測り、SSD 層の大きさを決める | 測り方として、アクセスログ、最終アクセス時刻、アプリの担当者への聞き取り、パイロットを挙げる。ブログは 80 対 20 を例にする | A5 |
 | 新規 | 移行中に Cloud Write で、容量プールへ直接書き込む | 匿名の製造業の事例で、300 TB を超える移行が約 2 週間から 2 日になったと書く | A6 |
 | 新規 | 移行後に、最終アクセス日で最初のアーカイブを実行する | 匿名の製造業の事例。データ管理ソフトの動的リンクで、FSx for ONTAP と S3 の両方から開ける。取り出しの費用の前提は S3 Glacier Instant Retrieval に月 10 TB | A4、K1 |
 | 既存 | 容量プールへの階層化。Auto の冷却期間は既定 31 日（2 から 183 日） | SSD の使用率が 50% 以下では All だけが階層化し、90% 以上で冷たいデータを SSD へ戻さなくなり、98% 以上で階層化が止まる。ファイルのメタデータは SSD に残る | A3 |
@@ -400,26 +400,26 @@ SSD の料金が下がるのは、SSD の確保容量を縮めたときだけで
 
 ### 自環境での始め方
 
-検討、検証、構築、運用の順に、何を決めるかです。検討と検証は、向きで内容が違うので、「（取り除く向き）」「（取り込む向き）」を付けました。向きが付いていない行は、文中に向きを書いたか、両方に共通です。
+検討、検証、構築、運用の順に、何を決めるかです。検討と検証は、処理で内容が違うので、「（アーカイブ処理）」「（取り込み処理）」を付けました。処理が付いていない行は、文中に処理を書いたか、両方の処理に共通です。
 
 | 段階 | 決めること | 判断の材料 |
 |---|---|---|
-| 検討（取り除く向き） | 冷えたデータの比率と読まれ方を測る | アクセスログ、最終アクセス時刻、アプリの担当者への聞き取り、パイロット（A5）。最終アクセス時刻で選ぶ場合は、archive-verify-delete 自身の読み取りで atime が更新されるので、dry run の直後に本番を回さない |
-| 検討（取り除く向き） | 移した後も元のパスで開く必要があるか | ある: 容量プール（Auto、All）かデータ管理ソフト。ない: 次へ。[比較資料の選び方](../../../reference/comparison/archive-tiering-library-options.md#選び方)の 1 番 |
-| 検討（取り除く向き） | 戻しに何時間待てるか | S3 Glacier Instant Retrieval は復元不要。Flexible Retrieval は迅速（`Expedited`）1 から 5 分、標準（`Standard`）3 から 5 時間、大容量（`Bulk`）5 から 12 時間。Deep Archive は標準 12 時間以内、大容量 48 時間以内（A7）。いずれも AWS が書く通常の所要で、上限の保証ではありません。AWS の日本語ドキュメントは、2 つ目と 3 つ目を「標準」「大容量」と書きます。API の `Tier` の値は `Expedited`、`Standard`、`Bulk` です |
-| 検討（取り除く向き） | 保持、不変性、保全の要件を聞き取る | 要件が書き換え不能な保存や保全の対象を含むなら、archive-verify-delete だけでは足りない。バケット側の Object Lock は不可逆で、保持期間を名指しした承認が要る |
-| 検討（取り除く向き） | ファイルの大きさと数を確認する | 5 GiB 超は Fargate、50 GiB 超は Access Points へ戻せない（A2。archive-verify-delete は選択から外す）。小さなファイルが多いと、1 つにつき 40 KB のメタデータ課金と最小保管期間が効く（[損益分岐](#保管料金の損益分岐の考え方)）。パスが「装置 / 年 / 月 / 日」なら、`prefix` を月ごとに分けて実行すると承認の一覧が小さくなる（試していない運用例） |
-| 検討（取り除く向き） | 本番に進める条件を決める | 技術の条件（全件の整合性チェック、拒否でどのファイルも取り除かれない、戻して一致）に加えて、移した後の月額の見込みが運用の工数を上回るか、戻しの申請の入口と応答の目標時間が決まっているか、利用者への案内が済んでいるか。判断する役割（データの持ち主、承認する人、運用の持ち主）を先に決める |
-| 検討（取り除く向き） | 既存のスナップショットと SnapMirror を確認する | 取り除いた結果が及ぶ範囲を、検証用のボリュームで 1 回確かめる（[取り除いた結果が及ぶ範囲](#取り除いた結果が及ぶ範囲)） |
-| 検討（取り込む向き） | 取り込んだファイルに、誰がどの権限で入るか | 置き先のボリュームのセキュリティスタイル（NTFS か UNIX）、Access Point のファイルシステムユーザー、置き先の親ディレクトリの ACL を決める。取り込んだファイルの所有者は Access Point のユーザーで、ACL は置き先の親からの継承になる。[取り込んだファイルの所有者・ACL・監査](../../security-governance/notes/access-point-authorization-layers.md#取り込みcopyobjectで作ったファイルの所有者acl監査) |
-| 検討（取り込む向き） | 取り込み元のオブジェクトの種類と、復元の待ち | S3 Glacier Flexible Retrieval と S3 Glacier Deep Archive のオブジェクトは、復元の待ちが承認の有効期間（既定 24 時間）を超えると、そのファイルはコピーされない（`APPROVAL_EXPIRED`）。[復元待ちの取り込みと承認の有効期間](../../security-governance/notes/access-point-authorization-layers.md#復元待ちの取り込みと承認の有効期間) |
-| 検証（取り除く向き） | 部品が自環境で動くか | `CopyObject` のチェックサム、ETag の挙動、`DeleteObject` の `NotImplemented`、スナップショットがある間の容量の挙動を、[比較資料の部品の確認](../../../reference/comparison/archive-tiering-library-options.md#部品ごとに確かめたこと)と同じ手順で 1 回ずつ確かめる |
-| 検証（取り除く向き） | 最終アクセス時刻で選ぶなら、ONTAP REST API に届くか確かめる | 選ぶ段階は VPC 内の Lambda から ONTAP REST API を呼ぶ（ONTAP の認証情報と管理エンドポイントへの到達性が要る）。NFS のマウントは選ぶ段階では使わない。戻した後の属性の付け直しだけが NFS のホストを要する |
-| 検証（取り除く向き） | dry run を、小さな `maxFiles` で回す | dry run でもコピーは行われ、アーカイブ用のクラスの保管料金がかかる。削除は行われない |
-| 検証（取り除く向き） | 承認の拒否、承認待ちの間の書き換え、1 ファイルの戻しを 1 回ずつ通す | 拒否するとどのファイルも取り除かれないこと、書き換えたファイルが取り除かれないこと、戻したファイルの SHA-256 が一致することを確かめる |
-| 検証（取り込む向き） | 数件を承認つきで取り込み、権限と監査の記録を確かめる | 承認の前に何もコピーされないこと、`INGEST_VERIFIED` になること、取り込んだファイルの ACL と ONTAP の監査ログに期待どおりの記録があること。[取り込んだファイルの所有者・ACL・監査](../../security-governance/notes/access-point-authorization-layers.md#取り込みcopyobjectで作ったファイルの所有者acl監査) |
-| 構築 | 取り除く向きを、元のファイルを取り除かない dry run で試す | archive-verify-delete の README の[最初の dry run](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete#最初の-dry-run)。ファイルは 5 つ以下から始める |
-| 構築 | 取り込む向きを、数件で試す | archive-verify-delete の README の[取り込みの最初の実行](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete#取り込みの最初の実行)。承認の前には何もコピーしない。取り込んだファイルの権限と監査は[この節](../../security-governance/notes/access-point-authorization-layers.md#取り込みcopyobjectで作ったファイルの所有者acl監査) |
+| 検討（アーカイブ処理） | コールドデータの比率と読まれ方を測る | アクセスログ、最終アクセス時刻、アプリの担当者への聞き取り、パイロット（A5）。最終アクセス時刻で選ぶ場合は、archive-verify-delete 自身の読み取りで atime が更新されるので、dry run の直後に本番を回さない |
+| 検討（アーカイブ処理） | 移した後も元のパスで開く必要があるか | ある: 容量プール（Auto、All）かデータ管理ソフト。ない: 次へ。[比較資料の選び方](../../../reference/comparison/archive-tiering-library-options.md#選び方)の 1 番 |
+| 検討（アーカイブ処理） | 戻しに何時間待てるか | S3 Glacier Instant Retrieval は復元不要。Flexible Retrieval は迅速（`Expedited`）1 から 5 分、標準（`Standard`）3 から 5 時間、大容量（`Bulk`）5 から 12 時間。Deep Archive は標準 12 時間以内、大容量 48 時間以内（A7）。いずれも AWS が書く通常の所要で、上限の保証ではありません。AWS の日本語ドキュメントは、2 つ目と 3 つ目を「標準」「大容量」と書きます。API の `Tier` の値は `Expedited`、`Standard`、`Bulk` です |
+| 検討（アーカイブ処理） | 保持、不変性、保全の要件を聞き取る | 要件が書き換え不能な保存や保全の対象を含むなら、archive-verify-delete だけでは足りない。バケット側の Object Lock は不可逆で、保持期間を名指しした承認が要る |
+| 検討（アーカイブ処理） | ファイルの大きさと数を確認する | 5 GiB 超は Fargate、50 GiB 超は Access Points へ戻せない（A2。archive-verify-delete は選択から外す）。小さなファイルが多いと、1 つにつき 40 KB のメタデータ課金と最小保管期間が効く（[損益分岐](#保管料金の損益分岐の考え方)）。パスが「装置 / 年 / 月 / 日」なら、`prefix` を月ごとに分けて実行すると承認の一覧が小さくなる（試していない運用例） |
+| 検討（アーカイブ処理） | 本番に進める条件を決める | 技術の条件（全件の整合性チェック、拒否でどのファイルも取り除かれない、戻して一致）に加えて、移した後の月額の見込みが運用の工数を上回るか、戻しの申請の入口と応答の目標時間が決まっているか、利用者への案内が済んでいるか。判断する役割（データの持ち主、承認する人、運用の持ち主）を先に決める |
+| 検討（アーカイブ処理） | 既存のスナップショットと SnapMirror を確認する | 取り除いた結果が及ぶ範囲を、検証用のボリュームで 1 回確かめる（[取り除いた結果が及ぶ範囲](#取り除いた結果が及ぶ範囲)） |
+| 検討（取り込み処理） | 取り込んだファイルに、誰がどの権限で入るか | 置き先のボリュームのセキュリティスタイル（NTFS か UNIX）、Access Point のファイルシステムユーザー、置き先の親ディレクトリの ACL を決める。取り込んだファイルの所有者は Access Point のユーザーで、ACL は置き先の親からの継承になる。[取り込んだファイルの所有者・ACL・監査](../../security-governance/notes/access-point-authorization-layers.md#取り込みcopyobjectで作ったファイルの所有者acl監査) |
+| 検討（取り込み処理） | 取り込み元のオブジェクトの種類と、復元の待ち | S3 Glacier Flexible Retrieval と S3 Glacier Deep Archive のオブジェクトは、復元の待ちが承認の有効期間（既定 24 時間）を超えると、そのファイルはコピーされない（`APPROVAL_EXPIRED`）。[復元待ちの取り込みと承認の有効期間](../../security-governance/notes/access-point-authorization-layers.md#復元待ちの取り込みと承認の有効期間) |
+| 検証（アーカイブ処理） | 部品が自環境で動くか | `CopyObject` のチェックサム、ETag の挙動、`DeleteObject` の `NotImplemented`、スナップショットがある間の容量の挙動を、[比較資料の部品の確認](../../../reference/comparison/archive-tiering-library-options.md#部品ごとに確かめたこと)と同じ手順で 1 回ずつ確かめる |
+| 検証（アーカイブ処理） | 最終アクセス時刻で選ぶなら、ONTAP REST API に届くか確かめる | 選ぶ段階は VPC 内の Lambda から ONTAP REST API を呼ぶ（ONTAP の認証情報と管理エンドポイントへの到達性が要る）。NFS のマウントは選ぶ段階では使わない。戻した後の属性の付け直しだけが NFS のホストを要する |
+| 検証（アーカイブ処理） | dry run を、小さな `maxFiles` で回す | dry run でもコピーは行われ、アーカイブ用のクラスの保管料金がかかる。削除は行われない |
+| 検証（アーカイブ処理） | 承認の拒否、承認待ちの間の書き換え、1 ファイルの戻しを 1 回ずつ通す | 拒否するとどのファイルも取り除かれないこと、書き換えたファイルが取り除かれないこと、戻したファイルの SHA-256 が一致することを確かめる |
+| 検証（取り込み処理） | 数件を承認つきで取り込み、権限と監査の記録を確かめる | 承認の前に何もコピーされないこと、`INGEST_VERIFIED` になること、取り込んだファイルの ACL と ONTAP の監査ログに期待どおりの記録があること。[取り込んだファイルの所有者・ACL・監査](../../security-governance/notes/access-point-authorization-layers.md#取り込みcopyobjectで作ったファイルの所有者acl監査) |
+| 構築 | アーカイブ処理を、元のファイルを取り除かない dry run で試す | archive-verify-delete の README の[最初の dry run](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete#最初の-dry-run)。ファイルは 5 つ以下から始める |
+| 構築 | 取り込み処理を、数件で試す | archive-verify-delete の README の[取り込みの最初の実行](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete#取り込みの最初の実行)。承認の前には何もコピーしない。取り込んだファイルの権限と監査は[この節](../../security-governance/notes/access-point-authorization-layers.md#取り込みcopyobjectで作ったファイルの所有者acl監査) |
 | 構築 | 本番の前に確認する | archive-verify-delete の README の[本番投入前の確認項目](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete#本番投入前の確認項目) |
 | 構築 | アーカイブ用のバケットを設計する | 暗号化、アクセス制御、Block Public Access、S3 Lifecycle による削除の時期、同一リージョンの 2 つ目の写し、CloudTrail のデータイベント、SCP。台帳とマニフェストにはファイルのパスが入る。パスに個人や案件を識別できる名前が含まれる場合は、元のデータと同じ分類で扱う |
 | 構築 | 承認できる主体を決める | 開始入力の `requestedBy` と承認の `approver` は呼び出し側が書く申告値で、archive-verify-delete の分離の検査は、この 2 つの文字列の比較です。主体の証明ではなく、別の ARN を申告すれば受理されます（確認 2 で確かめた）。archive-verify-delete の検査は申告値の比較のままで、主体の区別は IAM のロールと CloudTrail が担います。実際に承認した主体は、CloudTrail の `SendTaskSuccess` のイベントの `userIdentity` で後から確かめます。承認は台帳に記録されます。archive-verify-delete は、承認ごとに AWS KMS の非対称キーで署名し、削除の前に検証します（`ApprovalSigning`、既定は有効）。この署名が検出するのは、署名の権限を持たない主体による台帳とマニフェストの書き換えです。承認した人の正しさは証明せず、`approver` と `requestedBy` は呼び出す側の申告値のままです。署名できるロールで動ける主体のなりすましと、そのロールの乗っ取りは検出できません。検出されるのは、そのファイルの次の削除の前か、次の監査のときで、書き換えられた時点ではありません。署名の範囲と検出できないことは、[README の「承認の記録の改ざん検知」](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/blob/main/solutions/data-lifecycle/archive-verify-delete/README.md#承認の記録の改ざん検知)で確かめます。削除は、同じ実行で承認された項目だけを、承認から `ApprovalValidityHours`（既定 24 時間）以内に取り除きます（別の実行の ARN と、止めた実行自身の ARN での直接呼び出しの拒否、期間の超過での拒否は実機で確認）。起動者と承認者を主体の単位で分けるには、起動と承認の IAM ロールを分ける設計を、利用者が行います。承認専用の一時の IAM ロールでの承認は実機で通し、CloudTrail の `userIdentity` で承認用ロールと起動者の主体を区別できました |
@@ -465,7 +465,7 @@ SSD の料金が下がるのは、SSD の確保容量を縮めたときだけで
 ### 確認できていないこと
 
 - ONTAP の公開事例で、復元が要る 2 クラスへファイルを写して取り除く事例の有無。見つからなかったことは、存在しないことの証明ではない
-- 多数のファイルでの所要時間と費用、archive-verify-delete の戻しの流れでの Standard と Bulk の復元の完了待ち（この Hub の 4 回の確認では未測定。取り込みの向きの復元待ちは、2026-12-09〜11 に Deep Archive の `Standard` と `Bulk`、Flexible Retrieval の `Standard` の直列を測った（冒頭近くの取り込みの説明）。戻しの向きでは、Standard と Bulk は[サーバー側コピーのノート](s3-access-points-server-side-copy-use-cases.md#実機で確かめた範囲)で 1 オブジェクトずつ測った。archive-verify-delete の README には、戻しの流れでの 1 回ずつの測定があり、条件は README 側）、Multi-AZ での動作。NTFS ボリュームへの S3 Access Points の取り付けと第 2 世代での利用は [S3-Burst-on-ONTAP-Files の相互運用の記録](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/reference/limits/s3ap-interoperability.md)で実測済みで、archive-verify-delete の経路では未実施
+- 多数のファイルでの所要時間と費用、archive-verify-delete の戻しの流れでの Standard と Bulk の復元の完了待ち（この Hub の 4 回の確認では未測定。取り込み処理の復元待ちは、2026-12-09〜11 に Deep Archive の `Standard` と `Bulk`、Flexible Retrieval の `Standard` の直列を測った（冒頭近くの取り込みの説明）。戻す流れでは、Standard と Bulk は[サーバー側コピーのノート](s3-access-points-server-side-copy-use-cases.md#実機で確かめた範囲)で 1 オブジェクトずつ測った。archive-verify-delete の README には、戻しの流れでの 1 回ずつの測定があり、条件は README 側）、Multi-AZ での動作。NTFS ボリュームへの S3 Access Points の取り付けと第 2 世代での利用は [S3-Burst-on-ONTAP-Files の相互運用の記録](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/reference/limits/s3ap-interoperability.md)で実測済みで、archive-verify-delete の経路では未実施
 - 50 GiB を超えるファイルの写しと、バケットからの直接のダウンロード（実測は 5.5 GiB まで。51 GiB の疎ファイルが選択から外れることだけを確認 2 で確認）
 - 承認の待ちが `ApprovalTimeoutHours` を過ぎて実行が終わること、ウォッチドッグが残ったタスクトークンを消すこと（どちらも単体テストのみ）
 - archive-verify-delete の削除のあとにスナップショットから戻すこと（スナップショットからの読み出しは FSx-for-ONTAP-Cyber-Resilience-Patterns の実測）と、SnapMirror の宛先の状態
