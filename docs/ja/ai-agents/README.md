@@ -4,7 +4,7 @@
 
 ---
 
-AWS が提供するマネージド AI エージェント（AWS DevOps Agent, AWS FinOps Agent, AWS Security Agent, Amazon Quick, AWS Transform など）と、それらが Amazon FSx for NetApp ONTAP のデータを使うための連携基盤（Amazon Bedrock Knowledge Base など）を、FSx for ONTAP の設計・構築・運用に**どう使うか**を扱うジャンルです。エージェントごとに 1 サブディレクトリへ分岐し、そこに知見を貯めます。
+AWS が提供するマネージド AI エージェント（AWS Ops Agent（旧称 AWS DevOps Agent）, AWS FinOps Agent, AWS Continuum for penetration testing（旧称 AWS Security Agent）, Amazon Quick, AWS Transform など）と、それらが Amazon FSx for NetApp ONTAP のデータを使うための連携基盤（Amazon Bedrock Knowledge Base など）を、FSx for ONTAP の設計・構築・運用に**どう使うか**を扱うジャンルです。エージェントごとに 1 サブディレクトリへ分岐し、そこに知見を貯めます。
 
 **このジャンルが扱うのは「エージェントの適合判断と使い方」で、FSx for ONTAP そのものの技術知見ではありません。** ストレージ側の知見は [テーマ軸](../navigation.md#テーマ軸--domains) と [ライフサイクル軸](../navigation.md#ライフサイクル軸--playbooks) にあります。ここは、そのストレージ運用にエージェントを重ねるときの判断を書きます。
 
@@ -25,17 +25,17 @@ AWS が提供するマネージド AI エージェント（AWS DevOps Agent, AWS
 
 ## 収録エージェント
 
-現時点で AWS が提供するマネージド AI エージェントを網羅した一覧です。AI Modernization Flow だけは aws-samples のサンプルで、マネージドサービスではありません。**提供状態は変わるので、各エージェントの状態は 2026-09 時点の公式ドキュメント調査に基づきます。** AWS Security Agent の行だけは、機能ごとに状態が分かれたため 2026-11-04 に再確認しました。本番採用前に最新の提供状態を確認してください。
+現時点で AWS が提供するマネージド AI エージェントを網羅した一覧です。AI Modernization Flow だけは aws-samples のサンプルで、マネージドサービスではありません。**提供状態は変わるので、各エージェントの状態は 2026-09 時点の公式ドキュメント調査に基づきます。** AWS Security Agent の行だけは、機能ごとに状態が分かれたため 2026-11-04 に再確認し、2026-12-01 の告知を追記しました。本番採用前に最新の提供状態を確認してください。
 
 読み方は 2 つの軸で決めます。「そのエージェントが何をするか（役割）」と、「FSx for ONTAP がそのエージェントにどう関わるか（関わり方）」です。役割は AWS 全体に対するもので、関わり方は FSx for ONTAP との接点の種類を表します。
 
 | エージェント / 基盤 | 役割（何をするか） | FSx for ONTAP の関わり方 | 提供状態（2026-09 調査） | 収録 |
 |---|---|---|---|---|
-| AWS DevOps Agent | 本番運用のインシデントを調査・予防する | **監視対象**（CloudWatch メトリクス経由。ONTAP REST は MCP を自作） | GA | [AWS DevOps Agent を FSx for ONTAP 運用に使う](devops-agent/README.md) |
+| AWS Ops Agent（旧称 AWS DevOps Agent） | 本番運用のインシデントを調査・予防する | **監視対象**（CloudWatch メトリクス経由。ONTAP REST は MCP を自作） | GA | [AWS Ops Agent（旧称 AWS DevOps Agent）を FSx for ONTAP 運用に使う](devops-agent/README.md) |
 | AWS FinOps Agent | コストの異常を調査し、最適化の余地を示す | **コスト対象**（Cost Explorer などの課金データ経由） | Public Preview | [AWS FinOps Agent を FSx for ONTAP のコスト運用に使う](finops-agent/README.md) |
 | Amazon Quick | ファイルを使う AI アシスタント・レポートを生成する | **データソース**（S3 Access Points 経由でナレッジベース化） | GA | [Amazon Quick を FSx for ONTAP のデータソースにする](quick/README.md) |
 | Amazon Bedrock Knowledge Base | RAG・生成 AI にナレッジを供給する | **データソース**（S3 Access Points 経由。実装で検証済み） | GA | [Bedrock Knowledge Base のデータソースに FSx for ONTAP を使う](bedrock-knowledge-base/README.md) |
-| AWS Security Agent | アプリのセキュリティを検証する（現在は AWS Continuum の一部） | **アプリ経由**（FSx for ONTAP を使うアプリのコードのみ。管理面は見ない） | 機能ごとに異なる（2026-11-04 確認）。侵入テスト: GA / コード脆弱性: GA（2026-10-22〜） / コードスキャン・脅威モデリング・設計レビュー: Preview | [AWS Security Agent はアプリを検証し、FSx for ONTAP の設定は検証しない](security-agent/README.md) |
+| AWS Continuum for penetration testing（旧称 AWS Security Agent） | アプリのセキュリティを検証する（Continuum の一部） | **アプリ経由**（FSx for ONTAP を使うアプリのコードのみ。管理面は見ない） | 機能ごとに異なる（2026-11-04 確認、2026-12-01 の告知を追記）。侵入テスト: GA / コード脆弱性: GA（2026-10-22〜） / 継続的な侵入テストと脅威モデリング: GA（2026-12-01 告知、15 リージョン） / コードスキャンと設計レビュー: 2026-11-04 時点で Preview、2026-12-01 の告知には記載なし | [AWS Continuum for penetration testing（旧称 AWS Security Agent）はアプリを検証し、FSx for ONTAP の設定は検証しない](security-agent/README.md) |
 | AWS Transform | コード・ワークロードを移行・変換する | **移行先**（移行先ストレージに FSx for ONTAP を選択可） | GA | [移行の項へ](#aws-transform-の既存ページへの集約) |
 | AI Modernization Flow（以降 AIMF） | AI エージェントに決められた段階でアプリケーションコードを移行させるワークフロー | **アプリ移行の相棒**（マネージド AWS エージェントではなく、アプリのコードを移すワークフロー。データ側をこのリポジトリが受け持つ） | サンプル（aws-samples、2026-10 確認） | [AI Modernization Flow はアプリ側を移し、このリポジトリがデータ側を受け持つ](ai-modernization-flow/README.md) |
 | Amazon Bedrock Managed Agents (OpenAI) | OpenAI harness ベースのエージェント runtime | 直接の接点は薄い（AgentCore 上の runtime） | Limited Preview | _対象外_ |
@@ -67,12 +67,12 @@ AI Modernization Flow（AIMF）は上の 4 類型のどれにもきれいに当�
 
 | 手元にあるもの | 先に読むエージェント | 理由 |
 |---|---|---|
-| **本番稼働中で、インシデント対応を速くしたい** | [AWS DevOps Agent](devops-agent/README.md) | インシデント検知・原因分析・予防が用途。CloudWatch アラームを起点に動く |
+| **本番稼働中で、インシデント対応を速くしたい** | [AWS Ops Agent（旧称 AWS DevOps Agent）](devops-agent/README.md) | インシデント検知・原因分析・予防が用途。CloudWatch アラームを起点に動く |
 | **コストの異常を追い、最適化したい** | [AWS FinOps Agent](finops-agent/README.md) | コストの継続監視と異常調査が用途 |
 | **FSx for ONTAP 上のファイルをレポート・分析に使いたい** | [Amazon Quick](quick/README.md) | S3 Access Points 経由でファイルをナレッジベース化できる |
 | **FSx for ONTAP 上のファイルを RAG・生成 AI のナレッジにしたい** | [Amazon Bedrock Knowledge Base](bedrock-knowledge-base/README.md) | S3 Access Points 経由でデータソースにできる。実装で検証済み |
 | **VMware / サーバーを移行し、移行先を FSx for ONTAP にしたい** | [移行ドキュメント](#aws-transform-の既存ページへの集約) | 移行の知見は既存ページにある |
-| **アプリのセキュリティを継続検証したい** | [AWS Security Agent](security-agent/README.md) | オンデマンド侵入テストが用途。ストレージの設定は検証しない |
+| **アプリのセキュリティを継続検証したい** | [AWS Continuum for penetration testing（旧称 AWS Security Agent）](security-agent/README.md) | オンデマンド侵入テストが用途。ストレージの設定は検証しない |
 | **アプリのコードを規律あるワークフローで移行し、データは FSx for ONTAP に置いたままにしたい** | [AI Modernization Flow](ai-modernization-flow/README.md) | アプリ側を AIMF が移し、データ / ストレージ側をこのリポジトリが受け持つ分担 |
 
 各エージェントの詳細な適合判断は、それぞれのページにあります。
