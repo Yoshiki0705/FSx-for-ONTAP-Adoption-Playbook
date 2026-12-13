@@ -959,7 +959,7 @@ IAM の側で表現する必要がある。
 
 **バケットから Access Point への `CopyObject`（取り込み）で NTFS ボリュームに作ったファイルは、所有者、ACL、ONTAP の監査の記録のどれも `PutObject` と区別がつきませんでした。** 2026-12-09（UTC）に、ワークグループの SVM と AD 参加の SVM で測りました。この節の測定日（2026-12-09）は、ノート冒頭の `verified_on`（2026-08-18）と別です。`verified_on` は主たる検証の日付で、取り込みの測定の日付はこの節に書きます。
 
-この節の「取り込み」は、別のリポジトリ FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns にある [archive-verify-delete](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete) の、S3 バケットのオブジェクトをボリュームへコピーする向きと同じ呼び出し（`CopyObject`）です。この節の測定の大半は、`aws s3api copy-object` を直接呼んだもので、archive-verify-delete を通したのは、「POSIX メタデータ付きオブジェクトの取り込み」の節の最後の 1 回と、「復元待ちの取り込みと承認の有効期間」、「取り込みのステートマシンを AD 参加の SVM に通した測定」、「継承を切った NTFS の親への 1,000 件の取り込み」、「SSE-KMS のバケットからの取り込み」の各節の測定です。
+この節の「取り込み」は、別のリポジトリ FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns にある [archive-verify-delete](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete) の、S3 バケットのオブジェクトをボリュームへコピーする取り込み処理と同じ呼び出し（`CopyObject`）です。この節の測定の大半は、`aws s3api copy-object` を直接呼んだもので、archive-verify-delete を通したのは、「POSIX メタデータ付きオブジェクトの取り込み」の節の最後の 1 回と、「復元待ちの取り込みと承認の有効期間」、「取り込みのステートマシンを AD 参加の SVM に通した測定」、「継承を切った NTFS の親への 1,000 件の取り込み」、「SSE-KMS のバケットからの取り込み」の各節の測定です。
 
 **測定した範囲。** 取り込みの経路は、同じアカウントの汎用バケットから Access Point のエイリアスへ `CopyObject` でコピーする 1 通りだけです。次の表の測定は `aws s3api copy-object` で呼んでいます。
 

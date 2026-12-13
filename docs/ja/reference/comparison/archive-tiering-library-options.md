@@ -81,7 +81,7 @@ lang: ja
 | Hammerspace | ONTAP を NFSv3 で取り込む記載。FSx for ONTAP の名前はない |
 | 上記以外（今回調べた製品とサービスのうち、この資料の表に載せたもの） | FSx for ONTAP の記載を見つけられなかった |
 
-**FSx for ONTAP の S3 Access Points を、移す元か移す先として書いた製品は、今回読んだページに 1 つもありませんでした。** OSS では、rclone と Mountpoint for Amazon S3 が S3 Access Points で動いた記録が、上の Client-Access-Patterns のリポジトリにあります。ボリュームからバケットへ写す向きの記録はありません。
+**FSx for ONTAP の S3 Access Points を、移す元か移す先として書いた製品は、今回読んだページに 1 つもありませんでした。** OSS では、rclone と Mountpoint for Amazon S3 が S3 Access Points で動いた記録が、上の Client-Access-Patterns のリポジトリにあります。ボリュームからバケットへ写すアーカイブ処理の記録はありません。
 
 ### アーカイブ用のバケットを守る製品の扱い
 
@@ -128,7 +128,7 @@ lang: ja
 
 ![構成図。上の枠で AWS Step Functions が、人に承認を依頼し、承認を AWS Lambda が記録する。AWS Lambda（5 GiB 以下のハッシュ）、AWS Fargate（5 GiB 超のハッシュとコピー）、Amazon DynamoDB（状態の記録）も呼ぶ。AWS Step Functions は Amazon S3 Access Points に CopyObject、DeleteObject、HeadObject を呼ぶ。下の段では、Amazon FSx for NetApp ONTAP のボリュームのファイルが、S3 Access Points からチェックサム付きのサーバー側コピーで、S3 Glacier Flexible Retrieval か Deep Archive の汎用バケットへコピーされ、任意の 2 つ目のバケットへも S3 Access Points から直接コピーされる](../../../_assets/images/archive-direction-flow.svg)
 
-図は、アーカイブの向きの呼び出しとデータの流れです。選択は ONTAP REST API の最終アクセス時刻で行います。比較の経路 A〜D を含む図は、上の「S3 API だけの照合と削除の仕組み」の節にあります（[暗い背景の版](../../../_assets/images/archive-direction-flow-dark.svg)、[English](../../../_assets/images/archive-direction-flow-en.svg)）。
+図は、アーカイブ処理の呼び出しとデータの流れです。選択は ONTAP REST API の最終アクセス時刻で行います。比較の経路 A〜D を含む図は、上の「S3 API だけの照合と削除の仕組み」の節にあります（[暗い背景の版](../../../_assets/images/archive-direction-flow-dark.svg)、[English](../../../_assets/images/archive-direction-flow-en.svg)）。
 
 | 段階 | 処理 | 使う機能 |
 |---|---|---|
@@ -140,9 +140,9 @@ lang: ja
 | 6. 消す | 同じ実行で承認され、承認から `ApprovalValidityHours`（既定 24 時間）以内のファイルについて、Access Point の `HeadObject` で ETag が台帳と同じことを確かめてから、`DeleteObject` で消す | Step Functions の SDK 統合（`headObject`、`deleteObject`） |
 | 7. 戻す | 台帳から探し、バケットで復元を要求し、完了を待って `CopyObject` で戻し、所有者、モード、更新時刻を台帳の値で付け直す | Step Functions。完了の待ちはポーリング（`HeadObject` の `Restore` ヘッダー）。付け直しは、生成したスクリプトを NFS でマウントしたホストで実行する。戻した後に再ハッシュして台帳と比べ、一致を `RESTORE_VERIFIED`、不一致を `RESTORE_MISMATCH` にする（`RESTORE_MISMATCH` は再戻しの指定で戻し直せる）。付け直しの対象は `RESTORE_VERIFIED` のファイルだけ |
 
-### 取り込みの向き
+### 取り込み処理
 
-archive-verify-delete は、S3 汎用バケットにあるオブジェクトを FSx for ONTAP のボリュームへ取り込む向きも持ちます。向きがアーカイブと逆なだけで、S3 Access Points と AWS Step Functions を使う点は同じです。元のオブジェクトも Access Points のファイルも削除しません。
+archive-verify-delete は、S3 汎用バケットにあるオブジェクトを FSx for ONTAP のボリュームへ取り込む処理（S3 からボリュームへ）も持ちます。アーカイブ処理（ボリュームから S3 Glacier へ）と流れが逆なだけで、S3 Access Points と AWS Step Functions を使う点は同じです。元のオブジェクトも Access Points のファイルも削除しません。
 
 ![構成図。AWS Step Functions が、承認（既定は必要）の依頼を人へ出し、承認を AWS Lambda が記録する。AWS Lambda（5 GiB 以下の読み戻し）、AWS Fargate（5 GiB 超のコピーと読み戻し）、Amazon DynamoDB（状態の記録）も呼ぶ。取り込み元の汎用バケットのオブジェクトは、S3 Glacier のときは復元してから、S3 Access Points を通って Amazon FSx for NetApp ONTAP のボリュームへコピーされ、既にあるキーは EXISTS として上書きしない](../../../_assets/images/ingest-from-bucket.svg)
 
@@ -157,7 +157,7 @@ archive-verify-delete は、S3 汎用バケットにあるオブジェクトを 
 | 5. 整合性チェック | Access Points から読み戻してチェックサムと大きさを比べる |
 | 6. 属性の再付与 | 所有者とモードを、POSIX メタデータから作ったスクリプトで、NFS でマウントしたホストから付け直す |
 
-手順の詳細と実機での確認は、[archive-verify-delete の README の「取り込み」](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/45af3d5cbb61679322e161a2d1ae7ea5268a7faa/solutions/data-lifecycle/archive-verify-delete#取り込み)（コミット固定）にあります。この Hub では、取り込みの向きの確認結果を再掲しません。
+手順の詳細と実機での確認は、[archive-verify-delete の README の「取り込み」](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/45af3d5cbb61679322e161a2d1ae7ea5268a7faa/solutions/data-lifecycle/archive-verify-delete#取り込み)（コミット固定）にあります。この Hub では、取り込み処理の確認結果を再掲しません。
 
 ### 部品ごとに確かめたこと
 
