@@ -63,4 +63,6 @@ NetApp の [What's new in ONTAP 9.18.1](https://docs.netapp.com/us-en/ontap/rele
 | ドキュメント | 関係 |
 |---|---|
 | [SnapLock は有効化とロックが別](snaplock-and-layered-ransomware-readiness.md) | ARP の世代と学習期間の、版とボリューム種別による違い |
+| [ARP/AI の検知は callhome.arw.activity.seen で通知する](arp-detection-is-notified-by-callhome-arw-activity-seen.md) | 有効化した後、検知をどの EMS イベントで通知し、どう試すか |
+| [EMS 通知は優先サブネットの外へ直接は出ない](../../observability/notes/ems-notifications-stay-in-the-preferred-subnet.md) | 検知の通知を、メール・Syslog・Webhook でどこまで送れるか |
 | [ファイルシステムを作り直すたびの世代と版の確認](../../../playbooks/04-build/checklists/rebuild-version-and-generation-checks.md) | 版が変わるたびに、この既定を取り直す手順 |

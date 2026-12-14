@@ -21,6 +21,7 @@ Amazon FSx for NetApp ONTAP を監視するときの**収集経路の選定**を
 | **まだ監視を組んでいない** | [監視経路の選択 決定木](../../reference/decision-trees/observability-route.md) | **経路は 1 つではなく、認証とデータ所在で先に狭まります** |
 | **オンプレの Grafana を持ち込みたい** | [オンプレのダッシュボードはそのまま移らない](notes/on-prem-dashboards-do-not-transfer.md) | 移らない理由と、移すために必要になるもの |
 | **複数アカウント・複数拠点に広げたい** | [クロスアカウントは IAM ではなくネットワークの問題](notes/cross-account-is-a-network-problem.md) | **IAM を直しても届きません。** 詰まる場所が違います |
+| **ARP/AI の検知などの EMS イベントを、メールや Webhook で外へ通知したい** | [EMS 通知は優先サブネットの外へ直接は出ない](notes/ems-notifications-stay-in-the-preferred-subnet.md) | **ファイルシステムの優先サブネットにリレーかプロキシが要ります。** 構成図、Multi-AZ・TLS・SMTP 認証の制約 |
 | **経路 1（CloudWatch）を選び、構成を Terraform で管理している** | [Terraform モジュール fsxn-monitoring-dashboard の README](https://github.com/Yoshiki0705/FSx-for-ONTAP-Observability-integrations/blob/main/terraform/fsxn-monitoring-dashboard/README.ja.md)（最新） | 取得方法、必要な IAM 権限、デプロイから削除までの手順。取得時はリリースタグ `terraform-fsxn-monitoring-dashboard-v0.1.1` に固定します。**検証済みの範囲は第 1 世代・HA ペア 1 つのファイルシステムです** |
 
 ---
@@ -38,6 +39,7 @@ Amazon FSx for NetApp ONTAP を監視するときの**収集経路の選定**を
 | 7 | 監視の導入が管理面に持ち込むリスクは何か | [収集対象数がロック時の影響範囲を決める](notes/harvest-has-no-remote-write.md#ロック時の影響範囲を決める収集対象数) |
 | 8 | S3 Access Points 経由のリクエスト数・HTTP エラー率・リクエストレイテンシを見られるか | Amazon S3 は Access Point フィルター付き request metrics を説明していますが、FSx for ONTAP 接続型への適用可否は **`open`** です。集約ストレージ系列と [CloudTrail の S3 データイベント](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points-monitoring-logging.html)は別の信号です |
 | 9 | push 経路（FPolicy）を選んだとき、運用に何が乗るか | [FPolicy が適合するかは、データをどう読むかではなく、どう書くかで決まる](../data-utilization/notes/fpolicy-fits-by-how-writes-land.md) — **データ活用ドメインにあります。** 別プロジェクトの実測の転記を含むため、このモジュールの外に置いています |
+| 10 | EMS のイベント（ARP/AI の検知など）をメール・Syslog・Webhook で別のサブネットやインターネット上の受信先へ送れるか | [EMS 通知は優先サブネットの外へ直接は出ない](notes/ems-notifications-stay-in-the-preferred-subnet.md) — **構成図と、作り直せる CloudFormation のサンプル（[`examples/arp-ems-mail-notification/`](../../../../examples/arp-ems-mail-notification/)）があります** |
 
 ---
 
@@ -99,7 +101,7 @@ graph TD
 | `field-observation` | 現場で一度観測。再現確認は未実施。一般化しないこと |
 | `hypothesis` | 未検証の推論 |
 
-**このモジュールのノートはすべて `documented` です。** 一次情報での確認は済んでいますが、**著者による実測は含みません。** 各ノートの「自環境での確認手順」は読者が実行する手順として書いてあります。
+**このモジュールのノートは、[EMS 通知の到達範囲のノート](notes/ems-notifications-stay-in-the-preferred-subnet.md)（`verified`）を除いて `documented` です。** `documented` のノートは一次情報での確認は済んでいますが、**著者による実測は含みません。** 各ノートの「自環境での確認手順」は読者が実行する手順として書いてあります。
 
 判断基準の詳細は [知見の分類ポリシー](../../evidence-policy.md) を参照してください。
 

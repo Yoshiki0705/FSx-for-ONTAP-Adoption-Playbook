@@ -170,6 +170,16 @@ ICONS = {
         "Resource-Icons_{d}/Res_Storage/"
         "Res_Amazon-Simple-Storage-Service_General-Access-Points_48.svg"
     ),
+    "transit_gateway": (
+        "Architecture-Service-Icons_{d}/Arch_Networking-Content-Delivery/64/"
+        "Arch_AWS-Transit-Gateway_64.svg"
+    ),
+    "direct_connect": (
+        "Architecture-Service-Icons_{d}/Arch_Networking-Content-Delivery/64/"
+        "Arch_AWS-Direct-Connect_64.svg"
+    ),
+    "servers": "Resource-Icons_{d}/Res_General-Icons/Res_48_{v}/Res_Servers_48_{v}.svg",
+    "internet": "Resource-Icons_{d}/Res_General-Icons/Res_48_{v}/Res_Internet_48_{v}.svg",
 }
 
 # Google Cloud icons come from the official product-icon packages. Cloud VPN and Cloud Router are
@@ -227,6 +237,10 @@ ICON_SIZE = {
     "ebs_volume": 48,
     "ebs_volume_gp3": 48,
     "ebs_snapshot": 48,
+    "transit_gateway": 80,
+    "direct_connect": 80,
+    "servers": 48,
+    "internet": 48,
 }
 
 # --- styles --------------------------------------------------------------------------------------
@@ -426,6 +440,53 @@ LABELS: dict[str, dict[str, str]] = {
             "FSx for Windows<br>&nbsp;&nbsp;about 925 IOPS<br>&nbsp;&nbsp;(first 3 runs)<br>&nbsp;&nbsp;about 3,120 IOPS<br>&nbsp;&nbsp;(later 3 runs)<br><br>"
             "<b>*4 Broken VHDX restore</b><br>FSx for ONTAP: from<br>a Snapshot in 0.5 s<br>FSx for Windows: the<br>shadow copy did not<br>open the same way"
         ),
+    },
+    # --- EMS notification paths (ems-notification-paths, ems-notification-unreachable) ---
+    "ems_vpc": {"ja": "VPC", "en": "VPC"},
+    "ems_subnet_preferred": {
+        "ja": "優先サブネット（ファイルシステムと同じ）",
+        "en": "Preferred subnet (the file system's own)",
+    },
+    "ems_subnet_other": {"ja": "別のサブネット", "en": "Another subnet"},
+    "ems_onprem": {"ja": "オンプレミス", "en": "On premises"},
+    "ems_fsx_ontap": {
+        "ja": "Amazon FSx for<br>NetApp ONTAP",
+        "en": "Amazon FSx for<br>NetApp ONTAP",
+    },
+    "ems_relay": {
+        "ja": "Amazon EC2<br>（リレー / プロキシ）",
+        "en": "Amazon EC2<br>(relay / proxy)",
+    },
+    "ems_tgw": {"ja": "AWS Transit<br>Gateway", "en": "AWS Transit<br>Gateway"},
+    "ems_dx": {"ja": "AWS Direct<br>Connect", "en": "AWS Direct<br>Connect"},
+    "ems_egress": {
+        "ja": "インターネット<br>への出口",
+        "en": "Internet<br>egress",
+    },
+    "ems_internet_receiver": {
+        "ja": "SMTP サーバー /<br>HTTPS 受信先",
+        "en": "SMTP server /<br>HTTPS receiver",
+    },
+    "ems_hop_ems": {
+        "ja": "EMS 通知<br>SMTP / Syslog / HTTP",
+        "en": "EMS notification<br>SMTP / Syslog / HTTP",
+    },
+    "ems_subnet_preferred_short": {"ja": "優先サブネット", "en": "Preferred subnet"},
+    "ems_other_receiver": {
+        "ja": "Amazon EC2<br>（受信側）",
+        "en": "Amazon EC2<br>(receiver)",
+    },
+    "ems_lambda_url": {
+        "ja": "AWS Lambda<br>（関数 URL）",
+        "en": "AWS Lambda<br>(function URL)",
+    },
+    "ems_no_syn": {
+        "ja": "到達しない<br>（TCP SYN なし）",
+        "en": "Not reached<br>(no TCP SYN)",
+    },
+    "ems_no_proxy": {
+        "ja": "到達しない<br>（プロキシなし）",
+        "en": "Not reached<br>(no proxy)",
     },
     # --- multi-AZ block storage design (ebs-multi-az-block-storage-design) ---
     "region_apne1": {"ja": "ap-northeast-1（東京）", "en": "ap-northeast-1 (Tokyo)"},
@@ -3541,6 +3602,167 @@ def _vdi_fslogix_file_servers() -> Diagram:
     )
 
 
+def _ems_notification_paths() -> Diagram:
+    """Where an EMS notification (mail, syslog, webhook) can travel from FSx for ONTAP.
+
+    The measured boundary is the file system's preferred subnet: no TCP SYN reached a receiver in
+    any other subnet or on the internet. So the figure puts a relay or proxy in that subnet and
+    lets it carry the traffic on through the VPC's normal routing, here a transit gateway and a
+    Direct Connect link to an on-premises internet egress. The figure is a staircase because every
+    edge must read rightwards or downwards: each edge leaves its source on the right and drops onto
+    the top of the next icon, to the right of the source's label. The failing paths are the second
+    figure; the conditions are tables in the note.
+    """
+    return Diagram(
+        name="ems-notification-paths",
+        diagram_id="ems-notification-paths",
+        width=960,
+        height=1000,
+        groups=(
+            Group("aws_cloud", "aws_cloud", 30, 30, 700, 640),
+            Group(
+                "region",
+                "region_apne1",
+                50,
+                75,
+                570,
+                430,
+                gr_icon="group_region",
+                kind="region",
+                dashed=True,
+            ),
+            Group("vpc", "ems_vpc", 70, 120, 445, 245, gr_icon="group_vpc2"),
+            Group(
+                "subnet",
+                "ems_subnet_preferred",
+                90,
+                160,
+                405,
+                185,
+                gr_icon="group_security_group",
+                kind="region",
+            ),
+            Group(
+                "onprem",
+                "ems_onprem",
+                690,
+                680,
+                200,
+                170,
+                gr_icon="group_corporate_data_center",
+            ),
+        ),
+        nodes=(
+            Node("fsx_ontap", "fsx_ontap", "ems_fsx_ontap", 110, 210),
+            Node("relay", "ec2", "ems_relay", 360, 210),
+            Node("tgw", "transit_gateway", "ems_tgw", 490, 380),
+            Node("dx", "direct_connect", "ems_dx", 620, 530),
+            Node("egress", "servers", "ems_egress", 766, 720),
+            Node("receiver", "internet", "ems_internet_receiver", 856, 885),
+        ),
+        edges=(
+            Edge(
+                "e_ems",
+                "fsx_ontap",
+                "relay",
+                "ems_hop_ems",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -30),
+            ),
+            Edge("e_tgw", "relay", "tgw", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
+            Edge("e_dx", "tgw", "dx", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
+            Edge("e_egress", "dx", "egress", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
+            Edge(
+                "e_receiver",
+                "egress",
+                "receiver",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.5, 0.0),
+            ),
+        ),
+    )
+
+
+def _ems_notification_unreachable() -> Diagram:
+    """The two paths that were measured and did not work.
+
+    A receiver in another subnet of the same VPC saw no TCP SYN, and neither did an internet
+    endpoint (a Lambda function URL) when no proxy was configured. Both edges are drawn the same way
+    as a working edge, since the standard allows no colour or dash semantics; the label carries
+    the outcome. The multi-AZ standby case is a time window, not a place, so it is a table row in
+    the note rather than a third edge.
+    """
+    return Diagram(
+        name="ems-notification-unreachable",
+        diagram_id="ems-notification-unreachable",
+        width=820,
+        height=600,
+        groups=(
+            Group("aws_cloud", "aws_cloud", 30, 30, 760, 540),
+            Group(
+                "region",
+                "region_apne1",
+                50,
+                75,
+                720,
+                470,
+                gr_icon="group_region",
+                kind="region",
+                dashed=True,
+            ),
+            Group("vpc", "ems_vpc", 70, 120, 680, 235, gr_icon="group_vpc2"),
+            Group(
+                "subnet_a",
+                "ems_subnet_preferred_short",
+                90,
+                160,
+                270,
+                175,
+                gr_icon="group_security_group",
+                kind="region",
+            ),
+            Group(
+                "subnet_b",
+                "ems_subnet_other",
+                450,
+                160,
+                280,
+                175,
+                gr_icon="group_security_group",
+                kind="region",
+            ),
+        ),
+        nodes=(
+            Node("fsx_ontap", "fsx_ontap", "ems_fsx_ontap", 170, 205),
+            Node("other", "ec2", "ems_other_receiver", 560, 205),
+            Node("lambda", "lambda", "ems_lambda_url", 560, 395),
+        ),
+        edges=(
+            Edge(
+                "e_other",
+                "fsx_ontap",
+                "other",
+                "ems_no_syn",
+                exit_at=(1.0, 0.4),
+                entry_at=(0.0, 0.4),
+                label_offset=(0, -30),
+            ),
+            Edge(
+                "e_lambda",
+                "fsx_ontap",
+                "lambda",
+                "ems_no_proxy",
+                exit_at=(1.0, 0.75),
+                entry_at=(0.0, 0.5),
+                label_at=0.55,
+                label_offset=(0, 0),
+                points=((400, 265), (400, 435)),
+            ),
+        ),
+    )
+
+
 DIAGRAMS = (
     _backup_copy(),
     _qos_two_plane(),
@@ -3568,6 +3790,8 @@ DIAGRAMS = (
     _ebs_multi_az_block_storage_design(),
     _ebs_adaptive_volumes_trim_check(),
     _vdi_fslogix_file_servers(),
+    _ems_notification_paths(),
+    _ems_notification_unreachable(),
 )
 
 
