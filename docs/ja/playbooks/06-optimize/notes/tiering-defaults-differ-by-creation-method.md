@@ -223,6 +223,7 @@ graph TD
 
 - [Playbook 06 — 最適化](../README.md) — このモジュールのハブ
 - [監視は平均値で失敗する](../../05-operate/notes/monitoring-fails-on-averages.md) — 測り方とボトルネックの切り分け順
+- [FSx for ONTAP の非アクティブデータレポートは none のボリュームだけを報告する](../../01-assess/notes/tiering-ratio-sizing-without-source-idr.md) — 階層化できる量とすでに移った量の読み方、移行前の SSD 容量の見積もり
 - [課金は「確保した量」と「使った量」に分かれる](../../../domains/cost/notes/provisioned-versus-consumed.md) — リクエスト課金とトレードオフの提示
 - [デプロイタイプは一度しか決められない](../../02-design/notes/deployment-type-is-decided-once.md) — HA ペア追加の不可逆性
 - [スループットは 1 つの設定値では決まらない](../../../domains/performance/notes/where-throughput-is-determined-and-shared.md) — スループット設定を上げる前の前提

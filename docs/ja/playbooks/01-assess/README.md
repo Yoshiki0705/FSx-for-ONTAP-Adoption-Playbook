@@ -31,6 +31,7 @@
 | 7 | その値をどこから取れば判断に使えるか | [棚卸しの値をどこから取るかの比較](../../reference/comparison/inventory-sources.md) |
 | 8 | 評価と PoC はどう違い、どちらを今やっているのか | 本 README の[評価と PoC の別](#評価と-poc-の別) |
 | 9 | 高ファイル数のワークロードに FSx for ONTAP が合うかをどう判断するか | [高ファイル数のワークロードに合うかは名前空間の形で決まる](notes/file-count-fit-depends-on-namespace-shape.md) |
+| 10 | 移行元で非アクティブデータレポートを使えないとき、階層化の割合と SSD 容量をどう見積もるか | [FSx for ONTAP の非アクティブデータレポートは none のボリュームだけを報告する](notes/tiering-ratio-sizing-without-source-idr.md) |
 
 ---
 

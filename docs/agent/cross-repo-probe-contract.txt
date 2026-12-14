@@ -237,6 +237,7 @@ S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-s3ap-visibility.md	retrac
 S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-security-style-inheritance.md	retraction	Modification of the following fields is not allowed for FlexCache volumes: security-style.
 S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-security-style-inheritance.md	retraction	作成時に渡せず、作成後に変えられない
 S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-security-style-inheritance.md	retraction	値は Origin から来ています
+S3-Burst-on-ONTAP-Files	docs/ja/verification/fsx-ontap-cpool-read-operations-measured.md	retraction	で、書いた論理サイズ（421 個）と一致した。
 S3-Burst-on-ONTAP-Files	docs/ja/verification/perf-matrix-results.md	reread	3,551〜5,149 MB/s
 S3-Burst-on-ONTAP-Files	docs/ja/verification/perf-matrix-results.md	reread	500〜592 MB/s に収まる
 S3-Burst-on-ONTAP-Files	docs/ja/verification/perf-matrix-results.md	reread	単一接続の 3 行は 500〜592 MB/s に収まる
