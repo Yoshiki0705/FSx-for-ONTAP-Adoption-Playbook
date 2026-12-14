@@ -1,0 +1,721 @@
+#!/usr/bin/env python3
+"""ONTAP-side configuration and checks for the ARP EMS mail verification.
+
+Runs ON the mail host (same VPC as the file system), as root, through SSM Run Command.
+Uses the ONTAP REST private CLI pass-through as fsxadmin; the password is read from Secrets Manager
+on this host only and is never printed or written to disk.  Test data only.
+
+Environment (written to /etc/arp-verify.env by run.sh, or exported):
+  AWS_REGION  SECRET_ID  MGMT_DNS  SVM_NAME  ARP_VOLUMES (comma list)  MAIL_HOST_IP  [RELAY_IP]
+
+Sub-commands:
+  setup | p1 | p2-prepare | p2-run | p2-observe <iso-until> | p2-collect
+  check-dns | check-dns-config | check-tls-relay | check-imap | diag | auth-tests | dns-tests | unreachable | syslog-stall | restore-attempt | fetch <file> <offset> <len> | pack
+"""
+import base64, datetime, email, glob, imaplib, json, os, random, re, socket, ssl
+import subprocess, sys, threading, time, urllib.error, urllib.request
+
+EVID = "/var/tmp/evidence"
+os.makedirs(EVID, exist_ok=True)
+
+
+def load_env():
+    env = {}
+    try:
+        for line in open("/etc/arp-verify.env"):
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                env[k] = v
+    except FileNotFoundError:
+        pass
+    env.update({k: v for k, v in os.environ.items() if k in (
+        "AWS_REGION", "SECRET_ID", "MGMT_DNS", "SVM_NAME", "ARP_VOLUMES", "MAIL_HOST_IP", "RELAY_IP", "WEBHOOK_URL")})
+    return env
+
+
+ENV = load_env()
+SVM = ENV.get("SVM_NAME", "arpsvm")
+VOLS = [v for v in ENV.get("ARP_VOLUMES", "").split(",") if v]
+LOGFILE = None
+
+
+def ts():
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def out(msg=""):
+    line = msg if isinstance(msg, str) else json.dumps(msg, ensure_ascii=False)
+    print(line, flush=True)
+    if LOGFILE:
+        with open(LOGFILE, "a") as f:
+            f.write(line + "\n")
+
+
+class Ontap:
+    """REST private CLI pass-through. Stops after a single HTTP 401 (a wrong password must not be retried)."""
+    LOCK = "/var/tmp/ontap.lock401"
+
+    def __init__(self):
+        if os.path.exists(self.LOCK):
+            raise SystemExit("locked after an earlier HTTP 401; fix the password first")
+        raw = subprocess.check_output([
+            "aws", "secretsmanager", "get-secret-value", "--secret-id", ENV["SECRET_ID"],
+            "--region", ENV["AWS_REGION"], "--query", "SecretString", "--output", "text"])
+        self._auth = "Basic " + base64.b64encode(("fsxadmin:" + json.loads(raw)["password"]).encode()).decode()
+        self.ctx = ssl.create_default_context()
+        self.ctx.check_hostname = False
+        self.ctx.verify_mode = ssl.CERT_NONE
+
+    def call(self, method, path, query="", body=None, show=True):
+        url = "https://%s/api/private/cli/%s" % (ENV["MGMT_DNS"], path) + (("?" + query) if query else "")
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(url, method=method, data=data)
+        req.add_header("Authorization", self._auth)
+        req.add_header("Content-Type", "application/json")
+        t0 = ts()
+        try:
+            r = urllib.request.urlopen(req, context=self.ctx, timeout=120)
+            code, txt = r.status, r.read().decode()
+        except urllib.error.HTTPError as e:
+            code, txt = e.code, e.read().decode()
+        except Exception as e:  # connection error / timeout
+            code, txt = 0, json.dumps({"connection_error": str(e)})
+        if code == 401:
+            open(self.LOCK, "w").write("1")
+        try:
+            j = json.loads(txt)
+        except Exception:
+            j = {"raw": txt}
+        if show:
+            out("# %s %s %s%s%s -> HTTP %s" % (t0, method, path, ("?" + query) if query else "",
+                                               (" " + json.dumps(body)) if body else "", code))
+            recs = j.get("records") if isinstance(j, dict) else None
+            if recs is not None:
+                for rec in recs:
+                    out(json.dumps(rec, ensure_ascii=False))
+                out("num_records: %s" % j.get("num_records"))
+            elif j not in ({}, None):
+                out(json.dumps(j, ensure_ascii=False))
+        return code, j
+
+
+def ems(o, since, show=True):
+    code, j = o.call("GET", "event/log", "severity=*&message-name=*arw*&time=>%s&fields=time,node,seqnum,severity,message-name,event" % since, show=False)
+    recs = sorted(j.get("records", []), key=lambda r: r["time"])
+    if show:
+        for r in recs:
+            out("EMS %s %s seq=%s %s %s" % (r["time"], r["node"][-3:], r["seqnum"], r["severity"], r["message_name"]))
+    return recs
+
+
+def history(o, dest):
+    code, j = o.call("GET", "event/notification/history", "destination=%s&fields=time,node,seqnum,severity,message-name" % dest, show=False)
+    recs = sorted(j.get("records", []), key=lambda r: r["time"])
+    for r in recs:
+        out("HISTORY[%s] %s %s seq=%s %s" % (dest, r["time"], r["node"][-3:], r["seqnum"], r["message_name"]))
+    return recs
+
+
+def mailbox_dump(label=""):
+    out("== MAILBOX %s (Maildir of the test user; messages by file time)" % label)
+    files = glob.glob("/home/arp-test/Maildir/new/*") + glob.glob("/home/arp-test/Maildir/cur/*")
+    files.sort(key=os.path.getmtime)
+    for f in files:
+        m = email.message_from_binary_file(open(f, "rb"))
+        body = m.get_payload()
+        seq = re.search(r"Sequence#:\s*(\d+)", body if isinstance(body, str) else "")
+        mt = datetime.datetime.fromtimestamp(os.path.getmtime(f), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        out("MSG file_time=%s subject=%r sequence=%s return_path=%s" % (
+            mt, m.get("Subject"), seq.group(1) if seq else None, m.get("Return-Path")))
+        for rcv in m.get_all("Received") or []:
+            out("    Received: " + " ".join(rcv.split())[:200])
+    try:
+        log = open("/var/log/postfix.log").read().splitlines()
+        keep = [l for l in log if re.search(r"connect from|disconnect from|queued as|status=sent|NOQUEUE|TLS connection established|STARTTLS|Anonymous TLS|sasl_method|authentication failed|warning", l)
+                and "localhost[127.0.0.1]" not in l and not re.search(r"AUTH |< .*: [A-Za-z0-9+/=]{12,}$|334 ", l)]
+        out("== POSTFIX (connect / reply / delivery; local control excluded)")
+        for l in keep:
+            out("  " + l[:230])
+    except FileNotFoundError:
+        pass
+
+
+def set_mail_server(o, target, attempts=4, settle=15):
+    for a in range(1, attempts + 1):
+        t = time.time()
+        code, j = o.call("PATCH", "event/config", body={"mail_server": target, "mail_from": "arp-test@arp-test.local"})
+        out("set_mail_server attempt=%d target=%s http=%s elapsed=%.1fs" % (a, target.split(":")[0] if "compute.internal" not in target else "<hostname>:25", code, time.time() - t))
+        if code == 200:
+            time.sleep(settle)   # the new server is used a few seconds after the setting is accepted
+            return True
+        time.sleep(30)
+    return False
+
+
+def gen_event(o, name, values, show=True):
+    code, j = o.call("POST", "event/generate", body={"message_name": name, "values": values}, show=show)
+    return code == 200
+
+
+def U(n, base="00000000-0000-0000-0000-0000000000"):
+    return "%s%02x" % (base, n)
+
+
+# --------------------------------------------------------------------------- phases
+def phase_setup(o):
+    out("## environment (UTC %s)" % ts())
+    code, j = o.call("GET", "version", "fields=version")
+    out("## before"); o.call("GET", "event/config"); o.call("GET", "event/notification"); o.call("GET", "event/notification/destination")
+    out("## SMTP server (cluster-wide setting) -> mail host, direct (no relay)")
+    ok = set_mail_server(o, ENV["MAIL_HOST_IP"] + ":25")
+    out("## destination, exact-match filter, notification")
+    o.call("POST", "event/notification/destination", body={"name": "arp-mail-box", "email": "arp-test@arp-test.local"})
+    o.call("POST", "event/filter", body={"filter_name": "callhome-only"})
+    o.call("POST", "event/filter/test", body={"filter_name": "callhome-only"})
+    o.call("POST", "event/filter/rule/add", body={"filter_name": "callhome-only", "type": "include", "message_name": "callhome.arw.activity.seen"})
+    o.call("GET", "event/filter", "filter-name=callhome-only&fields=position,type,message-name,severity,snmp-trap-type")
+    o.call("POST", "event/filter/test", body={"filter_name": "callhome-only"})
+    o.call("POST", "event/notification", body={"filter_name": "callhome-only", "destinations": ["arp-mail-box"]})
+    o.call("GET", "event/notification", "fields=filter-name,destinations")
+    o.call("GET", "event/config")
+    out("SETUP_DONE %s smtp_ok=%s" % (ts(), ok))
+
+
+def phase_p1(o):
+    t0 = ts()
+    out("P1_START %s" % t0)
+    out("-- positive: callhome.arw.activity.seen (event generate)")
+    gen_event(o, "callhome.arw.activity.seen", ["P1-positive", "p1vol", U(1), "p1svm", U(0xb1)])
+    time.sleep(30)
+    out("-- negative: arw.volume.state")
+    gen_event(o, "arw.volume.state", ["enabled", "p1negvol", U(2), "p1svm", U(0xb1)])
+    out("-- extra negatives (only counted when EMS recorded them)")
+    gen_event(o, "arw.snapshot.created", ["p1negvol", U(3), "p1svm", U(0xb1), "10:12", "P1-extra-negative"])
+    gen_event(o, "arw.new.file.extn.seen", ["p1ext", "p1negvol", U(3), "p1svm", U(0xb1), "10:12:00"])
+    gen_event(o, "arw.vserver.state", ["enabled", "p1svm", U(0xb1)])
+    out("P1_LAST_EXPLICIT_EVENT %s ; observing 11 minutes" % ts())
+    time.sleep(660)
+    out("P1_COLLECT %s" % ts())
+    recs = ems(o, t0)
+    hist = history(o, "arp-mail-box")
+    out("EMS_RECORDED=%d HISTORY_RECORDED=%d" % (len(recs), len(hist)))
+    mailbox_dump("after P1")
+
+
+def phase_p2_prepare(o):
+    out("P2_PREPARE %s" % ts())
+    code, j = o.call("GET", "network/interface", "vserver=%s&fields=lif,address,service-policy" % SVM)
+    nfs = [r["address"] for r in j.get("records", []) if r.get("service_policy") == "default-data-files"]
+    if not nfs:
+        raise SystemExit("no NFS data LIF found for %s" % SVM)
+    for v in VOLS:
+        o.call("POST", "security/anti-ransomware/volume/enable", body={"vserver": SVM, "volume": v})
+        c, ev = o.call("GET", "security/anti-ransomware/volume/event-log", "vserver=%s&volume=%s&fields=is-enabled-on-new-file-extension-seen,is-enabled-on-snapshot-copy-creation" % (SVM, v))
+        os.makedirs("/mnt/" + v, exist_ok=True)
+        r = subprocess.run(["mount", "-t", "nfs", "-o", "vers=4.1", "%s:/%s" % (nfs[0], v), "/mnt/" + v], capture_output=True, text=True)
+        out("mount %s rc=%s %s" % (v, r.returncode, r.stderr.strip()[:100]))
+    o.call("GET", "security/anti-ransomware/volume", "vserver=%s&fields=state,attack-probability" % SVM)
+    o.call("GET", "security/anti-ransomware/volume/attack-detection-parameters", "vserver=%s&volume=%s&fields=high-entropy-data-surge-notify-percentage,never-seen-before-file-extn-count-notify-threshold,never-seen-before-file-extn-duration-in-hours" % (SVM, VOLS[0]))
+    out("P2_ARP_ENABLED %s" % ts())
+
+
+def gen_files(root, n=3000, size=4096, seed=11):
+    random.seed(seed)
+    words = "alpha beta gamma delta storage volume report invoice quarterly summary note memo draft client order ledger".split()
+    base = " ".join(random.choice(words) for _ in range(2000)).encode()
+    for i in range(n):
+        d = os.path.join(root, "dir%02d" % (i % 30))
+        os.makedirs(d, exist_ok=True)
+        off = random.randrange(0, len(base))
+        data = (base[off:] + base[:off])
+        data = (data * (size // len(data) + 1))[:size]
+        ext = random.choice(["txt", "csv", "json", "log", "md"])
+        with open(os.path.join(d, "doc%05d.%s" % (i, ext)), "wb") as f:
+            f.write(data)
+
+
+def encrypt_all(root):
+    for dp, dn, fn in os.walk(root):
+        for name in sorted(fn):
+            src = os.path.join(dp, name)
+            dst = os.path.splitext(src)[0] + ".arpx7"
+            subprocess.run(["openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-pass", "pass:arp-test-only", "-in", src, "-out", dst], check=True)
+            os.remove(src)
+
+
+def phase_p2_run(o):
+    times = {}
+    for idx, v in enumerate(VOLS):
+        root = "/mnt/%s/d" % v
+        gen_files(root, seed=11 + idx)
+        subprocess.run(["sync"])
+        times[v] = {"gen_end": ts()}
+        out("P2_GEN_END %s %s" % (v, times[v]["gen_end"]))
+        time.sleep(120)
+        times[v]["encrypt_start"] = ts()
+        out("P2_ENCRYPT_START %s %s" % (v, times[v]["encrypt_start"]))
+        encrypt_all(root)
+        subprocess.run(["sync"])
+        times[v]["encrypt_end"] = ts()
+        out("P2_ENCRYPT_END %s %s" % (v, times[v]["encrypt_end"]))
+    json.dump(times, open(EVID + "/p2_times.json", "w"), indent=1)
+
+
+def phase_p2_observe(o, until):
+    t_start = None
+    try:
+        t_start = json.load(open(EVID + "/p2_times.json"))[VOLS[0]]["encrypt_start"]
+    except Exception:
+        t_start = ts()
+    out("P2_OBSERVE_UNTIL %s" % until)
+    while ts() < until:
+        out("## %s" % ts())
+        o.call("GET", "security/anti-ransomware/volume", "vserver=%s&fields=state,attack-probability" % SVM)
+        ems(o, t_start)
+        time.sleep(180)
+    out("P2_OBSERVATION_END %s" % ts())
+
+
+def phase_p2_collect(o):
+    t_start = min(v["encrypt_start"] for v in json.load(open(EVID + "/p2_times.json")).values())
+    out("P2_COLLECT %s (EMS since first encryption start %s)" % (ts(), t_start))
+    ems(o, t_start)
+    history(o, "arp-mail-box")
+    o.call("GET", "event/notification", "fields=filter-name,destinations")
+    for v in VOLS:
+        o.call("GET", "security/anti-ransomware/volume/event-log", "vserver=%s&volume=%s&fields=is-enabled-on-new-file-extension-seen,is-enabled-on-snapshot-copy-creation" % (SVM, v))
+    o.call("GET", "security/anti-ransomware/volume", "vserver=%s&fields=state,attack-probability,attack-timeline,attack-detected-by" % SVM)
+    o.call("GET", "volume/snapshot", "vserver=%s&snapshot=Anti_ransomware*&fields=volume,snapshot,create-time" % SVM)
+    mailbox_dump("after P2")
+
+
+def imds(path):
+    tok = subprocess.check_output(["curl", "-s", "-X", "PUT", "http://169.254.169.254/latest/api/token", "-H", "X-aws-ec2-metadata-token-ttl-seconds: 60"]).decode()
+    return subprocess.check_output(["curl", "-s", "-H", "X-aws-ec2-metadata-token: " + tok, "http://169.254.169.254/latest/meta-data/" + path]).decode()
+
+
+def phase_check_dns(o):
+    out("CHECK_DNS %s" % ts())
+    host = imds("local-hostname")
+    out("mail host private DNS name resolves on this VPC resolver to: %s" % socket.gethostbyname(host))
+    ok = set_mail_server(o, host + ":25", attempts=2)
+    t0 = ts()
+    if ok:
+        gen_event(o, "callhome.arw.activity.seen", ["DNS-CHECK-" + ts(), "dnsvol", U(0x21), "dnssvm", U(0xb1)])
+        time.sleep(25)
+        recs = [r for r in ems(o, t0, show=False) if r["message_name"] == "callhome.arw.activity.seen"]
+        for r in recs:
+            out("EMS %s seq=%s" % (r["time"], r["seqnum"]))
+    out("-- restore the direct IP setting")
+    set_mail_server(o, ENV["MAIL_HOST_IP"] + ":25", attempts=2)
+    mailbox_dump("after DNS-name check")
+
+
+def phase_check_tls_relay(o):
+    if not ENV.get("RELAY_IP"):
+        out("RELAY_IP not set; skipped"); return
+    out("CHECK_TLS_RELAY %s" % ts())
+    ok = set_mail_server(o, ENV["RELAY_IP"] + ":25", attempts=3)
+    t0 = ts()
+    if ok:
+        gen_event(o, "callhome.arw.activity.seen", ["TLS-RELAY-CHECK-" + ts(), "tlsvol", U(0x31), "tlssvm", U(0xb1)])
+        time.sleep(30)
+        for r in ems(o, t0, show=False):
+            if r["message_name"] == "callhome.arw.activity.seen":
+                out("EMS %s seq=%s" % (r["time"], r["seqnum"]))
+    out("-- restore the direct IP setting")
+    set_mail_server(o, ENV["MAIL_HOST_IP"] + ":25", attempts=2)
+    mailbox_dump("after TLS-relay check")
+
+
+def phase_check_dns_config(o):
+    """Cluster DNS is a documented precondition for host names. Configure it on the test cluster, then retry the host name."""
+    out("CHECK_DNS_CONFIG %s" % ts())
+    host = imds("local-hostname")
+    mac = imds("network/interfaces/macs/").split()[0]
+    cidr = imds("network/interfaces/macs/%svpc-ipv4-cidr-block" % mac)
+    base = [int(x) for x in cidr.split("/")[0].split(".")]
+    resolver = "%d.%d.%d.2" % tuple(base[:3])
+    code, j = o.call("GET", "network/interface", "lif=fsxadmin&fields=vserver")
+    cluster_vs = j["records"][0]["vserver"]
+    out("cluster admin vserver: <cluster>; VPC resolver: <vpc-base+2>")
+    o.call("GET", "vserver/services/name-service/dns")
+    code, j = o.call("POST", "vserver/services/name-service/dns", body={"vserver": cluster_vs, "domains": [host.split(".", 1)[1]], "name_servers": [resolver]})
+    out("DNS create http=%s" % code)
+    o.call("GET", "vserver/services/name-service/dns")
+    ok = set_mail_server(o, host + ":25", attempts=2)
+    t0 = ts()
+    if ok:
+        gen_event(o, "callhome.arw.activity.seen", ["DNS-CONFIG-CHECK-" + ts(), "dnsvol", U(0x22), "dnssvm", U(0xb1)])
+        time.sleep(25)
+        for r in ems(o, t0, show=False):
+            if r["message_name"] == "callhome.arw.activity.seen":
+                out("EMS %s seq=%s" % (r["time"], r["seqnum"]))
+    out("-- restore the direct IP setting, then remove the DNS setting")
+    set_mail_server(o, ENV["MAIL_HOST_IP"] + ":25", attempts=2)
+    o.call("DELETE", "vserver/services/name-service/dns", "vserver=%s" % cluster_vs)
+    o.call("GET", "vserver/services/name-service/dns")
+    mailbox_dump("after DNS-config check")
+
+
+
+def cluster_vserver(o):
+    code, j = o.call("GET", "network/interface", "lif=fsxadmin&fields=vserver", show=False)
+    return j["records"][0]["vserver"]
+
+
+def other_events(o, since):
+    """EMS records that are not ARP: shows mail-delivery side effects if ONTAP logs any."""
+    code, j = o.call("GET", "event/log", "severity=*&time=>%s&fields=time,node,seqnum,severity,message-name,event" % since, show=False)
+    recs = sorted(j.get("records", []), key=lambda r: r["time"])
+    for r in recs:
+        if "arw" in r["message_name"]:
+            continue
+        out("OTHER_EMS %s %s seq=%s %s %s | %s" % (r["time"], r["node"][-3:], r["seqnum"], r["severity"], r["message_name"],
+                                                  re.sub(r"\d+\.\d+\.\d+\.\d+", "<ip>", r.get("event", ""))[:160]))
+    return recs
+
+
+def send_probe(o, label, wait=25):
+    # event/log "time=>X" excludes events in the same second as X, so look back one second
+    t0 = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    gen_event(o, "callhome.arw.activity.seen", ["%s-%s" % (label, t0), "probevol", U(0x60), "probesvm", U(0xb1)], show=False)
+    time.sleep(wait)
+    recs = [r for r in ems(o, t0, show=False) if r["message_name"] == "callhome.arw.activity.seen"]
+    for r in recs:
+        out("PROBE %s EMS %s %s seq=%s" % (label, r["time"], r["node"][-3:], r["seqnum"]))
+    other_events(o, t0)
+    return t0
+
+
+def phase_diag(o):
+    out("DIAG %s" % ts())
+    cvs = cluster_vserver(o)
+    out("-- management LIF and routes (cluster admin vserver)")
+    code, j = o.call("GET", "network/interface", "vserver=%s&fields=lif,address,netmask,home-node,curr-node,curr-port,service-policy,role" % cvs, show=False)
+    for r in j.get("records", []):
+        out("LIF %s role=%s addr=%s/%s home=%s curr=%s policy=%s" % (r.get("lif"), r.get("role"), r.get("address"), r.get("netmask"),
+            (r.get("home_node") or "")[-3:], (r.get("curr_node") or "")[-3:], r.get("service_policy")))
+    o.call("GET", "network/route", "vserver=%s&fields=destination,gateway,metric" % cvs)
+    out("-- reachability tools as fsxadmin (to the mail host)")
+    for path, body in (("network/ping", {"vserver": cvs, "lif": "fsxadmin", "destination": ENV["MAIL_HOST_IP"]}),
+                       ("network/ping", {"node": "local", "destination": ENV["MAIL_HOST_IP"]}),
+                       ("network/traceroute", {"vserver": cvs, "lif": "fsxadmin", "destination": ENV["MAIL_HOST_IP"]})):
+        code, j = o.call("POST", path, body=body, show=False)
+        txt = json.dumps(j, ensure_ascii=False)
+        out("TOOL %s %s -> HTTP %s %s" % (path, sorted(body.keys()), code, re.sub(r"\d+\.\d+\.\d+\.\d+", "<ip>", txt)[:400]))
+    code, j = o.call("POST", "event/notification/destination/check", body={"node": "local", "destination_name": "arp-mail-box"}, show=False)
+    out("TOOL event/notification/destination/check -> HTTP %s %s" % (code, json.dumps(j)[:300]))
+    out("-- EMS catalog entries that look mail/notification related")
+    for pat in ("*mail*", "*smtp*", "ems.*", "*notif*"):
+        code, j = o.call("GET", "event/catalog", "message-name=%s&fields=severity" % pat, show=False)
+        out("CATALOG %s -> %s" % (pat, [r["message_name"] for r in j.get("records", [])][:20]))
+
+
+def set_auth(o, user, password=None):
+    if user is None:
+        code, j = o.call("PATCH", "event/config", body={"mail_server_user": "-"}, show=False)
+        out("AUTH user cleared -> HTTP %s" % code)
+        return
+    code, j = o.call("PATCH", "event/config", body={"mail_server_user": user}, show=False)
+    out("AUTH user set -> HTTP %s" % code)
+    code, j = o.call("POST", "event/config/set-mail-server-password", body={"password": password}, show=False)  # never logged
+    out("AUTH password set -> HTTP %s %s" % (code, "" if code == 200 else json.dumps(j)[:200]))
+
+
+def phase_auth_tests(o):
+    out("AUTH_TESTS %s" % ts())
+    ip = ENV["MAIL_HOST_IP"]
+    good = open("/root/.imap_pw").read().strip()
+    cases = [
+        ("A1 port 2525 AUTH-required, correct password", "2525", ("arp-test", good)),
+        ("A2 port 2525 AUTH-required, wrong password", "2525", ("arp-test", "wrong-" + good[::-1])),
+        ("A3 port 2525 AUTH-required, no AUTH user set", "2525", None),
+        ("A4 port 2526 AUTH only after STARTTLS, correct password", "2526", ("arp-test", good)),
+    ]
+    for label, port, cred in cases:
+        out("== %s" % label)
+        if cred:
+            set_auth(o, *cred)
+        else:
+            set_auth(o, None)
+        ok = set_mail_server(o, "%s:%s" % (ip, port), attempts=2)
+        if ok:
+            send_probe(o, label.split()[0], wait=30)
+        else:
+            out("CASE %s: mail_server not accepted" % label.split()[0])
+    out("-- restore: no AUTH user, direct IP on 25")
+    set_auth(o, None)
+    set_mail_server(o, ip + ":25", attempts=2)
+    o.call("GET", "event/config")
+    history(o, "arp-mail-box")
+    mailbox_dump("after auth tests")
+
+
+def phase_dns_tests(o):
+    out("DNS_TESTS %s" % ts())
+    cvs = cluster_vserver(o)
+    host = imds("local-hostname")
+    alias = "arp-mail.test.internal"
+    out("-- 1) cluster DNS create (expected 403 as before)")
+    mac = imds("network/interfaces/macs/").split()[0]
+    cidr = imds("network/interfaces/macs/%svpc-ipv4-cidr-block" % mac)
+    b = [int(x) for x in cidr.split("/")[0].split(".")]
+    resolver = "%d.%d.%d.2" % (b[0], b[1], b[2])
+    code, j = o.call("POST", "vserver/services/name-service/dns", body={"vserver": cvs, "domains": [host.split(".", 1)[1]], "name_servers": [resolver]}, show=False)
+    out("CLUSTER_DNS_CREATE -> HTTP %s %s" % (code, json.dumps(j)[:200]))
+    out("-- 2) local hosts entry on the cluster admin vserver")
+    code, j = o.call("POST", "vserver/services/name-service/dns/hosts", body={"vserver": cvs, "address": ENV["MAIL_HOST_IP"], "hostname": alias}, show=False)
+    out("CLUSTER_HOSTS_CREATE -> HTTP %s %s" % (code, json.dumps(j)[:200]))
+    o.call("GET", "vserver/services/name-service/dns/hosts", "fields=vserver,address,hostname", show=False)
+    ok = set_mail_server(o, alias + ":25", attempts=1)
+    out("MAIL_SERVER via hosts entry accepted=%s" % ok)
+    if ok:
+        send_probe(o, "D2")
+    out("-- 3) DNS on the data SVM, then the mail host's VPC DNS name")
+    code, j = o.call("POST", "vserver/services/name-service/dns", body={"vserver": SVM, "domains": [host.split(".", 1)[1]], "name_servers": [resolver]}, show=False)
+    out("SVM_DNS_CREATE -> HTTP %s %s" % (code, json.dumps(j)[:200]))
+    ok = set_mail_server(o, host + ":25", attempts=1)
+    out("MAIL_SERVER via data-SVM DNS accepted=%s" % ok)
+    if ok:
+        send_probe(o, "D3")
+    out("-- cleanup")
+    set_mail_server(o, ENV["MAIL_HOST_IP"] + ":25", attempts=2)
+    o.call("DELETE", "vserver/services/name-service/dns/hosts", "vserver=%s&address=%s" % (cvs, ENV["MAIL_HOST_IP"]), show=False)
+    o.call("DELETE", "vserver/services/name-service/dns", "vserver=%s" % SVM, show=False)
+    code, j = o.call("GET", "vserver/services/name-service/dns/hosts", "fields=vserver,hostname", show=False)
+    out("hosts entries left: %s" % j.get("num_records"))
+    mailbox_dump("after DNS tests")
+
+
+def phase_unreachable(o):
+    out("UNREACHABLE %s (Postfix stopped on the mail host while ONTAP keeps the IP setting)" % ts())
+    subprocess.run(["systemctl", "stop", "postfix"])
+    out("postfix stopped %s" % ts())
+    t0 = send_probe(o, "U1", wait=60)
+    history(o, "arp-mail-box")
+    time.sleep(240)
+    out("after 5 min stopped: EMS non-ARP since %s" % t0)
+    other_events(o, t0)
+    subprocess.run(["systemctl", "start", "postfix"])
+    out("postfix started %s ; waiting 10 min for any retry" % ts())
+    time.sleep(600)
+    other_events(o, t0)
+    history(o, "arp-mail-box")
+    mailbox_dump("after unreachable test")
+
+
+
+def http_listener(port, sink, stop):
+    """Plain HTTP receiver on the mail host: records time, source and the Sequence-like fields of each POST."""
+    import http.server
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            n = int(self.headers.get("Content-Length") or 0)
+            body = self.rfile.read(n).decode("utf-8", "replace")
+            sink.append((ts(), self.client_address[0], self.path, body))
+            self.send_response(200); self.end_headers(); self.wfile.write(b"ok")
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("0.0.0.0", port), H)
+    srv.timeout = 1
+    while not stop.is_set():
+        srv.handle_request()
+    srv.server_close()
+
+
+def phase_webhook_tests(o, cases):
+    """cases: comma list of internet,internet-fail,http. One notification at a time so one stuck destination cannot hide another."""
+    out("WEBHOOK_TESTS %s cases=%s" % (ts(), cases))
+    got, stop = [], threading.Event()
+    threading.Thread(target=http_listener, args=(8080, got, stop), daemon=True).start()
+    time.sleep(1)
+    url = ENV.get("WEBHOOK_URL", "").rstrip("/")
+    dests = {
+        "internet": ("wh-internet", url + "/ems"),
+        "internet-fail": ("wh-internet-fail", url + "/ems?fail=1"),
+        "http": ("wh-http", "http://%s:8080/ems" % ENV["MAIL_HOST_IP"]),
+    }
+    waits = {"internet": 90, "internet-fail": 600, "http": 90}
+    for case in [c for c in cases.split(",") if c]:
+        name, target = dests[case]
+        shown = target.replace(url, "<function-url>") if url else target
+        shown = re.sub(r"\d+\.\d+\.\d+\.\d+", "<host-ip>", shown)
+        code, j = o.call("POST", "event/notification/destination", body={"name": name, "rest_api_url": target}, show=False)
+        out("== %s destination create (%s) -> HTTP %s %s" % (case, shown, code, "" if code in (200, 201) else json.dumps(j)[:200]))
+        code, j = o.call("POST", "event/notification/destination/check", body={"node": "local", "destination_name": name}, show=False)
+        out("   destination check -> HTTP %s %s" % (code, re.sub(r"https?://\S+", "<url>", json.dumps(j))[:260]))
+        code, j = o.call("POST", "event/notification", body={"filter_name": "callhome-only", "destinations": [name]}, show=False)
+        nid = j.get("ID")
+        out("   notification create -> HTTP %s ID=%s" % (code, nid))
+        t0 = send_probe(o, "W-" + case, wait=waits[case])
+        history(o, name)
+        if case == "http":
+            out("   HTTP_RECEIVED_AT_HOST=%d" % len(got))
+            for g in got:
+                seq = re.search(r'"seqnum"\s*:\s*"?(\d+)|sequence-number"?\s*:\s*"?(\d+)|<seqnum>(\d+)', g[3])
+                out("   HTTP %s from=%s path=%s seq=%s body_head=%r" % (g[0], re.sub(r"\d+\.\d+\.\d+\.\d+", "<ip>", g[1]), g[2],
+                    next((x for x in seq.groups() if x), None) if seq else None, g[3][:160]))
+        o.call("DELETE", "event/notification", "ID=%s" % nid, show=False)
+        o.call("DELETE", "event/notification/destination", "name=%s" % name, show=False)
+        out("   %s window %s .. %s" % (case, t0, ts()))
+    stop.set()
+
+
+
+def phase_webhook_proxy(o, cases="internet"):
+    """REST API destination to the internet URL through an HTTP proxy in the file system's subnet (event config -proxy-url)."""
+    out("WEBHOOK_PROXY %s" % ts())
+    code, j = o.call("PATCH", "event/config", body={"proxy_url": "http://%s:3128" % ENV["MAIL_HOST_IP"]}, show=False)
+    out("proxy_url set -> HTTP %s %s" % (code, "" if code == 200 else json.dumps(j)[:200]))
+    code, j = o.call("GET", "event/config", "fields=proxy-url", show=False)
+    out("event config proxy-url = %s" % re.sub(r"\d+\.\d+\.\d+\.\d+", "<host-ip>", json.dumps(j)))
+    try:
+        phase_webhook_tests(o, cases)
+    finally:
+        code, j = o.call("PATCH", "event/config", body={"proxy_url": "-"}, show=False)
+        out("proxy_url cleared -> HTTP %s" % code)
+    try:
+        log = open("/var/log/squid/access.log").read().splitlines()
+        out("SQUID_ACCESS_LINES=%d" % len(log))
+        for l in log[-10:]:
+            out("  SQUID " + re.sub(r"https?://[^ ]+|[a-z0-9]{20,}\.lambda-url\.[a-z0-9-]+\.on\.aws(:\d+)?", "<function-url>", re.sub(r"\d+\.\d+\.\d+\.\d+", "<ip>", l))[:200])
+    except FileNotFoundError:
+        out("no squid log")
+
+
+def phase_check_imap(o):
+    out("CHECK_IMAP %s (Dovecot on 127.0.0.1:143, mail client path)" % ts())
+    pw = open("/root/.imap_pw").read().strip()
+    m = imaplib.IMAP4("127.0.0.1", 143)
+    m.login("arp-test", pw)
+    typ, data = m.select("INBOX", readonly=True)
+    out("INBOX messages: %s" % data[0].decode())
+    typ, ids = m.search(None, "ALL")
+    for i in ids[0].split():
+        typ, d = m.fetch(i, "(BODY.PEEK[HEADER.FIELDS (SUBJECT DATE)] BODY.PEEK[TEXT])")
+        raw = b" ".join(x[1] for x in d if isinstance(x, tuple)).decode("utf-8", "replace")
+        subj = re.search(r"Subject:\s*(.*)", raw)
+        seq = re.search(r"Sequence#:\s*(\d+)", raw)
+        out("IMAP msg %s subject=%r sequence=%s" % (i.decode(), subj.group(1).strip() if subj else None, seq.group(1) if seq else None))
+    m.logout()
+
+
+def phase_syslog_stall(o):
+    """Receivers: UDP 514 logs datagrams; TCP 6514 accepts and never answers (holds the connection)."""
+    out("SYSLOG_STALL %s" % ts())
+    host = ENV["MAIL_HOST_IP"]
+    got = []
+    held = []
+    stop = threading.Event()
+
+    def udp():
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.bind(("0.0.0.0", 514)); s.settimeout(1)
+        while not stop.is_set():
+            try:
+                d, a = s.recvfrom(65535)
+                got.append((ts(), d.decode("utf-8", "replace").strip()[:160]))
+            except socket.timeout:
+                pass
+
+    def tls_hold():
+        s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind(("0.0.0.0", 6514)); s.listen(8); s.settimeout(1)
+        while not stop.is_set():
+            try:
+                c, a = s.accept(); held.append(c)
+                out("TLS destination: connection accepted and held open (no TLS answer) at %s" % ts())
+            except socket.timeout:
+                pass
+
+    threading.Thread(target=udp, daemon=True).start()
+    threading.Thread(target=tls_hold, daemon=True).start()
+    time.sleep(1)
+    o.call("POST", "event/filter", body={"filter_name": "syslog-test"})
+    o.call("POST", "event/filter/rule/add", body={"filter_name": "syslog-test", "type": "include", "message_name": "arw.volume.state"})
+    o.call("POST", "event/notification/destination", body={"name": "sl-udp", "syslog": host, "syslog_transport": "udp-unencrypted", "syslog_message_format": "rfc-5424"})
+    o.call("POST", "event/notification/destination", body={"name": "sl-tls", "syslog": host, "syslog_transport": "tcp-encrypted", "syslog_message_format": "rfc-5424"})
+    o.call("POST", "event/notification", body={"filter_name": "syslog-test", "destinations": ["sl-udp", "sl-tls"]})
+    o.call("GET", "event/notification/destination", "type=syslog&fields=name,syslog-port,syslog-transport,syslog-message-format")
+
+    def fire(n):
+        gen_event(o, "arw.volume.state", ["enabled", "stall%d" % n, U(0x40 + n), "stallsvm", U(0xb1)], show=False)
+        out("EVENT stall%d generated %s" % (n, ts()))
+
+    fire(1); time.sleep(20)
+    out("after event 1 (expect UDP delivery; TLS destination holds): udp_received=%d tls_conns_held=%d" % (len(got), len(held)))
+    fire(2); time.sleep(60)
+    out("after event 2 (stall check): udp_received=%d" % len(got))
+    fire(3); time.sleep(300)
+    out("after event 3 + 5 min (stall check): udp_received=%d tls_conns_held=%d" % (len(got), len(held)))
+    for d in held:
+        d.close()
+    out("held TLS connections closed %s" % ts()); held.clear()
+    time.sleep(60)
+    out("1 min after closing the held connection: udp_received=%d" % len(got))
+    for g in got:
+        out("UDP %s %s" % g)
+    for d in ("sl-udp", "sl-tls"):
+        history(o, d)
+    stop.set()
+
+
+def phase_restore_attempt(o):
+    out("RESTORE_ATTEMPT %s (original values: mail_server=localhost, mail_from=admin@localhost)" % ts())
+    for target in ("localhost", "localhost:25"):
+        code, j = o.call("PATCH", "event/config", body={"mail_server": target})
+        out("PATCH mail_server=%s -> %s" % (target, code))
+    code, j = o.call("PATCH", "event/config", body={"mail_from": "admin@localhost"})
+    out("PATCH mail_from=admin@localhost -> %s" % code)
+    code, j = o.call("PATCH", "event/config", body={"mail_server": "-"})
+    out("PATCH mail_server=- -> %s" % code)
+    o.call("GET", "event/config")
+
+
+def phase_fetch(args):
+    f, off, ln = args[0], int(args[1]), int(args[2])
+    data = open(f, "rb").read()
+    print(base64.b64encode(data).decode()[off:off + ln], end="")
+
+
+def phase_pack():
+    r = subprocess.run("cd /var/tmp && tar czf evidence.tgz evidence && base64 -w0 evidence.tgz > evidence.b64 && wc -c evidence.b64", shell=True, capture_output=True, text=True)
+    print(r.stdout)
+
+
+def main():
+    global LOGFILE
+    cmd = sys.argv[1]
+    if cmd == "fetch":
+        phase_fetch(sys.argv[2:]); return
+    if cmd == "pack":
+        phase_pack(); return
+    LOGFILE = "%s/%s.log" % (EVID, cmd)
+    o = Ontap()
+    if cmd == "setup": phase_setup(o)
+    elif cmd == "p1": phase_p1(o)
+    elif cmd == "p2-prepare": phase_p2_prepare(o)
+    elif cmd == "p2-run": phase_p2_run(o)
+    elif cmd == "p2-observe": phase_p2_observe(o, sys.argv[2])
+    elif cmd == "p2-collect": phase_p2_collect(o)
+    elif cmd == "check-dns": phase_check_dns(o)
+    elif cmd == "check-tls-relay": phase_check_tls_relay(o)
+    elif cmd == "check-dns-config": phase_check_dns_config(o)
+    elif cmd == "webhook-tests": phase_webhook_tests(o, sys.argv[2] if len(sys.argv) > 2 else "internet,http,internet-fail")
+    elif cmd == "webhook-proxy": phase_webhook_proxy(o, sys.argv[2] if len(sys.argv) > 2 else "internet")
+    elif cmd == "diag": phase_diag(o)
+    elif cmd == "auth-tests": phase_auth_tests(o)
+    elif cmd == "dns-tests": phase_dns_tests(o)
+    elif cmd == "unreachable": phase_unreachable(o)
+    elif cmd == "check-imap": phase_check_imap(o)
+    elif cmd == "syslog-stall": phase_syslog_stall(o)
+    elif cmd == "restore-attempt": phase_restore_attempt(o)
+    else:
+        raise SystemExit("unknown sub-command " + cmd)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,396 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Verification environment for notifying ARP detection events from Amazon FSx for NetApp ONTAP
+  (EMS callhome.arw.activity.seen) to an SMTP server. Creates a first-generation file system (Single-AZ by default),
+  one SVM, three test volumes, a mail host (Postfix local mailbox + Dovecot IMAP on localhost) and,
+  optionally, a relay host that forwards over a TLS-required hop. ONTAP-internal settings (EMS destination,
+  filter, notification, ARP enablement) cannot be expressed in CloudFormation and are applied by
+  scripts/arp_ems_verify.py. Test data only; no external relay; delete the stack when finished.
+
+Parameters:
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: VPC for the verification environment.
+  SubnetId:
+    Type: AWS::EC2::Subnet::Id
+    Description: Private subnet with outbound access to the OS package repositories (for dnf). The file system (the preferred subnet for Multi-AZ) is placed here; so are the hosts unless HostSubnetId is set.
+  HostSubnetId:
+    Type: String
+    Default: ""
+    Description: Optional separate subnet for the mail and relay hosts (to send SMTP across subnets). Empty means SubnetId.
+  DeploymentType:
+    Type: String
+    Default: SINGLE_AZ_1
+    AllowedValues: [SINGLE_AZ_1, MULTI_AZ_1]
+  StandbySubnetId:
+    Type: String
+    Default: ""
+    Description: Second subnet in another AZ. Required for MULTI_AZ_1.
+  RouteTableIds:
+    Type: CommaDelimitedList
+    Default: ""
+    Description: Route tables that receive the floating-IP routes for MULTI_AZ_1 (include the hosts' route table).
+  FileSystemStorageCapacityGiB:
+    Type: Number
+    Default: 1024
+    MinValue: 1024
+    Description: SSD storage capacity in GiB (minimum for a first-generation Single-AZ file system).
+  FileSystemThroughputMBps:
+    Type: Number
+    Default: 128
+    AllowedValues: [128, 256, 512]
+    Description: Throughput capacity in MBps.
+  HostInstanceType:
+    Type: String
+    Default: t3.small
+    AllowedValues: [t3.small, t3.medium]
+  LatestAmiId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+  EnableTlsRelayHost:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: Create a relay host that accepts plain SMTP from ONTAP and forwards over a TLS-required hop to the mail host.
+
+  EnableWebhookProbe:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: Create a temporary public HTTPS receiver (Lambda function URL) that only logs what it receives, to test EMS REST API destinations. Delete the stack when finished.
+
+Conditions:
+  HasRelayHost: !Equals [!Ref EnableTlsRelayHost, "true"]
+  HasWebhookProbe: !Equals [!Ref EnableWebhookProbe, "true"]
+  IsMultiAz: !Equals [!Ref DeploymentType, MULTI_AZ_1]
+  HasHostSubnet: !Not [!Equals [!Ref HostSubnetId, ""]]
+
+Resources:
+  # ---- Network access: everything talks to everything inside this one security group only ----
+  VerificationSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: ARP EMS mail verification (self-referencing only; no inbound from outside)
+      VpcId: !Ref VpcId
+      Tags:
+        - { Key: Purpose, Value: arp-ems-mail-test }
+  VerificationSecurityGroupSelfIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref VerificationSecurityGroup
+      IpProtocol: "-1"
+      SourceSecurityGroupId: !Ref VerificationSecurityGroup
+      Description: All traffic between members of this security group
+
+  # ---- fsxadmin password is generated here and read only on the mail host ----
+  FsxAdminSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Description: fsxadmin password for the verification file system
+      GenerateSecretString:
+        SecretStringTemplate: '{"username":"fsxadmin"}'
+        GenerateStringKey: password
+        PasswordLength: 24
+        ExcludePunctuation: true
+        RequireEachIncludedType: true
+      Tags:
+        - { Key: Purpose, Value: arp-ems-mail-test }
+
+  HostRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+        - PolicyName: ReadFsxAdminSecret
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref FsxAdminSecret
+      Tags:
+        - { Key: Purpose, Value: arp-ems-mail-test }
+  HostInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref HostRole]
+
+  # ---- FSx for ONTAP: first-generation Single-AZ, one SVM, three ARP test volumes ----
+  FileSystem:
+    Type: AWS::FSx::FileSystem
+    Properties:
+      FileSystemType: ONTAP
+      StorageCapacity: !Ref FileSystemStorageCapacityGiB
+      SubnetIds: !If [IsMultiAz, [!Ref SubnetId, !Ref StandbySubnetId], [!Ref SubnetId]]
+      SecurityGroupIds: [!Ref VerificationSecurityGroup]
+      OntapConfiguration:
+        DeploymentType: !Ref DeploymentType
+        PreferredSubnetId: !If [IsMultiAz, !Ref SubnetId, !Ref "AWS::NoValue"]
+        RouteTableIds: !If [IsMultiAz, !Ref RouteTableIds, !Ref "AWS::NoValue"]
+        ThroughputCapacity: !Ref FileSystemThroughputMBps
+        AutomaticBackupRetentionDays: 0
+        FsxAdminPassword: !Sub "{{resolve:secretsmanager:${FsxAdminSecret}:SecretString:password}}"
+      Tags:
+        - { Key: Name, Value: arp-ems-mail-test }
+        - { Key: Purpose, Value: arp-ems-mail-test }
+  Svm:
+    Type: AWS::FSx::StorageVirtualMachine
+    Properties:
+      FileSystemId: !Ref FileSystem
+      Name: arpsvm
+      RootVolumeSecurityStyle: UNIX
+      Tags:
+        - { Key: Purpose, Value: arp-ems-mail-test }
+  ArpVolume1:
+    Type: AWS::FSx::Volume
+    Properties:
+      Name: arpvol1
+      VolumeType: ONTAP
+      OntapConfiguration:
+        JunctionPath: /arpvol1
+        SizeInMegabytes: "4096"
+        SecurityStyle: UNIX
+        StorageEfficiencyEnabled: "true"
+        StorageVirtualMachineId: !Ref Svm
+        TieringPolicy: { Name: NONE }
+      Tags:
+        - { Key: Purpose, Value: arp-ems-mail-test }
+  ArpVolume2:
+    Type: AWS::FSx::Volume
+    Properties:
+      Name: arpvol2
+      VolumeType: ONTAP
+      OntapConfiguration:
+        JunctionPath: /arpvol2
+        SizeInMegabytes: "4096"
+        SecurityStyle: UNIX
+        StorageEfficiencyEnabled: "true"
+        StorageVirtualMachineId: !Ref Svm
+        TieringPolicy: { Name: NONE }
+      Tags:
+        - { Key: Purpose, Value: arp-ems-mail-test }
+  ArpVolume3:
+    Type: AWS::FSx::Volume
+    Properties:
+      Name: arpvol3
+      VolumeType: ONTAP
+      OntapConfiguration:
+        JunctionPath: /arpvol3
+        SizeInMegabytes: "4096"
+        SecurityStyle: UNIX
+        StorageEfficiencyEnabled: "true"
+        StorageVirtualMachineId: !Ref Svm
+        TieringPolicy: { Name: NONE }
+      Tags:
+        - { Key: Purpose, Value: arp-ems-mail-test }
+
+  # ---- Mail host: Postfix (25 plain, 587 TLS-required), Maildir mailbox, Dovecot IMAP on localhost only ----
+  MailHost:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref LatestAmiId
+      InstanceType: !Ref HostInstanceType
+      SubnetId: !If [HasHostSubnet, !Ref HostSubnetId, !Ref SubnetId]
+      SecurityGroupIds: [!Ref VerificationSecurityGroup]
+      IamInstanceProfile: !Ref HostInstanceProfile
+      MetadataOptions: { HttpTokens: required }
+      Tags:
+        - { Key: Name, Value: arp-ems-mail-host }
+        - { Key: Purpose, Value: arp-ems-mail-test }
+      UserData:
+        Fn::Base64: |
+          #!/bin/bash
+          exec > /var/log/arp-bootstrap.log 2>&1
+          set -x
+          dnf install -y postfix dovecot nfs-utils python3-pip squid
+          id arp-test || useradd -m arp-test
+          IMAP_PW=$(openssl rand -hex 12)
+          echo "arp-test:$IMAP_PW" | chpasswd
+          echo "$IMAP_PW" > /root/.imap_pw
+          chmod 600 /root/.imap_pw
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout /etc/postfix/arp.key -out /etc/postfix/arp.crt -days 30 -subj /CN=arp-test.local
+          chmod 600 /etc/postfix/arp.key
+          postconf -e 'myhostname = arp-test.local' 'mydomain = arp-test.local' 'myorigin = $mydomain'
+          postconf -e 'mydestination = arp-test.local' 'inet_interfaces = all' 'inet_protocols = ipv4'
+          postconf -e 'mynetworks = 127.0.0.0/8' 'home_mailbox = Maildir/'
+          postconf -e 'smtpd_relay_restrictions = permit_mynetworks, reject_unauth_destination'
+          postconf -e 'smtpd_recipient_restrictions = permit_mynetworks, reject_unauth_destination'
+          postconf -e 'smtpd_tls_security_level = may' 'smtpd_tls_cert_file = /etc/postfix/arp.crt' 'smtpd_tls_key_file = /etc/postfix/arp.key'
+          postconf -e 'smtpd_tls_loglevel = 1' 'maillog_file = /var/log/postfix.log'
+          postconf -M 'submission/inet=submission inet n - n - - smtpd'
+          postconf -P 'submission/inet/smtpd_tls_security_level=encrypt'
+          # Verbose SMTP logs for every peer: this host only ever talks to the test file system and relay.
+          postconf -e 'debug_peer_list = 0.0.0.0/0' 'debug_peer_level = 2'
+          postconf -e 'smtpd_sasl_type = dovecot' 'smtpd_sasl_path = private/auth'
+          # 2525: AUTH required, AUTH allowed without TLS. 2526: AUTH required, AUTH offered only after STARTTLS.
+          postconf -M '2525/inet=2525 inet n - n - - smtpd'
+          postconf -P '2525/inet/smtpd_sasl_auth_enable=yes' '2525/inet/smtpd_tls_auth_only=no' '2525/inet/smtpd_tls_security_level=may' '2525/inet/smtpd_relay_restrictions=permit_sasl_authenticated,reject' '2525/inet/smtpd_recipient_restrictions=permit_sasl_authenticated,reject'
+          postconf -M '2526/inet=2526 inet n - n - - smtpd'
+          postconf -P '2526/inet/smtpd_sasl_auth_enable=yes' '2526/inet/smtpd_tls_auth_only=yes' '2526/inet/smtpd_tls_security_level=may' '2526/inet/smtpd_relay_restrictions=permit_sasl_authenticated,reject' '2526/inet/smtpd_recipient_restrictions=permit_sasl_authenticated,reject'
+          cat > /etc/dovecot/local.conf <<'DOVECOT'
+          protocols = imap
+          listen = 127.0.0.1
+          mail_location = maildir:~/Maildir
+          disable_plaintext_auth = no
+          ssl = no
+          auth_mechanisms = plain login
+          service auth {
+            unix_listener /var/spool/postfix/private/auth {
+              mode = 0660
+              user = postfix
+              group = postfix
+            }
+          }
+          DOVECOT
+          systemctl enable --now postfix
+          systemctl enable --now dovecot
+          # HTTP proxy for the webhook-proxy phase (event config -proxy-url). Package defaults: port 3128,
+          # clients in the RFC 1918 ranges allowed, CONNECT only to port 443.
+          systemctl enable --now squid
+          date -u +%FT%TZ > /var/tmp/bootstrap-done
+    DependsOn: [VerificationSecurityGroupSelfIngress]
+
+  RelayHost:
+    Type: AWS::EC2::Instance
+    Condition: HasRelayHost
+    Properties:
+      ImageId: !Ref LatestAmiId
+      InstanceType: t3.small
+      SubnetId: !If [HasHostSubnet, !Ref HostSubnetId, !Ref SubnetId]
+      SecurityGroupIds: [!Ref VerificationSecurityGroup]
+      IamInstanceProfile: !Ref HostInstanceProfile
+      MetadataOptions: { HttpTokens: required }
+      Tags:
+        - { Key: Name, Value: arp-ems-relay-host }
+        - { Key: Purpose, Value: arp-ems-mail-test }
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          exec > /var/log/arp-bootstrap.log 2>&1
+          set -x
+          dnf install -y postfix
+          postconf -e 'myhostname = arp-relay.local' 'mydestination =' 'inet_interfaces = all' 'inet_protocols = ipv4'
+          postconf -e 'mynetworks = 127.0.0.0/8' 'relay_domains = arp-test.local' 'relay_recipient_maps ='
+          postconf -e 'transport_maps = hash:/etc/postfix/transport'
+          postconf -e 'smtp_tls_security_level = encrypt' 'smtp_tls_loglevel = 1' 'maillog_file = /var/log/postfix.log'
+          postconf -e 'smtpd_relay_restrictions = permit_mynetworks, reject_unauth_destination'
+          echo "arp-test.local smtp:[${MailHost.PrivateIp}]:587" > /etc/postfix/transport
+          postmap /etc/postfix/transport
+          systemctl enable --now postfix
+          date -u +%FT%TZ > /var/tmp/bootstrap-done
+
+  # ---- Optional webhook receiver: logs the request (path, query, first 4000 characters of the body); ?fail=1 returns HTTP 500 ----
+  WebhookLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: HasWebhookProbe
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}-ems-webhook
+      RetentionInDays: 1
+  WebhookRole:
+    Type: AWS::IAM::Role
+    Condition: HasWebhookProbe
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: WriteOwnLogGroup
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt WebhookLogGroup.Arn
+      Tags:
+        - { Key: Purpose, Value: arp-ems-mail-test }
+  WebhookFunction:
+    Type: AWS::Lambda::Function
+    Condition: HasWebhookProbe
+    DependsOn: WebhookLogGroup
+    Properties:
+      FunctionName: !Sub ${AWS::StackName}-ems-webhook
+      Runtime: python3.13
+      Handler: index.handler
+      Timeout: 5
+      MemorySize: 128
+      Role: !GetAtt WebhookRole.Arn
+      Code:
+        ZipFile: |
+          import base64, json
+          def handler(event, context):
+              body = event.get("body") or ""
+              if event.get("isBase64Encoded"):
+                  body = base64.b64decode(body).decode("utf-8", "replace")
+              qs = event.get("queryStringParameters") or {}
+              print(json.dumps({"path": event.get("rawPath"), "query": qs,
+                                "source_ip": event.get("requestContext", {}).get("http", {}).get("sourceIp"),
+                                "user_agent": event.get("requestContext", {}).get("http", {}).get("userAgent"),
+                                "body": body[:4000]}))
+              if qs.get("fail") == "1":
+                  return {"statusCode": 500, "body": "forced failure"}
+              return {"statusCode": 200, "body": "ok"}
+      Tags:
+        - { Key: Purpose, Value: arp-ems-mail-test }
+  WebhookUrl:
+    Type: AWS::Lambda::Url
+    Condition: HasWebhookProbe
+    Properties:
+      TargetFunctionArn: !GetAtt WebhookFunction.Arn
+      AuthType: NONE
+  WebhookPermissionUrl:
+    Type: AWS::Lambda::Permission
+    Condition: HasWebhookProbe
+    Properties:
+      FunctionName: !Ref WebhookFunction
+      Action: lambda:InvokeFunctionUrl
+      Principal: "*"
+      FunctionUrlAuthType: NONE
+  WebhookPermissionInvoke:
+    Type: AWS::Lambda::Permission
+    Condition: HasWebhookProbe
+    Properties:
+      FunctionName: !Ref WebhookFunction
+      Action: lambda:InvokeFunction
+      Principal: "*"
+      InvokedViaFunctionUrl: true
+
+Outputs:
+  FileSystemId:
+    Value: !Ref FileSystem
+  ManagementDnsName:
+    Description: ONTAP management endpoint DNS name (REST/SSH). Reachable only inside the VPC.
+    Value: !Sub management.${FileSystem}.fsx.${AWS::Region}.amazonaws.com
+  SvmId:
+    Value: !Ref Svm
+  MailHostInstanceId:
+    Value: !Ref MailHost
+  MailHostPrivateIp:
+    Value: !GetAtt MailHost.PrivateIp
+  MailHostPrivateDnsName:
+    Value: !GetAtt MailHost.PrivateDnsName
+  RelayHostInstanceId:
+    Condition: HasRelayHost
+    Value: !Ref RelayHost
+  RelayHostPrivateIp:
+    Condition: HasRelayHost
+    Value: !GetAtt RelayHost.PrivateIp
+  AdminSecretArn:
+    Value: !Ref FsxAdminSecret
+  WebhookUrlOutput:
+    Condition: HasWebhookProbe
+    Value: !GetAtt WebhookUrl.FunctionUrl
+  WebhookLogGroupName:
+    Condition: HasWebhookProbe
+    Value: !Ref WebhookLogGroup

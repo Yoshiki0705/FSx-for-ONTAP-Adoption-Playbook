@@ -22,6 +22,7 @@ the table of contents; this is the entry point.
 | **No monitoring in place yet** | [Observability route decision tree](../../../ja/reference/decision-trees/observability-route.md) (日本語) | **there is more than one route, and authentication and data residency narrow it first** |
 | **Bringing an on-premises Grafana setup** | [On-premises dashboards do not transfer as they are](../../../ja/domains/observability/notes/on-prem-dashboards-do-not-transfer.md) (日本語) | why they do not, and what is needed to move them |
 | **Extending across accounts or sites** | [Cross-account is a network problem, not an IAM one](../../../ja/domains/observability/notes/cross-account-is-a-network-problem.md) (日本語) | **fixing IAM does not make it reachable.** The obstruction is elsewhere |
+| **Sending EMS events such as ARP/AI detections out by mail or webhook** | [EMS notifications do not leave the preferred subnet directly](../../../ja/domains/observability/notes/ems-notifications-stay-in-the-preferred-subnet.md) (日本語) | **a relay or proxy in the file system's preferred subnet is required.** Architecture diagrams, and the Multi-AZ, TLS and SMTP AUTH constraints. A rebuildable environment is in [`examples/arp-ems-mail-notification/`](../../../../examples/arp-ems-mail-notification/) |
 | **Route 1 (CloudWatch) chosen, with infrastructure managed in Terraform** | [fsxn-monitoring-dashboard Terraform module README](https://github.com/Yoshiki0705/FSx-for-ONTAP-Observability-integrations/blob/main/terraform/fsxn-monitoring-dashboard/README.md) (current) | how to fetch it, the required IAM permissions, and the deploy-to-removal steps. Pin the module with the release tag `terraform-fsxn-monitoring-dashboard-v0.1.1` when fetching. **Verified on a first-generation file system with one HA pair only** |
 
 ---
@@ -38,6 +39,7 @@ the table of contents; this is the entry point.
 | 6 | Which conditions narrow the choice before you make it | [Route choice is bounded by access and authentication](../../../ja/domains/observability/notes/route-choice-is-bounded-by-access-and-auth.md) (日本語) |
 | 7 | What operational risk monitoring itself introduces | [The number of monitored targets sets the blast radius of a lockout](../../../ja/domains/observability/notes/harvest-has-no-remote-write.md#ロック時の影響範囲を決める収集対象数) (日本語) |
 | 8 | Whether request count, HTTP error rate, or request latency is available per S3 Access Point | Amazon S3 documents request metrics filtered by Access Point, but applicability to an Access Point attached to an FSx for ONTAP volume remains **open**. Keep aggregate storage telemetry and [CloudTrail S3 data events](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points-monitoring-logging.html) as separate signals. |
+| 9 | Whether EMS events (an ARP/AI detection, for example) can be sent by mail, syslog or webhook to another subnet or the internet | [EMS notifications do not leave the preferred subnet directly](../../../ja/domains/observability/notes/ems-notifications-stay-in-the-preferred-subnet.md) (日本語) |
 
 ---
 
@@ -99,7 +101,7 @@ Always check the `evidence` field in each note's frontmatter.
 | `field-observation` | Observed once in the field, not reproduced. Do not generalize |
 | `hypothesis` | Reasoned expectation, untested |
 
-**Every note in this module is `documented`.** The claims are confirmed against primary sources, but **they include no measurement by the author.** The "verify in your own environment" section of each note is written as steps for the reader to run.
+**Every note in this module is `documented`, except the [note on where EMS notifications reach](../../../ja/domains/observability/notes/ems-notifications-stay-in-the-preferred-subnet.md) (日本語), which is `verified`.** The `documented` claims are confirmed against primary sources, but **they include no measurement by the author.** The "verify in your own environment" section of each note is written as steps for the reader to run.
 
 See the [Evidence Policy](../../evidence-policy.md) for the full criteria.
 

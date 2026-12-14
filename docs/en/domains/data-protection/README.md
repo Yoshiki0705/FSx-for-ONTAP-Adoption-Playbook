@@ -34,6 +34,7 @@ the table of contents; this is the entry point.
 | 7 | How to read "supported" in vendor material; whether absence from a list means non-support | [Telling a stated exclusion from an absence](notes/third-party-backup-reaches-it-by-another-route.md#telling-a-stated-exclusion-from-an-absence) |
 | 8 | When to choose AWS Backup's logically air-gapped vault as an isolation option, and what must be decided first | [Where the four isolation options keep recovery points](../../../ja/domains/data-protection/notes/aws-backup-air-gapped-vault-as-isolation-option.md) (日本語) |
 | 9 | What remains in Snapshots, at the SnapMirror destination, and in backups after infrequently accessed files are moved to an S3 Glacier storage class and removed, and how to bring them back | [Use cases and integrations for moving files to S3 Glacier and removing them](../../../ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) (日本語) |
+| 10 | Whether only ARP/AI detections can be notified by mail, and how to trigger a detection to test it | [ARP/AI detection is notified by callhome.arw.activity.seen](../../../ja/domains/data-protection/notes/arp-detection-is-notified-by-callhome-arw-activity-seen.md) (日本語). Where the notification can reach: [EMS notifications do not leave the preferred subnet directly](../../../ja/domains/observability/notes/ems-notifications-stay-in-the-preferred-subnet.md) (日本語) |
 
 ---
 

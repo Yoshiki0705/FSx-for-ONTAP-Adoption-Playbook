@@ -1,0 +1,153 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Isolated VPC for the ARP EMS mail verification. Three private subnets (two AZs for the file systems, one
+  separate subnet for the mail hosts) share one private route table with egress through a NAT gateway, so that
+  OS packages and AWS APIs are reachable. Nothing accepts inbound traffic from the internet. Delete when finished.
+
+Parameters:
+  VpcCidr:
+    Type: String
+    Description: A /16 that does not overlap any network in the account, for example the 10.x.0.0/16 you keep for tests
+    AllowedPattern: '^[0-9]{1,3}(\.[0-9]{1,3}){3}/16$'
+  AzA:
+    Type: AWS::EC2::AvailabilityZone::Name
+    Default: ap-northeast-1a
+  AzC:
+    Type: AWS::EC2::AvailabilityZone::Name
+    Default: ap-northeast-1c
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: !Ref VpcCidr
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - { Key: Name, Value: arp-ems-mail-test-vpc }
+        - { Key: Purpose, Value: arp-ems-mail-test }
+
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Ref AzA
+      CidrBlock: !Select [0, !Cidr [!Ref VpcCidr, 8, 8]]
+      Tags:
+        - { Key: Name, Value: arp-ems-public-nat }
+        - { Key: Purpose, Value: arp-ems-mail-test }
+  FsSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Ref AzA
+      CidrBlock: !Select [1, !Cidr [!Ref VpcCidr, 8, 8]]
+      Tags:
+        - { Key: Name, Value: arp-ems-fs-a }
+        - { Key: Purpose, Value: arp-ems-mail-test }
+  FsSubnetC:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Ref AzC
+      CidrBlock: !Select [2, !Cidr [!Ref VpcCidr, 8, 8]]
+      Tags:
+        - { Key: Name, Value: arp-ems-fs-c }
+        - { Key: Purpose, Value: arp-ems-mail-test }
+  MailSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Ref AzC
+      CidrBlock: !Select [3, !Cidr [!Ref VpcCidr, 8, 8]]
+      Tags:
+        - { Key: Name, Value: arp-ems-mail }
+        - { Key: Purpose, Value: arp-ems-mail-test }
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - { Key: Purpose, Value: arp-ems-mail-test }
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref InternetGateway
+  NatEip:
+    Type: AWS::EC2::EIP
+    DependsOn: GatewayAttachment
+    Properties:
+      Domain: vpc
+      Tags:
+        - { Key: Purpose, Value: arp-ems-mail-test }
+  NatGateway:
+    Type: AWS::EC2::NatGateway
+    Properties:
+      SubnetId: !Ref PublicSubnet
+      AllocationId: !GetAtt NatEip.AllocationId
+      Tags:
+        - { Key: Purpose, Value: arp-ems-mail-test }
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags:
+        - { Key: Name, Value: arp-ems-public-rt }
+        - { Key: Purpose, Value: arp-ems-mail-test }
+  PublicDefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+  PublicSubnetRta:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnet
+      RouteTableId: !Ref PublicRouteTable
+
+  PrivateRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags:
+        - { Key: Name, Value: arp-ems-private-rt }
+        - { Key: Purpose, Value: arp-ems-mail-test }
+        # Multi-AZ FSx for ONTAP manages floating-IP routes in route tables tagged this way (documented for CloudFormation).
+        - { Key: AmazonFSx, Value: ManagedByAmazonFSx }
+  PrivateDefaultRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref NatGateway
+  FsSubnetARta:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref FsSubnetA
+      RouteTableId: !Ref PrivateRouteTable
+  FsSubnetCRta:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref FsSubnetC
+      RouteTableId: !Ref PrivateRouteTable
+  MailSubnetRta:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref MailSubnet
+      RouteTableId: !Ref PrivateRouteTable
+
+Outputs:
+  VpcId:
+    Value: !Ref Vpc
+  FsSubnetAId:
+    Value: !Ref FsSubnetA
+  FsSubnetCId:
+    Value: !Ref FsSubnetC
+  MailSubnetId:
+    Value: !Ref MailSubnet
+  PrivateRouteTableId:
+    Value: !Ref PrivateRouteTable
