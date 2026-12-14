@@ -37,6 +37,7 @@
 | 10 | AI のコストはトークン単価だけで決まるか。FSx for ONTAP はどこに効くか | [AI のコストはトークンだけではない](notes/finops-for-ai-adjacent-cost.md) |
 | 11 | Tokenomics という業界標準はいま何を定義しようとしているか | [Tokenomics が定義しようとしているもの](notes/finops-for-ai-adjacent-cost.md#tokenomics-が定義しようとしているもの) |
 | 12 | プロトコルや接続サービスごとにアクセス性・性能・コストはどう変わるか | [AI のアクセス経路別のコストと性能](notes/access-path-cost-and-performance-by-service.md) |
+| 13 | 移行前に階層化の割合と SSD 容量をどう見積もるか（移行元で IDR を使えない場合を含む） | [移行元で測れないときの見積もり方](../../playbooks/01-assess/notes/tiering-ratio-sizing-without-source-idr.md#移行元で測れないときの見積もり方) |
 
 ---
 

@@ -769,6 +769,42 @@
         {"path": "docs/ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md"}
       ],
       "rationale": "The note records that file permissions are not carried into the index, that synced data is readable by every principal holding bedrock:Retrieve, and that the metadata filter is a caller-side condition, not enforcement."
+    },
+    {
+      "id": "wl-idr-on-fsx-ontap",
+      "question": "Can I use ONTAP inactive data reporting (IDR) on FSx for ONTAP to see how much of a volume is cold and how much is already tiered?",
+      "keywords": [
+        {
+          "en": ["inactive data reporting", "IDR", "inactive-user-data"],
+          "ja": ["非アクティブデータレポート", "IDR", "inactive-user-data"]
+        }
+      ],
+      "category": "workload",
+      "scope": "hub",
+      "targets": [
+        {"path": "docs/ja/playbooks/01-assess/notes/tiering-ratio-sizing-without-source-idr.md"}
+      ],
+      "rationale": "The note records that IDR returns values only for none-policy FlexVol volumes on FSx for ONTAP and that tiered data is read from show-footprint or CloudWatch StorageTier."
+    },
+    {
+      "id": "wl-migration-ssd-sizing-without-idr",
+      "question": "I am migrating from FAS/AFF where inactive data reporting cannot run. How do I estimate the cold data ratio and the SSD capacity for FSx for ONTAP?",
+      "keywords": [
+        {
+          "en": ["sizing", "SSD capacity", "SSD sizing"],
+          "ja": ["サイジング", "SSD 容量", "見積もり"]
+        },
+        {
+          "en": ["IDR", "inactive data reporting", "cold data", "tiering ratio"],
+          "ja": ["IDR", "非アクティブデータレポート", "コールド", "階層化の割合"]
+        }
+      ],
+      "category": "workload",
+      "scope": "hub",
+      "targets": [
+        {"path": "docs/ja/playbooks/01-assess/notes/tiering-ratio-sizing-without-source-idr.md", "anchor": "移行元で測れないときの見積もり方"}
+      ],
+      "rationale": "The section compares four sizing methods for sources without IDR and lists the SSD items to add up."
     }
   ]
 }

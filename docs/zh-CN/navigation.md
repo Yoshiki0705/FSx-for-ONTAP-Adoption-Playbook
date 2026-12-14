@@ -55,6 +55,7 @@ graph TD
 | **实测吞吐低于预期** | [判定手上的吞吐数值究竟测了什么](../ja/reference/decision-trees/measured-throughput-triage.md) (日本語) | [提升吞吐的手段比较](../ja/reference/comparison/throughput-levers.md) (日本語) |
 | 已在运行，希望优化性能 | [性能](../en/domains/performance/) (English) | [优化](../en/playbooks/06-optimize/) (English) |
 | 已在运行，希望重新审视成本 | [成本](../en/domains/cost/) (English) | [优化](../en/playbooks/06-optimize/) (English) |
+| **迁移源无法使用非活动数据报告（IDR），但需要估算迁移目标的 SSD 容量和分层比例** | [FSx for ONTAP 的 IDR 只报告 none 策略的卷，以及源端无法测量时的估算方法](../ja/playbooks/01-assess/notes/tiering-ratio-sizing-without-source-idr.md) (日本語) | [分层策略比较](../ja/reference/comparison/tiering-policies.md) (日本語) |
 | **希望决定如何搭建监控** | [监控路径决策树](../ja/reference/decision-trees/observability-route.md) (日本語) | [可观测性](../en/domains/observability/) (English) |
 | **想从自己所属行业出发，弄清该决定什么** | [行业资源图 — 阅读顺序](../ja/reference/industry-resource-map.md#業種から入ったときの読む順序) (日本語) | [行业索引](../ja/reference/industry-resource-map.md#業種別索引) (日本語) |
 | **想从自己的工作负载出发，决定先读哪些笔记** | [按工作负载的入口地图](../en/reference/workload-entry-map.md) (English) | [按工作负载的入口](../en/reference/workload-entry-map.md#entry-points-by-workload) (English) |
