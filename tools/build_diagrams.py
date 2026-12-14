@@ -81,6 +81,12 @@ ICONS = {
     ),
     "disk": "Resource-Icons_{d}/Res_General-Icons/Res_48_{v}/Res_Disk_48_{v}.svg",
     "ec2": "Architecture-Service-Icons_{d}/Arch_Compute/64/Arch_Amazon-EC2_64.svg",
+    # The package names FSx for Windows File Server "WFS" in the file name only; the label carries
+    # the official name.
+    "fsx_windows": "Architecture-Service-Icons_{d}/Arch_Storage/64/Arch_Amazon-FSx-for-WFS_64.svg",
+    "license_manager": (
+        "Architecture-Service-Icons_{d}/Arch_Management-Tools/64/Arch_AWS-License-Manager_64.svg"
+    ),
     "directory_service": (
         "Architecture-Service-Icons_{d}/Arch_Security-Identity/64/"
         "Arch_AWS-Directory-Service_64.svg"
@@ -186,6 +192,8 @@ ICON_SIZE = {
     "aws_backup": 80,
     "disk": 48,
     "ec2": 80,
+    "fsx_windows": 80,
+    "license_manager": 80,
     "directory_service": 80,
     "cloudtrail": 80,
     "cognito": 80,
@@ -367,6 +375,58 @@ def edge_style(ink: str, background: str) -> str:
 # titles, resource descriptions, the footnote — is localized.
 LABELS: dict[str, dict[str, str]] = {
     "aws_cloud": {"ja": "AWS Cloud", "en": "AWS Cloud"},
+    # --- FSLogix profiles on two managed file servers (vdi-fslogix-file-servers) ---
+    "vdi_pc": {"ja": "Amazon EC2<br>（利用者の PC）", "en": "Amazon EC2<br>(user PC)"},
+    "vdi_rdsh": {
+        "ja": "Amazon EC2<br>（RD セッションホスト ×2）",
+        "en": "Amazon EC2<br>(RD Session Host x2)",
+    },
+    "vdi_loadgen": {"ja": "Amazon EC2<br>（DiskSpd）", "en": "Amazon EC2<br>(DiskSpd)"},
+    "vdi_storage_frame": {
+        "ja": "Multi-AZ、SSD 1,024 GiB、512 MBps（両方同じ）",
+        "en": "Multi-AZ, SSD 1,024 GiB, 512 MBps (both the same)",
+    },
+    "vdi_fsx_ontap": {
+        "ja": "Amazon FSx for<br>NetApp ONTAP",
+        "en": "Amazon FSx for<br>NetApp ONTAP",
+    },
+    "vdi_fsx_windows": {
+        "ja": "Amazon FSx for<br>Windows File Server",
+        "en": "Amazon FSx for<br>Windows File Server",
+    },
+    "vdi_ad": {
+        "ja": "AWS Directory Service<br>（Managed Microsoft AD）",
+        "en": "AWS Directory Service<br>(Managed Microsoft AD)",
+    },
+    "vdi_dfs": {
+        "ja": "Amazon EC2<br>（DFS 名前空間 ×2）",
+        "en": "Amazon EC2<br>(DFS Namespaces x2)",
+    },
+    "vdi_license": {
+        "ja": "AWS License Manager<br>（RDS SAL）",
+        "en": "AWS License Manager<br>(RDS SAL)",
+    },
+    "vdi_rdp": {"ja": "RDP", "en": "RDP"},
+    "vdi_smb_profile": {"ja": "SMB（FSLogix の VHDX）", "en": "SMB (FSLogix VHDX)"},
+    "vdi_smb_diskspd": {"ja": "SMB（DiskSpd）", "en": "SMB (DiskSpd)"},
+    "vdi_notes": {
+        "ja": (
+            "<b>補足</b><br><br>"
+            "<b>※1 CA の共有</b><br>30 秒の切断の間、<br>保存は待たされて成功<br><br>"
+            "<b>※2 多数のファイルへの<br>同時の I/O</b><br>両方とも SSD の IOPS<br>（3,072）が上限<br><br>"
+            "<b>※3 1 ファイルの<br>8 KiB ランダム</b><br>FSx for ONTAP<br>　77,912 IOPS<br>"
+            "FSx for Windows<br>　約 925 IOPS<br>　（最初の 3 回）<br>　約 3,120 IOPS<br>　（後の 3 回）<br><br>"
+            "<b>※4 壊れた VHDX の復元</b><br>FSx for ONTAP は<br>Snapshot から 0.5 秒<br>FSx for Windows は<br>シャドウコピーを<br>同じ方法で開けず"
+        ),
+        "en": (
+            "<b>Notes</b><br><br>"
+            "<b>*1 CA shares</b><br>During a 30 s<br>network loss, saves<br>waited and succeeded<br><br>"
+            "<b>*2 I/O to many files</b><br>Both capped by<br>SSD IOPS (3,072)<br><br>"
+            "<b>*3 8 KiB random<br>to one file</b><br>FSx for ONTAP<br>&nbsp;&nbsp;77,912 IOPS<br>"
+            "FSx for Windows<br>&nbsp;&nbsp;about 925 IOPS<br>&nbsp;&nbsp;(first 3 runs)<br>&nbsp;&nbsp;about 3,120 IOPS<br>&nbsp;&nbsp;(later 3 runs)<br><br>"
+            "<b>*4 Broken VHDX restore</b><br>FSx for ONTAP: from<br>a Snapshot in 0.5 s<br>FSx for Windows: the<br>shadow copy did not<br>open the same way"
+        ),
+    },
     # --- multi-AZ block storage design (ebs-multi-az-block-storage-design) ---
     "region_apne1": {"ja": "ap-northeast-1（東京）", "en": "ap-northeast-1 (Tokyo)"},
     "maz_az_active": {
@@ -1515,6 +1575,10 @@ class Edge:
     # enough that it happens more often than it did at 11px.
     label_at: float | None = None
     label_offset: tuple[int, int] | None = None
+    # Corner points of the route. draw.io computes the orthogonal route when the file is drawn and
+    # sometimes adds a short jog right after the source; a corner point pins the shape the figure
+    # needs (an L that leaves sideways and drops onto the target) without a hand-edited file.
+    points: tuple[tuple[int, int], ...] = ()
 
     def style(self, ink: str, background: str) -> str:
         style = edge_style(ink, background)
@@ -1527,15 +1591,21 @@ class Edge:
         return style
 
     def geometry(self) -> list[str]:
-        if self.label_at is None and self.label_offset is None:
+        if self.label_at is None and self.label_offset is None and not self.points:
             return ['          <mxGeometry relative="1" as="geometry" />']
         x = "" if self.label_at is None else f'x="{self.label_at}" '
-        dx, dy = self.label_offset or (0, 0)
-        return [
-            f'          <mxGeometry {x}relative="1" as="geometry">',
-            f'            <mxPoint as="offset" x="{dx}" y="{dy}" />',
-            "          </mxGeometry>",
-        ]
+        lines = [f'          <mxGeometry {x}relative="1" as="geometry">']
+        if self.label_offset is not None:
+            dx, dy = self.label_offset
+            lines.append(f'            <mxPoint as="offset" x="{dx}" y="{dy}" />')
+        if self.points:
+            lines.append('            <Array as="points">')
+            lines.extend(
+                f'              <mxPoint x="{px}" y="{py}" />' for px, py in self.points
+            )
+            lines.append("            </Array>")
+        lines.append("          </mxGeometry>")
+        return lines
 
 
 @dataclass(frozen=True)
@@ -3392,6 +3462,85 @@ def _ebs_adaptive_volumes_trim_check() -> Diagram:
     )
 
 
+def _vdi_fslogix_file_servers() -> Diagram:
+    """The whole validation on one figure: who signs in, where the profile containers live, and what
+    the two file servers share.
+    The user PC signs in to the session hosts over RDP; the session hosts and the DiskSpd client
+    reach both file servers over SMB. The two file systems sit in one frame because they were built
+    to the same configuration and every edge reaches both of them, so the edges land on the frame
+    rather than fanning out to each icon. Directory, namespace and licensing services are drawn
+    without edges: every machine uses them, and drawing those edges would hide the profile path.
+    Each edge leaves its source on the right and drops into the frame to the right of the source's
+    label, so no vertical run crosses a two-line label; each edge label sits on one line to the left
+    of its vertical run, below the first row of labels. Results are short text in the notes column;
+    the same facts are tables in the article.
+    """
+    return Diagram(
+        name="vdi-fslogix-file-servers",
+        diagram_id="vdi-fslogix-file-servers",
+        width=1010,
+        height=770,
+        groups=(
+            Group("aws_cloud", "aws_cloud", 30, 30, 720, 710),
+            Group(
+                "region",
+                "region_apne1",
+                50,
+                75,
+                680,
+                645,
+                gr_icon="group_region",
+                kind="region",
+                dashed=True,
+            ),
+        ),
+        frames=(Frame("storage", "vdi_storage_frame", 180, 360, 530, 180),),
+        notes=(Note("notes", "vdi_notes", 770, 30, 220, 660),),
+        nodes=(
+            Node("pc", "ec2", "vdi_pc", 70, 140),
+            Node("rdsh", "ec2", "vdi_rdsh", 250, 140),
+            Node("loadgen", "ec2", "vdi_loadgen", 445, 140),
+            Node("fsx_ontap", "fsx_ontap", "vdi_fsx_ontap", 270, 410),
+            Node("fsx_windows", "fsx_windows", "vdi_fsx_windows", 530, 410),
+            Node("ad", "directory_service", "vdi_ad", 110, 580),
+            Node("dfs", "ec2", "vdi_dfs", 335, 580),
+            Node("license", "license_manager", "vdi_license", 560, 580),
+        ),
+        edges=(
+            Edge(
+                "e_rdp",
+                "pc",
+                "rdsh",
+                "vdi_rdp",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -14),
+            ),
+            Edge(
+                "e_profile",
+                "rdsh",
+                "storage",
+                "vdi_smb_profile",
+                exit_at=(1.0, 0.75),
+                entry_at=(0.434, 0.0),
+                label_at=0.6,
+                label_offset=(-100, 0),
+            ),
+            Edge(
+                "e_diskspd",
+                "loadgen",
+                "storage",
+                "vdi_smb_diskspd",
+                exit_at=(1.0, 0.75),
+                entry_at=(0.81, 0.0),
+                label_at=0.6,
+                label_offset=(-70, 0),
+                points=((609, 200),),
+            ),
+        ),
+    )
+
+
 DIAGRAMS = (
     _backup_copy(),
     _qos_two_plane(),
@@ -3418,6 +3567,7 @@ DIAGRAMS = (
     _ingest_from_bucket(),
     _ebs_multi_az_block_storage_design(),
     _ebs_adaptive_volumes_trim_check(),
+    _vdi_fslogix_file_servers(),
 )
 
 
