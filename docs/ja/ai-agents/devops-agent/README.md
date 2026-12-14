@@ -1,4 +1,4 @@
-# AWS DevOps Agent を FSx for ONTAP 運用に使う
+# AWS Ops Agent（旧称 AWS DevOps Agent）を FSx for ONTAP 運用に使う
 
 > 本番運用のインシデントを調査・予防するエージェント。FSx for ONTAP は **CloudWatch 経由の監視対象**として重ねる（ONTAP 管理面は MCP を自作して届かせる）。
 
@@ -6,7 +6,7 @@
 
 ---
 
-AWS DevOps Agent を Amazon FSx for NetApp ONTAP の運用に重ねられるかを扱います。**エージェントの仕様は公式ドキュメントで確認済みですが、FSx for ONTAP 運用への適合判断は著者環境での実測ではありません。** どの段落がどちらかは、各節で明示します。
+AWS Ops Agent（旧称 AWS DevOps Agent）を Amazon FSx for NetApp ONTAP の運用に重ねられるかを扱います。AWS は 2026-12-02 の告知で、この名前を使っています（[出典](https://aws.amazon.com/about-aws/whats-new/2026/12/aws-ops-agent-directed-mitigation-plans/)）。旧称は、ユーザーガイドの URL（`devopsagent`）と題、参考資料の題に残っています。このページの機能や提供状態の記述は、改称より前に確認したものです。**エージェントの仕様は公式ドキュメントで確認済みですが、FSx for ONTAP 運用への適合判断は著者環境での実測ではありません。** どの段落がどちらかは、各節で明示します。
 
 ---
 
@@ -14,8 +14,8 @@ AWS DevOps Agent を Amazon FSx for NetApp ONTAP の運用に重ねられるか�
 
 | 内容 | 確度 |
 |---|---|
-| DevOps Agent の用途・信号源・Skills の仕様 | AWS 公式ドキュメントに出典（本ページ末尾）。`documented` 相当 |
-| FSx for ONTAP 運用への適合、どの指標を見るべきか | **未検証。** 著者が DevOps Agent を FSx for ONTAP 環境で動かして得た結果ではありません |
+| Ops Agent の用途・信号源・Skills の仕様 | AWS 公式ドキュメントに出典（本ページ末尾）。`documented` 相当 |
+| FSx for ONTAP 運用への適合、どの指標を見るべきか | **未検証。** 著者が Ops Agent を FSx for ONTAP 環境で動かして得た結果ではありません |
 
 しきい値（「使用率 80% で警告」など）は**書きません**。環境依存で、著者の実測もないためです。代わりに「どの指標を見るか」の観点だけを残します。
 
@@ -23,7 +23,7 @@ AWS DevOps Agent を Amazon FSx for NetApp ONTAP の運用に重ねられるか�
 
 ## DevOps Agent とは（documented）
 
-AWS DevOps Agent は、**本番運用のインシデントを解決・予防し、信頼性と性能を継続的に改善する**フロンティアエージェントです。AWS・マルチクラウド・オンプレミスの環境を対象とします。用途は次の 4 つです。
+AWS Ops Agent は、**本番運用のインシデントを解決・予防し、信頼性と性能を継続的に改善する**フロンティアエージェントです。AWS・マルチクラウド・オンプレミスの環境を対象とします。用途は次の 4 つです。
 
 | 用途 | 何をするか |
 |---|---|
@@ -44,7 +44,7 @@ AWS DevOps Agent は、**本番運用のインシデントを解決・予防し�
 
 ## フェーズごとの使いどころ（適合判断・未検証）
 
-**この節は著者の判断で、実測ではありません。** DevOps Agent の用途（運用）と FSx for ONTAP の管理面の構造から導いたものです。
+**この節は著者の判断で、実測ではありません。** Ops Agent の用途（運用）と FSx for ONTAP の管理面の構造から導いたものです。
 
 | フェーズ | FSx for ONTAP 運用で何ができるか | 根拠（未検証） |
 |---|---|---|
@@ -56,13 +56,13 @@ AWS DevOps Agent は、**本番運用のインシデントを解決・予防し�
 
 FSx for ONTAP には AWS 管理面（CloudWatch メトリクス、Amazon FSx の API）と ONTAP 管理面（ONTAP REST API）という 2 つの真実の源があります。これは [ONTAP 側の設定に届く経路の比較](../../reference/comparison/ontap-configuration-routes.md) や [この設定はどこから作るか](../../reference/decision-trees/where-a-setting-is-created.md) で扱っている通りです。
 
-DevOps Agent が既定で見るのは **AWS 管理面（CloudWatch）側**です。ONTAP 管理面の指標（アグリゲート使用率、SnapMirror の遅延、qtree quota、CIFS セッションなど）を取りに行くには、**ONTAP REST API を叩くカスタム MCP サーバと、それを呼ぶ Skill を自作する**必要があります。DevOps Agent が ONTAP REST を直接叩く組み込み機能を持つかは、公式ドキュメントでは確認できていません。
+Ops Agent が既定で見るのは **AWS 管理面（CloudWatch）側**です。ONTAP 管理面の指標（アグリゲート使用率、SnapMirror の遅延、qtree quota、CIFS セッションなど）を取りに行くには、**ONTAP REST API を叩くカスタム MCP サーバと、それを呼ぶ Skill を自作する**必要があります。Ops Agent が ONTAP REST を直接叩く組み込み機能を持つかは、公式ドキュメントでは確認できていません。
 
 ---
 
 ## スキルとメモリの分担（documented）
 
-**DevOps Agent に外から知識を与える口は 2 系統あります。** スキルは「どう調べるか（手続き的知識）」、メモリは「判断に使う知識（情報的知識）」で、公式ドキュメントでも役割が分けられています。FSx for ONTAP の運用知識をどちらに載せるかで、書き方と更新の仕方が変わります。
+**Ops Agent に外から知識を与える口は 2 系統あります。** スキルは「どう調べるか（手続き的知識）」、メモリは「判断に使う知識（情報的知識）」で、公式ドキュメントでも役割が分けられています。FSx for ONTAP の運用知識をどちらに載せるかで、書き方と更新の仕方が変わります。
 
 | 系統 | 与える知識 | FSx for ONTAP での例 |
 |---|---|---|
@@ -75,7 +75,7 @@ DevOps Agent が既定で見るのは **AWS 管理面（CloudWatch）側**です
 |---|---|---|---|
 | AWS 提供スキル | AWS | 不可（内部・非公開） | 標準的な調査の土台。カスタムスキルが 1 つも無くても常に効く |
 | カスタムスキル | ユーザー | 可 | 組織固有の手順を教える。この後の節で扱う |
-| 学習済みスキル | DevOps Agent | 自動更新（メモリへ移行中） | 環境を自動で学ぶ。Agent Space Understanding / Code Dependencies / Pipeline Topology / ツールの使い方の蓄積（Tool Use）の 4 種 |
+| 学習済みスキル | Ops Agent | 自動更新（メモリへ移行中） | 環境を自動で学ぶ。Agent Space Understanding / Code Dependencies / Pipeline Topology / ツールの使い方の蓄積（Tool Use）の 4 種 |
 
 **FSx for ONTAP 向けに人が書くのはカスタムスキルです。** 学習済みスキルは自動で育つもので、AWS 提供スキルは触れません。以下、カスタムスキルの仕様を扱います。
 
@@ -83,7 +83,7 @@ DevOps Agent が既定で見るのは **AWS 管理面（CloudWatch）側**です
 
 ## Skills の仕様（documented）
 
-DevOps Agent の Skills は、エージェントに調査手順とドメイン知識を持たせるモジュールです。以下は公式ドキュメントに基づきます。
+Ops Agent の Skills は、エージェントに調査手順とドメイン知識を持たせるモジュールです。以下は公式ドキュメントに基づきます。
 
 | 制約 | 内容 |
 |---|---|
@@ -95,7 +95,7 @@ DevOps Agent の Skills は、エージェントに調査手順とドメイン�
 | 手順の形 | 自由記述ではなく決定木・ステップ手順で書く（アラーム状態確認 → メトリクス分析 → 根本原因 → 所見要約） |
 | 取り込み | GitHub リポジトリのディレクトリ URL から import できる。バージョン管理と相性が良い |
 
-**このリポジトリの Skills（Kiro の `.kiro/skills/`）とは別物です。** ここで言う Skills は DevOps Agent 専用で、上の制約が効きます。
+**このリポジトリの Skills（Kiro の `.kiro/skills/`）とは別物です。** ここで言う Skills は Ops Agent 専用で、上の制約が効きます。
 
 ---
 
@@ -137,7 +137,7 @@ DevOps Agent の Skills は、エージェントに調査手順とドメイン�
 ## 関連
 
 - [AI エージェントのジャンル入口](../README.md)
-- [観測性 — 監視経路の選定](../../domains/observability/) — DevOps Agent が見る CloudWatch 経路を含む収集経路の選び方
+- [観測性 — 監視経路の選定](../../domains/observability/) — Ops Agent が見る CloudWatch 経路を含む収集経路の選び方
 - [ONTAP 側の設定に届く経路の比較](../../reference/comparison/ontap-configuration-routes.md) — MCP で ONTAP REST を叩く前提の背景
 
 ---
