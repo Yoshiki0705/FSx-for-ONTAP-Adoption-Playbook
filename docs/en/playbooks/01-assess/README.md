@@ -30,6 +30,7 @@ the table of contents; this is the entry point.
 | 5 | How to measure a baseline for performance requirements | [Record it so it stays comparable](../../playbooks/01-assess/notes/counting-bytes-is-not-counting-files.md#capturing-a-performance-baseline-in-comparable-form) |
 | 6 | What additional numbers to collect when the source is SaaS / cloud storage | [Numbers to collect during Assess](../03-migrate/notes/saas-source-migration-scoping.md#3-numbers-to-collect-during-assess) |
 | 7 | How to judge whether FSx for ONTAP suits a high-file-count workload | [Fit depends on the shape of the namespace](../../playbooks/01-assess/notes/file-count-fit-depends-on-namespace-shape.md) |
+| 8 | How to estimate the tiering ratio and SSD capacity when the source cannot run inactive data reporting | [IDR on FSx for ONTAP covers only none-policy volumes](../../../ja/playbooks/01-assess/notes/tiering-ratio-sizing-without-source-idr.md) (日本語) |
 
 ---
 

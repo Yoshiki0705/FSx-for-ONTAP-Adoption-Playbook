@@ -89,6 +89,7 @@ Tier 1 の初回案内は 8 言語、Tier 2 のモジュールハブは日本語
 |---|---|
 | [容量が余っていても書けなくなる](docs/ja/playbooks/01-assess/notes/counting-bytes-is-not-counting-files.md) | AWS の文書は、648 GiB 以上のボリュームの inode の数が既定で 21,251,126 個に頭打ちになると記載しています。2026-08-06 の観測では、1 TiB と 2 TiB のボリュームで inode の数が容量に比例し、頭打ちになっていませんでした。自環境の値を確認します |
 | [高ファイル数のワークロードに合うかは名前空間の形で決まる](docs/ja/playbooks/01-assess/notes/file-count-fit-depends-on-namespace-shape.md) | 総ファイル数では決まりません。inode・最大ディレクトリ・操作の集中を別々に見積もります |
+| [FSx for ONTAP の IDR は none のボリュームだけを報告する](docs/ja/playbooks/01-assess/notes/tiering-ratio-sizing-without-source-idr.md) | 非アクティブデータレポートで階層化の割合を読めるのは `none` のボリュームだけです。移行元で測れないときの SSD 容量の見積もり方を 4 つ比べます |
 | [デプロイタイプは一度しか決められない](docs/ja/playbooks/02-design/notes/deployment-type-is-decided-once.md) | 可用性の選択がスケールアウトの上限も決めます。Multi-AZ は HA ペア 1 組で固定です |
 | [ACL 保持は権限の問題であってツールの問題ではない](docs/ja/playbooks/03-migrate/notes/preserving-acls-during-migration.md) | 既定値のまま実行すると ACL が黙って落ち、それでも「成功」で終わります |
 | [切り戻せる時点はクライアントが書き始めた瞬間に閉じる](docs/ja/playbooks/03-migrate/notes/where-the-rollback-window-closes.md) | 「切り替えを戻す」操作は存在しません。差分同期は共通 Snapshot に依存します |

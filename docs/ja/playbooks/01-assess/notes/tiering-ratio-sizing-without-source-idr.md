@@ -12,7 +12,7 @@ lang: ja
 
 # FSx for ONTAP で非アクティブデータレポートを使い、階層化の割合を確認できるか？
 
-一部だけ確認できます。Amazon FSx for NetApp ONTAP のアグリゲートは FabricPool として動いていて、非アクティブデータレポート（Inactive Data Reporting、以下 IDR）の値を読めます。ただし値が出るのは、階層化ポリシーが `none` で、31 日が過ぎた FlexVol ボリュームだけです。`auto` や `snapshot-only` のボリュームについて IDR は何も返しません。すでに容量プールへ移った割合は、IDR ではなく `volume show-footprint` か Amazon CloudWatch の階層別メトリクスで読みます。
+一部だけ確認できます。Amazon FSx for NetApp ONTAP のアグリゲートは FabricPool として動いていて、非アクティブデータレポート（Inactive Data Reporting、以下 IDR）の値を読めます。ただし値が出るのは、階層化ポリシーが `none` で、31 日が過ぎた FlexVol ボリュームだけです。`auto` や `snapshot-only` のボリュームについて IDR は何も返しません。すでに容量プールへ移った割合は、IDR ではなく `volume show-footprint` か Amazon CloudWatch の階層別メトリクスで読みます。移行元の FAS / AFF で IDR を使えないときに、移行先の SSD 容量をサイジングする 4 つの方法も比べています。
 
 ## このノートで学べること
 

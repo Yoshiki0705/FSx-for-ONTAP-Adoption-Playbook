@@ -245,6 +245,7 @@ FlexGroup では、階層化ポリシーは FlexGroup の単位で設定し、�
 
 ## 関連ドキュメント
 
+- [FSx for ONTAP の IDR は none のボリュームだけを報告する](../../playbooks/01-assess/notes/tiering-ratio-sizing-without-source-idr.md) — 階層化できる量とすでに移った量の読み方、移行前の SSD 容量の見積もり
 - [比較マトリクス](README.md) — このディレクトリのハブ
 - [階層化の既定値は作成方法で違う](../../playbooks/06-optimize/notes/tiering-defaults-differ-by-creation-method.md) — 既定値の差と変更順序
 - [課金は「確保した量」と「使った量」に分かれる](../../domains/cost/notes/provisioned-versus-consumed.md) — リクエスト課金の位置づけ

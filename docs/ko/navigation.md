@@ -55,6 +55,7 @@ graph TD
 | **측정한 스루풋이 예상보다 낮다** | [손에 있는 스루풋 값이 무엇을 측정한 것인지 판정한다](../ja/reference/decision-trees/measured-throughput-triage.md) (日本語) | [스루풋을 올리는 수단 비교](../ja/reference/comparison/throughput-levers.md) (日本語) |
 | 이미 운영 중이며 성능을 개선하고 싶다 | [성능](../en/domains/performance/) (English) | [최적화](../en/playbooks/06-optimize/) (English) |
 | 이미 운영 중이며 비용을 재검토하고 싶다 | [비용](../en/domains/cost/) (English) | [최적화](../en/playbooks/06-optimize/) (English) |
+| **이전 원본에서 비활성 데이터 보고(IDR)를 사용할 수 없지만, 이전 대상의 SSD 용량과 계층화 비율을 추정하고 싶다** | [FSx for ONTAP의 IDR은 none 볼륨만 보고하며, 원본에서 측정할 수 없을 때의 추정 방법](../ja/playbooks/01-assess/notes/tiering-ratio-sizing-without-source-idr.md) (日本語) | [계층화 정책 비교](../ja/reference/comparison/tiering-policies.md) (日本語) |
 | **모니터링을 어떻게 구성할지 정하고 싶다** | [모니터링 경로 결정 트리](../ja/reference/decision-trees/observability-route.md) (日本語) | [가관측성](../en/domains/observability/) (English) |
 | **자신의 업종에서 무엇을 결정해야 할지 알고 싶다** | [업종별 리소스 맵 — 읽는 순서](../ja/reference/industry-resource-map.md#業種から入ったときの読む順序) (日本語) | [업종별 색인](../ja/reference/industry-resource-map.md#業種別索引) (日本語) |
 | **자신의 워크로드에서 먼저 읽을 노트를 정하고 싶다** | [워크로드별 진입 맵](../en/reference/workload-entry-map.md) (English) | [워크로드별 진입점](../en/reference/workload-entry-map.md#entry-points-by-workload) (English) |
