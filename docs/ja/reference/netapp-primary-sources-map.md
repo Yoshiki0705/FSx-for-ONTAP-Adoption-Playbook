@@ -51,7 +51,7 @@ lang: ja
 | 論点 | 資料 | 何に答えるか / いつ読むか |
 |---|---|---|
 | FSx for ONTAP の性能の決まり方（スループットキャパシティ、SSD IOPS、ネットワーク） | [AWS: Amazon FSx for NetApp ONTAP performance](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/performance.html) | サイジング時。何がスループットの上限を決めるか |
-| ストレージ階層とティアリングポリシー（SSD / Capacity Pool） | [AWS: FSx for ONTAP best practices (Prescriptive Guidance)](https://docs.aws.amazon.com/prescriptive-guidance/latest/fsx-ontap-enterprise-deployment/best-practices.html) | コスト最適化と性能のトレードオフを設計するとき <!-- allow:sales-vocabulary 出典ページの正式名称に best practices を含む --> |
+| ストレージ階層とティアリングポリシー（SSD / Capacity Pool） | [AWS: Amazon FSx for NetApp ONTAP storage tiers](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/storage-tiers.html) | SSD と Capacity Pool の使い分けを設計するとき |
 | FlexGroup の構成とデータ配置（作成時にバランスし、その後は再配置しない） | [NetApp Technical Report TR-4571: FlexGroup volumes best practices](https://www.netapp.com/media/12385-tr4571.pdf) （PDF） | Cache ボリュームは常に FlexGroup のため、高ファイル数ワークロードの配置を設計するとき。PDF のため所在ポインタとして掲載 <!-- allow:sales-vocabulary TR-4571 の正式名称に best practices を含む --> |
 | export-policy によるアクセス制御の設計 | [AWS Storage Blog: Restrict access using export policies](https://aws.amazon.com/blogs/storage/restrict-access-to-your-amazon-fsx-for-netapp-ontap-volumes-using-export-policies) | NFS アクセス制御を設計するとき。rule の順序と RO/RW の意味 |
 | QoS による throughput ceiling / floor | [NetApp: Set a throughput ceiling with QoS](https://docs.netapp.com/us-en/ontap/performance-admin/set-throughput-ceiling-qos-task.html) | ワークロードごとに上限・下限を設計するとき |
