@@ -282,7 +282,7 @@ Stop immediately on any of the following.
 - [NetApp: Create ONTAP FlexCache volumes](https://docs.netapp.com/us-en/ontap/flexcache/create-volume-task.html)
 - [NetApp: FlexCache accelerate data access concept](https://docs.netapp.com/us-en/ontap/flexcache/accelerate-data-access-concept.html)
 - [NetApp TR-4743: FlexCache in ONTAP](https://docs.netapp.com/us-en/ontap-technical-reports/nas-containers.html)
-- [NetApp TR-4571: ONTAP FlexGroup volumes](https://docs.netapp.com/us-en/ontap-technical-reports/flexgroup-volumes.html)
+- [NetApp: ONTAP FlexCache and FlexGroup volume technical reports](https://docs.netapp.com/us-en/ontap-technical-reports/nas-containers.html)
 
 <!-- lang-switcher:start -->
 🌐 [日本語](../../ja/reference/flexcache-cli-nfs-simplified.md) | [English](flexcache-cli-nfs-simplified.md) | [🏠 Repository home](../README.md)
