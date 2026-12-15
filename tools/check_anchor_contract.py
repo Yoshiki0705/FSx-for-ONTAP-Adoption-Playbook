@@ -91,6 +91,17 @@ GCNV_PEERING_NOTES = (
     "docs/en/reference/gcp-to-fsx-ontap-peering-and-replication-open-items.md",
 )
 
+# Cited without a fragment from `S3-Burst-on-ONTAP-Files`' finops comparison and its S3 Files versus
+# FlexCache verification record, as the Hub-side bodies of three data-utilization notes. The citing
+# side links the files, not sections, so all three are path-only: a heading rename breaks nothing for
+# it, a file move breaks it. Its gate refuses a citation into a document this contract does not list,
+# which is what failed its scheduled link check. Named once because both PATH_ONLY and
+# tracked_files() need it.
+S3_COPY_NOTES = (
+    "docs/ja/domains/data-utilization/notes/s3-access-points-server-side-copy-use-cases.md",
+    "docs/ja/domains/data-utilization/notes/s3-access-points-write-read-over-nfs-versions.md",
+    "docs/ja/domains/data-utilization/notes/s3-files-and-access-points-bridged-by-copy.md",
+)
 # Cited from outside by path only, with no fragment. Declared rather than inferred: this repository
 # cannot see the citing side, so only the citing repository knows which form it uses.
 PATH_ONLY = frozenset(
@@ -98,6 +109,7 @@ PATH_ONLY = frozenset(
         *PROTOCOL_TIERING_NOTES,
         *DP_SECURITY_NOTES,
         *GCNV_PEERING_NOTES,
+        *S3_COPY_NOTES,
         "docs/ja/reference/decision-trees/access-point-authorization.md",
         "docs/ja/navigation.md",
         "docs/en/README.md",
@@ -280,6 +292,7 @@ def tracked_files() -> list[Path]:
         *(ROOT / rel for rel in PROTOCOL_TIERING_NOTES),
         *(ROOT / rel for rel in DP_SECURITY_NOTES),
         *(ROOT / rel for rel in GCNV_PEERING_NOTES),
+        *(ROOT / rel for rel in S3_COPY_NOTES),
     ]
 
 

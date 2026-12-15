@@ -83,6 +83,9 @@ docs/ja/domains/data-protection/notes/snaplock-and-layered-ransomware-readiness.
 docs/ja/domains/data-utilization/notes/fpolicy-fits-by-how-writes-land.md
 docs/ja/domains/data-utilization/notes/reaching-data-without-copies.md
 docs/ja/domains/data-utilization/notes/s3-access-point-constraints.md
+docs/ja/domains/data-utilization/notes/s3-access-points-server-side-copy-use-cases.md
+docs/ja/domains/data-utilization/notes/s3-access-points-write-read-over-nfs-versions.md
+docs/ja/domains/data-utilization/notes/s3-files-and-access-points-bridged-by-copy.md
 docs/ja/domains/performance/notes/a-single-connection-measures-the-client.md#ブロックの値をこの表に並べる条件
 docs/ja/domains/performance/notes/directory-size-is-capped-separately-from-file-count.md
 docs/ja/domains/performance/notes/flexgroup-balances-at-file-creation-not-afterward.md
