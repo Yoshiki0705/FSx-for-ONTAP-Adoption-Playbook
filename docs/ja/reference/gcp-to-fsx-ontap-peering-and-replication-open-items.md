@@ -99,7 +99,7 @@ Expiry predicate: <documented-expiry-field-and-condition>
 >
 > GCNV の公開ドキュメントは、Cache の作成インターフェース（`gcloud beta netapp volumes create` の `--cache-parameters`）、作成後の確認（`gcloud beta netapp volumes describe` が返す `cacheParameters.cacheState`）、削除の前提（write-back を有効にしている場合は先に無効化）を記載しています（2026-11-03 に確認。[GCNV の公開インターフェース](#gcnv-の公開インターフェース)）。非公開の記録の `Creation interface` と `Post-state query` の欄は、この資料に対応付けて埋められます。
 >
-> 一方、このリポジトリから参照できる実行記録はありません。FSx for ONTAP を Origin、GCNV（ONTAP モード）を Cache とする向きについては、別リポジトリ S3-Burst-on-ONTAP-Files の `docs/ja/verification/flexcache-gcnv-data-path.md` に、2026-12-17 に 1 回実機で測定した記録があります（HA VPN、NFS・SMB・S3 Access Points。1 回の観測で、一般化しません。[クロスクラウドのノート](../domains/data-utilization/notes/cross-cloud-analytics-without-extra-copies.md#構成ごとの確認状況)に要約）。このリポジトリの記録にあるのは、FlexCache 用の origin volume を SnapMirror 用 volume と分けて FSx for ONTAP 側に用意し、SVM ピアリングの applications に `flexcache` を含めたところまでです。cache volume の所有者、origin/cache の exact resource identity、read/write モード、作成後の cache state は、実環境で確認した記録がありません。
+> 一方、このリポジトリから参照できる実行記録はありません。FSx for ONTAP を Origin、GCNV（ONTAP モード）を Cache とする向きについては、別リポジトリ S3-Burst-on-ONTAP-Files の [`docs/ja/verification/flexcache-gcnv-data-path.md`](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/8a360f2b0889cab0715619d2c57598f27a57920a/docs/ja/verification/flexcache-gcnv-data-path.md) に、2026-12-17 に 1 回実機で測定した記録があります（HA VPN、NFS・SMB・S3 Access Points。1 回の観測で、一般化しません。[クロスクラウドのノート](../domains/data-utilization/notes/cross-cloud-analytics-without-extra-copies.md#構成ごとの確認状況)に要約）。このリポジトリの記録にあるのは、FlexCache 用の origin volume を SnapMirror 用 volume と分けて FSx for ONTAP 側に用意し、SVM ピアリングの applications に `flexcache` を含めたところまでです。cache volume の所有者、origin/cache の exact resource identity、read/write モード、作成後の cache state は、実環境で確認した記録がありません。
 
 FlexCache を開始する前に、次の表の値を確定します。
 
@@ -117,7 +117,7 @@ FlexCache を開始する前に、次の表の値を確定します。
 
 ### 2026-12-17 の実機確認（別リポジトリの測定の転記）
 
-転記元は、S3-Burst-on-ONTAP-Files の `docs/ja/verification/flexcache-gcnv-data-path.md` です（測定日 2026-12-17、1 回の実施）。環境は、Origin が FSx for ONTAP（ap-northeast-1、SINGLE_AZ_1、ONTAP 9.18.1P6）、Cache が GCNV の ONTAP モード（asia-northeast1、Flex サービスレベル、1,024 GiB のストレージ プール）です。この節の内容は 1 回の観測で、ほかの環境や条件へ一般化しません。このノートの `evidence` は `documented` のままで、この節で引き上げません。
+転記元は、S3-Burst-on-ONTAP-Files の [`docs/ja/verification/flexcache-gcnv-data-path.md`](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/8a360f2b0889cab0715619d2c57598f27a57920a/docs/ja/verification/flexcache-gcnv-data-path.md) です（測定日 2026-12-17、1 回の実施）。環境は、Origin が FSx for ONTAP（ap-northeast-1、SINGLE_AZ_1、ONTAP 9.18.1P6）、Cache が GCNV の ONTAP モード（asia-northeast1、Flex サービスレベル、1,024 GiB のストレージ プール）です。この節の内容は 1 回の観測で、ほかの環境や条件へ一般化しません。このノートの `evidence` は `documented` のままで、この節で引き上げません。
 
 経路の構成は、次の順序で作りました。
 
