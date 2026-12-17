@@ -10,7 +10,7 @@ Environment (written to /etc/arp-verify.env by run.sh, or exported):
 
 Sub-commands:
   setup | p1 | p2-prepare | p2-run | p2-observe <iso-until> | p2-collect
-  check-dns | check-dns-config | check-tls-relay | check-imap | diag | auth-tests | dns-tests | unreachable | syslog-stall | restore-attempt | fetch <file> <offset> <len> | pack
+  check-dns | check-dns-config | check-tls-relay | check-imap | diag | auth-tests | dns-tests | unreachable | syslog-stall | syslog-capture | tcpdump-probe | restore-attempt | fetch <file> <offset> <len> | pack
 """
 import base64, datetime, email, glob, imaplib, json, os, random, re, socket, ssl
 import subprocess, sys, threading, time, urllib.error, urllib.request
@@ -663,6 +663,81 @@ def phase_syslog_stall(o):
     stop.set()
 
 
+def phase_syslog_capture(o):
+    """The syslog-stall test with packet captures on both sides and the ONTAP configuration and log outputs.
+
+    Receiver side: tcpdump on this host for UDP 514 and TCP 6514. ONTAP side: `debug network tcpdump` on e0e
+    (diagnostic privilege through the REST private CLI, `privilege_level=diagnostic`), written to the first test
+    volume, which this host mounts over NFS. The volumes come from the template; this phase does not enable ARP.
+    Writes syslog_tls_udp.pcap and syslog_stall_ontap.trc under /var/tmp/evidence.
+    """
+    out("SYSLOG_CAPTURE %s" % ts())
+    # a previous run of this phase may have left its objects behind
+    c, j = o.call("GET", "event/notification", "fields=ID", show=False)
+    for r in j.get("records", []):
+        o.call("DELETE", "event/notification", "ID=%s" % r["ID"], show=False)
+    for d in ("sl-udp", "sl-tls"):
+        o.call("DELETE", "event/notification/destination", "name=%s" % d, show=False)
+    o.call("DELETE", "event/filter", "filter-name=syslog-test", show=False)
+    subprocess.run(["dnf", "install", "-y", "tcpdump"], capture_output=True)
+    vol = VOLS[0]
+    code, j = o.call("GET", "network/interface", "vserver=%s&fields=lif,address,service-policy" % SVM, show=False)
+    nfs = [r["address"] for r in j.get("records", []) if r.get("service_policy") == "default-data-files"]
+    os.makedirs("/mnt/" + vol, exist_ok=True)
+    r = subprocess.run(["mount", "-t", "nfs", "-o", "vers=4.1", "%s:/%s" % (nfs[0], vol), "/mnt/" + vol], capture_output=True, text=True)
+    out("mount %s rc=%s %s" % (vol, r.returncode, r.stderr.strip()[:100]))
+    o.call("PATCH", "volume", "vserver=%s&volume=%s" % (SVM, vol), body={"snapshot_policy": "none"})
+    code, j = o.call("GET", "node", "fields=node", show=False)
+    nodes = sorted(r["node"] for r in j.get("records", []))
+    out("NODES %s" % nodes)
+    node = nodes[0]
+    pcap = "/var/tmp/evidence/syslog_tls_udp.pcap"
+    tcp = subprocess.Popen(["tcpdump", "-i", "any", "-s", "0", "-nn", "-w", pcap, "tcp port 6514 or udp port 514"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    out("HOST_TCPDUMP started %s pid=%s" % (ts(), tcp.pid))
+    trace = "syslog_stall_ontap.trc"
+    code, j = o.call("POST", "debug/network/tcpdump/start", "privilege_level=diagnostic",
+                     body={"node": node, "ipspace": "Default", "pass_through": "-i e0e -w /clus/%s/%s/%s" % (SVM, vol, trace)})
+    out("ONTAP_TCPDUMP start %s http=%s" % (ts(), code))
+    code, j = o.call("GET", "debug/network/tcpdump", "privilege_level=diagnostic")
+    t0 = ts()
+    time.sleep(3)
+    try:
+        phase_syslog_stall(o)
+    finally:
+        out("SYSLOG_STALL_DONE %s" % ts())
+        code, j = o.call("POST", "debug/network/tcpdump/stop", "privilege_level=diagnostic", body={"node": node, "ipspace": "Default", "port": "e0e"})
+        out("ONTAP_TCPDUMP stop %s http=%s" % (ts(), code))
+        time.sleep(3)
+        tcp.terminate(); tcp.wait(timeout=10)
+        out("HOST_TCPDUMP stopped %s size=%s" % (ts(), os.path.getsize(pcap) if os.path.exists(pcap) else None))
+    t1 = ts()
+    o.call("GET", "event/notification/destination", "name=sl-*&fields=name,type,syslog,syslog-port,syslog-transport,syslog-message-format")
+    o.call("GET", "event/notification", "fields=filter-name,destinations")
+    o.call("GET", "event/filter", "filter-name=syslog-test&fields=filter-name,position,type,message-name,severity,snmp-trap-type")
+    code, j = o.call("POST", "event/notification/destination/check", "privilege_level=diagnostic", body={"node": node, "destination_name": "sl-tls"})
+    code, j = o.call("GET", "event/log", "severity=*&time=>%s&fields=time,node,seqnum,severity,message-name" % t0, show=False)
+    recs = sorted(j.get("records", []), key=lambda r: r["time"])
+    out("EVENT_LOG %s .. %s records=%d" % (t0, t1, len(recs)))
+    for r in recs:
+        out("EVENT_LOG %s %s seq=%s %s %s" % (r["time"], r["node"][-3:], r["seqnum"], r["severity"], r["message_name"]))
+    for f in glob.glob("/mnt/%s/%s*" % (vol, trace.rsplit(".", 1)[0]))  + glob.glob("/mnt/%s/*.trc" % vol):
+        dst = "/var/tmp/evidence/" + os.path.basename(f)
+        subprocess.run(["cp", f, dst]); out("COPIED %s size=%s" % (os.path.basename(f), os.path.getsize(dst)))
+    subprocess.run(["umount", "/mnt/" + vol], capture_output=True)
+
+
+def phase_tcpdump_probe(o):
+    """Checks that the diagnostic-privilege tcpdump start/stop and `event notification destination check` work."""
+    code, j = o.call("GET", "node", "fields=node", show=False)
+    node = sorted(r["node"] for r in j.get("records", []))[0]
+    o.call("POST", "debug/network/tcpdump/start", "privilege_level=diagnostic", body={"node": node, "ipspace": "Default", "pass_through": "-i e0e -c 10 -w /clus/%s/%s/probe.trc" % (SVM, VOLS[0])})
+    o.call("GET", "debug/network/tcpdump", "privilege_level=diagnostic")
+    o.call("POST", "debug/network/tcpdump/stop", "privilege_level=diagnostic", body={"node": node, "ipspace": "Default", "port": "e0e"})
+    o.call("GET", "event/notification/destination", "name=sl-*&fields=name,type,syslog,syslog-port,syslog-transport,syslog-message-format")
+    o.call("POST", "event/notification/destination/check", "privilege_level=diagnostic", body={"node": node, "destination_name": "sl-tls"})
+
+
 def phase_restore_attempt(o):
     out("RESTORE_ATTEMPT %s (original values: mail_server=localhost, mail_from=admin@localhost)" % ts())
     for target in ("localhost", "localhost:25"):
@@ -713,6 +788,8 @@ def main():
     elif cmd == "check-imap": phase_check_imap(o)
     elif cmd == "syslog-stall": phase_syslog_stall(o)
     elif cmd == "restore-attempt": phase_restore_attempt(o)
+    elif cmd == "syslog-capture": phase_syslog_capture(o)
+    elif cmd == "tcpdump-probe": phase_tcpdump_probe(o)
     else:
         raise SystemExit("unknown sub-command " + cmd)
 
