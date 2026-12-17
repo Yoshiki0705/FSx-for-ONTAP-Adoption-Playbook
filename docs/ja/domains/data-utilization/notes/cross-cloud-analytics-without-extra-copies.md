@@ -15,12 +15,12 @@ lang: ja
 
 - クロスクラウド・クロスリージョン分析で、エグレスと遅延と障害点を増やす構造と、それを避ける設計原則（書き込みはローカル・短く、クロスクラウドは読み取り側）
 - その原則を ONTAP のデータモビリティ（SnapMirror / FlexCache）にあてはめたときに、FSx for ONTAP 内・オンプレミス連携で引ける範囲
-- 他クラウドの ONTAP ベースサービス（Google Cloud NetApp Volumes, Azure NetApp Files）と FSx for ONTAP で組む FlexCache について、向きごとの公式ドキュメントの記載と、公開できる実機記録がないこと
+- 他クラウドの ONTAP ベースサービス（Google Cloud NetApp Volumes, Azure NetApp Files）と FSx for ONTAP で組む FlexCache について、向きごとの公式ドキュメントの記載と、実機の記録がある向き（FSx for ONTAP を Origin、GCNV を Cache とする 1 回の測定）とない向き
 
 ## このノートが答えないこと
 
 - 特定のエグレス単価やリージョン間転送料の実額（[課金の構造](../../cost/notes/provisioned-versus-consumed.md)と各社の料金ページ）
-- 他クラウドの ONTAP サービスと組む FlexCache の実機挙動（読み取り性能、書き込み、Origin 更新時の整合）。公開できる実機記録がないため、本文は公式ドキュメントの記載だけを扱います
+- 他クラウドの ONTAP サービスと組む FlexCache の実機挙動（読み取り性能、書き込み、Origin 更新時の整合）。本文は公式ドキュメントの記載を扱い、実機の測定値は Spoke の記録に委ねます
 
 ## 前提レベル
 
@@ -40,7 +40,7 @@ advanced
 
 **書き込み経路にクロスクラウドの依存を入れると、相手側の書き込み API の可用性と遅延に、自分の取り込みが結合します。** 読み取り側の問題が書き込み側の障害に化けます。クロスクラウドの難しさは、リトライが効き・キャッシュでき・取り込みに影響しない読み取り側に寄せるのが扱いやすい形です。
 
-> **Evidence**: `documented` — 設計原則は AWS 公開事例（複数クラウドにまたがるニアリアルタイム分析）の記載に基づきます（2026-11-02 に確認）。ONTAP のデータモビリティにあてはめた範囲のうち、FSx for ONTAP 内とオンプレミス連携は公式ドキュメントと sibling の実測に基づきます。他クラウドの ONTAP サービスとの FlexCache は、各社の公式ドキュメントの記載（2026-11-03 に確認、[出典](#参照した公式ドキュメント)）に基づく `documented` で、**実機で通した公開記録はありません**（後述）。
+> **Evidence**: `documented` — 設計原則は AWS 公開事例（複数クラウドにまたがるニアリアルタイム分析）の記載に基づきます（2026-11-02 に確認）。ONTAP のデータモビリティにあてはめた範囲のうち、FSx for ONTAP 内とオンプレミス連携は公式ドキュメントと sibling の実測に基づきます。他クラウドの ONTAP サービスとの FlexCache は、各社の公式ドキュメントの記載（2026-11-03 に確認、[出典](#参照した公式ドキュメント)）に基づく `documented` で、**実機で通した公開記録があるのは、FSx for ONTAP を Origin、GCNV を Cache とする向きの 1 回の測定だけ**です（後述）。
 
 ---
 
@@ -63,9 +63,18 @@ advanced
 
 **どちらも「書き込みはローカル、クロスな依存は読み取り側」という原則に沿います。** SnapMirror は書き込みを Origin に閉じ、複製先で読ませます。FlexCache は読み取りを遠い側へ運び、キャッシュミスと書き込み確認だけが Origin への依存になります。機構はこの 2 つのノートにあるので再説明しません。
 
-![データモビリティの 3 つの枠。上の枠は、オンプレミスの NetApp ONTAP を Origin に FlexCache で FSx for ONTAP の Cache へ必要分を取得し、Cache は NFS / SMB で読む（Cache に S3 Access Points は付けられない）。中の枠は、SnapMirror で FSx for ONTAP の宛先へ複製し、宛先に付けた S3 Access Points から break せず S3 API で読む。下の枠は他クラウドの ONTAP サービスで、公式ドキュメントに記載はあるが実機の公開記録がないため線は引かず、その旨を注記する。](../../../../_assets/images/ai-hpc-cross-cloud-mobility.svg)
+![データモビリティの 3 つの枠。上の枠は、オンプレミスの NetApp ONTAP を Origin に FlexCache で FSx for ONTAP の Cache へ必要分を取得し、Cache は NFS / SMB で読む（Cache に S3 Access Points は付けられない）。中の枠は、SnapMirror で FSx for ONTAP の宛先へ複製し、宛先に付けた S3 Access Points から break せず S3 API で読む。下の枠は他クラウドの ONTAP サービスとの FlexCache で、FSx for ONTAP を Origin、Google Cloud NetApp Volumes（ONTAP モード）を Cache とする向きに、VPN 経由で実機で 1 回測ったことを示す線を引く。ほかの向き（GCNV を Origin、Azure NetApp Files との FlexCache）は、公式ドキュメントに記載はあるが実機の公開記録がないため線を引かず、その旨を注記する。](../../../../_assets/images/ai-hpc-cross-cloud-mobility.svg)
 
-図 1: FlexCache は読み取りを近づけ、S3 API で読ませるなら SnapMirror の宛先を使う。他クラウドの ONTAP サービスとの FlexCache は、公式ドキュメントに記載はあるが実機の公開記録がないため、線を引かない。
+図 1: FlexCache は読み取りを近づけ、S3 API で読ませるなら SnapMirror の宛先を使う。他クラウドの ONTAP サービスとの FlexCache は、FSx for ONTAP を Origin、GCNV を Cache とする向きだけ、HA VPN 経由で実機で 1 回測った記録があるため線を引く。ほかの向きは、公式ドキュメントに記載はあるが実機の公開記録がないため、線を引かない。
+
+図 1 の線と枠の内容は、次のとおりです。
+
+| 線 | 内容 | 根拠 |
+|---|---|---|
+| オンプレミスの NetApp ONTAP → FSx for ONTAP | FlexCache | 公式ドキュメントの記載（[参照した公式ドキュメント](#参照した公式ドキュメント)） |
+| オンプレミスの NetApp ONTAP → FSx for ONTAP | SnapMirror。宛先に S3 Access Points | 公式ドキュメントの記載（[別ノート](serving-a-replication-destination-over-s3.md)） |
+| FSx for ONTAP → GCNV（ONTAP モード） | FlexCache（HA VPN 経由） | 2026-12-17 に実機で 1 回測定した Spoke の[検証記録](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/8a360f2b0889cab0715619d2c57598f27a57920a/docs/ja/verification/flexcache-gcnv-data-path.md)。1 回の観測であり、一般化しません |
+| GCNV → FSx for ONTAP、Azure NetApp Files との FlexCache | 線なし | 公式ドキュメントに記載はあるが、実機の公開記録がない |
 
 ---
 
@@ -92,7 +101,7 @@ advanced
 
 **表の `documented` は、相手クラウドのドキュメントがそう書いているという意味で、FSx for ONTAP で動くことを示すものではありません。** 4 構成はどれも、AWS のドキュメントが挙げる対応構成の外にあります。ANF → FSx for ONTAP の「記載なし」は、非対応という意味でもありません。
 
-**このリポジトリ（Hub）自体には、実機で再現した記録はありません。** FSx for ONTAP を Origin、GCNV（ONTAP モード）を Cache とする向きには、2 つの実機記録が別の場所にあります。1 つは、HA VPN 経由のクラスタ / SVM ピアリング確立・GCNV 側 Cache ボリューム作成・GCE からの NFS 読み取りまでを他プロジェクトで一度観測した第三者の実機記録で、S3-Burst の確認状況表がそのように記録しています（実値はここに持ちません。[確認状況表](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/verification-status.md)）。もう 1 つは、Spoke の S3-Burst-on-ONTAP-Files が `docs/ja/verification/flexcache-gcnv-data-path.md` に残した、2026-12-17 の 1 回の測定記録です（AWS ap-northeast-1 と Google Cloud asia-northeast1、HA VPN、NFS・SMB・S3 Access Points）。1 回の観測であり、この範囲を超えて一般化しません。数値は Spoke の記録を参照してください。逆向き（GCNV / ANF を Origin）は、確認状況表が「GCNV は条件つきで documented（2026-09-20）。ANF は未確認」と記録しています。GCNV との手順の未解決項目は [GCNV ⇄ FSx for ONTAP のピアリングとレプリケーションの未解決項目](../../../reference/gcp-to-fsx-ontap-peering-and-replication-open-items.md) に整理しています。
+**このリポジトリ（Hub）自体には、実機で再現した記録はありません。** FSx for ONTAP を Origin、GCNV（ONTAP モード）を Cache とする向きには、2 つの実機記録が別の場所にあります。1 つは、HA VPN 経由のクラスタ / SVM ピアリング確立・GCNV 側 Cache ボリューム作成・GCE からの NFS 読み取りまでを他プロジェクトで一度観測した第三者の実機記録で、S3-Burst の確認状況表がそのように記録しています（実値はここに持ちません。[確認状況表](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/verification-status.md)）。もう 1 つは、Spoke の S3-Burst-on-ONTAP-Files が [`docs/ja/verification/flexcache-gcnv-data-path.md`](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/8a360f2b0889cab0715619d2c57598f27a57920a/docs/ja/verification/flexcache-gcnv-data-path.md) に残した、2026-12-17 の 1 回の測定記録です（AWS ap-northeast-1 と Google Cloud asia-northeast1、HA VPN、NFS・SMB・S3 Access Points）。1 回の観測であり、この範囲を超えて一般化しません。数値は Spoke の記録を参照してください。逆向き（GCNV / ANF を Origin）は、確認状況表が「GCNV は条件つきで documented（2026-09-20）。ANF は未確認」と記録しています。GCNV との手順の未解決項目は [GCNV ⇄ FSx for ONTAP のピアリングとレプリケーションの未解決項目](../../../reference/gcp-to-fsx-ontap-peering-and-replication-open-items.md) に整理しています。
 
 **他クラウド ONTAP サービス同士のネットワーク到達性**（マネージドな相互接続か、相互接続プロバイダ経由か）と、その上で ONTAP のレプリケーション/キャッシュが成立するかは別の問いです。到達性の検証と未解決項目は [GCNV ⇄ FSx for ONTAP の事前確認とサンプル検証](../../../reference/gcp-to-fsx-ontap-preflight-and-sample-validation.md) にあります。**ネットワークが届くことと、ONTAP のレプリケーション/キャッシュがその経路で機能することを混同しないでください。**
 
@@ -133,7 +142,7 @@ advanced
 |---|---|
 | クロスクラウド分析は相手クラウドにテーブルを作って書き込むのが素直 | **書き込みにクロスクラウド依存を入れると取り込みが相手の API に結合して脆くなります。** 書き込みはローカルに寄せます |
 | コピーを複数持てば各クラウドで速く読める | コピーごとに権限・保持・削除・転送料が増えます。片側に 1 コピーで両方から読む形が扱いやすい |
-| ネットワークが相手クラウドに届けば FlexCache も組める | **ネットワーク到達性と ONTAP のキャッシュ/複製の成立は別の問いです。** 他クラウドの ONTAP サービスとの FlexCache は、公式ドキュメントの記載が向きごとに違い、実機の公開記録もありません（[構成ごとの確認状況](#構成ごとの確認状況)） |
+| ネットワークが相手クラウドに届けば FlexCache も組める | **ネットワーク到達性と ONTAP のキャッシュ/複製の成立は別の問いです。** 他クラウドの ONTAP サービスとの FlexCache は、公式ドキュメントの記載が向きごとに違い、実機の公開記録は FSx for ONTAP を Origin、GCNV を Cache とする向きの 1 回の測定だけです（[構成ごとの確認状況](#構成ごとの確認状況)） |
 | SnapMirror 宛先を分析に使うには break が要る | **要りません。** 宛先を mount すれば読み取りで S3 Access Point を取り付けられます（[別ノート](serving-a-replication-destination-over-s3.md)） |
 | コピーが 1 か所ならデータ主権は自動的に満たされる | 整理はしやすくなりますが、**どこに置けるかの最終判断は規制要件に照らす必要があり、ガバナンスの設計はその判断ではありません** |
 
