@@ -230,6 +230,7 @@ S3-Burst-on-ONTAP-Files	docs/ja/verification/block-protocol-matrix-plan.md	retra
 S3-Burst-on-ONTAP-Files	docs/ja/verification/cross-protocol-directions.md	retraction	4 方向の反映速度を同一条件で比較し
 S3-Burst-on-ONTAP-Files	docs/ja/verification/cross-protocol-directions.md	retraction	持続接続では SMB と NFS は同等です
 S3-Burst-on-ONTAP-Files	docs/ja/verification/cross-protocol-directions.md	retraction	正しい値は今回の p50 44 ms です
+S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-gcnv-data-path.md	retraction	Origin への書き込みが Cache で、NFS と SMB のどちらでも数十 ms で見えました
 S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-s3ap-visibility.md	retraction	Origin への往復が不要になります
 S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-s3ap-visibility.md	retraction	代表値として引くなら 8 ms です
 S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-s3ap-visibility.md	retraction	代表値として引くなら 8 ms です。
