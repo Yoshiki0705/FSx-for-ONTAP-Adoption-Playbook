@@ -77,7 +77,7 @@ advanced
 |---|---|
 | FSx for ONTAP ⇄ FSx for ONTAP（同一アカウント / クロスリージョン） | SnapMirror・FlexCache ともに公式ドキュメントに記載。sibling の実測あり |
 | オンプレミスの NetApp ONTAP ⇄ FSx for ONTAP | 公式ドキュメントに FlexCache の 3 構成として記載。[reaching-data-without-copies](reaching-data-without-copies.md#flexcache-が効く条件) に出典 |
-| **他クラウドの ONTAP サービス（Google Cloud NetApp Volumes, Azure NetApp Files）と FSx for ONTAP の FlexCache** | **相手クラウドの公式ドキュメントに記載があり、向きごとに違います。実機で通した公開記録は、このリポジトリにも Spoke にもありません。** 向きごとの記載は次の項に分けます |
+| **他クラウドの ONTAP サービス（Google Cloud NetApp Volumes, Azure NetApp Files）と FSx for ONTAP の FlexCache** | **相手クラウドの公式ドキュメントに記載があり、向きごとに違います。FSx for ONTAP を Origin、GCNV を Cache とする向きだけ、Spoke に 1 回の測定記録があります。ほかの向きに実機の公開記録はありません。** 向きごとの記載は次の項に分けます |
 
 #### 他クラウドの ONTAP サービスとの FlexCache の記載
 
@@ -92,7 +92,7 @@ advanced
 
 **表の `documented` は、相手クラウドのドキュメントがそう書いているという意味で、FSx for ONTAP で動くことを示すものではありません。** 4 構成はどれも、AWS のドキュメントが挙げる対応構成の外にあります。ANF → FSx for ONTAP の「記載なし」は、非対応という意味でもありません。
 
-**このリポジトリで実機再現した公開記録はありません。** ただし、FSx for ONTAP を Origin、GCNV（ONTAP モード）を Cache とする向きは、HA VPN 経由のピアリング確立・GCNV 側 Cache 作成・GCE からの NFS 読み取りまでを他プロジェクトで一度観測した第三者の実機記録があります（このリポジトリでの再現ではなく、実値も持ちません）。S3-Burst の確認状況表は、この向きを「GCNV は documented + 他プロジェクトで一度観測（この repo では未再現）」、逆向き（GCNV / ANF を Origin）を「GCNV は条件つきで documented（2026-09-20）。ANF は未確認」と記録しています（[確認状況表](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/verification-status.md)）。GCNV との手順の未解決項目は [GCNV ⇄ FSx for ONTAP のピアリングとレプリケーションの未解決項目](../../../reference/gcp-to-fsx-ontap-peering-and-replication-open-items.md) に整理しています。
+**このリポジトリ（Hub）自体には、実機で再現した記録はありません。** FSx for ONTAP を Origin、GCNV（ONTAP モード）を Cache とする向きには、2 つの実機記録が別の場所にあります。1 つは、HA VPN 経由のクラスタ / SVM ピアリング確立・GCNV 側 Cache ボリューム作成・GCE からの NFS 読み取りまでを他プロジェクトで一度観測した第三者の実機記録で、S3-Burst の確認状況表がそのように記録しています（実値はここに持ちません。[確認状況表](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/verification-status.md)）。もう 1 つは、Spoke の S3-Burst-on-ONTAP-Files が `docs/ja/verification/flexcache-gcnv-data-path.md` に残した、2026-12-17 の 1 回の測定記録です（AWS ap-northeast-1 と Google Cloud asia-northeast1、HA VPN、NFS・SMB・S3 Access Points）。1 回の観測であり、この範囲を超えて一般化しません。数値は Spoke の記録を参照してください。逆向き（GCNV / ANF を Origin）は、確認状況表が「GCNV は条件つきで documented（2026-09-20）。ANF は未確認」と記録しています。GCNV との手順の未解決項目は [GCNV ⇄ FSx for ONTAP のピアリングとレプリケーションの未解決項目](../../../reference/gcp-to-fsx-ontap-peering-and-replication-open-items.md) に整理しています。
 
 **他クラウド ONTAP サービス同士のネットワーク到達性**（マネージドな相互接続か、相互接続プロバイダ経由か）と、その上で ONTAP のレプリケーション/キャッシュが成立するかは別の問いです。到達性の検証と未解決項目は [GCNV ⇄ FSx for ONTAP の事前確認とサンプル検証](../../../reference/gcp-to-fsx-ontap-preflight-and-sample-validation.md) にあります。**ネットワークが届くことと、ONTAP のレプリケーション/キャッシュがその経路で機能することを混同しないでください。**
 
