@@ -77,9 +77,11 @@ export STACK=arp-ems-mail-demo VPC_ID=<vpc-id> SUBNET_ID=<subnet-id> ENABLE_TLS_
 
 `run_all.sh` runs the same sequence from deploy to destroy. Further phases of
 `scripts/arp_ems_verify.py` reproduce the remaining checks in the notes: `check-dns`,
-`check-dns-config`, `auth-tests`, `dns-tests`, `unreachable`, `syslog-stall`, `restore-attempt`,
+`check-dns-config`, `auth-tests`, `dns-tests`, `unreachable`, `syslog-stall`, `syslog-capture`, `restore-attempt`,
 `webhook-tests` and `webhook-proxy`. The `unreachable` phase needs `HOST_SUBNET_ID` set to a subnet
 other than the file system's, and the webhook phases need `ENABLE_WEBHOOK=true`.
+
+`syslog-capture` repeats `syslog-stall` while capturing packets on both sides: `tcpdump` on the receiver (`syslog_tls_udp.pcap`) and `debug network tcpdump` on the file system (`syslog_stall_ontap.trc`, written to the first test volume and copied back over NFS). `./run.sh pack` brings both files back with the other evidence. `tcpdump-probe` only checks that the diagnostic-privilege commands work.
 
 `evidence/` is ignored by git. It holds the stack outputs and test output of your own run.
 
@@ -116,7 +118,7 @@ Each item was observed once unless a count is given.
 | Identical synthetic events | A second `event generate` with the same arguments was not logged. The script puts a timestamp in the arguments |
 | Restoring `localhost` | Fails with `Timeout was reached` (every run). `mail_server` can be cleared with `-` |
 | Auxiliary ARP events | `arw.new.file.extn.seen` and `arw.snapshot.created` are off by default. This environment leaves them off |
-| Syslog over TLS | While a TLS syslog destination held its connection without answering, the other syslog destinations stopped too (observed twice). Mail continued |
+| Syslog over TLS | While a TLS syslog destination held its connection without answering, the other syslog destinations stopped too (observed three times). Mail continued |
 
 ## Triggering a detection on its own
 
