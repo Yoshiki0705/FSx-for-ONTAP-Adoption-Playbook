@@ -17,6 +17,8 @@ lang: ja
 
 **端末を決めた時点で、使えるストレージ形態が決まっています。** 設計の余地があるのは残った範囲だけです。
 
+> **訂正（iPad / iPhone）**: この文書の「Chromebook / iPad はマウントできない」は、iPad / iPhone には当てはまりません。iPhone のファイル App は、「サーバへ接続」で SMB の共有に直接つなげました（2026-12 に実測。iPad は未確認）。ただし、DFS の名前空間のフォルダーは開けません。詳細は [iPhone のファイル App は DFS のフォルダーをたどれない](../../domains/client-access/notes/ios-files-app-and-dfs-namespaces.md) にあります。
+
 | 端末 | ファイル | ブロック | オブジェクト |
 |---|---|---|---|
 | **Windows** | ○ 標準機能 | ○ 標準機能 | ○ AWS CLI / SDK |

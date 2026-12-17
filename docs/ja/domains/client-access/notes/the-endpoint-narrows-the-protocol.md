@@ -76,6 +76,8 @@ iSCSI for Linux、iSCSI for Windows、NVMe/TCP for Linux です。
 
 **多くの場合、端末は既に配備されています。** その場合この表は「何を諦めるか」の一覧です。
 
+> **訂正（iPad / iPhone）**: この文書の「Chromebook / iPad はマウントできない」は、iPad / iPhone には当てはまりません。iPhone のファイル App は、「サーバへ接続」で SMB の共有に直接つなげました（2026-12 に実測。iPad は未確認）。ただし、DFS の名前空間のフォルダーは開けません。詳細は [iPhone のファイル App は DFS のフォルダーをたどれない](ios-files-app-and-dfs-namespaces.md) にあります。
+
 | 状況 | 結論 |
 |---|---|
 | 端末が Mac で固定 | ブロックが必要な処理を Mac 以外に寄せます。ファイルとオブジェクトはそのまま使えます |

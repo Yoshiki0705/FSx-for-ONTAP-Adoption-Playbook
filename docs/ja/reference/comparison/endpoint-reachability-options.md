@@ -18,6 +18,8 @@ lang: ja
 **「インターネット経由」は選択肢にありません。** Amazon FSx はパブリックインターネットからのアクセスをサポートせず、
 ファイルシステムの ENI に付いた Elastic IP を自動的に外します。**経路は必ず 5 つのうちのどれかになります。**
 
+> **訂正（iPad / iPhone）**: この文書の「Chromebook / iPad はマウントできない」は、iPad / iPhone には当てはまりません。iPhone のファイル App は、「サーバへ接続」で SMB の共有に直接つなげました（2026-12 に実測。iPad は未確認）。ただし、DFS の名前空間のフォルダーは開けません。詳細は [iPhone のファイル App は DFS のフォルダーをたどれない](../../domains/client-access/notes/ios-files-app-and-dfs-namespaces.md) にあります。
+
 | 経路 | 向く状況 | 端末に入れるもの |
 |---|---|---|
 | **AWS Client VPN** | 端末が散っている。人数が少ない。検証したい | VPN クライアント + 証明書または IdP |
