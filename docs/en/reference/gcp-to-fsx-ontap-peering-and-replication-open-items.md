@@ -115,6 +115,35 @@ Resolve the values in this table before creating a FlexCache relationship.
 
 After creation, verify origin and cache identity, cache state, SVM peer state, and content reads as separate results. Do not create, modify, or delete a cache when the private record lacks the creator, target resource, current state, dependencies, or inverse operation. FlexCache is not the S3 Access Point path; validate the NFS/SMB path to the cache volume separately.
 
+### Real-system check on 2026-12-17 (transcribed from another repository's measurement)
+
+The source is `docs/ja/verification/flexcache-gcnv-data-path.md` in S3-Burst-on-ONTAP-Files (measured on 2026-12-17, one session). The environment was FSx for ONTAP as the origin (ap-northeast-1, SINGLE_AZ_1, ONTAP 9.18.1P6) and GCNV in ONTAP mode as the cache (asia-northeast1, Flex service level, 1,024 GiB storage pool). This section reports a single observation and is not generalized to other environments or conditions. The `evidence` of this note stays `documented`; this section does not raise it.
+
+The path was built in this order.
+
+1. Private services access (a /20 range)
+2. Storage pool (ONTAP mode)
+3. HA VPN (four tunnels, BGP), with the private services access range added to the Cloud Router custom advertisements
+4. Cluster peer and SVM peer. On the AWS side the passphrase is passed as the ARN of a Secrets Manager secret, and the same value was also placed in Google Secret Manager. The GCNV-side cluster peer was created through ONTAP REST, because the CLI proxy needs interactive input
+5. FlexCache (GCNV as the cache). The minimum size is 100 GB; a 20 GB request failed as a job
+
+The AWS API State of the SVM peer stayed at INITIATED, while the ONTAP REST API and `vserver peer show` on GCNV reported peered. The cause was not investigated (observed once).
+
+Conditions: 64 B files, concurrency 1, n=30, 0 timeouts, NFSv3 (`actimeo=0`), and SMB with NTLM for a workgroup local user (no Active Directory). The table shows the time from a write to the origin until it could be read on the cache.
+
+| Write side → read side | p50 (ms) | Range (ms) | Read method and clock |
+|---|---|---|---|
+| Origin NFS → cache NFS | 21.7 | 21.3 to 23.6 | Read starts right after the write. Same VM |
+| S3 Access Points (UNIX root) → cache NFS | 12.5 | 8.7 to 24.4 | Reader waits first. Two VMs |
+| Origin SMB → cache SMB | 48.9 | 38.9 to 49.7 | Read starts right after the write. Same VM |
+| S3 Access Points (`WINDOWS` identity, NTFS) → cache SMB | 25 | 20 to 38 | Reader waits first and confirms the name with a directory listing. Two VMs |
+
+The SMB values changed with the read method. When the reader kept opening a name that did not exist yet, p50 was 466 to 548 ms and the range was 29 to 1,026 ms. When it confirmed the name with `os.listdir()` before opening, p50 was 39 ms. The record attributes the spread of about one second to the reader's method, not to a delay in the cache. Whether the cause is the cifs.ko client or the ONTAP CIFS server was not isolated.
+
+The two-VM values come from comparing NTP-synchronized clocks, so allow a few milliseconds of error. The conditions differ from the FSx for ONTAP to FSx for ONTAP records (path and client), so the values are not placed in the same table.
+
+Not done in that record: the breakdown of round-trip time (ICMP does not pass), higher concurrency, large files, throughput, NFS with the default `actimeo`, FPolicy and auditing on the cache, SMB with an Active Directory join, GCNV as the origin, SnapMirror, and other Regions.
+
 ### GCNV public interface
 
 **This is what GCNV's public documentation says (read 2026-11-03). It is not a record of a real-environment run.**
