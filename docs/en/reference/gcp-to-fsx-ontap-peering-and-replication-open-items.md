@@ -27,8 +27,6 @@ For FlexCache with FSx for ONTAP as the origin and GCNV (ONTAP mode) as the cach
 | 4 | Verify replication state | Storage operators | Source/destination/role/state | Stop on contradictory state |
 | 5 | Validate sample data | GCP Linux operator | Private run record | Keep open if evidence is incomplete |
 
-Durations are planning guidance, not measured provider timings or production estimates.
-
 ## Target topology
 
 | Role | Provider | Resource | Direction | Status |
@@ -101,7 +99,7 @@ This confirms that an SVM peer and a SnapMirror relationship exist. The `Unavail
 >
 > - For FSx for ONTAP as the origin and GCNV (ONTAP mode) as the cache, the separate repository S3-Burst-on-ONTAP-Files holds a record of one real-system measurement made on 2026-12-17 (over HA VPN; NFS, SMB, and S3 Access Points). It is in [FlexCache measurement results](#flexcache-measurement-results). It is a single observation and is not generalized. The [cross-cloud note](../../ja/domains/data-utilization/notes/cross-cloud-analytics-without-extra-copies.md#構成ごとの確認状況) (日本語) also summarizes it.
 > - For GCNV as the origin, there is no real-system record.
-> - This repository's own record covers only that a FlexCache origin volume was prepared on FSx for ONTAP, separate from the SnapMirror volume, and that the SVM-peering application list included `flexcache`. This repository's real environment did not confirm the cache owner, the individual origin and cache resource identities, the read/write mode, or the cache state after creation.
+> - This repository's own record covers only two things. A FlexCache origin volume was prepared on FSx for ONTAP, separate from the SnapMirror volume. The SVM-peering application list included `flexcache`. This repository's real environment did not confirm the cache owner, the individual origin and cache resource identities, the read/write mode, or the cache state after creation.
 
 > **What the public documentation covers** (read on 2026-11-03; see [GCNV public interface](#gcnv-public-interface)): GCNV's public documentation describes three things.
 >
@@ -109,7 +107,7 @@ This confirms that an SVM peer and a SnapMirror relationship exist. The `Unavail
 > - How to check it afterwards: `cacheParameters.cacheState` returned by `gcloud beta netapp volumes describe`
 > - What to do before deleting it: disable write-back first if it is enabled
 >
-> The private record's `Creation interface` and `Post-state query` can be filled from that source.
+> The `Creation interface` and `Post-state query` rows in the table "Items to decide before starting a FlexCache" below can be filled from these three points.
 
 ### Status by direction
 
@@ -123,13 +121,13 @@ This confirms that an SVM peer and a SnapMirror relationship exist. The `Unavail
 - [FlexCache: FSx for ONTAP origin to GCNV cache](../../_assets/images/gcp-fsx-ontap-flexcache-fsx-origin-to-gcnv-cache-en.svg) ([dark theme](../../_assets/images/gcp-fsx-ontap-flexcache-fsx-origin-to-gcnv-cache-en-dark.svg))
 - [FlexCache: GCNV origin to FSx for ONTAP cache](../../_assets/images/gcp-fsx-ontap-flexcache-gcnv-origin-to-fsx-cache-en.svg) ([dark theme](../../_assets/images/gcp-fsx-ontap-flexcache-gcnv-origin-to-fsx-cache-en-dark.svg))
 
-The Open label means that this repository's real environment has not confirmed cache creation or the post-create state. That the creation interface is documented is a separate matter. Including `flexcache` in the SVM peering applications is not evidence that cache creation succeeded.
+The Open label in the two diagrams above means that this repository's real environment has not confirmed cache creation or the post-create state. That the creation interface is documented is a separate matter. Including `flexcache` in the SVM peering applications is not evidence that cache creation succeeded.
 
-### Values to resolve before starting
+### Items to decide before starting a FlexCache
 
-Resolve the values in this table before creating a FlexCache relationship.
+The table below is a template for you to fill in for your own configuration. Each `<…>` is a value you replace; this document does not hold these values. Decide every row before you create a FlexCache relationship.
 
-| Item | Required value |
+| Item | Value to replace |
 |---|---|
 | Origin provider / cluster / SVM / volume | `<origin-provider>` / `<origin-cluster>` / `<origin-svm>` / `<origin-volume>` |
 | Cache provider / cluster / SVM / volume | `<cache-provider>` / `<cache-cluster>` / `<cache-svm>` / `<cache-volume>` |
@@ -139,7 +137,7 @@ Resolve the values in this table before creating a FlexCache relationship.
 | Creation interface | `<documented-gcnv-or-ontap-interface>` |
 | Post-state query | `<documented-cache-state-query>` |
 
-After creation, verify the origin and cache identities, the cache state, the SVM peer state, and the content reads as separate results. Do not create, modify, or delete a cache when the private record lacks the creator, target resource, current state, dependencies, or inverse operation. FlexCache is not the S3 Access Points path; validate the NFS/SMB path to the cache volume separately.
+After creation, verify the origin and cache identities, the cache state, the SVM peer state, and the content reads as separate results. Do not create, modify, or delete a cache when your own records do not confirm the creator, target resource, current state, dependencies, and inverse operation. FlexCache is not the S3 Access Points path; validate the NFS/SMB path to the cache volume separately.
 
 ### GCNV public interface
 
@@ -147,26 +145,26 @@ After creation, verify the origin and cache identities, the cache state, the SVM
 
 | Direction (Origin → Cache) | Create the Cache | Check afterwards | Delete |
 |---|---|---|---|
-| FSx for ONTAP → GCNV | [`gcloud beta netapp volumes create`](https://docs.cloud.google.com/netapp/volumes/docs/configure-and-use/volumes/cache-ontap-volumes/create-flexcache-volume) with `--cache-parameters` carrying the origin's cluster name, SVM name, volume name, and intercluster LIF IPs | Read `cacheParameters.cacheState` from `gcloud beta netapp volumes describe`. For `PENDING_CLUSTER_PEERING`, run the returned `cluster peer create` on the origin FSx for ONTAP; for `PENDING_SVM_PEERING`, run the returned `vserver peer create`. Wait a minute and read again; `PEERED` marks the creation as complete | Delete like any other volume. If write-back is enabled, disable it first ([Manage FlexCache volumes](https://docs.cloud.google.com/netapp/volumes/docs/configure-and-use/volumes/cache-ontap-volumes/manage-flexcache-volume)) |
+| FSx for ONTAP → GCNV | [`gcloud beta netapp volumes create`](https://docs.cloud.google.com/netapp/volumes/docs/configure-and-use/volumes/cache-ontap-volumes/create-flexcache-volume) with `--cache-parameters` carrying the origin's cluster name, SVM name, volume name, and intercluster LIF IPs | Read `cacheParameters.cacheState` from `gcloud beta netapp volumes describe`. For `PENDING_CLUSTER_PEERING`, run the returned `cluster peer create` on the origin FSx for ONTAP; for `PENDING_SVM_PEERING`, run the returned `vserver peer create`. Wait a minute and read again; GCNV's documentation treats `PEERED` as the creation being complete | Delete like any other volume. If write-back is enabled, disable it first ([Manage FlexCache volumes](https://docs.cloud.google.com/netapp/volumes/docs/configure-and-use/volumes/cache-ontap-volumes/manage-flexcache-volume)) |
 | GCNV (ONTAP-mode) → FSx for ONTAP | Run ONTAP `volume flexcache create` on FSx for ONTAP, after peering the clusters and SVMs with [the ONTAP-mode procedure](https://docs.cloud.google.com/netapp/volumes/docs/ontap/peer-clusters-svms) | `volume flexcache show`, `cluster peer show`, and `vserver peer show` on FSx for ONTAP | Follow ONTAP's procedure for deleting a FlexCache relationship |
 
-GCNV states these conditions:
+GCNV's documentation states these conditions:
 
 - Disable access-time updates on the origin volume.
 - Give the cache the same security style as the origin. The cache's protocol determines it, and a cache does not support NFSv4.2.
-- Create the cache at its intended size. GCNV says not to start small and grow it later.
+- Create the cache at its intended size. GCNV's documentation says not to start small and grow it later.
 - The communication prerequisites are shared with SnapMirror and volume migration, and a network connection and cluster peering built for migration or external replication can be reused.
 - Peering times out after one hour in `PENDING_CLUSTER_PEERING` or `PENDING_SVM_PEERING`. Use `gcloud beta netapp volumes establish-peering` to correct a wrong IP and restart.
 - ONTAP-mode volumes cannot be created, viewed, updated, or deleted from the Google Cloud console or the Google Cloud CLI.
 - The [release notes](https://docs.cloud.google.com/netapp/volumes/docs/release-notes) call FlexCache allow-listed GA (GA that needs allow-list registration) as of 2025-09-24. Check that it is enabled in the target project first.
 
-**Do not read this table as a run procedure.** This repository has no run record showing that the syntax GCNV returns is accepted by the ONTAP version of FSx for ONTAP, so that stays open. The `describe` output contains a passphrase; redact it when recording.
+**Do not read the interface table and the conditions above as a run procedure.** This repository has no run record showing that the syntax GCNV returns is accepted by the ONTAP version of FSx for ONTAP, so that stays open. The `describe` output contains a passphrase; redact it when recording.
 
 ### Setup tips for FlexCache
 
-The following comes from the S3-Burst-on-ONTAP-Files verification record: the order in which the path was built and the points where setup stalled. It is a single observation for FSx for ONTAP as the origin and GCNV as the cache, and is not generalized to other environments.
+The following comes from the S3-Burst-on-ONTAP-Files verification record: the build order for this configuration and the points where setup stalled. It is a single observation for FSx for ONTAP as the origin and GCNV as the cache, and is not generalized to other environments.
 
-The order was:
+Build order for this configuration:
 
 1. Private services access (a /20 range)
 2. Storage pool (ONTAP mode)
@@ -183,7 +181,7 @@ The order was:
 
 ### FlexCache measurement results
 
-The source is the [verification record](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/8a360f2b0889cab0715619d2c57598f27a57920a/docs/en/verification/flexcache-gcnv-data-path.md) in S3-Burst-on-ONTAP-Files. This section reports a single observation and is not generalized to other environments or conditions. The `evidence` of this note stays `documented`; this section does not raise it.
+The source is the [verification record](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/8a360f2b0889cab0715619d2c57598f27a57920a/docs/en/verification/flexcache-gcnv-data-path.md) in S3-Burst-on-ONTAP-Files. This section reports a single observation and is not generalized to other environments or conditions. The `evidence` of this document stays `documented`; this section does not raise it.
 
 | Condition | Value |
 |---|---|
