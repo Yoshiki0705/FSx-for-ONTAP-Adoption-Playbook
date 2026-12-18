@@ -344,11 +344,14 @@ def group_style(
     )
 
 
-def icon_style(data_uri: str, ink: str) -> str:
+def icon_style(data_uri: str, ink: str, plate: str = "") -> str:
+    """`plate` is a fill drawn behind the picture, never a recolouring of it. It is empty except
+    for an icon that ships no dark variant and is listed in `Diagram.dark_plate`."""
+    backing = f"imageBackground={plate};" if plate else ""
     return (
         "sketch=0;html=1;shape=image;verticalLabelPosition=bottom;verticalAlign=top;"
         f"labelPosition=center;align=center;imageAspect=1;aspect=fixed;fontSize={FONT_BODY};"
-        f"fontColor={ink};image={data_uri};"
+        f"fontColor={ink};{backing}image={data_uri};"
     )
 
 
@@ -2054,6 +2057,10 @@ class Diagram:
     notes: tuple[Note, ...] = ()
     nodes: tuple[Node, ...] = ()
     edges: tuple[Edge, ...] = ()
+    # Icon keys drawn on a white plate in the dark theme only. The AWS package ships a Dark file
+    # for general resource icons and these have none (a storage resource icon, or a Google Cloud
+    # mark), so the plate stands in for it. Empty for every earlier figure, so theirs are unchanged.
+    dark_plate: tuple[str, ...] = ()
 
     def filename(self, lang: str, theme: str) -> str:
         parts = [self.name]
@@ -4148,6 +4155,13 @@ def _ems_notification_unreachable() -> Diagram:
     )
 
 
+# Icons of the five cross-cloud figures that have no Dark file: the S3 Access Points resource
+# icon (thin green outline) and the Google Cloud marks (blue and grey, 3.8:1 and 5.1:1 on the dark
+# canvas and thinner at 48 px than the filled AWS service tiles). Compute Engine is a filled
+# four-colour mark and stays as it is.
+_CC_DARK_PLATE = ("s3_access_point", "gcp_storage", "gcp_vpn", "gcp_router")
+
+
 def _cc_block(side: str, x0: int, y: int) -> tuple[tuple[Frame, ...], tuple[Node, ...]]:
     """One ONTAP cluster, drawn the same way on both clouds: cluster frame > SVM frame > volume and
     data endpoint, with the intercluster endpoint in the cluster and outside the SVM.
@@ -4232,6 +4246,7 @@ def _cc_overview() -> Diagram:
         x0 + 328
     )  # the FlexCache run, inside the SVM between the volume label and the SVM edge
     return Diagram(
+        dark_plate=_CC_DARK_PLATE,
         name="crosscloud-flexcache-overview",
         diagram_id="crosscloud-flexcache-overview",
         width=980,
@@ -4320,6 +4335,7 @@ def _cc_rebuild_order() -> Diagram:
     The cluster peer and the SVM peer are two boxes: the second is created after the first.
     """
     return Diagram(
+        dark_plate=_CC_DARK_PLATE,
         name="crosscloud-flexcache-rebuild-order",
         diagram_id="crosscloud-flexcache-rebuild-order",
         width=960,
@@ -4390,6 +4406,7 @@ def _cc_peering_layers() -> Diagram:
     gcp_frames, gcp_nodes = _cc_block("gcp", x0, gy)
     svm_run, lif_run = x0 + 378, x0 + 535
     return Diagram(
+        dark_plate=_CC_DARK_PLATE,
         name="crosscloud-flexcache-peering-layers",
         diagram_id="crosscloud-flexcache-peering-layers",
         width=960,
@@ -4439,6 +4456,7 @@ def _cc_data_paths() -> Diagram:
     """
     r1, r2 = 360, 650
     return Diagram(
+        dark_plate=_CC_DARK_PLATE,
         name="crosscloud-flexcache-data-paths",
         diagram_id="crosscloud-flexcache-data-paths",
         width=990,
@@ -4555,6 +4573,7 @@ def _cc_smb_read_methods() -> Diagram:
     traced: it is joined by plain lines to both elements it may lie in.
     """
     return Diagram(
+        dark_plate=_CC_DARK_PLATE,
         name="crosscloud-flexcache-smb-read-methods",
         diagram_id="crosscloud-flexcache-smb-read-methods",
         width=960,
@@ -4911,7 +4930,13 @@ def render(
         vertex(
             node.cid,
             label(node.label, lang) if node.label else "",
-            icon_style(uris[(node.icon, theme)], p.ink),
+            icon_style(
+                uris[(node.icon, theme)],
+                p.ink,
+                "#FFFFFF"
+                if theme == "dark" and node.icon in diagram.dark_plate
+                else "",
+            ),
             node.x,
             node.y,
             size,
