@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-08-28T00:00:00.000Z" agent="build_diagrams.py" version="24.0.0" type="device">
+  <diagram id="crosscloud-flexcache-smb-read-methods" name="crosscloud-flexcache-smb-read-methods">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="960" pageHeight="700" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#232F3E;strokeWidth=1;fontSize=16;fontColor=#232F3E;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="ma" target="ra" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#232F3E;strokeWidth=1;fontSize=16;fontColor=#232F3E;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="mb" target="rb" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f" value="同じ Cache の SMB を、2 通りの方法で待ち受ける" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 4;strokeColor=#666666;fillColor=none;fontColor=#232F3E;fontSize=16;verticalAlign=top;align=center;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="30" y="30" width="900" height="480" as="geometry" />
+        </mxCell>
+        <mxCell id="ma" value="&lt;b&gt;方法 A&lt;/b&gt;&lt;br&gt;まだ無いファイル名の open を繰り返す" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#232F3E;fillColor=none;fontColor=#232F3E;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
+          <mxGeometry x="60" y="90" width="380" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="ra" value="&lt;b&gt;p50 466〜548 ms&lt;/b&gt;&lt;br&gt;範囲 29〜1,026 ms。Cache のマウントを actimeo=0 にしても広がりは同じ（p50 328 ms）" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#232F3E;fillColor=none;fontColor=#232F3E;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
+          <mxGeometry x="540" y="90" width="360" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="mb" value="&lt;b&gt;方法 B&lt;/b&gt;&lt;br&gt;os.listdir() で名前が出るのを確かめてから open する" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#232F3E;fillColor=none;fontColor=#232F3E;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
+          <mxGeometry x="60" y="240" width="380" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="rb" value="&lt;b&gt;p50 39 ms&lt;/b&gt;&lt;br&gt;範囲 22〜49 ms（同一 VM）。S3 Access Points 経由（2 台）は p50 25 ms、範囲 20〜38 ms" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#232F3E;fillColor=none;fontColor=#232F3E;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
+          <mxGeometry x="540" y="240" width="360" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="concl" value="約 1 秒に広がる分は、Cache での見え方の遅れではなく、存在しない名前を open し続ける方法で出ている。原因が cifs.ko 側か ONTAP の CIFS サーバー側かは、切り分けていない" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#232F3E;fillColor=none;fontColor=#232F3E;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
+          <mxGeometry x="60" y="390" width="840" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="notes" value="&lt;b&gt;補足&lt;/b&gt;&lt;br&gt;※1 条件: 64 B のファイル、並列度 1、n=30、AWS と Google Cloud の HA VPN 越し、1 回の観測（2026-12-17）&lt;br&gt;※2 方法 A の p50 466〜548 ms は、S3 Access Points 経由の場合と、SMB で書いた対照の場合の 2 つの値の範囲" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#232F3E;fillColor=none;fontColor=#232F3E;fontSize=16;verticalAlign=top;align=left;spacingLeft=10;spacingRight=10;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="30" y="540" width="900" height="100" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

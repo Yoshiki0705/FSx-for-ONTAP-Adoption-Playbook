@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-08-28T00:00:00.000Z" agent="build_diagrams.py" version="24.0.0" type="device">
+  <diagram id="crosscloud-flexcache-smb-read-methods-en" name="crosscloud-flexcache-smb-read-methods-en">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="960" pageHeight="700" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#232F3E;strokeWidth=1;fontSize=16;fontColor=#232F3E;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="ma" target="ra" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#232F3E;strokeWidth=1;fontSize=16;fontColor=#232F3E;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="mb" target="rb" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f" value="Waiting on the same Cache over SMB in two ways" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 4;strokeColor=#666666;fillColor=none;fontColor=#232F3E;fontSize=16;verticalAlign=top;align=center;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="30" y="30" width="900" height="480" as="geometry" />
+        </mxCell>
+        <mxCell id="ma" value="&lt;b&gt;Method A&lt;/b&gt;&lt;br&gt;Keep calling open on a file name that does not exist yet" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#232F3E;fillColor=none;fontColor=#232F3E;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
+          <mxGeometry x="60" y="90" width="380" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="ra" value="&lt;b&gt;p50 466 to 548 ms&lt;/b&gt;&lt;br&gt;Range 29 to 1,026 ms. The spread stayed with actimeo=0 on the Cache mount (p50 328 ms)" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#232F3E;fillColor=none;fontColor=#232F3E;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
+          <mxGeometry x="540" y="90" width="360" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="mb" value="&lt;b&gt;Method B&lt;/b&gt;&lt;br&gt;Wait for the name to appear in os.listdir(), then open" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#232F3E;fillColor=none;fontColor=#232F3E;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
+          <mxGeometry x="60" y="240" width="380" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="rb" value="&lt;b&gt;p50 39 ms&lt;/b&gt;&lt;br&gt;Range 22 to 49 ms (same VM). Via S3 Access Points (two VMs): p50 25 ms, range 20 to 38 ms" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#232F3E;fillColor=none;fontColor=#232F3E;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
+          <mxGeometry x="540" y="240" width="360" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="concl" value="The spread to about 1 second comes from the way the client keeps opening a missing name, not from a delay in the Cache showing the file. Whether cifs.ko or the ONTAP CIFS server causes it was not separated" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#232F3E;fillColor=none;fontColor=#232F3E;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
+          <mxGeometry x="60" y="390" width="840" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="notes" value="&lt;b&gt;Notes&lt;/b&gt;&lt;br&gt;*1 Conditions: 64 B files, parallelism 1, n=30, over HA VPN between AWS and Google Cloud, one observation (2026-12-17)&lt;br&gt;*2 The method A p50 of 466 to 548 ms spans two cases: via S3 Access Points, and the control that wrote over SMB" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#232F3E;fillColor=none;fontColor=#232F3E;fontSize=16;verticalAlign=top;align=left;spacingLeft=10;spacingRight=10;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="30" y="540" width="900" height="100" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
