@@ -183,6 +183,14 @@ ICONS = {
         "Arch_AWS-Direct-Connect_64.svg"
     ),
     "servers": "Resource-Icons_{d}/Res_General-Icons/Res_48_{v}/Res_Servers_48_{v}.svg",
+    # A network interface stands for an endpoint (a LIF). The package ships one file with no
+    # Light/Dark variant, so no `{v}`.
+    # A general-purpose mark for an ONTAP logical interface (LIF) on either cloud. The AWS network
+    # interface icon is not used: a LIF on Google Cloud is not an AWS resource, and the same mark on
+    # both sides keeps the two clusters drawn alike.
+    "globe": "Resource-Icons_{d}/Res_General-Icons/Res_48_{v}/Res_Globe_48_{v}.svg",
+    "server": "Resource-Icons_{d}/Res_General-Icons/Res_48_{v}/Res_Server_48_{v}.svg",
+    "client": "Resource-Icons_{d}/Res_General-Icons/Res_48_{v}/Res_Client_48_{v}.svg",
     "internet": "Resource-Icons_{d}/Res_General-Icons/Res_48_{v}/Res_Internet_48_{v}.svg",
 }
 
@@ -245,6 +253,9 @@ ICON_SIZE = {
     "transit_gateway": 80,
     "direct_connect": 80,
     "servers": 48,
+    "globe": 48,
+    "server": 48,
+    "client": 48,
     "internet": 48,
 }
 
@@ -275,6 +286,9 @@ class Palette:
     region_stroke: str
     box_stroke: str
     frame_stroke: str
+    cluster_stroke: str
+    svm_stroke: str
+    gcnv_stroke: str
 
 
 PALETTES = {
@@ -286,6 +300,13 @@ PALETTES = {
         region_stroke="#00A4A6",
         box_stroke="#232F3E",
         frame_stroke="#666666",
+        # The storage-category green of the file system frame in the AWS documentation figures,
+        # and the orange dotted frame they use for an SVM.
+        cluster_stroke="#7AA116",
+        svm_stroke="#ED7100",
+        # Blue for the Google Cloud NetApp Volumes cluster, so it is not read as the FSx for ONTAP
+        # file system, which takes the storage green.
+        gcnv_stroke="#1A73E8",
     ),
     "dark": Palette(
         variant="Dark",
@@ -295,6 +316,9 @@ PALETTES = {
         region_stroke="#4DD2D4",
         box_stroke="#FFFFFF",
         frame_stroke="#B0B8C1",
+        cluster_stroke="#A8CC4B",
+        svm_stroke="#F89256",
+        gcnv_stroke="#8AB4F8",
     ),
 }
 
@@ -320,11 +344,14 @@ def group_style(
     )
 
 
-def icon_style(data_uri: str, ink: str) -> str:
+def icon_style(data_uri: str, ink: str, plate: str = "") -> str:
+    """`plate` is a fill drawn behind the picture, never a recolouring of it. It is empty except
+    for an icon that ships no dark variant and is listed in `Diagram.dark_plate`."""
+    backing = f"imageBackground={plate};" if plate else ""
     return (
         "sketch=0;html=1;shape=image;verticalLabelPosition=bottom;verticalAlign=top;"
         f"labelPosition=center;align=center;imageAspect=1;aspect=fixed;fontSize={FONT_BODY};"
-        f"fontColor={ink};image={data_uri};"
+        f"fontColor={ink};{backing}image={data_uri};"
     )
 
 
@@ -353,6 +380,29 @@ def frame_style(stroke: str, ink: str) -> str:
         f"rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 4;strokeColor={stroke};"
         f"fillColor=none;fontColor={ink};fontSize={FONT_BODY};verticalAlign=top;align=center;"
         "spacingTop=8;"
+    )
+
+
+def nested_frame_style(kind: str, p: Palette, indent: int) -> str:
+    """A frame that nests: a cloud, an ONTAP cluster, or an SVM.
+
+    The three shapes are told apart by line, not by colour alone, because the standard keeps
+    meaning out of colour: a cloud is a thin solid line in the ink colour, a cluster (an FSx for
+    ONTAP file system, or the storage pool on the other cloud) is a thick solid line, and an SVM is
+    a dotted line. The title sits at the top left, right of a badge when `indent` clears one, and
+    carries a background so an edge that runs behind it does not strike through the words.
+    """
+    stroke, width, dash = {
+        "cloud": (p.cloud_stroke, 1, ""),
+        "cluster": (p.cluster_stroke, 3, ""),
+        "gcnv": (p.gcnv_stroke, 3, ""),
+        "svm": (p.svm_stroke, 2, "dashed=1;dashPattern=2 4;"),
+    }[kind]
+    return (
+        f"rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;{dash}"
+        f"strokeColor={stroke};strokeWidth={width};fillColor=none;fontColor={p.ink};"
+        f"fontSize={FONT_BODY};verticalAlign=top;align=left;spacingLeft={indent};"
+        f"spacingTop=6;labelBackgroundColor={p.background};"
     )
 
 
@@ -1571,220 +1621,296 @@ LABELS: dict[str, dict[str, str]] = {
 # point — a `Note` shape left in place is an invitation to put the next wall of text into a picture.
 
 # --- cross-cloud FlexCache figures (FSx for ONTAP Origin, GCNV Cache over HA VPN) ---------------
-# Five figures for the blog post that rebuilt the peering in 2026-12. Every figure carries nothing
-# that is not in the post or in the Spoke record it cites; measured values appear only in the one
-# figure whose point is a comparison, with their conditions in its notes box.
+# Five figures for the post on FlexCache between FSx for ONTAP and Google Cloud NetApp Volumes.
+# ONTAP resources are drawn the way the AWS documentation draws them: a cluster frame (the file
+# system, or the storage pool on the other cloud) holding a dotted SVM frame, which holds the
+# volumes and the endpoints. A peer is a relationship made on both sides, so it is one line with an
+# arrowhead at each end between the two things it joins. NetApp's own marks are not used: their
+# terms of use were not readable when the figures were drawn. The ONTAP elements on the Google
+# Cloud side take general-purpose icons, never an AWS resource icon.
+LEGEND_ROWS = {
+    "flow": {
+        "ja": "→ データまたは要求の流れ（両端に矢印がある線は双方向）",
+        "en": "→ Data or request flow (a line with an arrowhead at both ends is two-way)",
+    },
+    "route": {
+        "ja": "FlexCache の矢印 = Origin から Cache への関係。通信は intercluster LIF から VPN を通る",
+        "en": "FlexCache arrow = the Origin-to-Cache relationship. The traffic goes from the intercluster LIF through the VPN",
+    },
+    "peer": {
+        "ja": "↔ ピアリングの関係（両側に作る）。SVM ピア（層 2）は、クラスタピア（層 1）の後に作る",
+        "en": "↔ Peering relationship (created on both sides). The SVM peer (layer 2) is created after the cluster peer (layer 1)",
+    },
+    "passphrase": {
+        "ja": "同じパスフレーズの値を、AWS Secrets Manager と Google Secret Manager に置く",
+        "en": "The same passphrase value is stored in AWS Secrets Manager and Google Secret Manager",
+    },
+    "frames_vpc": {
+        "ja": "実線の枠 = クラウド、VPC、ONTAP クラスタ。橙の点線の枠 = SVM（ストレージ仮想マシン）",
+        "en": "Solid frame = cloud, VPC, ONTAP cluster. Orange dotted frame = SVM (storage virtual machine)",
+    },
+    "frames": {
+        "ja": "実線の枠 = クラウド、ONTAP クラスタ。橙の点線の枠 = SVM（ストレージ仮想マシン）",
+        "en": "Solid frame = cloud, ONTAP cluster. Orange dotted frame = SVM (storage virtual machine)",
+    },
+    "lif": {
+        "ja": "地球のアイコン = LIF（論理インターフェース。接続先のアドレスを持つ）",
+        "en": "Globe icon = LIF (logical interface, the address clients connect to)",
+    },
+    "plain": {
+        "ja": "矢印のない線 = 原因を切り分けていない範囲が及ぶ要素",
+        "en": "Line without an arrowhead = an element the unseparated cause may lie in",
+    },
+}
+
+
+def _legend(*rows: str) -> dict[str, str]:
+    head = {"ja": "凡例", "en": "Legend"}
+    return {
+        lang: f"<b>{head[lang]}</b><br>"
+        + "<br>".join(LEGEND_ROWS[r][lang] for r in rows)
+        for lang in ("ja", "en")
+    }
+
+
 LABELS.update(
     {
-        "cc_aws_frame": {
-            "ja": "AWS Cloud（ap-northeast-1）",
-            "en": "AWS Cloud (ap-northeast-1)",
+        "cc_legend_overview": _legend("flow", "route", "frames_vpc", "lif"),
+        "cc_legend_peering": _legend("peer", "passphrase", "frames", "lif"),
+        "cc_legend_paths": _legend("flow", "frames"),
+        "cc_legend_smb": _legend("flow", "plain", "frames"),
+        "cc_legend_dep": {
+            "ja": (
+                "<b>凡例</b><br>"
+                "→ 前提（矢印の元）と、それを前提に作るもの（矢印の先）<br>"
+                "角丸の枠 = アイコンのないリソースと設定"
+            ),
+            "en": (
+                "<b>Legend</b><br>"
+                "→ Prerequisite (arrow tail) and what is built on it (arrowhead)<br>"
+                "Rounded box = a resource or setting with no icon"
+            ),
         },
+        # --- shared frames, badges and resources ---
         "cc_gcp_frame": {
-            "ja": "Google Cloud（asia-northeast1、プライベート サービス アクセス）",
-            "en": "Google Cloud (asia-northeast1, private services access)",
+            "ja": "Google Cloud（asia-northeast1）",
+            "en": "Google Cloud (asia-northeast1)",
         },
-        "cc_secrets": {
-            "ja": "AWS Secrets Manager<br>（パスフレーズ）",
-            "en": "AWS Secrets Manager<br>(passphrase)",
+        "cc_fsx_title": {
+            "ja": "Amazon FSx for<br>NetApp ONTAP<br>（ファイルシステム）",
+            "en": "Amazon FSx for<br>NetApp ONTAP<br>(file system)",
         },
-        "cc_fsx_origin": {
-            "ja": "Amazon FSx for NetApp ONTAP<br>（Origin）",
-            "en": "Amazon FSx for NetApp ONTAP<br>(Origin)",
+        "cc_gcnv_title": {
+            "ja": "Google Cloud<br>NetApp Volumes<br>（ONTAP モード）",
+            "en": "Google Cloud<br>NetApp Volumes<br>(ONTAP mode)",
         },
+        "cc_svm": {"ja": "SVM", "en": "SVM"},
+        "cc_dlif": {
+            "ja": "データ LIF<br>（NFS・SMB）",
+            "en": "Data LIF<br>(NFS, SMB)",
+        },
+        "cc_ilif": {"ja": "Intercluster<br>LIF", "en": "Intercluster<br>LIF"},
+        "cc_vol_origin": {"ja": "ボリューム<br>（Origin）", "en": "Volume<br>(Origin)"},
+        "cc_vol_cache": {"ja": "ボリューム<br>（Cache）", "en": "Volume<br>(Cache)"},
         "cc_aws_vpn": {
-            "ja": "AWS Site-to-Site VPN",
-            "en": "AWS Site-to-Site VPN",
+            "ja": "AWS Site-to-Site<br>VPN",
+            "en": "AWS Site-to-Site<br>VPN",
         },
         "cc_gcp_vpn": {"ja": "Cloud VPN<br>（HA VPN）", "en": "Cloud VPN<br>(HA VPN)"},
-        "cc_gcp_router": {"ja": "Cloud Router", "en": "Cloud Router"},
-        "cc_gcp_secret": {
-            "ja": "<b>Google Secret Manager</b><br>同じパスフレーズの値を置く",
-            "en": "<b>Google Secret Manager</b><br>holds the same passphrase value",
-        },
-        "cc_gcnv_cache": {
-            "ja": "Google Cloud NetApp Volumes<br>（ONTAP モード、Cache）",
-            "en": "Google Cloud NetApp Volumes<br>(ONTAP mode, Cache)",
-        },
         "cc_gce": {
-            "ja": "Compute Engine<br>（NFS・SMB クライアント）",
-            "en": "Compute Engine<br>(NFS and SMB client)",
+            "ja": "Compute Engine<br>（クライアント）",
+            "en": "Compute Engine<br>(client)",
         },
-        "cc_e_secret": {"ja": "PassphraseSecretArn", "en": "PassphraseSecretArn"},
-        "cc_e_inter": {"ja": "intercluster 通信", "en": "intercluster traffic"},
+        # --- overview ---
+        "cc_e_flex": {
+            "ja": "FlexCache<br>（Origin から Cache へ）",
+            "en": "FlexCache<br>(Origin to Cache)",
+        },
         "cc_e_tunnel": {
-            "ja": "トンネル 4 本、BGP",
-            "en": "4 tunnels, BGP",
-        },
-        "cc_e_bgp": {"ja": "BGP", "en": "BGP"},
-        "cc_e_psa": {
-            "ja": "プライベート サービス アクセス",
-            "en": "Private services access",
-        },
-        "cc_e_nas": {"ja": "NFS・SMB", "en": "NFS, SMB"},
-        # --- rebuild order ---
-        "cc_s1": {
-            "ja": "<b>1. プライベート サービス アクセス</b><br>Google Cloud の VPC と GCNV をつなぐ。範囲は /20",
-            "en": "<b>1. Private services access</b><br>Connects the Google Cloud VPC to GCNV. The range is a /20",
-        },
-        "cc_s2": {
-            "ja": "<b>2. ストレージ プール</b><br>ONTAP モード（Flex、Unified、ゾーナル、1024 GiB）",
-            "en": "<b>2. Storage pool</b><br>Created in ONTAP mode (Flex, Unified, zonal, 1024 GiB)",
-        },
-        "cc_s3": {
-            "ja": "<b>3. HA VPN</b><br>ゲートウェイ、Cloud Router、トンネル 4 本、BGP",
-            "en": "<b>3. HA VPN</b><br>Gateway, Cloud Router, 4 tunnels, BGP",
-        },
-        "cc_s4": {
-            "ja": "<b>4. カスタム アドバタイズ</b><br>Cloud Router に、プライベート サービス アクセスの範囲を足す。足す前は、AWS が GCNV の範囲を学べない",
-            "en": "<b>4. Custom advertisement</b><br>Add the private services access range to Cloud Router. Before this, AWS cannot learn the GCNV range",
-        },
-        "cc_s5": {
-            "ja": "<b>5. ピアリング</b><br>クラスタピアと SVM ピア。同じパスフレーズを AWS の Secrets Manager と Google の Secret Manager に置く",
-            "en": "<b>5. Peering</b><br>Cluster peer and SVM peer. The same passphrase value goes in AWS Secrets Manager and Google Secret Manager",
-        },
-        "cc_s6": {
-            "ja": "<b>6. FlexCache</b><br>GCNV 側に Cache を作る。最小サイズは 100 GB",
-            "en": "<b>6. FlexCache</b><br>Create the Cache on the GCNV side. The minimum size is 100 GB",
-        },
-        "cc_s7": {
-            "ja": "<b>7. データの確認</b><br>NFS・SMB・S3 Access Points で、書いてから読めるまでを測る",
-            "en": "<b>7. Data check</b><br>Measure the time from write to read over NFS, SMB and S3 Access Points",
+            "ja": "トンネル 4 本<br>（BGP）",
+            "en": "4 tunnels<br>(BGP)",
         },
         # --- peering layers ---
-        "cc_l1": {
-            "ja": "層 1: クラスタ間",
-            "en": "Layer 1: between clusters",
+        "cc_e_peer_cluster": {
+            "ja": "① クラスタピア（層 1）<br>同じパスフレーズ",
+            "en": "1. Cluster peer (layer 1)<br>same passphrase",
         },
-        "cc_l2": {"ja": "層 2: SVM 間", "en": "Layer 2: between SVMs"},
-        "cc_l3": {
-            "ja": "同じ SVM ピアの、2 通りの見え方（1 回の観測）",
-            "en": "Two views of the same SVM peer (one observation)",
+        "cc_e_peer_svm": {
+            "ja": "② SVM ピア（層 2）<br>用途は FlexCache<br>① の後に作る",
+            "en": "2. SVM peer (layer 2)<br>for FlexCache<br>created after 1",
         },
-        "cc_fsx_cluster": {
-            "ja": "Amazon FSx for NetApp ONTAP<br>（Origin）",
-            "en": "Amazon FSx for NetApp ONTAP<br>(Origin)",
+        # --- prerequisites ---
+        "cc_d_psa": {
+            "ja": "<b>プライベート<br>サービス アクセス</b><br>範囲は /20",
+            "en": "<b>Private services<br>access</b><br>The range is a /20",
         },
-        "cc_cluster_peer": {
-            "ja": "<b>クラスタピア</b><br>intercluster 通信。パスフレーズで認証する",
-            "en": "<b>Cluster peer</b><br>intercluster traffic, authenticated with a passphrase",
+        "cc_d_pool": {
+            "ja": "<b>ストレージ プール</b><br>ONTAP モード<br>1024 GiB",
+            "en": "<b>Storage pool</b><br>ONTAP mode<br>1024 GiB",
         },
-        "cc_svm_a": {
-            "ja": "<b>SVM</b><br>Origin のボリュームを持つ",
-            "en": "<b>SVM</b><br>holds the Origin volume",
+        "cc_d_vpn": {
+            "ja": "Cloud VPN（HA VPN）<br>トンネル 4 本、BGP",
+            "en": "Cloud VPN (HA VPN)<br>4 tunnels, BGP",
         },
-        "cc_svm_peer": {
-            "ja": "<b>SVM ピア</b><br>用途は FlexCache",
-            "en": "<b>SVM peer</b><br>for FlexCache",
+        "cc_d_router": {
+            "ja": "Cloud Router ※1<br>（カスタム アドバタイズ）",
+            "en": "Cloud Router *1<br>(custom advertisement)",
         },
-        "cc_svm_b": {
-            "ja": "<b>SVM</b><br>Cache のボリュームを持つ",
-            "en": "<b>SVM</b><br>holds the Cache volume",
+        "cc_d_cpeer": {
+            "ja": (
+                "<b>クラスタピア</b><br>"
+                "両側に作る<br>"
+                "同じパスフレーズを<br>"
+                "AWS Secrets Manager と<br>"
+                "Google Secret Manager<br>"
+                "に置く"
+            ),
+            "en": (
+                "<b>Cluster peer</b><br>"
+                "Created on both sides<br>"
+                "The same passphrase in<br>"
+                "AWS Secrets Manager and<br>"
+                "Google Secret Manager"
+            ),
         },
-        "cc_view_aws": {
-            "ja": "<b>AWS の API とコンソール</b><br>作成後しばらくは INITIATED。同じ日の後で、コンソールの一覧では PEERED（削除の直前に 1 回確認）。変わるまでの時間は測っていない",
-            "en": "<b>AWS API and console</b><br>INITIATED for a while after creation. Later the same day the console list showed PEERED (checked once, just before deletion). The time to change was not measured",
+        "cc_d_speer": {
+            "ja": "<b>SVM ピア</b><br>両側に作る<br>用途は<br>FlexCache",
+            "en": "<b>SVM peer</b><br>Created on<br>both sides<br>For FlexCache",
         },
-        "cc_view_ontap": {
-            "ja": "<b>ONTAP の側</b><br>FSx 側の REST と、GCNV 側の vserver peer show では、INITIATED の間も peered",
-            "en": "<b>ONTAP side</b><br>The FSx REST API and vserver peer show on GCNV reported peered, even while the AWS API said INITIATED",
+        "cc_d_cache": {
+            "ja": "Cache ボリューム<br>（最小 100 GB）",
+            "en": "Cache volume<br>(minimum 100 GB)",
+        },
+        "cc_e_advertise": {"ja": "この範囲<br>を広告", "en": "Advertise<br>this range"},
+        "cc_dep_notes": {
+            "ja": (
+                "<b>補足</b><br>"
+                "※1 カスタム アドバタイズの前は、AWS 側が GCNV の範囲を学べない<br>"
+                "この図は Google Cloud 側の前提と、ピアリングの依存だけを描く"
+            ),
+            "en": (
+                "<b>Notes</b><br>"
+                "*1 Before the custom advertisement, the AWS side cannot learn the GCNV range<br>"
+                "The figure shows only the Google Cloud prerequisites and the peering dependencies"
+            ),
         },
         # --- data paths ---
-        "cc_f_nfs": {
-            "ja": "NFS で読む経路（UNIX ボリューム）",
-            "en": "Paths read over NFS (UNIX volume)",
+        "cc_p_gce_w_nfs": {
+            "ja": "Compute Engine<br>（NFS で書く）※2",
+            "en": "Compute Engine<br>(NFS writer) *2",
         },
-        "cc_f_smb": {
-            "ja": "SMB で読む経路（NTFS ボリューム）",
-            "en": "Paths read over SMB (NTFS volume)",
+        "cc_p_gce_w_smb": {
+            "ja": "Compute Engine<br>（SMB で書く）※2",
+            "en": "Compute Engine<br>(SMB writer) *2",
         },
-        "cc_w1": {
-            "ja": "表の行 1<br>NFS で Origin に書く",
-            "en": "Table row 1<br>Write to Origin over NFS",
+        "cc_p_s3": {
+            "ja": "S3 API クライアント<br>（PutObject）",
+            "en": "S3 API client<br>(PutObject)",
         },
-        "cc_w3": {
-            "ja": "表の行 3<br>S3 Access Points の PutObject（UNIX の root）",
-            "en": "Table row 3<br>S3 Access Points PutObject (UNIX root)",
+        "cc_p_ap_unix": {
+            "ja": "S3 Access Points<br>（UNIX の root）",
+            "en": "S3 Access Points<br>(UNIX root)",
         },
-        "cc_w4": {
-            "ja": "表の行 4<br>SMB で Origin に書く",
-            "en": "Table row 4<br>Write to Origin over SMB",
+        "cc_p_ap_win": {
+            "ja": "S3 Access Points<br>（WINDOWS）※1",
+            "en": "S3 Access Points<br>(WINDOWS) *1",
         },
-        "cc_w6": {
-            "ja": "表の行 6<br>S3 Access Points の PutObject（WINDOWS のローカルユーザー）",
-            "en": "Table row 6<br>S3 Access Points PutObject (WINDOWS local user)",
+        "cc_p_origin_unix": {
+            "ja": "ボリューム<br>（Origin、UNIX）",
+            "en": "Volume<br>(Origin, UNIX)",
         },
-        "cc_origin_unix": {
-            "ja": "Amazon FSx for NetApp ONTAP<br>（Origin、UNIX）",
-            "en": "Amazon FSx for NetApp ONTAP<br>(Origin, UNIX)",
+        "cc_p_origin_ntfs": {
+            "ja": "ボリューム<br>（Origin、NTFS）",
+            "en": "Volume<br>(Origin, NTFS)",
         },
-        "cc_origin_ntfs": {
-            "ja": "Amazon FSx for NetApp ONTAP<br>（Origin、NTFS）",
-            "en": "Amazon FSx for NetApp ONTAP<br>(Origin, NTFS)",
+        "cc_p_cache_nfs": {
+            "ja": "ボリューム<br>（Cache、NFS）",
+            "en": "Volume<br>(Cache, NFS)",
         },
-        "cc_cache_nfs": {
-            "ja": "Google Cloud NetApp Volumes<br>（Cache、NFS で読む）",
-            "en": "Google Cloud NetApp Volumes<br>(Cache, read over NFS)",
+        "cc_p_cache_smb": {
+            "ja": "ボリューム<br>（Cache、SMB）",
+            "en": "Volume<br>(Cache, SMB)",
         },
-        "cc_cache_smb": {
-            "ja": "Google Cloud NetApp Volumes<br>（Cache、SMB で読む）",
-            "en": "Google Cloud NetApp Volumes<br>(Cache, read over SMB)",
+        "cc_p_reader": {
+            "ja": "Compute Engine<br>（読む側）※2",
+            "en": "Compute Engine<br>(reader) *2",
         },
+        "cc_e_nfs_w": {"ja": "NFS で書く", "en": "Write over NFS"},
+        "cc_e_smb_w": {"ja": "SMB で書く", "en": "Write over SMB"},
         "cc_e_flexcache": {"ja": "FlexCache", "en": "FlexCache"},
         "cc_paths_notes": {
             "ja": (
                 "<b>補足</b><br>"
-                "※1 Cache に書く行（表の行 2 と 5）は、write-around で Origin に転送され、Origin で読めた<br>"
-                "※2 行 3 と行 6 は、書く側と待ち受ける側が別の VM（2 台のクロック）。同一 VM の行と同じ尺度で並べない<br>"
-                "※3 値は本文の表。条件は 64 B、並列度 1、n=30、HA VPN 越し、1 回の観測"
+                "※1 WINDOWS は、ワークグループのローカルユーザーの識別情報<br>"
+                "※2 NFS・SMB で書く Compute Engine と、Cache から読む Compute Engine は、同じ 1 台の VM<br>"
+                "S3 API で書く VM は別の VM。その VM が動く場所は、この図に描いていない"
             ),
             "en": (
                 "<b>Notes</b><br>"
-                "*1 Rows that write to the Cache (table rows 2 and 5) were forwarded to Origin by write-around and read from Origin<br>"
-                "*2 Rows 3 and 6 use two VMs, so two clocks. Do not set them on one scale with the same-VM rows<br>"
-                "*3 Values are in the table in the post. Conditions: 64 B, parallelism 1, n=30, over HA VPN, one observation"
+                "*1 WINDOWS means the identity of a workgroup local user<br>"
+                "*2 The Compute Engine VM that writes over NFS and SMB is the same VM that reads from the Cache<br>"
+                "The VM that writes over the S3 API is a different VM. The figure does not show where it runs"
             ),
         },
-        # --- SMB read methods ---
-        "cc_smb_frame": {
-            "ja": "同じ Cache の SMB を、2 通りの方法で待ち受ける",
-            "en": "Waiting on the same Cache over SMB in two ways",
+        # --- SMB read ---
+        "cc_s_ce": {
+            "ja": "Compute Engine<br>（cifs.ko）",
+            "en": "Compute Engine<br>(cifs.ko)",
         },
-        "cc_m_a": {
-            "ja": "<b>方法 A</b><br>まだ無いファイル名の open を繰り返す",
-            "en": "<b>Method A</b><br>Keep calling open on a file name that does not exist yet",
+        "cc_s_cifs": {
+            "ja": "CIFS サーバー<br>（SVM に 1 つ）",
+            "en": "CIFS server<br>(one per SVM)",
         },
-        "cc_m_b": {
-            "ja": "<b>方法 B</b><br>os.listdir() で名前が出るのを確かめてから open する",
-            "en": "<b>Method B</b><br>Wait for the name to appear in os.listdir(), then open",
+        "cc_s_vol_origin": {
+            "ja": "ボリューム<br>（Origin）",
+            "en": "Volume<br>(Origin)",
         },
-        "cc_r_a": {
-            "ja": "<b>p50 466〜548 ms</b><br>範囲 29〜1,026 ms。Cache のマウントを actimeo=0 にしても広がりは同じ（p50 328 ms）",
-            "en": "<b>p50 466 to 548 ms</b><br>Range 29 to 1,026 ms. The spread stayed with actimeo=0 on the Cache mount (p50 328 ms)",
+        "cc_e_smb3": {"ja": "SMB 3.0", "en": "SMB 3.0"},
+        "cc_e_read": {"ja": "読み取り", "en": "Read"},
+        "cc_s_open": {
+            "ja": "<b>原因を切り分けていない</b><br>cifs.ko（クライアント）側か、<br>ONTAP の CIFS サーバー側か",
+            "en": "<b>Cause not separated</b><br>cifs.ko on the client side,<br>or the ONTAP CIFS server side",
         },
-        "cc_r_b": {
-            "ja": "<b>p50 39 ms</b><br>範囲 22〜49 ms（同一 VM）。S3 Access Points 経由（2 台）は p50 25 ms、範囲 20〜38 ms",
-            "en": "<b>p50 39 ms</b><br>Range 22 to 49 ms (same VM). Via S3 Access Points (two VMs): p50 25 ms, range 20 to 38 ms",
+        "cc_s_methods": {
+            "ja": "<b>Compute Engine（cifs.ko）が Cache の SMB を読む 3 つの方法と、p50</b><br>条件: 64 B、並列度 1、n=30、HA VPN 越し、1 回の観測。3 つは別の測定回",
+            "en": "<b>Three ways the Compute Engine VM (cifs.ko) reads the Cache over SMB, with p50</b><br>Conditions: 64 B, concurrency 1, n=30, over HA VPN, one observation. The three come from separate runs",
         },
-        "cc_smb_conclusion": {
-            "ja": "約 1 秒に広がる分は、Cache での見え方の遅れではなく、存在しない名前を open し続ける方法で出ている。原因が cifs.ko 側か ONTAP の CIFS サーバー側かは、切り分けていない",
-            "en": "The spread to about 1 second comes from the way the client keeps opening a missing name, not from a delay in the Cache showing the file. Whether cifs.ko or the ONTAP CIFS server causes it was not separated",
-        },
-        "cc_smb_notes": {
+        "cc_s_m1": {
             "ja": (
-                "<b>補足</b><br>"
-                "※1 条件: 64 B のファイル、並列度 1、n=30、AWS と Google Cloud の HA VPN 越し、1 回の観測（2026-12-17）<br>"
-                "※2 方法 A の p50 466〜548 ms は、S3 Access Points 経由の場合と、SMB で書いた対照の場合の 2 つの値の範囲"
+                "<b>存在しない名前を<br>open し続ける</b><br>"
+                "p50 466〜548 ms<br>範囲 29〜1,026 ms<br>"
+                "（actimeo=0 でも p50 328 ms）"
             ),
             "en": (
-                "<b>Notes</b><br>"
-                "*1 Conditions: 64 B files, parallelism 1, n=30, over HA VPN between AWS and Google Cloud, one observation (2026-12-17)<br>"
-                "*2 The method A p50 of 466 to 548 ms spans two cases: via S3 Access Points, and the control that wrote over SMB"
+                "<b>Keep opening a name<br>that does not exist yet</b><br>"
+                "p50 466 to 548 ms<br>range 29 to 1,026 ms<br>"
+                "(p50 328 ms with actimeo=0)"
+            ),
+        },
+        "cc_s_m2": {
+            "ja": (
+                "<b>ディレクトリ一覧に名前が<br>出るのを確かめてから open</b><br>"
+                "同一 VM: p50 39 ms<br>（範囲 22〜49 ms）<br>"
+                "S3 Access Points 経由、2 台:<br>p50 25 ms（範囲 20〜38 ms）"
+            ),
+            "en": (
+                "<b>Confirm the name is in the<br>directory listing, then open</b><br>"
+                "Same VM: p50 39 ms<br>(range 22 to 49 ms)<br>"
+                "Through S3 Access Points, 2 VMs:<br>p50 25 ms (range 20 to 38 ms)"
+            ),
+        },
+        "cc_s_m3": {
+            "ja": (
+                "<b>書き終えてから<br>読み始める</b><br>"
+                "同一 VM: p50 48.9 ms<br>範囲 38.9〜49.7 ms"
+            ),
+            "en": (
+                "<b>Start reading after<br>the write finishes</b><br>"
+                "Same VM: p50 48.9 ms<br>range 38.9 to 49.7 ms"
             ),
         },
     }
 )
-
 CJK = re.compile(r"[\u3000-\u30ff\u4e00-\u9fff]")
 
 
@@ -1857,6 +1983,10 @@ class Frame:
     y: int
     width: int
     height: int
+    # "dashed" is the original grey grouping. "cloud", "cluster" and "svm" are the nested frames
+    # of the ONTAP figures; `indent` leaves room for a badge icon at the frame's top left.
+    kind: str = "dashed"
+    indent: int = 10
 
 
 @dataclass(frozen=True)
@@ -1876,9 +2006,19 @@ class Edge:
     # sometimes adds a short jog right after the source; a corner point pins the shape the figure
     # needs (an L that leaves sideways and drops onto the target) without a hand-edited file.
     points: tuple[tuple[int, int], ...] = ()
+    # A relationship that exists on both sides (a peer) is one line with an arrowhead at each end,
+    # not two lines, one of which would run backwards.
+    both: bool = False
+    # A plain line has no arrowhead: it joins a note to the things it covers, and says nothing
+    # about direction.
+    plain: bool = False
 
     def style(self, ink: str, background: str) -> str:
         style = edge_style(ink, background)
+        if self.plain:
+            style += "endArrow=none;endFill=0;"
+        if self.both:
+            style += "startArrow=open;startFill=0;"
         if self.exit_at:
             style += (
                 f"exitX={self.exit_at[0]};exitY={self.exit_at[1]};exitDx=0;exitDy=0;"
@@ -1917,6 +2057,10 @@ class Diagram:
     notes: tuple[Note, ...] = ()
     nodes: tuple[Node, ...] = ()
     edges: tuple[Edge, ...] = ()
+    # Icon keys drawn on a white plate in the dark theme only. The AWS package ships a Dark file
+    # for general resource icons and these have none (a storage resource icon, or a Google Cloud
+    # mark), so the plate stands in for it. Empty for every earlier figure, so theirs are unchanged.
+    dark_plate: tuple[str, ...] = ()
 
     def filename(self, lang: str, theme: str) -> str:
         parts = [self.name]
@@ -4011,180 +4155,512 @@ def _ems_notification_unreachable() -> Diagram:
     )
 
 
-def _right(cid: str, a: str, b: str, text: str = "", dy: int = -26) -> Edge:
-    """A left-to-right edge between two shapes' side midpoints, label nudged above the line."""
+# Icons of the five cross-cloud figures that have no Dark file: the S3 Access Points resource
+# icon (thin green outline) and the Google Cloud marks (blue and grey, 3.8:1 and 5.1:1 on the dark
+# canvas and thinner at 48 px than the filled AWS service tiles). Compute Engine is a filled
+# four-colour mark and stays as it is.
+_CC_DARK_PLATE = ("s3_access_point", "gcp_storage", "gcp_vpn", "gcp_router")
+
+
+def _cc_block(side: str, x0: int, y: int) -> tuple[tuple[Frame, ...], tuple[Node, ...]]:
+    """One ONTAP cluster, drawn the same way on both clouds: cluster frame > SVM frame > volume and
+    data endpoint, with the intercluster endpoint in the cluster and outside the SVM.
+    `y` is the top of the cluster frame and `x0` its left edge. The badge straddles the frame's top
+    left corner; for the cluster on Google Cloud it is the generic storage mark and stands for
+    nothing but the frame. The Google Cloud cluster takes a blue frame so it is not read as the
+    FSx for ONTAP file system.
+    """
+    gcp = side == "gcp"
+    frames = (
+        Frame(
+            f"{side}_cluster",
+            "cc_gcnv_title" if gcp else "cc_fsx_title",
+            x0,
+            y,
+            510,
+            265,
+            kind="gcnv" if gcp else "cluster",
+            indent=100,
+        ),
+        Frame(f"{side}_svm", "cc_svm", x0 + 20, y + 90, 330, 155, kind="svm"),
+    )
+    nodes = (
+        Node(
+            f"{side}_badge", "gcp_storage" if gcp else "fsx_ontap", "", x0 + 10, y - 30
+        ),
+        Node(f"{side}_dlif", "globe", "cc_dlif", x0 + 76, y + 135),
+        Node(
+            f"{side}_vol",
+            "disk",
+            "cc_vol_cache" if gcp else "cc_vol_origin",
+            x0 + 236,
+            y + 135,
+        ),
+        Node(f"{side}_ilif", "globe", "cc_ilif", x0 + 430, y + 135),
+    )
+    return frames, nodes
+
+
+def _cc_both(
+    cid: str,
+    a: str,
+    b: str,
+    label: str,
+    x: int,
+    y1: int,
+    y2: int,
+    *,
+    at: float,
+    offset: tuple[int, int] = (0, 0),
+) -> Edge:
+    """A relationship drawn down the right-hand side: out of `a` on its right, down a vertical run
+    at `x`, and into `b` on its right.
+    The two ends sit on one vertical, so the flow gate's verdict is "down". The run stays in the
+    gap between the frames' own edges, and the label sits where no frame line crosses it.
+    """
     return Edge(
         cid,
         a,
         b,
-        text,
+        label,
         exit_at=(1.0, 0.5),
-        entry_at=(0.0, 0.5),
-        label_offset=(0, dy) if text else None,
+        entry_at=(1.0, 0.5),
+        label_at=at,
+        label_offset=offset,
+        points=((x, y1), (x, y2)),
+        both=True,
     )
 
 
-def _down(cid: str, a: str, b: str, text: str = "") -> Edge:
-    return Edge(cid, a, b, text, exit_at=(0.5, 1.0), entry_at=(0.5, 0.0))
-
-
-def _crosscloud_flexcache_overview() -> Diagram:
-    """The 2026-12 configuration: what sits in each cloud and the one path between them."""
+def _cc_overview() -> Diagram:
+    """Both clouds, the path between them, and the Origin-to-Cache relationship.
+    The route is one chain per side: the intercluster LIF, the VPN endpoint, and the tunnels
+    between the two endpoints. Cluster peer, SVM peer and FlexCache traffic all take that route, so
+    the figure draws it once.
+    """
+    x0, ay, gy = 210, 185, 660
+    aws_frames, aws_nodes = _cc_block("aws", x0, ay)
+    gcp_frames, gcp_nodes = _cc_block("gcp", x0, gy)
+    ra, rg = ay + 159, gy + 159  # the icon-row centres on each side
+    run = (
+        x0 + 328
+    )  # the FlexCache run, inside the SVM between the volume label and the SVM edge
     return Diagram(
+        dark_plate=_CC_DARK_PLATE,
         name="crosscloud-flexcache-overview",
         diagram_id="crosscloud-flexcache-overview",
-        width=960,
-        height=830,
-        frames=(
-            Frame("aws", "cc_aws_frame", 30, 30, 900, 250),
-            Frame("gcp", "cc_gcp_frame", 30, 320, 900, 480),
+        width=980,
+        height=1135,
+        groups=(
+            Group("aws", "aws_cloud", 30, 30, 920, 480),
+            Group(
+                "region",
+                "region_apne1",
+                45,
+                70,
+                890,
+                420,
+                gr_icon="group_region",
+                kind="region",
+                dashed=True,
+            ),
+            Group("vpc", "ems_vpc", 195, 110, 540, 360, gr_icon="group_vpc2"),
         ),
-        boxes=(Box("gsecret", "cc_gcp_secret", 60, 400, 250, 70),),
+        frames=(
+            Frame("gcp", "cc_gcp_frame", 30, 580, 920, 365, kind="cloud"),
+            *aws_frames,
+            *gcp_frames,
+        ),
+        notes=(Note("legend", "cc_legend_overview", 30, 975, 920, 135),),
         nodes=(
-            Node("secrets", "secrets_manager", "cc_secrets", 90, 90),
-            Node("fsx", "fsx_ontap", "cc_fsx_origin", 360, 90),
-            Node("avpn", "aws_vpn", "cc_aws_vpn", 620, 90),
-            Node("router", "gcp_router", "cc_gcp_router", 440, 390),
-            Node("gvpn", "gcp_vpn", "cc_gcp_vpn", 700, 390),
-            Node("gce", "gcp_compute", "cc_gce", 340, 610),
-            Node("gcnv", "gcp_storage", "cc_gcnv_cache", 760, 610),
+            *aws_nodes,
+            *gcp_nodes,
+            Node("avpn", "aws_vpn", "cc_aws_vpn", 780, ra - 40),
+            Node("gvpn", "gcp_vpn", "cc_gcp_vpn", 780, rg - 40),
+            Node("gce", "gcp_compute", "cc_gce", 50, rg - 40),
         ),
         edges=(
-            _right("e1", "secrets", "fsx", "cc_e_secret"),
-            _right("e2", "fsx", "avpn", "cc_e_inter"),
             Edge(
-                "e3",
+                "flex",
+                "aws_vol",
+                "gcp_vol",
+                "cc_e_flex",
+                exit_at=(1.0, 0.5),
+                entry_at=(1.0, 0.5),
+                label_at=-0.13,
+                label_offset=(-100, 0),
+                points=((run, ra), (run, rg)),
+            ),
+            Edge(
+                "aroute",
+                "aws_ilif",
+                "avpn",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                both=True,
+            ),
+            Edge(
+                "tunnel",
                 "avpn",
                 "gvpn",
                 "cc_e_tunnel",
                 exit_at=(1.0, 0.5),
-                entry_at=(0.5, 0.0),
-                label_offset=(0, 70),
+                entry_at=(1.0, 0.5),
+                label_at=-0.13,
+                label_offset=(-60, 0),
+                points=((905, ra), (905, rg)),
+                both=True,
             ),
-            _right("e4", "router", "gvpn", "cc_e_bgp"),
             Edge(
-                "e5",
+                "groute",
+                "gcp_ilif",
                 "gvpn",
-                "gcnv",
-                "cc_e_psa",
                 exit_at=(1.0, 0.5),
-                entry_at=(0.5, 0.0),
-                label_offset=(0, 40),
+                entry_at=(0.0, 0.5),
+                both=True,
             ),
-            _right("e6", "gce", "gcnv", "cc_e_nas"),
+            Edge(
+                "client",
+                "gce",
+                "gcp_dlif",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+            ),
         ),
     )
 
 
-def _crosscloud_flexcache_rebuild_order() -> Diagram:
-    steps = [
-        ("s1", 40, 30),
-        ("s2", 40, 165),
-        ("s3", 40, 300),
-        ("s4", 40, 435),
-        ("s5", 490, 435),
-        ("s6", 490, 570),
-        ("s7", 490, 705),
-    ]
+def _cc_rebuild_order() -> Diagram:
+    """What has to exist before what. An arrow runs from a prerequisite to the thing built on it.
+    The cluster peer and the SVM peer are two boxes: the second is created after the first.
+    """
     return Diagram(
+        dark_plate=_CC_DARK_PLATE,
         name="crosscloud-flexcache-rebuild-order",
         diagram_id="crosscloud-flexcache-rebuild-order",
         width=960,
-        height=850,
-        boxes=tuple(Box(cid, f"cc_{cid}", x, y, 430, 110) for cid, x, y in steps),
+        height=765,
+        boxes=(
+            Box("psa", "cc_d_psa", 30, 60, 170, 100),
+            Box("pool", "cc_d_pool", 290, 60, 210, 100),
+            Box("cpeer", "cc_d_cpeer", 530, 130, 240, 200),
+            Box("speer", "cc_d_speer", 800, 175, 130, 110),
+        ),
+        notes=(
+            Note("legend", "cc_legend_dep", 30, 545, 900, 90),
+            Note("notes", "cc_dep_notes", 30, 655, 900, 90),
+        ),
+        nodes=(
+            Node("vpn", "gcp_vpn", "cc_d_vpn", 75, 266),
+            Node("router", "gcp_router", "cc_d_router", 355, 250),
+            Node("cache", "disk", "cc_d_cache", 841, 410),
+        ),
         edges=(
-            _down("e1", "s1", "s2"),
-            _down("e2", "s2", "s3"),
-            _down("e3", "s3", "s4"),
-            _right("e4", "s4", "s5"),
-            _down("e5", "s5", "s6"),
-            _down("e6", "s6", "s7"),
+            Edge("e_pool", "psa", "pool", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge(
+                "e_adv",
+                "psa",
+                "router",
+                "cc_e_advertise",
+                exit_at=(1.0, 0.85),
+                entry_at=(0.0, 0.3),
+                points=((245, 145), (245, 274)),
+                label_at=-0.2,
+                label_offset=(0, 0),
+            ),
+            Edge("e_vpn", "vpn", "router", exit_at=(1.0, 0.5), entry_at=(0.0, 0.7)),
+            Edge(
+                "e_pool_peer",
+                "pool",
+                "cpeer",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.2),
+                points=((520, 110), (520, 170)),
+            ),
+            Edge(
+                "e_router_peer",
+                "router",
+                "cpeer",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.8),
+            ),
+            Edge("e_svm", "cpeer", "speer", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge(
+                "e_cache",
+                "speer",
+                "cache",
+                "cc_e_flexcache",
+                exit_at=(0.5, 1.0),
+                entry_at=(0.5, 0.0),
+                label_offset=(-60, 0),
+            ),
         ),
     )
 
 
-def _crosscloud_flexcache_peering_layers() -> Diagram:
+def _cc_peering_layers() -> Diagram:
+    """Two peerings, one above the other: the cluster peer joins the intercluster LIFs (layer 1),
+    and the SVM peer, made after it, joins the two SVMs (layer 2)."""
+    x0, ay, gy = 210, 100, 545
+    aws_frames, aws_nodes = _cc_block("aws", x0, ay)
+    gcp_frames, gcp_nodes = _cc_block("gcp", x0, gy)
+    svm_run, lif_run = x0 + 378, x0 + 535
     return Diagram(
+        dark_plate=_CC_DARK_PLATE,
         name="crosscloud-flexcache-peering-layers",
         diagram_id="crosscloud-flexcache-peering-layers",
         width=960,
-        height=740,
+        height=1000,
+        groups=(Group("aws", "aws_cloud", 30, 30, 900, 355),),
         frames=(
-            Frame("l1", "cc_l1", 30, 30, 900, 210),
-            Frame("l2", "cc_l2", 30, 270, 900, 170),
-            Frame("l3", "cc_l3", 30, 470, 900, 240),
+            Frame("gcp", "cc_gcp_frame", 30, 475, 900, 355, kind="cloud"),
+            *aws_frames,
+            *gcp_frames,
         ),
-        boxes=(
-            Box("cp", "cc_cluster_peer", 340, 90, 280, 90),
-            Box("svm_a", "cc_svm_a", 60, 330, 230, 80),
-            Box("svm_p", "cc_svm_peer", 370, 330, 220, 80),
-            Box("svm_b", "cc_svm_b", 670, 330, 230, 80),
-            Box("v_aws", "cc_view_aws", 60, 530, 410, 160),
-            Box("v_ontap", "cc_view_ontap", 490, 530, 410, 160),
-        ),
-        nodes=(
-            Node("fsx", "fsx_ontap", "cc_fsx_cluster", 110, 95),
-            Node("gcnv", "gcp_storage", "cc_gcnv_cache", 730, 95),
-        ),
+        notes=(Note("legend", "cc_legend_peering", 30, 860, 900, 135),),
+        nodes=(*aws_nodes, *gcp_nodes),
         edges=(
-            _right("e1", "fsx", "cp"),
-            _right("e2", "cp", "gcnv"),
-            _right("e3", "svm_a", "svm_p"),
-            _right("e4", "svm_p", "svm_b"),
+            _cc_both(
+                "svmpeer",
+                "aws_svm",
+                "gcp_svm",
+                "cc_e_peer_svm",
+                svm_run,
+                ay + 167,
+                gy + 167,
+                at=-0.24,
+                offset=(-110, 0),
+            ),
+            _cc_both(
+                "clusterpeer",
+                "aws_ilif",
+                "gcp_ilif",
+                "cc_e_peer_cluster",
+                lif_run,
+                ay + 159,
+                gy + 159,
+                at=-0.185,
+                offset=(100, 0),
+            ),
         ),
     )
 
 
-def _crosscloud_flexcache_data_paths() -> Diagram:
+def _cc_data_paths() -> Diagram:
+    """Who writes where, and how the Origin volumes reach the Cache volumes.
+    The loop (write to Origin, FlexCache to Cache, read from Cache) cannot be drawn rightwards and
+    downwards with one VM icon, so the Compute Engine VM that writes appears once per protocol on
+    the left and once on the right as the reader; a note says it is one VM. Rows: UNIX volume and
+    NFS above, NTFS volume and SMB below. The S3 API writers are outside both clouds because the
+    record does not say where that VM runs.
+    """
+    r1, r2 = 360, 650
     return Diagram(
+        dark_plate=_CC_DARK_PLATE,
         name="crosscloud-flexcache-data-paths",
         diagram_id="crosscloud-flexcache-data-paths",
-        width=960,
-        height=840,
+        width=990,
+        height=1125,
+        groups=(Group("aws", "aws_cloud", 190, 30, 400, 790),),
         frames=(
-            Frame("f_nfs", "cc_f_nfs", 30, 30, 900, 310),
-            Frame("f_smb", "cc_f_smb", 30, 360, 900, 310),
+            Frame("gcp", "cc_gcp_frame", 610, 30, 365, 790, kind="cloud"),
+            Frame(
+                "aws_cluster",
+                "cc_fsx_title",
+                205,
+                100,
+                370,
+                700,
+                kind="cluster",
+                indent=100,
+            ),
+            Frame("aws_svm", "cc_svm", 220, 190, 340, 590, kind="svm"),
+            Frame(
+                "gcp_cluster",
+                "cc_gcnv_title",
+                625,
+                100,
+                225,
+                700,
+                kind="gcnv",
+                indent=85,
+            ),
+            Frame("gcp_svm", "cc_svm", 640, 190, 200, 590, kind="svm"),
         ),
-        boxes=(
-            Box("w1", "cc_w1", 60, 80, 270, 80),
-            Box("w3", "cc_w3", 60, 190, 270, 90),
-            Box("w4", "cc_w4", 60, 410, 270, 80),
-            Box("w6", "cc_w6", 60, 520, 270, 90),
+        notes=(
+            Note("legend", "cc_legend_paths", 30, 850, 930, 90),
+            Note("notes", "cc_paths_notes", 30, 960, 930, 135),
         ),
-        notes=(Note("notes", "cc_paths_notes", 30, 700, 900, 110),),
         nodes=(
-            Node("fsx1", "fsx_ontap", "cc_origin_unix", 440, 195),
-            Node("gcnv1", "gcp_storage", "cc_cache_nfs", 740, 195),
-            Node("fsx2", "fsx_ontap", "cc_origin_ntfs", 440, 525),
-            Node("gcnv2", "gcp_storage", "cc_cache_smb", 740, 525),
+            Node("aws_badge", "fsx_ontap", "", 215, 70),
+            Node("gcp_badge", "gcp_storage", "", 635, 70),
+            Node("gw_nfs", "gcp_compute", "cc_p_gce_w_nfs", 50, 192),
+            Node("gw_smb", "gcp_compute", "cc_p_gce_w_smb", 50, 490),
+            Node("s3u", "client", "cc_p_s3", 66, r1),
+            Node("s3w", "client", "cc_p_s3", 66, r2),
+            Node("apu", "s3_access_point", "cc_p_ap_unix", 276, r1),
+            Node("apw", "s3_access_point", "cc_p_ap_win", 276, r2),
+            Node("ou", "disk", "cc_p_origin_unix", 446, r1),
+            Node("on", "disk", "cc_p_origin_ntfs", 446, r2),
+            Node("cu", "disk", "cc_p_cache_nfs", 746, r1),
+            Node("cn", "disk", "cc_p_cache_smb", 746, r2),
+            Node("reader", "gcp_compute", "cc_p_reader", 868, r2 - 16),
         ),
         edges=(
-            _right("a1", "w1", "fsx1"),
-            _right("a2", "w3", "fsx1"),
-            _right("a3", "fsx1", "gcnv1", "cc_e_flexcache"),
-            _right("b1", "w4", "fsx2"),
-            _right("b2", "w6", "fsx2"),
-            _right("b3", "fsx2", "gcnv2", "cc_e_flexcache"),
+            Edge(
+                "w_nfs",
+                "gw_nfs",
+                "ou",
+                "cc_e_nfs_w",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.25),
+                points=((380, 232), (380, r1 + 12)),
+                label_at=0.1,
+                label_offset=(0, -22),
+            ),
+            Edge("w_s3u", "s3u", "apu", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge("ap_ou", "apu", "ou", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge(
+                "w_smb",
+                "gw_smb",
+                "on",
+                "cc_e_smb_w",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.25),
+                points=((380, 530), (380, r2 + 12)),
+                label_at=0.1,
+                label_offset=(0, -22),
+            ),
+            Edge("w_s3w", "s3w", "apw", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge("ap_on", "apw", "on", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge(
+                "fc_u",
+                "ou",
+                "cu",
+                "cc_e_flexcache",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_at=0.56,
+                label_offset=(0, -22),
+            ),
+            Edge(
+                "fc_n",
+                "on",
+                "cn",
+                "cc_e_flexcache",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_at=0.56,
+                label_offset=(0, -22),
+            ),
+            Edge(
+                "r_nfs",
+                "cu",
+                "reader",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.5, 0.0),
+                points=((908, r1 + 24),),
+            ),
+            Edge("r_smb", "cn", "reader", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
         ),
     )
 
 
-def _crosscloud_flexcache_smb_read_methods() -> Diagram:
+def _cc_smb_read_methods() -> Diagram:
+    """The same Cache read over SMB in three ways, with the p50 of each.
+    Origin above, Cache below, the Compute Engine VM that reads on the left of the Cache cluster.
+    The box between the VM and the CIFS server is the part of the path whose slowness has not been
+    traced: it is joined by plain lines to both elements it may lie in.
+    """
     return Diagram(
+        dark_plate=_CC_DARK_PLATE,
         name="crosscloud-flexcache-smb-read-methods",
         diagram_id="crosscloud-flexcache-smb-read-methods",
         width=960,
-        height=700,
-        frames=(Frame("f", "cc_smb_frame", 30, 30, 900, 480),),
-        boxes=(
-            Box("ma", "cc_m_a", 60, 90, 380, 110),
-            Box("ra", "cc_r_a", 540, 90, 360, 110),
-            Box("mb", "cc_m_b", 60, 240, 380, 110),
-            Box("rb", "cc_r_b", 540, 240, 360, 110),
-            Box("concl", "cc_smb_conclusion", 60, 390, 840, 90),
+        height=1215,
+        groups=(Group("aws", "aws_cloud", 30, 30, 900, 345),),
+        frames=(
+            Frame("gcp", "cc_gcp_frame", 30, 435, 900, 345, kind="cloud"),
+            Frame(
+                "aws_cluster",
+                "cc_fsx_title",
+                330,
+                100,
+                400,
+                255,
+                kind="cluster",
+                indent=100,
+            ),
+            Frame("aws_svm", "cc_svm", 345, 190, 370, 150, kind="svm"),
+            Frame(
+                "gcp_cluster",
+                "cc_gcnv_title",
+                330,
+                505,
+                400,
+                255,
+                kind="gcnv",
+                indent=110,
+            ),
+            Frame("gcp_svm", "cc_svm", 345, 595, 370, 150, kind="svm"),
+            Frame("methods", "cc_s_methods", 30, 810, 900, 250),
         ),
-        notes=(Note("notes", "cc_smb_notes", 30, 540, 900, 100),),
-        edges=(_right("e1", "ma", "ra"), _right("e2", "mb", "rb")),
+        boxes=(
+            Box("open", "cc_s_open", 50, 480, 260, 100),
+            Box("m1", "cc_s_m1", 45, 885, 280, 165),
+            Box("m2", "cc_s_m2", 340, 885, 280, 165),
+            Box("m3", "cc_s_m3", 635, 885, 280, 165),
+        ),
+        notes=(Note("legend", "cc_legend_smb", 30, 1085, 900, 105),),
+        nodes=(
+            Node("aws_badge", "fsx_ontap", "", 340, 70),
+            Node("gcp_badge", "gcp_storage", "", 340, 475),
+            Node("ovol", "disk", "cc_s_vol_origin", 556, 232),
+            Node("ce", "gcp_compute", "cc_s_ce", 110, 621),
+            Node("cifs", "server", "cc_s_cifs", 396, 637),
+            Node("vol", "disk", "cc_vol_cache", 556, 637),
+        ),
+        edges=(
+            Edge(
+                "flex",
+                "ovol",
+                "vol",
+                "cc_e_flex",
+                exit_at=(1.0, 0.5),
+                entry_at=(1.0, 0.5),
+                label_at=-0.185,
+                label_offset=(-100, 0),
+                points=((690, 256), (690, 661)),
+            ),
+            Edge(
+                "smb",
+                "ce",
+                "cifs",
+                "cc_e_smb3",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_at=-0.4,
+                label_offset=(0, -22),
+            ),
+            Edge("read", "cifs", "vol", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge(
+                "cause_client",
+                "open",
+                "ce",
+                exit_at=(0.385, 1.0),
+                entry_at=(0.5, 0.0),
+                plain=True,
+            ),
+            Edge(
+                "cause_server",
+                "open",
+                "cifs",
+                exit_at=(1.0, 0.9),
+                entry_at=(0.5, 0.0),
+                points=((420, 570),),
+                plain=True,
+            ),
+        ),
     )
 
 
@@ -4217,11 +4693,11 @@ DIAGRAMS = (
     _vdi_fslogix_file_servers(),
     _ems_notification_paths(),
     _ems_notification_unreachable(),
-    _crosscloud_flexcache_overview(),
-    _crosscloud_flexcache_rebuild_order(),
-    _crosscloud_flexcache_peering_layers(),
-    _crosscloud_flexcache_data_paths(),
-    _crosscloud_flexcache_smb_read_methods(),
+    _cc_overview(),
+    _cc_rebuild_order(),
+    _cc_peering_layers(),
+    _cc_data_paths(),
+    _cc_smb_read_methods(),
 )
 
 
@@ -4421,7 +4897,9 @@ def render(
         vertex(
             frame.cid,
             label(frame.label, lang),
-            frame_style(p.frame_stroke, p.ink),
+            frame_style(p.frame_stroke, p.ink)
+            if frame.kind == "dashed"
+            else nested_frame_style(frame.kind, p, frame.indent),
             frame.x,
             frame.y,
             frame.width,
@@ -4451,8 +4929,14 @@ def render(
         size = ICON_SIZE[node.icon]
         vertex(
             node.cid,
-            label(node.label, lang),
-            icon_style(uris[(node.icon, theme)], p.ink),
+            label(node.label, lang) if node.label else "",
+            icon_style(
+                uris[(node.icon, theme)],
+                p.ink,
+                "#FFFFFF"
+                if theme == "dark" and node.icon in diagram.dark_plate
+                else "",
+            ),
             node.x,
             node.y,
             size,

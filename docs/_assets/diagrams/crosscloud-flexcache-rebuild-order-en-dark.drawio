@@ -1,48 +1,70 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mxfile host="app.diagrams.net" modified="2026-08-28T00:00:00.000Z" agent="build_diagrams.py" version="24.0.0" type="device">
   <diagram id="crosscloud-flexcache-rebuild-order-en-dark" name="crosscloud-flexcache-rebuild-order-en-dark">
-    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="960" pageHeight="850" background="#232F3E" math="0" shadow="0">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="960" pageHeight="765" background="#232F3E" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#FFFFFF;strokeWidth=1;fontSize=16;fontColor=#FFFFFF;labelBackgroundColor=#232F3E;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" source="s1" target="s2" parent="1">
+        <mxCell id="e_pool" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#FFFFFF;strokeWidth=1;fontSize=16;fontColor=#FFFFFF;labelBackgroundColor=#232F3E;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="psa" target="pool" parent="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#FFFFFF;strokeWidth=1;fontSize=16;fontColor=#FFFFFF;labelBackgroundColor=#232F3E;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" source="s2" target="s3" parent="1">
+        <mxCell id="e_adv" value="Advertise&lt;br&gt;this range" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#FFFFFF;strokeWidth=1;fontSize=16;fontColor=#FFFFFF;labelBackgroundColor=#232F3E;exitX=1.0;exitY=0.85;exitDx=0;exitDy=0;entryX=0.0;entryY=0.3;entryDx=0;entryDy=0;" edge="1" source="psa" target="router" parent="1">
+          <mxGeometry x="-0.2" relative="1" as="geometry">
+            <mxPoint as="offset" x="0" y="0" />
+            <Array as="points">
+              <mxPoint x="245" y="145" />
+              <mxPoint x="245" y="274" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_vpn" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#FFFFFF;strokeWidth=1;fontSize=16;fontColor=#FFFFFF;labelBackgroundColor=#232F3E;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.7;entryDx=0;entryDy=0;" edge="1" source="vpn" target="router" parent="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#FFFFFF;strokeWidth=1;fontSize=16;fontColor=#FFFFFF;labelBackgroundColor=#232F3E;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" source="s3" target="s4" parent="1">
+        <mxCell id="e_pool_peer" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#FFFFFF;strokeWidth=1;fontSize=16;fontColor=#FFFFFF;labelBackgroundColor=#232F3E;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.2;entryDx=0;entryDy=0;" edge="1" source="pool" target="cpeer" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="520" y="110" />
+              <mxPoint x="520" y="170" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_router_peer" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#FFFFFF;strokeWidth=1;fontSize=16;fontColor=#FFFFFF;labelBackgroundColor=#232F3E;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.8;entryDx=0;entryDy=0;" edge="1" source="router" target="cpeer" parent="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#FFFFFF;strokeWidth=1;fontSize=16;fontColor=#FFFFFF;labelBackgroundColor=#232F3E;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="s4" target="s5" parent="1">
+        <mxCell id="e_svm" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#FFFFFF;strokeWidth=1;fontSize=16;fontColor=#FFFFFF;labelBackgroundColor=#232F3E;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="cpeer" target="speer" parent="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#FFFFFF;strokeWidth=1;fontSize=16;fontColor=#FFFFFF;labelBackgroundColor=#232F3E;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" source="s5" target="s6" parent="1">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="e_cache" value="FlexCache" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#FFFFFF;strokeWidth=1;fontSize=16;fontColor=#FFFFFF;labelBackgroundColor=#232F3E;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" source="speer" target="cache" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" x="-60" y="0" />
+          </mxGeometry>
         </mxCell>
-        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#FFFFFF;strokeWidth=1;fontSize=16;fontColor=#FFFFFF;labelBackgroundColor=#232F3E;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" source="s6" target="s7" parent="1">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="psa" value="&lt;b&gt;Private services&lt;br&gt;access&lt;/b&gt;&lt;br&gt;The range is a /20" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFFFFF;fillColor=none;fontColor=#FFFFFF;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
+          <mxGeometry x="30" y="60" width="170" height="100" as="geometry" />
         </mxCell>
-        <mxCell id="s1" value="&lt;b&gt;1. Private services access&lt;/b&gt;&lt;br&gt;Connects the Google Cloud VPC to GCNV. The range is a /20" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFFFFF;fillColor=none;fontColor=#FFFFFF;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
-          <mxGeometry x="40" y="30" width="430" height="110" as="geometry" />
+        <mxCell id="pool" value="&lt;b&gt;Storage pool&lt;/b&gt;&lt;br&gt;ONTAP mode&lt;br&gt;1024 GiB" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFFFFF;fillColor=none;fontColor=#FFFFFF;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
+          <mxGeometry x="290" y="60" width="210" height="100" as="geometry" />
         </mxCell>
-        <mxCell id="s2" value="&lt;b&gt;2. Storage pool&lt;/b&gt;&lt;br&gt;Created in ONTAP mode (Flex, Unified, zonal, 1024 GiB)" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFFFFF;fillColor=none;fontColor=#FFFFFF;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
-          <mxGeometry x="40" y="165" width="430" height="110" as="geometry" />
+        <mxCell id="cpeer" value="&lt;b&gt;Cluster peer&lt;/b&gt;&lt;br&gt;Created on both sides&lt;br&gt;The same passphrase in&lt;br&gt;AWS Secrets Manager and&lt;br&gt;Google Secret Manager" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFFFFF;fillColor=none;fontColor=#FFFFFF;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
+          <mxGeometry x="530" y="130" width="240" height="200" as="geometry" />
         </mxCell>
-        <mxCell id="s3" value="&lt;b&gt;3. HA VPN&lt;/b&gt;&lt;br&gt;Gateway, Cloud Router, 4 tunnels, BGP" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFFFFF;fillColor=none;fontColor=#FFFFFF;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
-          <mxGeometry x="40" y="300" width="430" height="110" as="geometry" />
+        <mxCell id="speer" value="&lt;b&gt;SVM peer&lt;/b&gt;&lt;br&gt;Created on&lt;br&gt;both sides&lt;br&gt;For FlexCache" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFFFFF;fillColor=none;fontColor=#FFFFFF;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
+          <mxGeometry x="800" y="175" width="130" height="110" as="geometry" />
         </mxCell>
-        <mxCell id="s4" value="&lt;b&gt;4. Custom advertisement&lt;/b&gt;&lt;br&gt;Add the private services access range to Cloud Router. Before this, AWS cannot learn the GCNV range" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFFFFF;fillColor=none;fontColor=#FFFFFF;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
-          <mxGeometry x="40" y="435" width="430" height="110" as="geometry" />
+        <mxCell id="legend" value="&lt;b&gt;Legend&lt;/b&gt;&lt;br&gt;→ Prerequisite (arrow tail) and what is built on it (arrowhead)&lt;br&gt;Rounded box = a resource or setting with no icon" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFFFFF;fillColor=none;fontColor=#FFFFFF;fontSize=16;verticalAlign=top;align=left;spacingLeft=10;spacingRight=10;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="30" y="545" width="900" height="90" as="geometry" />
         </mxCell>
-        <mxCell id="s5" value="&lt;b&gt;5. Peering&lt;/b&gt;&lt;br&gt;Cluster peer and SVM peer. The same passphrase value goes in AWS Secrets Manager and Google Secret Manager" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFFFFF;fillColor=none;fontColor=#FFFFFF;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
-          <mxGeometry x="490" y="435" width="430" height="110" as="geometry" />
+        <mxCell id="notes" value="&lt;b&gt;Notes&lt;/b&gt;&lt;br&gt;*1 Before the custom advertisement, the AWS side cannot learn the GCNV range&lt;br&gt;The figure shows only the Google Cloud prerequisites and the peering dependencies" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFFFFF;fillColor=none;fontColor=#FFFFFF;fontSize=16;verticalAlign=top;align=left;spacingLeft=10;spacingRight=10;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="30" y="655" width="900" height="90" as="geometry" />
         </mxCell>
-        <mxCell id="s6" value="&lt;b&gt;6. FlexCache&lt;/b&gt;&lt;br&gt;Create the Cache on the GCNV side. The minimum size is 100 GB" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFFFFF;fillColor=none;fontColor=#FFFFFF;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
-          <mxGeometry x="490" y="570" width="430" height="110" as="geometry" />
+        <mxCell id="vpn" value="Cloud VPN (HA VPN)&lt;br&gt;4 tunnels, BGP" style="sketch=0;html=1;shape=image;verticalLabelPosition=bottom;verticalAlign=top;labelPosition=center;align=center;imageAspect=1;aspect=fixed;fontSize=16;fontColor=#FFFFFF;imageBackground=#FFFFFF;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNHB4IiBoZWlnaHQ9IjI0cHgiIHZpZXdCb3g9IjAgMCAyNCAyNCI+PGRlZnM+PHN0eWxlPi5jbHMtMXtmaWxsOiM2NjlkZjY7fS5jbHMtMntmaWxsOiM0Mjg1ZjQ7fTwvc3R5bGU+PC9kZWZzPjx0aXRsZT5JY29uXzI0cHhfVlBOLTAxX0NvbG9yPC90aXRsZT48ZyBkYXRhLW5hbWU9IlByb2R1Y3QgSWNvbnMiPjxnID48cmVjdCBjbGFzcz0iY2xzLTEiIHg9IjE0LjczIiB5PSIxMS4yOCIgd2lkdGg9IjQuMTgiIGhlaWdodD0iMS4zOCIvPjxyZWN0IGNsYXNzPSJjbHMtMSIgeD0iMTcuOTUiIHk9IjYuMTIiIHdpZHRoPSIxLjM4IiBoZWlnaHQ9IjExLjcxIi8+PHJlY3QgY2xhc3M9ImNscy0yIiB4PSIxNi4zIiB5PSIxNy4zMiIgd2lkdGg9IjQuNjgiIGhlaWdodD0iNC42OCIgcng9IjAuMjgiLz48cmVjdCBjbGFzcz0iY2xzLTIiIHg9IjE2LjMiIHk9IjIiIHdpZHRoPSI0LjY4IiBoZWlnaHQ9IjQuNjgiIHJ4PSIwLjI4Ii8+PHJlY3QgY2xhc3M9ImNscy0xIiB4PSI2Ljk4IiB5PSIxMS4yOCIgd2lkdGg9IjQuMjgiIGhlaWdodD0iMS4zOCIvPjxyZWN0IGNsYXNzPSJjbHMtMiIgeD0iMy4wMyIgeT0iOS42MyIgd2lkdGg9IjQuNjgiIGhlaWdodD0iNC42OCIgcng9IjAuMjgiLz48cGF0aCBjbGFzcz0iY2xzLTIiIGQ9Ik0xMywxNC4xN2EyLjIsMi4yLDAsMSwxLDIuMi0yLjJBMi4xOSwyLjE5LDAsMCwxLDEzLDE0LjE3Wm0wLTMuNTdBMS4zOCwxLjM4LDAsMSwwLDE0LjMzLDEyLDEuMzcsMS4zNywwLDAsMCwxMywxMC42WiIvPjwvZz48L2c+PC9zdmc+;" vertex="1" parent="1">
+          <mxGeometry x="75" y="266" width="80" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="s7" value="&lt;b&gt;7. Data check&lt;/b&gt;&lt;br&gt;Measure the time from write to read over NFS, SMB and S3 Access Points" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFFFFF;fillColor=none;fontColor=#FFFFFF;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
-          <mxGeometry x="490" y="705" width="430" height="110" as="geometry" />
+        <mxCell id="router" value="Cloud Router *1&lt;br&gt;(custom advertisement)" style="sketch=0;html=1;shape=image;verticalLabelPosition=bottom;verticalAlign=top;labelPosition=center;align=center;imageAspect=1;aspect=fixed;fontSize=16;fontColor=#FFFFFF;imageBackground=#FFFFFF;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNHB4IiBoZWlnaHQ9IjI0cHgiIHZpZXdCb3g9IjAgMCAyNCAyNCI+PGRlZnM+PHN0eWxlPi5jbHMtMXtmaWxsOiM0Mjg1ZjQ7fTwvc3R5bGU+PC9kZWZzPjx0aXRsZT5JY29uXzI0cHhfUm91dGVyX0NvbG9yPC90aXRsZT48ZyBkYXRhLW5hbWU9IlByb2R1Y3QgSWNvbnMiPjxnID48ZyA+PGcgZGF0YS1uYW1lPSIgMjQgcm91dGVyIj48cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0xOSwxNHYzbC01LTUsNS01djNoM3Y0Wk01LDEwSDJ2NEg1djNsNS01TDUsN1ptOSw3VjE0SDEwdjNIN2w1LDUsNS01Wk0xNCw3djNIMTBWN0g3bDUtNSw1LDVaIi8+PC9nPjwvZz48L2c+PC9nPjwvc3ZnPg==;" vertex="1" parent="1">
+          <mxGeometry x="355" y="250" width="80" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="cache" value="Cache volume&lt;br&gt;(minimum 100 GB)" style="sketch=0;html=1;shape=image;verticalLabelPosition=bottom;verticalAlign=top;labelPosition=center;align=center;imageAspect=1;aspect=fixed;fontSize=16;fontColor=#FFFFFF;image=data:image/svg+xml,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyB3aWR0aD0iNDhweCIgaGVpZ2h0PSI0OHB4IiB2aWV3Qm94PSIwIDAgNDggNDgiIHZlcnNpb249IjEuMSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayI+CiAgICA8dGl0bGU+SWNvbi1SZXNvdXJjZS9HZW5lcmFsLVJlc291cmNlL1Jlc19EaXNrXzQ4X0Rhcms8L3RpdGxlPgogICAgPGcgaWQ9Ikljb24tUmVzb3VyY2UvR2VuZXJhbC1SZXNvdXJjZS9SZXNfRGlza180OCIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGZpbGwtcnVsZT0iZXZlbm9kZCI+CiAgICAgICAgPHBhdGggZD0iTTI0LjAxNCw0NC4wMjggQzEyLjk3OSw0NC4wMjggNCwzNS4wNDkgNCwyNC4wMTMgQzQsMTIuOTc4IDEyLjk3OSw0IDI0LjAxNCw0IEMzNS4wNDksNCA0NC4wMjgsMTIuOTc4IDQ0LjAyOCwyNC4wMTMgQzQ0LjAyOCwzNS4wNDkgMzUuMDQ5LDQ0LjAyOCAyNC4wMTQsNDQuMDI4IE0yNC4wMTQsMiBDMTEuODc1LDIgMiwxMS44NzUgMiwyNC4wMTMgQzIsMzYuMTUyIDExLjg3NSw0Ni4wMjggMjQuMDE0LDQ2LjAyOCBDMzYuMTUzLDQ2LjAyOCA0Ni4wMjgsMzYuMTUyIDQ2LjAyOCwyNC4wMTMgQzQ2LjAyOCwxMS44NzUgMzYuMTUzLDIgMjQuMDE0LDIgTTI0LjAxNCwzMS43NDkgQzE5Ljc0OCwzMS43NDkgMTYuMjc5LDI4LjI3OSAxNi4yNzksMjQuMDEzIEMxNi4yNzksMTkuNzQ4IDE5Ljc0OCwxNi4yNzggMjQuMDE0LDE2LjI3OCBDMjguMjgsMTYuMjc4IDMxLjc0OSwxOS43NDggMzEuNzQ5LDI0LjAxMyBDMzEuNzQ5LDI4LjI3OSAyOC4yOCwzMS43NDkgMjQuMDE0LDMxLjc0OSBNMjQuMDE0LDE0LjI3OCBDMTguNjQ2LDE0LjI3OCAxNC4yNzksMTguNjQ1IDE0LjI3OSwyNC4wMTMgQzE0LjI3OSwyOS4zODIgMTguNjQ2LDMzLjc0OSAyNC4wMTQsMzMuNzQ5IEMyOS4zODIsMzMuNzQ5IDMzLjc0OSwyOS4zODIgMzMuNzQ5LDI0LjAxMyBDMzMuNzQ5LDE4LjY0NSAyOS4zODIsMTQuMjc4IDI0LjAxNCwxNC4yNzggTTI0LjAxNCwyNy41MDMgQzIyLjA5LDI3LjUwMyAyMC41MjUsMjUuOTM3IDIwLjUyNSwyNC4wMTMgQzIwLjUyNSwyMi4wOSAyMi4wOSwyMC41MjQgMjQuMDE0LDIwLjUyNCBDMjUuOTM4LDIwLjUyNCAyNy41MDMsMjIuMDkgMjcuNTAzLDI0LjAxMyBDMjcuNTAzLDI1LjkzNyAyNS45MzgsMjcuNTAzIDI0LjAxNCwyNy41MDMgTTI0LjAxNCwxOC41MjQgQzIwLjk4OCwxOC41MjQgMTguNTI1LDIwLjk4NyAxOC41MjUsMjQuMDEzIEMxOC41MjUsMjcuMDQgMjAuOTg4LDI5LjUwMyAyNC4wMTQsMjkuNTAzIEMyNy4wNCwyOS41MDMgMjkuNTAzLDI3LjA0IDI5LjUwMywyNC4wMTMgQzI5LjUwMywyMC45ODcgMjcuMDQsMTguNTI0IDI0LjAxNCwxOC41MjQiIGlkPSJGaWxsLTUiIGZpbGw9IiNGRkZGRkYiPjwvcGF0aD4KICAgIDwvZz4KPC9zdmc+;" vertex="1" parent="1">
+          <mxGeometry x="841" y="410" width="48" height="48" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
