@@ -17,6 +17,13 @@ lang: ja
 
 FlexCache のうち、FSx for ONTAP を Origin、GCNV（ONTAP モード）を Cache とする向きは、別リポジトリ S3-Burst-on-ONTAP-Files に、1 回の実機の測定記録があります（[FlexCache の測定結果](#flexcache-の測定結果)）。GCNV を Origin とする向き、SnapMirror、Reverse Resync は、実機の記録がなく open です。クラスターピアリングと SVM ピアリングの公開手順も、この文書では確定していません。
 
+同じ構成（FSx for ONTAP を Origin、GCNV を Cache）は、2026-12-18 にも測っています（FSx for ONTAP 9.19.1P4D3、GCNV 9.19.1P5。各項目 1 回の観測）。この測定で分かったことは、次の 4 点です。条件と数値は[FlexCache の測定結果](#flexcache-の測定結果)にあります。
+
+- Cache の SMB で約 1 秒に広がる分の原因は、Linux の SMB クライアント（cifs.ko）です。Cache、FlexCache、ONTAP の CIFS サーバーのいずれでもありませんでした。
+- write-back の Cache は、64 B の新しいファイルを 1 つずつ書く条件で、書き込みの時間を短くしませんでした。fsync が返るまでの p50 は、write-around の Cache の約 2 倍でした。
+- AWS 側のクラスターピアと SVM ピアは、AWS の API、コンソール、CloudFormation のどれでも作成でき、GCNV と組めました。AWS 側の作成に ONTAP の CLI は使いませんでした。
+- 認証のないクラスターピアを作れるのは ONTAP の CLI だけです。そのピアが残る間は、ONTAP のポリシーを認証必須に戻せません。
+
 ## はじめかた
 
 | 段階 | 目的 | 主な担当 | 必要な証拠 | 停止条件 |
@@ -97,7 +104,7 @@ Expiry predicate: <documented-expiry-field-and-condition>
 
 > **Status: open**（このリポジトリの実環境の記録と、GCNV を Origin とする向き）
 >
-> - FSx for ONTAP を Origin、GCNV（ONTAP モード）を Cache とする向きには、別リポジトリ S3-Burst-on-ONTAP-Files に、2026-12-17 に 1 回実機で測った記録があります（HA VPN 経由。NFS、SMB、S3 Access Points）。内容は [FlexCache の測定結果](#flexcache-の測定結果)にあります。1 回の観測で、一般化しません。要約は[クロスクラウドのノート](../domains/data-utilization/notes/cross-cloud-analytics-without-extra-copies.md#構成ごとの確認状況)にもあります。
+> - FSx for ONTAP を Origin、GCNV（ONTAP モード）を Cache とする向きには、別リポジトリ S3-Burst-on-ONTAP-Files に、2026-12-17 に 1 回実機で測った記録があります（HA VPN 経由。NFS、SMB、S3 Access Points）。2026-12-18 には、同じ構成で write-back、ピアの作成経路、SMB の約 1 秒の原因を測りました。内容は [FlexCache の測定結果](#flexcache-の測定結果)にあります。どちらも 1 回の観測で、一般化しません。要約は[クロスクラウドのノート](../domains/data-utilization/notes/cross-cloud-analytics-without-extra-copies.md#構成ごとの確認状況)にもあります。
 > - GCNV を Origin とする向きには、実機の記録がありません。
 > - このリポジトリ自身の記録は、FlexCache 用の Origin ボリュームを SnapMirror 用のボリュームとは別に FSx for ONTAP 側へ用意し、SVM ピアリングの applications に `flexcache` を含めたところまでです。Cache ボリュームの所有者、Origin と Cache の個々のリソースの識別子、読み書きのモード、作成後の Cache の状態は、このリポジトリの実環境では確認していません。
 
@@ -113,7 +120,7 @@ Expiry predicate: <documented-expiry-field-and-condition>
 
 | 向き（Origin → Cache） | 確認状況 | 根拠と範囲 |
 |---|---|---|
-| FSx for ONTAP → GCNV（ONTAP モード） | 実機で 1 回測定 | S3-Burst-on-ONTAP-Files の[検証記録](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/8a360f2b0889cab0715619d2c57598f27a57920a/docs/ja/verification/flexcache-gcnv-data-path.md)。測定日は 2026-12-17、HA VPN 経由。1 回の観測 |
+| FSx for ONTAP → GCNV（ONTAP モード） | 実機で 1 回測定 | S3-Burst-on-ONTAP-Files の[検証記録](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/fcb52268a8da28bed411bbb90124d6e91455a0b9/docs/ja/verification/flexcache-gcnv-data-path.md)。測定日は 2026-12-17 と 2026-12-18（ONTAP のバージョンが 2 日で違う）、HA VPN 経由。それぞれ 1 回の観測。2026-12-18 の分は、リンク先の版には含まれない |
 | GCNV（ONTAP モード）→ FSx for ONTAP | `documented` | GCNV の公開ドキュメント（2026-11-03 に確認）。実機の記録はなく、open |
 
 ### FlexCache の方向別図
@@ -160,9 +167,71 @@ GCNV のドキュメントは、次の条件を書いています。
 
 **上の公開インターフェースの表と条件を、実行手順として読まないでください。** GCNV が返すコマンドの構文が FSx for ONTAP の ONTAP バージョンでそのまま通るかは、このリポジトリに実行記録がなく、open です。`describe` の出力には passphrase が含まれるので、記録に残すときは伏せます。
 
+### ピアの作成経路の比較
+
+FSx for ONTAP 側のクラスターピアと SVM ピアを作る経路は、AWS の API、コンソール、CloudFormation の 3 つあります。GCNV と組む構成で、3 つとも作成できました（2026-12-18、各経路 1 回の観測。AWS 側の作成に ONTAP の CLI は使っていません）。入力項目は、[CreateClusterPeer の API リファレンス](https://docs.aws.amazon.com/fsx/latest/APIReference/API_CreateClusterPeer.html)と [`AWS::FSx::ClusterPeer`](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-fsx-clusterpeer.html)で確認しました（2026-12-18 に全文を読みました）。どちらも `AllowedSvmMode` と `PassphraseSecretArn` を含みます。CloudFormation のリファレンスでは、`AllowedSvmMode` が必須、`PassphraseSecretArn` が任意と読めます。
+
+| 経路 | 入力と呼び出し | クラスターピアが available になるまで | SVM ピアが PEERED になるまで |
+|---|---|---|---|
+| AWS の API（boto3） | 呼び出しは 0.3 秒で返る。クラスターピアが無い状態で SVM ピアを作ると、BadRequest が同期で返る | 約 10 分（GCNV 側が Available になった後） | 作成から 6 分以内 |
+| コンソール | 入力項目は 3 つ。`AllowedSvmMode` の欄はなく、作成後の値は ALL。入力不足には項目ごとのメッセージが出る。作成後の失敗は、赤いフラッシュだけが出る | 約 3 分 49 秒 | GCNV 側の accept から 47 秒 |
+| CloudFormation | GCNV 側のクラスターピアを先に作った 2 回目は、52 秒で成功した。先に作らなかった 1 回目は、SvmPeer が CREATE_FAILED（`(no access)`）になりロールバックした | 70 秒以内 | GCNV 側の accept から約 5 分 |
+
+各経路は 1 回ずつの観測で、所要時間の違いが経路による差かどうかは言えません。GCNV 側のクラスターピアを作った時刻なども、経路ごとに違います。
+
+FSx for ONTAP のユーザーガイドは、クラスターピアが全 SVM を許可していれば、SVM ピアは承認の手順なしに有効になる、と書いています。FSx for ONTAP 側から作った SVM ピアは、この観測では GCNV 側の accept が必要でした（`AllowedSvmMode` ごとの結果は次の節）。
+
+### AllowedSvmMode と無認証ピアの扱い
+
+`AllowedSvmMode` の値は `ALL`、`NONE`、`SPECIFIED` です。`SPECIFIED` では `AllowedSvmIds` が必須です（API リファレンスで確認）。クラスターピアの describe は、どの値でも `AllowedSvmMode` を返しました。
+
+次の表は、`AllowedSvmMode` ごとに SVM ピアを作った結果です（2026-12-18、各条件 1 回の観測）。
+
+| `AllowedSvmMode` | FSx for ONTAP 側から AWS の API で作る SVM ピア | GCNV 側から ONTAP で作る SVM ピア |
+|---|---|---|
+| `ALL` | 作成できた | 約 7〜10 秒で peered（承認なし） |
+| `SPECIFIED`（対象の SVM を含む） | 作成できた | 約 7〜10 秒で peered（承認なし） |
+| `NONE` | 作成できた | GCNV 側が initiated、FSx for ONTAP 側が pending のまま |
+| `SPECIFIED`（対象の SVM を含まない） | 作成できた | GCNV 側が initiated、FSx for ONTAP 側が pending のまま |
+
+この観測で `AllowedSvmMode` が効いたのは、相手側の ONTAP から作る要求だけです。拒否のエラー文は出ませんでした。ONTAP から作った SVM ピアは、約 3 分観察しても、AWS の describe に現れませんでした。
+
+認証のないクラスターピアについて、観測したことは次のとおりです。
+
+- 作れる経路は、ONTAP の CLI（FSx for ONTAP は ONTAP REST、GCNV は CLI プロキシ）の `-no-authentication true` だけでした。`cluster peer policy` の `is-unauthenticated-access-permitted` が false の間は、`Creation of an unauthenticated peering relationship is currently forbidden.` で拒否されます。両側のポリシーを true にする必要があります。測定の開始前は、両側とも false でした。
+- AWS の API は、`PassphraseSecretArn` を省くと `BadRequest: ... Member must not be null` を返しました。CloudFormation は、省くと 4 秒で CREATE_FAILED になりました（リファレンスは任意と読めます）。GCNV の REST は、認証の項目を省くと ONTAP がパスフレーズを自動生成し、`authentication.in_use=none` は 400 でした。
+- 無認証のピアは、AWS の API では `AuthenticationStatus` に State も InUse もなく、`AllowedSvmMode` は null でした。AWS の API に現れるまで 1〜2 分でした（1 回の観測）。
+- ポリシーを false に戻す操作は、無認証のピアが残る間、ONTAP エラー 4653209 で拒否されました。拒否文は、認証必須のポリシーに変えられない理由（無認証の関係が存在する）と、一覧と認証ありへの変更のコマンドを示します。
+
+FSx for ONTAP 側のポリシーを false に戻すまでに実行した、3 段の操作と結果は次のとおりです。各段の後で、ポリシーを false に戻す操作を実行しました。
+
+| 段 | 操作 | 直後に、ポリシーを false に戻す操作を実行した結果 |
+|---|---|---|
+| 1 | Cache を削除する（unmount、offline、delete） | 拒否された |
+| 2 | AWS の API で SVM ピアを削除する（約 30 秒） | 拒否された |
+| 3 | AWS の API で無認証のクラスターピアを削除する（10 秒） | 成功した |
+
+拒否される条件は、無認証のクラスターピアが残っているかどうかだけでした。GCNV 側のポリシーも、無認証のピアが残る間は同じ文で拒否され、GCNV 側のピアを REST で削除すると false に戻せました。拒否文にある別の道（`cluster peer modify -auth-status-admin use-authentication` でピアを認証ありに変える）は、両側に同じパスフレーズを置く操作が要るため、実行していません。ポリシーは、測定後に元の値（false）へ戻しました。
+
+### write-back の要件と GCNV での作り方
+
+ONTAP のドキュメントが書いている write-back の要件は、次のとおりです（[FlexCache write-back の概要](https://docs.netapp.com/us-en/ontap/flexcache-writeback/flexcache-write-back-overview.html)と、同じ章の有効化手順と要件のページを 2026-12-18 に全文で読みました）。
+
+- ONTAP 9.15.1 以降。有効にするには、作成時に `-is-writeback-enabled true` を付けるか、`volume flexcache config modify` を使う。advanced 権限が要る
+- 削除の前に、無効にする
+- Origin の空き容量が 20% 以下になると、write-around に自動で切り替わる
+- NFSv3 での Origin への反映は、別の Cache からのアクセスがあったとき、またはファイルが 2 分以上アイドルのとき（最大 5 分）
+- Cache の障害や切断で、Origin に反映する前の書き込みが失われることがある
+
+GCNV で ONTAP モードのプールに write-back の Cache を作るときの観測は、次のとおりです（2026-12-18、1 回の観測）。
+
+- `gcloud netapp volumes create ... --cache-parameters ... write-back-enabled=true` は拒否されました。メッセージは `INVALID_ARGUMENT: cannot create volume in ONTAP Mode storage pool via the GCNV Create Volume API. Use the ONTAP Mode API ...` でした。
+- CLI プロキシ（`gcloud netapp storage-pools execute`）では、コマンドの先頭に `set -privilege advanced;` を付けると、`volume flexcache create ... -is-writeback-enabled true` が通りました。付けないと `unable to parse command` になりました。作成は約 17 秒で、Origin 側の設定は不要でした。
+- 直前に削除した同じ名前の再作成は、180 秒待つ必要がありました。
+
 ### FlexCache の構築時の TIPS
 
-次の内容は、S3-Burst-on-ONTAP-Files の検証記録が書いている、構築の順序と、つまずいた点です。FSx for ONTAP を Origin、GCNV を Cache とする構成の 1 回の観測で、ほかの環境へ一般化しません。
+次の内容は、S3-Burst-on-ONTAP-Files の検証記録が書いている構築の順序とつまずいた点です。表の後半の 6 行は、2026-12-18 の測定で分かった点で、転記元のリンクの版には含まれません。FSx for ONTAP を Origin、GCNV を Cache とする構成の 1 回の観測で、ほかの環境へ一般化しません。
 
 作る順序は次のとおりです。
 
@@ -178,10 +247,24 @@ GCNV のドキュメントは、次の条件を書いています。
 | GCNV 側のクラスタピアの作成 | CLI プロキシの `cluster peer create` が対話入力を要するため使えず、ONTAP REST で作った |
 | AWS 側の SVM ピアの State | API の State は、作成後しばらく INITIATED だった。その間も、ONTAP REST と GCNV の `vserver peer show` では peered だった。同日の後に、FSx for ONTAP のコンソールでは PEERED と表示された。INITIATED から PEERED に変わるまでの時間は測っていない（1 回観測） |
 | Cache のサイズ | 最小サイズは 100 GB。20 GB ではジョブが失敗した |
+| write-back の Cache を `gcloud` で作る | ONTAP モードのプールでは拒否された。CLI プロキシでコマンドの先頭に `set -privilege advanced;` を付けると通った（[write-back の要件と GCNV での作り方](#write-back-の要件と-gcnv-での作り方)） |
+| CloudFormation でピアを作る | GCNV 側のクラスターピアを先に作る。作らずにデプロイすると、SvmPeer が CREATE_FAILED（`(no access)`）になり、ロールバックした。スタックを削除すると、FSx for ONTAP 側の SVM ピアとクラスターピアは消えるが、GCNV 側のクラスターピアは残り、REST で消す必要があった（AWS の API で消したときも同じ）。cfn-lint 1.56.2 は `AWS::FSx::ClusterPeer` を収録しておらず E3006 を返したが、`aws cloudformation validate-template` は通った |
+| ピアの削除の順序 | Cache が残るまま SVM ピアを削除すると、API は受理し、非同期に ONTAP エラー 9896084 で拒否された。SVM ピアが残るままクラスターピアを削除すると、BadRequest が同期で返った。AWS 側で SVM ピアを消すと、GCNV 側の SVM ピアも消えた |
+| 認証必須のポリシーに戻せない | 無認証のクラスターピアが残っている。そのピアを削除すると戻せた（[AllowedSvmMode と無認証ピアの扱い](#allowedsvmmode-と無認証ピアの扱い)） |
+| Cache の SMB の待ち受けが約 1 秒に広がる | 存在しない名前を open し続けると、p50 が約 500 ms になった。`os.listdir()` で名前が出るのを確かめてから open するか、`smbclient` の `ls` を繰り返すと、数十 ms で見えた。原因は Linux の SMB クライアント（cifs.ko）（[SMB の待ち受けの方法による値の違い](#smb-の待ち受けの方法による値の違い)） |
+| ping が GCNV の NAS 用 LIF に通らない | セキュリティグループで、クライアント VM の範囲の ICMP を許可すると、FSx for ONTAP の NFS 用 LIF には通った。GCNV の NAS 用 LIF は、ICMP に 5 回とも応答しなかった。理由は確認していない |
 
 ### FlexCache の測定結果
 
-転記元は、S3-Burst-on-ONTAP-Files の[検証記録](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/8a360f2b0889cab0715619d2c57598f27a57920a/docs/ja/verification/flexcache-gcnv-data-path.md)です。この節の内容は 1 回の観測で、ほかの環境や条件へ一般化しません。この文書の `evidence` は `documented` のままで、この節で引き上げません。
+転記元は、S3-Burst-on-ONTAP-Files の[検証記録](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/fcb52268a8da28bed411bbb90124d6e91455a0b9/docs/ja/verification/flexcache-gcnv-data-path.md)です。この節の内容は、それぞれ 1 回の観測で、ほかの環境や条件へ一般化しません。この文書の `evidence` は `documented` のままで、この節で引き上げません。
+
+リンク先の版は、2026-12-17 の測定までを含みます。2026-12-18 の測定は、転記元の同じ検証記録に書き足される内容で、リンク先の版には含まれません。このため、この節の 2026-12-18 の値は、リンク先では確認できません。
+
+測定環境は、2 日で違います。2026-12-17 の Origin（FSx for ONTAP）は ONTAP 9.18.1P6 です。2026-12-18 は、FSx for ONTAP が ONTAP 9.19.1P4D3、GCNV が 9.19.1P5 で、ほかの環境と条件は 2026-12-17 と同じです。ONTAP のバージョンが違うため、2 日の値は同じ表に並べません。
+
+#### Origin への書き込みが Cache で読めるまで
+
+条件は、上の表のとおりです（2026-12-17）。
 
 | 測定条件 | 値 |
 |---|---|
@@ -200,18 +283,80 @@ GCNV のドキュメントは、次の条件を書いています。
 | Origin の SMB → Cache の SMB | 48.9 | 38.9〜49.7 | 書いた直後から読む | 同一 VM |
 | S3 Access Points（`WINDOWS` の識別情報、NTFS）→ Cache の SMB | 25 | 20〜38 | 先に待ち受け、ディレクトリ一覧で名前を確かめる | 2 台の VM |
 
-SMB の値は、読み方で変わりました。Cache の SMB を、まだ無いファイル名を open し続ける方法で待ち受けると、p50 は 466〜548 ms、範囲は 29〜1,026 ms でした。`os.listdir()` で名前が出るのを確かめてから open する方法では、p50 39 ms でした。この 39 ms と、上の表の p50 48.9 ms は、別の測定回の値で、同じ条件の再測定ではありません。約 1 秒に広がる分は、Cache での見え方の遅れではなく、読む側の方法で出たものと、転記元の検証記録は書いています。原因が cifs.ko のクライアント側か、ONTAP の CIFS サーバー側かは、転記元の検証記録でも切り分けていません。
+SMB の値は、読み方で変わりました。Cache の SMB を、まだ無いファイル名を open し続ける方法で待ち受けると、p50 は 466〜548 ms、範囲は 29〜1,026 ms でした。`os.listdir()` で名前が出るのを確かめてから open する方法では、p50 39 ms でした。この 39 ms と、上の表の p50 48.9 ms は、別の測定回の値で、同じ条件の再測定ではありません。約 1 秒に広がる分は、Cache での見え方の遅れではなく、読む側の方法で出たものと、転記元の検証記録は書いています。2026-12-17 の測定では、原因が cifs.ko のクライアント側か、ONTAP の CIFS サーバー側かを切り分けていません。2026-12-18 の測定で切り分けました（[SMB の待ち受けの方法による値の違い](#smb-の待ち受けの方法による値の違い)）。
 
 2 台の VM の値は、NTP で同期した時刻の突き合わせで、数 ms の誤差を見込みます。S3-Burst-on-ONTAP-Files にある、FSx for ONTAP どうしの記録（同一リージョンの VPC ピアリング、同一サブネットのクライアント）とは、経路とクライアントの条件が違うため、この表に並べません。
 
+#### write-back の Cache の書き込み時間
+
+条件（2026-12-18）: 同じ VM、NFSv3（`actimeo=0`）、64 B の新しいファイル、並列度 1、n=30。3 つの書き込み先を交互に測り、2 回の実施で同じ傾向でした。タイムアウトは 0 件でした。
+
+| 書き込み先 | fsync が返るまでの p50（範囲、ms） | Cache に書いて Origin で読めるまでの p50（範囲、ms） |
+|---|---|---|
+| write-back の Cache | 9.18（9.01〜10.16） | 59.21（57.94〜60.54） |
+| write-around の Cache | 4.56（4.41〜4.71） | 50.67（49.49〜52.15） |
+| Origin に直接 | 4.34（4.13〜4.51） | 該当なし（Cache を経由しない） |
+
+open から close までの p50 は、write-back の Cache と write-around の Cache で同じ（約 28 ms）でした。
+
+この条件（64 B の新しいファイルを 1 つずつ書く）では、write-back は書き込みの時間を短くしませんでした。fsync が返るまでの時間は、write-around より長くなりました。write-back の fsync は Origin への往復を待たない、という仮説は、成り立ちませんでした。パケットは取っていませんが、書き込みの委任を Origin から取る往復が、write-back では fsync に、write-around では close に現れると考えています（未確認）。
+
+Cache に書いたファイルを、アイドルで待ってから Origin で最初に stat した時間（各待ち時間 n=2）は、30 秒後と 150 秒後が、Origin に直接書いたファイルの stat（対照）より 8〜12 ms 長く、360 秒後は対照とほぼ同じでした。各待ち時間 n=2 のため、反映の周期は決められませんでした。
+
+#### SMB の待ち受けの方法による値の違い
+
+条件（2026-12-18）: Cache の SMB（NTFS、workgroup、`vers=3.0,cache=none`）、同じ VM、n=30。
+
+| 待ち受けの方法 | p50（範囲、ms） |
+|---|---|
+| (a) 存在しない名前を open し続ける | 498（29〜1,009） |
+| (b) `os.listdir()` で名前が出るのを確かめてから open する | 41（25〜56） |
+| (c) `smbclient` の `ls` を、存在するまで繰り返す | 37（9.6〜248） |
+
+(c) の `ls` 1 回の起動の費用は、既知のファイルで p50 58 ms（53〜132）でした。費用を引くと値が負になるので、引いた値は使いません。
+
+(a) の方法で、マウントのオプションを替えた結果は、次のとおりです。
+
+| マウントのオプション | p50（範囲、ms） |
+|---|---|
+| 既定 | 532（36〜1,020） |
+| `noserverino` | 518（33〜1,016） |
+| `nosharesock` | 528（35〜1,028） |
+| `actimeo=0,acdirmax=0` | 527（38〜1,034） |
+
+Cache を介さない対照として、書き手を `smbclient put` にして、Origin の SMB を (a) の方法で待つと、p50 は 532 ms（17〜998）でした。同じ書き手で Cache を待つと、p50 は 483 ms（13〜1,001）でした。書き手と待ち受けが同じマウントの Origin は p50 3.7 ms でしたが、自分が作ったファイルがクライアントのキャッシュに入るためと考えられ（未確認）、対照としては不十分です。
+
+通信量は、存在しない名前を 10 秒間 open し続けると、約 100 万回の open に対して、`/proc/fs/cifs/Stats` の CREATE が 10 回増えました（1 秒に 1 回）。同じ区間の tcpdump は 31 行でした。1 回の open は約 9 µs で、サーバーの応答待ちではありません。
+
+原因は、Cache、FlexCache、ONTAP の CIFS サーバーのいずれでもなく、cifs.ko（Linux の SMB クライアント）です。upstream の Linux v6.1 の `fs/cifs/dir.c` にある `cifs_d_revalidate` は、存在しない名前（negative dentry）を固定の 1 秒で再検証し、`actimeo` を参照しません（2026-12-18 にソースを読みました）。VM のカーネルは Debian 6.1.0-58 で、このソースとの差分は確認していません。p50 が約 500 ms なのは、1 秒周期の半分にあたります。値が約 43 ms ずつ増えて折り返す形は、書き手の周期（約 3.04 秒）と待ち受けの周期（1 秒）の位相のずれで説明できると考えていますが、書き手の周期を変えた確認はしていません。Cache への反映は、`listdir` か `smbclient` で待てば数十 ms で見えました。
+
+#### 往復時間
+
+条件（2026-12-18）: 同じ VM から、FSx for ONTAP の NFS 用 LIF と GCNV の NAS 用 LIF へ。セキュリティグループで、VM の範囲の ICMP を許可しました。
+
+| 測定 | FSx for ONTAP の NFS 用 LIF | GCNV の NAS 用 LIF |
+|---|---|---|
+| ICMP の ping（100 回、間隔 0.2 秒、損失 0%） | min 3.721、avg 3.950、max 5.780 ms（mdev 0.205） | 応答なし（5 回中 0 回）。理由は確認していない |
+| TCP 2049 の接続と切断の p50（n=100、2 回の実施） | 4.70 ms、4.56 ms | 1.44 ms、1.65 ms |
+
+GCNV の NAS 用 LIF の名前は `ilbnas` で、内部ロードバランサを思わせます。接続を受ける箇所が ONTAP のノードより VM に近く、この値は ONTAP のノードまでの往復ではない、と推測しています（未確認）。
+
+2026-12-17 の測定の「Origin の NFS → Cache の NFS」の p50 21.7 ms は、FSx for ONTAP への ping の avg 3.95 ms の約 5.5 倍です。NFS の何回の往復かは、パケットを取っていないので分けられません。この 2 つは ONTAP のバージョンが違う日の値です。
+
 ### FlexCache で測っていないこと
 
-次の項目は、転記元の検証記録でも測っていません。「理由の分類」は、測っていない理由が技術的な難しさか、範囲外かを示します。
+次の項目は、2026-12-17 と 2026-12-18 のどちらの測定でも測っていません。「理由の分類」は、測っていない理由が技術的な難しさ、時間、範囲外のどれかを示します。
 
 | 項目 | 理由の分類 | 補足 |
 |---|---|---|
-| 往復時間の内訳 | 技術的に難しい | クライアントの VM から、FSx for ONTAP の NFS 用 LIF と GCNV の NAS 用 LIF のどちらにも、ICMP が通りませんでした（5 回、すべて損失）。FSx for ONTAP 側は、セキュリティグループが ICMP を許可していた範囲が GCNV のプライベート サービス アクセスの範囲だけで、VM の範囲を許可していなかったことが原因として分かります。GCNV 側の LIF が ICMP に応答しない理由は確認していません |
+| GCNV の NAS 用 LIF が ICMP に応答しない理由 | 技術的に難しい | クライアントの VM から、GCNV の NAS 用 LIF に ICMP が通りませんでした（5 回、すべて損失）。理由は確認していません。FSx for ONTAP の NFS 用 LIF には、セキュリティグループで VM の範囲を許可すると通りました |
+| 往復時間の内訳（NFS の何回の往復か） | 時間 | パケットを取っていません |
 | 並列度を上げた測定、大きなファイル、スループット | 範囲外 | この測定は、64 B のファイル 1 件を、並列度 1 で測りました |
+| write-back の、大きなファイル、同じファイルへの繰り返しの書き込み、並列度、SMB、障害時の未反映データ | 範囲外 | write-back は、64 B の新しいファイルを 1 つずつ書く NFSv3 だけを測りました |
+| write-back の反映の周期 | 時間 | アイドルで待つ測定は、各待ち時間 n=2 でした |
+| SMB の待ち受けで、書き手の周期を変えた位相の確認、`closetimeo` などほかのマウントのオプション | 時間 | 位相の説明は、書き手の周期（約 3.04 秒）と待ち受けの周期（1 秒）から考えたもので、確認していません |
+| `cluster peer modify -auth-status-admin use-authentication` の実行 | 範囲外 | 両側に同じパスフレーズを置く操作が要ります |
+| ONTAP から作った SVM ピアが AWS の describe に現れる条件 | 時間 | 約 3 分の観察では現れませんでした |
 | `actimeo` を既定値にした NFS | 範囲外 | この測定のマウントは `actimeo=0` です |
 | Cache 側の FPolicy と監査 | 範囲外 | この測定の対象は、読み書きが見えるまでの時間です |
 | Active Directory 参加の SMB | 範囲外 | この測定の SMB は workgroup のローカルユーザーです |
