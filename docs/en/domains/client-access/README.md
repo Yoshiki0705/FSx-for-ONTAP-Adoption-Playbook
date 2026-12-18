@@ -37,8 +37,9 @@ below is a table of contents; this is the entry point.
 | 5 | Why an SMB mount failure looks different on each endpoint | [How SMB fails, per endpoint (日本語)](../../../ja/domains/client-access/notes/how-smb-fails-per-endpoint.md) |
 | 6 | What an endpoint needs to reach S3 Access Points | [What an endpoint needs to reach S3 Access Points (日本語)](../../../ja/domains/client-access/notes/what-an-endpoint-needs-to-reach-s3-access-points.md) |
 | 7 | Which routes exist for showing data in a browser | [Four routes reach end users (日本語)](../../../ja/playbooks/02-design/notes/how-end-users-reach-the-data.md) |
+| 8 | Can the iPhone Files app open a DFS namespace folder | [The iPhone Files app cannot follow DFS folders](notes/ios-files-app-and-dfs-namespaces.md) |
 
-Notes are written in Japanese, marked (日本語) above. The English tree carries the module hubs.
+Notes are written in Japanese, marked (日本語) above, unless an English version is linked. The English tree carries the module hubs.
 
 ---
 
@@ -57,7 +58,8 @@ with the `client-access` domain selected. **A row moves when a request arrives.*
 | **Mac endpoint** | Built in (Finder, `mount_smbfs`, `mount_nfs`) | **Not included** | AWS CLI / SDK | **Covered** |
 | Native Linux endpoint | The distribution's client | `open-iscsi` + `multipath-tools` | AWS CLI / SDK | **Unverified.** Same route as WSL2, minus the boundary problem |
 | Amazon WorkSpaces / AppStream 2.0 | From inside the desktop; nothing installed on the endpoint | Depends on the image | From inside the desktop | **Unverified.** AWS documents [using WorkSpaces with FSx for ONTAP](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/using-workspaces.html) |
-| Chromebook / iPad / Android | **Not possible** (no mount mechanism) | **Not possible** | Browser only | **Covered as the browser route.** The implementation lives in a sibling repository |
+| iPad / iPhone | The Files app's Connect to Server **connects directly over SMB** (measured on an iPhone; iPad not tested). **DFS namespace folders do not open** | **Not possible** | Browser, through presigned URLs; FSx for ONTAP only | **Covered.** [Measured note](notes/ios-files-app-and-dfs-namespaces.md) |
+| Chromebook / Android | **Not possible** (no mount mechanism) | **Not possible** | Browser only | **Covered as the browser route.** The implementation lives in a sibling repository |
 | EC2 Mac instance | Built in | Not included | AWS CLI / SDK | **Out of scope.** AWS's macOS procedure assumes this ([source](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/attach-mac-client.html)). The Dedicated Host cost does not pay for itself against a physical Mac |
 | Thin client (VDI-only device) | From inside the desktop | From inside the desktop | From inside the desktop | **Accepting requests.** Expected to match the WorkSpaces row, unconfirmed |
 | On-premises Windows Server | Built in | Built in | AWS CLI / SDK | **Accepting requests.** A server rather than an endpoint, so the route leans to Site-to-Site VPN or Direct Connect |

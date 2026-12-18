@@ -33,6 +33,8 @@ lang: ja
 
 ## 決定フロー
 
+> **訂正（iPad / iPhone）**: この文書の「Chromebook / iPad はマウントできない」は、iPad / iPhone には当てはまりません。iPhone のファイル App は、「サーバへ接続」で SMB の共有に直接つなげました（2026-12 に実測。iPad は未確認）。ただし、DFS の名前空間のフォルダーは開けません。詳細は [iPhone のファイル App は DFS のフォルダーをたどれない](../../domains/client-access/notes/ios-files-app-and-dfs-namespaces.md) にあります。
+
 ```mermaid
 graph TD
     START["端末から FSx for ONTAP のデータを使いたい"] --> PUB["パブリックインターネット経由は不可<br/>Elastic IP は自動的に外される"]

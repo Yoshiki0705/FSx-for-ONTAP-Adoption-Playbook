@@ -34,6 +34,7 @@
 | 5 | SMB マウントの失敗が端末ごとに違う症状で出るのはなぜか | [SMB の落ち方は端末ごとに違う](notes/how-smb-fails-per-endpoint.md) |
 | 6 | 端末から S3 Access Points に届くには何が要るか | [端末から S3 Access Points に届く条件](notes/what-an-endpoint-needs-to-reach-s3-access-points.md) |
 | 7 | ブラウザで見せる経路にはどの選択肢があるか | [エンドユーザーがデータに届く経路は 4 つある](../../playbooks/02-design/notes/how-end-users-reach-the-data.md) |
+| 8 | iPhone のファイル App で DFS の名前空間のフォルダーを開けるか | [iPhone のファイル App は DFS のフォルダーをたどれない](notes/ios-files-app-and-dfs-namespaces.md) |
 
 ---
 
@@ -52,7 +53,8 @@
 | **Mac 端末** | 標準機能（Finder / `mount_smbfs` / `mount_nfs`） | **同梱されていません** | AWS CLI / SDK | **対象** |
 | ネイティブ Linux 端末 | ディストリビューションのクライアント | `open-iscsi` + `multipath-tools` | AWS CLI / SDK | **未検証。** 経路は WSL2 と同じで、境界の問題だけが消えます |
 | Amazon WorkSpaces / AppStream 2.0 | VDI 内から。端末側には何も入りません | VDI のイメージ次第 | VDI 内から | **未検証。** AWS に [WorkSpaces との併用手順](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/using-workspaces.html) があります |
-| Chromebook / iPad / Android | **不可**（マウントの仕組みがありません） | **不可** | ブラウザ経由のみ | **ブラウザ経路として対象。** 実装は姉妹リポジトリを参照 |
+| iPad / iPhone | ファイル App の「サーバへ接続」で SMB に**直接つなげる**（iPhone で実測。iPad は未確認）。**DFS の名前空間のフォルダーは開けない** | **不可** | ブラウザ経由（署名付き URL）。FSx for ONTAP だけ | **対象。** [実測のノート](notes/ios-files-app-and-dfs-namespaces.md) |
+| Chromebook / Android | **不可**（マウントの仕組みがありません） | **不可** | ブラウザ経由のみ | **ブラウザ経路として対象。** 実装は姉妹リポジトリを参照 |
 | EC2 Mac インスタンス | 標準機能 | 同梱されていません | AWS CLI / SDK | **対象外。** AWS の macOS 手順はこちらを前提にしています（[出典](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/attach-mac-client.html)）。Dedicated Host の費用が実機での検証と釣り合いません |
 | シンクライアント（VDI 専用端末） | VDI 内から | VDI 内から | VDI 内から | **要望受付中。** WorkSpaces の行と同じ構図になる見込みですが未確認です |
 | オンプレミスの Windows Server | 標準機能 | 標準機能 | AWS CLI / SDK | **要望受付中。** 端末ではなくサーバーなので、経路の設計が Site-to-Site VPN / Direct Connect に寄ります |
