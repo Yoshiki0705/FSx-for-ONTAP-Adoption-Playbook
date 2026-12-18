@@ -15,6 +15,8 @@ lang: ja
 
 この文書は、Google Cloud NetApp Volumes と Amazon FSx for NetApp ONTAP のクラスターピアリング、SVM ピアリング、SnapMirror、Break、Reverse Resync について、公開手順として確定できていない項目を記録します。ここにある操作は、一次資料と実環境の証拠が揃うまで実行可能なコマンドとして扱いません。
 
+FlexCache のうち、FSx for ONTAP を Origin、GCNV（ONTAP モード）を Cache とする向きは、別リポジトリ S3-Burst-on-ONTAP-Files に、1 回の実機の測定記録があります（[FlexCache の測定結果](#flexcache-の測定結果)）。GCNV を Origin とする向き、SnapMirror、Reverse Resync は、実機の記録がなく open です。クラスターピアリングと SVM ピアリングの公開手順も、この文書では確定していません。
+
 ## はじめかた
 
 | 段階 | 目的 | 主な担当 | 必要な証拠 | 停止条件 |
@@ -24,8 +26,6 @@ lang: ja
 | 3 | Peer state の双方向確認 | GCP / AWS 担当 | 両側の fresh read | 片側だけなら停止 |
 | 4 | Replication state の確認 | ストレージ担当 | source/destination/role/state | state が矛盾すれば停止 |
 | 5 | Sample data の確認 | GCP Linux 担当 | private run record | 証拠不足なら open |
-
-所要時間は計画上の目安であり、provider の処理時間や本番見積りではありません。
 
 ## 対象トポロジー
 
@@ -91,19 +91,43 @@ Expiry predicate: <documented-expiry-field-and-condition>
 >
 > 対象 SVM は `running` で、SVM peer は `peered`、applications は `snapmirror, flexcache` でした。一方、対応する cluster peer は `Unavailable` でした。既存の SnapMirror relationship は `Snapmirrored`、`Idle`、`Healthy true` でした。
 
-この結果は、SVM peer と SnapMirror relationship が存在することを示します。cluster peer の `Unavailable` が残っているため、今回の read-only 確認だけでは end-to-end の replication 成立や Reverse Resync の実行可否を証明しません。新しい relationship の作成、break、resync、FlexCache の作成には進みません。
+この結果は、SVM peer と SnapMirror relationship が存在することを示します。cluster peer の `Unavailable` が残っているため、この read-only 確認だけでは end-to-end の replication 成立や Reverse Resync の実行可否を証明しません。新しい relationship の作成、break、resync、FlexCache の作成には進みません。
 
 ## FlexCache
 
-> **Status: open**（公開資料の interface は確認済み、実環境の証拠が未整備）
+> **Status: open**（このリポジトリの実環境の記録と、GCNV を Origin とする向き）
 >
-> GCNV の公開ドキュメントは、Cache の作成インターフェース（`gcloud beta netapp volumes create` の `--cache-parameters`）、作成後の確認（`gcloud beta netapp volumes describe` が返す `cacheParameters.cacheState`）、削除の前提（write-back を有効にしている場合は先に無効化）を記載しています（2026-11-03 に確認。[GCNV の公開インターフェース](#gcnv-の公開インターフェース)）。非公開の記録の `Creation interface` と `Post-state query` の欄は、この資料に対応付けて埋められます。
+> - FSx for ONTAP を Origin、GCNV（ONTAP モード）を Cache とする向きには、別リポジトリ S3-Burst-on-ONTAP-Files に、2026-12-17 に 1 回実機で測った記録があります（HA VPN 経由。NFS、SMB、S3 Access Points）。内容は [FlexCache の測定結果](#flexcache-の測定結果)にあります。1 回の観測で、一般化しません。要約は[クロスクラウドのノート](../domains/data-utilization/notes/cross-cloud-analytics-without-extra-copies.md#構成ごとの確認状況)にもあります。
+> - GCNV を Origin とする向きには、実機の記録がありません。
+> - このリポジトリ自身の記録は、FlexCache 用の Origin ボリュームを SnapMirror 用のボリュームとは別に FSx for ONTAP 側へ用意し、SVM ピアリングの applications に `flexcache` を含めたところまでです。Cache ボリュームの所有者、Origin と Cache の個々のリソースの識別子、読み書きのモード、作成後の Cache の状態は、このリポジトリの実環境では確認していません。
+
+> **GCNV の公開ドキュメントの範囲**（2026-11-03 に確認。[GCNV の公開インターフェース](#gcnv-の公開インターフェース)）: GCNV の公開ドキュメントは、次の 3 点を記載しています。
 >
-> 一方、このリポジトリから参照できる実行記録はありません。FSx for ONTAP を Origin、GCNV（ONTAP モード）を Cache とする向きについては、別リポジトリ S3-Burst-on-ONTAP-Files の [`docs/ja/verification/flexcache-gcnv-data-path.md`](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/8a360f2b0889cab0715619d2c57598f27a57920a/docs/ja/verification/flexcache-gcnv-data-path.md) に、2026-12-17 に 1 回実機で測定した記録があります（HA VPN、NFS・SMB・S3 Access Points。1 回の観測で、一般化しません。[クロスクラウドのノート](../domains/data-utilization/notes/cross-cloud-analytics-without-extra-copies.md#構成ごとの確認状況)に要約）。このリポジトリの記録にあるのは、FlexCache 用の origin volume を SnapMirror 用 volume と分けて FSx for ONTAP 側に用意し、SVM ピアリングの applications に `flexcache` を含めたところまでです。cache volume の所有者、origin/cache の exact resource identity、read/write モード、作成後の cache state は、実環境で確認した記録がありません。
+> - Cache の作成インターフェース: `gcloud beta netapp volumes create` の `--cache-parameters`
+> - 作成後の確認: `gcloud beta netapp volumes describe` が返す `cacheParameters.cacheState`
+> - 削除の前提: write-back を有効にしている場合は、先に無効化する
+>
+> 次の「FlexCache を始める前に決める項目」の表の「Creation interface」と「Post-state query」の行は、この 3 点で埋められます。
 
-FlexCache を開始する前に、次の表の値を確定します。
+### 向きごとの確認状況
 
-| 項目 | 必要な値 |
+| 向き（Origin → Cache） | 確認状況 | 根拠と範囲 |
+|---|---|---|
+| FSx for ONTAP → GCNV（ONTAP モード） | 実機で 1 回測定 | S3-Burst-on-ONTAP-Files の[検証記録](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/8a360f2b0889cab0715619d2c57598f27a57920a/docs/ja/verification/flexcache-gcnv-data-path.md)。測定日は 2026-12-17、HA VPN 経由。1 回の観測 |
+| GCNV（ONTAP モード）→ FSx for ONTAP | `documented` | GCNV の公開ドキュメント（2026-11-03 に確認）。実機の記録はなく、open |
+
+### FlexCache の方向別図
+
+- [FlexCache: FSx for ONTAP origin → GCNV cache](../../_assets/images/gcp-fsx-ontap-flexcache-fsx-origin-to-gcnv-cache.svg)（[ダークテーマ版](../../_assets/images/gcp-fsx-ontap-flexcache-fsx-origin-to-gcnv-cache-dark.svg)）
+- [FlexCache: GCNV origin → FSx for ONTAP cache](../../_assets/images/gcp-fsx-ontap-flexcache-gcnv-origin-to-fsx-cache.svg)（[ダークテーマ版](../../_assets/images/gcp-fsx-ontap-flexcache-gcnv-origin-to-fsx-cache-dark.svg)）
+
+上の 2 つの図の「Open」の印は、Cache の作成と作成後の状態を、このリポジトリの実環境では確認していないことを示します。作成インターフェースが GCNV の公開ドキュメントにあることとは別です。SVM ピアリングの applications に `flexcache` が含まれることだけでは、Cache の作成に成功した証拠になりません。
+
+### FlexCache を始める前に決める項目
+
+次の表は、読者が自分の構成で埋めるテンプレートです。`<…>` は読者が置き換える値で、この文書はこれらの値を持ちません。FlexCache を始める前に、すべての行を決めます。
+
+| 項目 | 置き換える値 |
 |---|---|
 | Origin provider / cluster / SVM / volume | `<origin-provider>` / `<origin-cluster>` / `<origin-svm>` / `<origin-volume>` |
 | Cache provider / cluster / SVM / volume | `<cache-provider>` / `<cache-cluster>` / `<cache-svm>` / `<cache-volume>` |
@@ -113,36 +137,7 @@ FlexCache を開始する前に、次の表の値を確定します。
 | Creation interface | `<documented-gcnv-or-ontap-interface>` |
 | Post-state query | `<documented-cache-state-query>` |
 
-作成後は、origin と cache の identity、cache state、SVM peer state、content read の結果を別々に確認します。cache の作成・変更・削除は、作成者、対象 resource、現在 state、依存関係、逆操作が非公開の記録にない場合は実行しません。FlexCache は S3 Access Point と同じ経路ではなく、cache volume への NFS/SMB アクセス経路を別に確認します。
-
-### 2026-12-17 の実機確認（別リポジトリの測定の転記）
-
-転記元は、S3-Burst-on-ONTAP-Files の [`docs/ja/verification/flexcache-gcnv-data-path.md`](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/8a360f2b0889cab0715619d2c57598f27a57920a/docs/ja/verification/flexcache-gcnv-data-path.md) です（測定日 2026-12-17、1 回の実施）。環境は、Origin が FSx for ONTAP（ap-northeast-1、SINGLE_AZ_1、ONTAP 9.18.1P6）、Cache が GCNV の ONTAP モード（asia-northeast1、Flex サービスレベル、1,024 GiB のストレージ プール）です。この節の内容は 1 回の観測で、ほかの環境や条件へ一般化しません。このノートの `evidence` は `documented` のままで、この節で引き上げません。
-
-経路の構成は、次の順序で作りました。
-
-1. プライベート サービス アクセス（範囲は /20）
-2. ストレージ プール（ONTAP モード）
-3. HA VPN（トンネル 4 本、BGP）。Cloud Router のカスタム アドバタイズにプライベート サービス アクセスの範囲を追加
-4. クラスタピアと SVM ピア。パスフレーズは、AWS 側が Secrets Manager のシークレットの ARN で受け取り、同じ値を Google の Secret Manager にも置きました。GCNV 側のクラスタピアは、CLI プロキシが対話入力を要するため、ONTAP REST で作りました
-5. FlexCache（GCNV 側が Cache）。最小サイズは 100 GB で、20 GB はジョブが失敗しました
-
-AWS 側の SVM ピアの API の State は、作成後しばらく INITIATED でした。その間も ONTAP の REST と GCNV の `vserver peer show` では peered でした。同日の後に、FSx for ONTAP のコンソールでは PEERED と表示されました。INITIATED から PEERED に変わるまでの時間は測っていません（1 回観測）。
-
-測定条件は、64 B のファイル、並列度 1、n=30、タイムアウト 0 件、NFSv3（`actimeo=0`）、SMB は workgroup のローカルユーザーの NTLM（Active Directory なし）です。次の表は、Origin への書き込みが Cache で読めるまでの時間です。
-
-| 書く側 → 読む側 | p50（ms） | 範囲（ms） | 読み方とクロック |
-|---|---|---|---|
-| Origin の NFS → Cache の NFS | 21.7 | 21.3〜23.6 | 書いた直後から読む。同一 VM |
-| S3 Access Points（UNIX の root）→ Cache の NFS | 12.5 | 8.7〜24.4 | 先に待ち受ける。2 台の VM |
-| Origin の SMB → Cache の SMB | 48.9 | 38.9〜49.7 | 書いた直後から読む。同一 VM |
-| S3 Access Points（`WINDOWS` の識別情報、NTFS）→ Cache の SMB | 25 | 20〜38 | 先に待ち受け、ディレクトリ一覧で名前を確かめる。2 台の VM |
-
-SMB の値は、読み方で変わりました。Cache の SMB を、まだ無いファイル名を open し続ける方法で待ち受けると、p50 は 466〜548 ms、範囲は 29〜1,026 ms でした。`os.listdir()` で名前が出るのを確かめてから open する方法では、p50 39 ms でした。約 1 秒に広がる分は、Cache での見え方の遅れではなく、読む側の方法で出たものと記録されています。原因が cifs.ko のクライアント側か、ONTAP の CIFS サーバー側かは切り分けられていません。
-
-2 台の VM の値は、NTP で同期した時刻の突き合わせで、数 ms の誤差を見込みます。FSx for ONTAP どうしの記録とは、経路とクライアントの条件が違うため、同じ表に並べません。
-
-この記録で実施していないことは、往復時間の内訳（ICMP が通らない）、並列度を上げた測定、大きなファイル、スループット、`actimeo` を既定値にした NFS、Cache 側の FPolicy・監査、Active Directory 参加の SMB、GCNV を Origin にする向き、SnapMirror、他のリージョンです。
+作成後は、Origin と Cache の識別子、Cache の状態、SVM ピアの状態、内容を読んだ結果を、別々に確認します。Cache の作成・変更・削除は、作成者、対象のリソース、現在の状態、依存関係、逆操作を、運用者の手元の記録で確認できない場合は実行しません。FlexCache は S3 Access Points と同じ経路ではないので、Cache ボリュームへの NFS/SMB のアクセス経路を別に確認します。
 
 ### GCNV の公開インターフェース
 
@@ -150,27 +145,78 @@ SMB の値は、読み方で変わりました。Cache の SMB を、まだ無�
 
 | 方向（Origin → Cache） | Cache の作成 | 作成後の確認 | 削除 |
 |---|---|---|---|
-| FSx for ONTAP → GCNV | [`gcloud beta netapp volumes create`](https://docs.cloud.google.com/netapp/volumes/docs/configure-and-use/volumes/cache-ontap-volumes/create-flexcache-volume) の `--cache-parameters` に、origin の cluster 名、SVM 名、volume 名、intercluster LIF の IP を渡す | `gcloud beta netapp volumes describe` が返す `cacheParameters.cacheState` を読む。`PENDING_CLUSTER_PEERING` なら返された `cluster peer create` を、`PENDING_SVM_PEERING` なら `vserver peer create` を、origin の FSx for ONTAP 側で実行する。1 分待って読み直し、`PEERED` になれば作成完了とされる | 通常の volume と同じ手順で削除する。write-back を有効にしている場合は、先に無効化する（[Manage FlexCache volumes](https://docs.cloud.google.com/netapp/volumes/docs/configure-and-use/volumes/cache-ontap-volumes/manage-flexcache-volume)） |
+| FSx for ONTAP → GCNV | [`gcloud beta netapp volumes create`](https://docs.cloud.google.com/netapp/volumes/docs/configure-and-use/volumes/cache-ontap-volumes/create-flexcache-volume) の `--cache-parameters` に、origin の cluster 名、SVM 名、volume 名、intercluster LIF の IP を渡す | `gcloud beta netapp volumes describe` が返す `cacheParameters.cacheState` を読む。`PENDING_CLUSTER_PEERING` なら返された `cluster peer create` を、`PENDING_SVM_PEERING` なら `vserver peer create` を、origin の FSx for ONTAP 側で実行する。1 分待って読み直し、GCNV のドキュメントは、`PEERED` になれば作成完了としています | 通常の volume と同じ手順で削除する。write-back を有効にしている場合は、先に無効化する（[Manage FlexCache volumes](https://docs.cloud.google.com/netapp/volumes/docs/configure-and-use/volumes/cache-ontap-volumes/manage-flexcache-volume)） |
 | GCNV（ONTAP-mode）→ FSx for ONTAP | FSx for ONTAP 側で ONTAP の `volume flexcache create` を実行する。先に [ONTAP-mode のピアリング手順](https://docs.cloud.google.com/netapp/volumes/docs/ontap/peer-clusters-svms)でクラスタと SVM をピアリングする | FSx for ONTAP 側の `volume flexcache show`、`cluster peer show`、`vserver peer show` | ONTAP の FlexCache relationship の削除手順に従う |
 
-GCNV が書いている条件は次のとおりです。
+GCNV のドキュメントは、次の条件を書いています。
 
-- Origin ボリュームでアクセス時刻の更新を無効にする。
-- Cache のセキュリティスタイルは origin と同じにする。Cache のプロトコルで決まり、Cache は NFSv4.2 に対応しない。
-- 目標のサイズで作成する。小さく作って後から増やすことはしない、と書かれている。
-- 通信の前提は SnapMirror とボリューム移行と共通で、移行や外部レプリケーションのために作ったネットワーク接続とクラスタピアリングは再利用できる。
-- ピアリングが `PENDING_CLUSTER_PEERING` か `PENDING_SVM_PEERING` のまま 1 時間たつと時間切れになる。IP の誤りの修正と再開には `gcloud beta netapp volumes establish-peering` を使う。
-- ONTAP-mode のボリュームは、Google Cloud console と Google Cloud CLI では作成・参照・更新・削除できない。
-- FlexCache は[リリースノート](https://docs.cloud.google.com/netapp/volumes/docs/release-notes)で 2025-09-24 に allow-listed GA（許可リスト登録が要る一般提供）とされている。対象プロジェクトで有効かを先に確認する。
+- Origin ボリュームでは、アクセス時刻の更新を無効にします。
+- Cache のセキュリティスタイルは、Origin と同じにします。Cache のプロトコルで決まり、Cache は NFSv4.2 に対応しません。
+- Cache は目標のサイズで作成し、小さく作って後から増やすことはしません。
+- 通信の前提は SnapMirror とボリューム移行と共通で、移行や外部レプリケーションのために作ったネットワーク接続とクラスタピアリングを再利用できます。
+- ピアリングが `PENDING_CLUSTER_PEERING` か `PENDING_SVM_PEERING` のまま 1 時間たつと、時間切れになります。IP の誤りの修正と再開には `gcloud beta netapp volumes establish-peering` を使います。
+- ONTAP-mode のボリュームは、Google Cloud console と Google Cloud CLI では作成・参照・更新・削除できません。
+- FlexCache は[リリースノート](https://docs.cloud.google.com/netapp/volumes/docs/release-notes)で 2025-09-24 に allow-listed GA（許可リスト登録が要る一般提供）としています。対象プロジェクトで有効かを先に確認します。
 
-**この表を実行手順として読まないでください。** GCNV が返すコマンドの構文が FSx for ONTAP の ONTAP バージョンでそのまま通るかは、このリポジトリに実行記録がなく、open です。`describe` の出力には passphrase が含まれるので、記録に残すときは伏せます。
+**上の公開インターフェースの表と条件を、実行手順として読まないでください。** GCNV が返すコマンドの構文が FSx for ONTAP の ONTAP バージョンでそのまま通るかは、このリポジトリに実行記録がなく、open です。`describe` の出力には passphrase が含まれるので、記録に残すときは伏せます。
 
-### FlexCache の方向別図
+### FlexCache の構築時の TIPS
 
-- [FlexCache: FSx for ONTAP origin → GCNV cache](../../_assets/images/gcp-fsx-ontap-flexcache-fsx-origin-to-gcnv-cache.svg)（[ダークテーマ版](../../_assets/images/gcp-fsx-ontap-flexcache-fsx-origin-to-gcnv-cache-dark.svg)）
-- [FlexCache: GCNV origin → FSx for ONTAP cache](../../_assets/images/gcp-fsx-ontap-flexcache-gcnv-origin-to-fsx-cache.svg)（[ダークテーマ版](../../_assets/images/gcp-fsx-ontap-flexcache-gcnv-origin-to-fsx-cache-dark.svg)）
+次の内容は、S3-Burst-on-ONTAP-Files の検証記録が書いている、構築の順序と、つまずいた点です。FSx for ONTAP を Origin、GCNV を Cache とする構成の 1 回の観測で、ほかの環境へ一般化しません。
 
-この図の Open は、cache の作成と作成後 state を実環境で確認していないことを示します。作成 interface が公開資料にあることとは別の話です。SVM peering の applications に `flexcache` が含まれることだけでは、cache 作成成功の証拠になりません。
+作る順序は次のとおりです。
+
+1. プライベート サービス アクセス（範囲は /20）
+2. ストレージ プール（ONTAP モード）
+3. HA VPN（トンネル 4 本、BGP）。Cloud Router のカスタム アドバタイズにプライベート サービス アクセスの範囲を追加する
+4. クラスタピアと SVM ピア
+5. FlexCache（GCNV 側が Cache）
+
+| 場面 | 観測した動作と、記録にある対処 |
+|---|---|
+| クラスタピアのパスフレーズ | AWS が発行する値ではない。AWS 側には、Secrets Manager のシークレットの ARN で渡し、同じ値を Google の Secret Manager にも置いた。GCNV 側の `-generate-passphrase` は 1 時間で失効し、値が画面に出るため採らなかった |
+| GCNV 側のクラスタピアの作成 | CLI プロキシの `cluster peer create` が対話入力を要するため使えず、ONTAP REST で作った |
+| AWS 側の SVM ピアの State | API の State は、作成後しばらく INITIATED だった。その間も、ONTAP REST と GCNV の `vserver peer show` では peered だった。同日の後に、FSx for ONTAP のコンソールでは PEERED と表示された。INITIATED から PEERED に変わるまでの時間は測っていない（1 回観測） |
+| Cache のサイズ | 最小サイズは 100 GB。20 GB ではジョブが失敗した |
+
+### FlexCache の測定結果
+
+転記元は、S3-Burst-on-ONTAP-Files の[検証記録](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/8a360f2b0889cab0715619d2c57598f27a57920a/docs/ja/verification/flexcache-gcnv-data-path.md)です。この節の内容は 1 回の観測で、ほかの環境や条件へ一般化しません。この文書の `evidence` は `documented` のままで、この節で引き上げません。
+
+| 測定条件 | 値 |
+|---|---|
+| 測定日 | 2026-12-17（1 回の実施） |
+| Origin | FSx for ONTAP（ap-northeast-1、SINGLE_AZ_1、ONTAP 9.18.1P6） |
+| Cache | GCNV の ONTAP モード（asia-northeast1、Flex サービスレベル、1,024 GiB のストレージ プール） |
+| 接続 | HA VPN（トンネル 4 本、BGP） |
+| ファイルと回数 | 64 B のファイル、並列度 1、n=30、タイムアウト 0 件 |
+| マウントと認証 | NFSv3（`actimeo=0`）。SMB は workgroup のローカルユーザーの NTLM（Active Directory なし） |
+| 測った時間 | Origin への書き込みが Cache で読めるまで |
+
+| 書く側 → 読む側 | p50（ms） | 範囲（ms） | 読み方 | クロック |
+|---|---|---|---|---|
+| Origin の NFS → Cache の NFS | 21.7 | 21.3〜23.6 | 書いた直後から読む | 同一 VM |
+| S3 Access Points（UNIX の root）→ Cache の NFS | 12.5 | 8.7〜24.4 | 先に待ち受ける | 2 台の VM |
+| Origin の SMB → Cache の SMB | 48.9 | 38.9〜49.7 | 書いた直後から読む | 同一 VM |
+| S3 Access Points（`WINDOWS` の識別情報、NTFS）→ Cache の SMB | 25 | 20〜38 | 先に待ち受け、ディレクトリ一覧で名前を確かめる | 2 台の VM |
+
+SMB の値は、読み方で変わりました。Cache の SMB を、まだ無いファイル名を open し続ける方法で待ち受けると、p50 は 466〜548 ms、範囲は 29〜1,026 ms でした。`os.listdir()` で名前が出るのを確かめてから open する方法では、p50 39 ms でした。この 39 ms と、上の表の p50 48.9 ms は、別の測定回の値で、同じ条件の再測定ではありません。約 1 秒に広がる分は、Cache での見え方の遅れではなく、読む側の方法で出たものと、転記元の検証記録は書いています。原因が cifs.ko のクライアント側か、ONTAP の CIFS サーバー側かは、転記元の検証記録でも切り分けていません。
+
+2 台の VM の値は、NTP で同期した時刻の突き合わせで、数 ms の誤差を見込みます。S3-Burst-on-ONTAP-Files にある、FSx for ONTAP どうしの記録（同一リージョンの VPC ピアリング、同一サブネットのクライアント）とは、経路とクライアントの条件が違うため、この表に並べません。
+
+### FlexCache で測っていないこと
+
+次の項目は、転記元の検証記録でも測っていません。「理由の分類」は、測っていない理由が技術的な難しさか、範囲外かを示します。
+
+| 項目 | 理由の分類 | 補足 |
+|---|---|---|
+| 往復時間の内訳 | 技術的に難しい | クライアントの VM から、FSx for ONTAP の NFS 用 LIF と GCNV の NAS 用 LIF のどちらにも、ICMP が通りませんでした（5 回、すべて損失）。FSx for ONTAP 側は、セキュリティグループが ICMP を許可していた範囲が GCNV のプライベート サービス アクセスの範囲だけで、VM の範囲を許可していなかったことが原因として分かります。GCNV 側の LIF が ICMP に応答しない理由は確認していません |
+| 並列度を上げた測定、大きなファイル、スループット | 範囲外 | この測定は、64 B のファイル 1 件を、並列度 1 で測りました |
+| `actimeo` を既定値にした NFS | 範囲外 | この測定のマウントは `actimeo=0` です |
+| Cache 側の FPolicy と監査 | 範囲外 | この測定の対象は、読み書きが見えるまでの時間です |
+| Active Directory 参加の SMB | 範囲外 | この測定の SMB は workgroup のローカルユーザーです |
+| GCNV を Origin とする向き、SnapMirror | 範囲外 | この測定は、FSx for ONTAP を Origin、GCNV を Cache とする FlexCache だけです |
+| 他のリージョン | 範囲外 | ap-northeast-1 と asia-northeast1 の組だけです |
 
 ## SnapMirror と Reverse Resync
 
@@ -199,7 +245,7 @@ GCNV が書いている条件は次のとおりです。
 
 ## Mutation 操作の承認手順
 
-この節は、read-only state が合格した後に別の承認を取って実行する手順です。今回の環境では cluster peer が `Unavailable` だったため、ここにある mutation は実行していません。
+この節は、read-only state が合格した後に別の承認を取って実行する手順です。2026-09-28 の read-only 確認では cluster peer が `Unavailable` だったため、ここにある mutation は実行していません。
 
 ### SnapMirror relationship の作成と初期化
 
