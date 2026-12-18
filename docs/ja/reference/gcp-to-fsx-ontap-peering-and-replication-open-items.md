@@ -99,7 +99,7 @@ Expiry predicate: <documented-expiry-field-and-condition>
 >
 > GCNV の公開ドキュメントは、Cache の作成インターフェース（`gcloud beta netapp volumes create` の `--cache-parameters`）、作成後の確認（`gcloud beta netapp volumes describe` が返す `cacheParameters.cacheState`）、削除の前提（write-back を有効にしている場合は先に無効化）を記載しています（2026-11-03 に確認。[GCNV の公開インターフェース](#gcnv-の公開インターフェース)）。非公開の記録の `Creation interface` と `Post-state query` の欄は、この資料に対応付けて埋められます。
 >
-> 一方、このリポジトリから参照できる実行記録はありません。FSx for ONTAP を Origin、GCNV（ONTAP モード）を Cache とする向きについては、別リポジトリ S3-Burst-on-ONTAP-Files の `docs/ja/verification/flexcache-gcnv-data-path.md` に、2026-12-17 に 1 回実機で測定した記録があります（HA VPN、NFS・SMB・S3 Access Points。1 回の観測で、一般化しません。[クロスクラウドのノート](../domains/data-utilization/notes/cross-cloud-analytics-without-extra-copies.md#構成ごとの確認状況)に要約）。このリポジトリの記録にあるのは、FlexCache 用の origin volume を SnapMirror 用 volume と分けて FSx for ONTAP 側に用意し、SVM ピアリングの applications に `flexcache` を含めたところまでです。cache volume の所有者、origin/cache の exact resource identity、read/write モード、作成後の cache state は、実環境で確認した記録がありません。
+> 一方、このリポジトリから参照できる実行記録はありません。FSx for ONTAP を Origin、GCNV（ONTAP モード）を Cache とする向きについては、別リポジトリ S3-Burst-on-ONTAP-Files の [`docs/ja/verification/flexcache-gcnv-data-path.md`](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/8a360f2b0889cab0715619d2c57598f27a57920a/docs/ja/verification/flexcache-gcnv-data-path.md) に、2026-12-17 に 1 回実機で測定した記録があります（HA VPN、NFS・SMB・S3 Access Points。1 回の観測で、一般化しません。[クロスクラウドのノート](../domains/data-utilization/notes/cross-cloud-analytics-without-extra-copies.md#構成ごとの確認状況)に要約）。このリポジトリの記録にあるのは、FlexCache 用の origin volume を SnapMirror 用 volume と分けて FSx for ONTAP 側に用意し、SVM ピアリングの applications に `flexcache` を含めたところまでです。cache volume の所有者、origin/cache の exact resource identity、read/write モード、作成後の cache state は、実環境で確認した記録がありません。
 
 FlexCache を開始する前に、次の表の値を確定します。
 
@@ -114,6 +114,35 @@ FlexCache を開始する前に、次の表の値を確定します。
 | Post-state query | `<documented-cache-state-query>` |
 
 作成後は、origin と cache の identity、cache state、SVM peer state、content read の結果を別々に確認します。cache の作成・変更・削除は、作成者、対象 resource、現在 state、依存関係、逆操作が非公開の記録にない場合は実行しません。FlexCache は S3 Access Point と同じ経路ではなく、cache volume への NFS/SMB アクセス経路を別に確認します。
+
+### 2026-12-17 の実機確認（別リポジトリの測定の転記）
+
+転記元は、S3-Burst-on-ONTAP-Files の [`docs/ja/verification/flexcache-gcnv-data-path.md`](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/8a360f2b0889cab0715619d2c57598f27a57920a/docs/ja/verification/flexcache-gcnv-data-path.md) です（測定日 2026-12-17、1 回の実施）。環境は、Origin が FSx for ONTAP（ap-northeast-1、SINGLE_AZ_1、ONTAP 9.18.1P6）、Cache が GCNV の ONTAP モード（asia-northeast1、Flex サービスレベル、1,024 GiB のストレージ プール）です。この節の内容は 1 回の観測で、ほかの環境や条件へ一般化しません。このノートの `evidence` は `documented` のままで、この節で引き上げません。
+
+経路の構成は、次の順序で作りました。
+
+1. プライベート サービス アクセス（範囲は /20）
+2. ストレージ プール（ONTAP モード）
+3. HA VPN（トンネル 4 本、BGP）。Cloud Router のカスタム アドバタイズにプライベート サービス アクセスの範囲を追加
+4. クラスタピアと SVM ピア。パスフレーズは、AWS 側が Secrets Manager のシークレットの ARN で受け取り、同じ値を Google の Secret Manager にも置きました。GCNV 側のクラスタピアは、CLI プロキシが対話入力を要するため、ONTAP REST で作りました
+5. FlexCache（GCNV 側が Cache）。最小サイズは 100 GB で、20 GB はジョブが失敗しました
+
+AWS 側の SVM ピアの API の State は INITIATED のまま残り、ONTAP の REST と GCNV の `vserver peer show` では peered でした。原因は確認していません（1 回観測）。
+
+測定条件は、64 B のファイル、並列度 1、n=30、タイムアウト 0 件、NFSv3（`actimeo=0`）、SMB は workgroup のローカルユーザーの NTLM（Active Directory なし）です。次の表は、Origin への書き込みが Cache で読めるまでの時間です。
+
+| 書く側 → 読む側 | p50（ms） | 範囲（ms） | 読み方とクロック |
+|---|---|---|---|
+| Origin の NFS → Cache の NFS | 21.7 | 21.3〜23.6 | 書いた直後から読む。同一 VM |
+| S3 Access Points（UNIX の root）→ Cache の NFS | 12.5 | 8.7〜24.4 | 先に待ち受ける。2 台の VM |
+| Origin の SMB → Cache の SMB | 48.9 | 38.9〜49.7 | 書いた直後から読む。同一 VM |
+| S3 Access Points（`WINDOWS` の識別情報、NTFS）→ Cache の SMB | 25 | 20〜38 | 先に待ち受け、ディレクトリ一覧で名前を確かめる。2 台の VM |
+
+SMB の値は、読み方で変わりました。Cache の SMB を、まだ無いファイル名を open し続ける方法で待ち受けると、p50 は 466〜548 ms、範囲は 29〜1,026 ms でした。`os.listdir()` で名前が出るのを確かめてから open する方法では、p50 39 ms でした。約 1 秒に広がる分は、Cache での見え方の遅れではなく、読む側の方法で出たものと記録されています。原因が cifs.ko のクライアント側か、ONTAP の CIFS サーバー側かは切り分けられていません。
+
+2 台の VM の値は、NTP で同期した時刻の突き合わせで、数 ms の誤差を見込みます。FSx for ONTAP どうしの記録とは、経路とクライアントの条件が違うため、同じ表に並べません。
+
+この記録で実施していないことは、往復時間の内訳（ICMP が通らない）、並列度を上げた測定、大きなファイル、スループット、`actimeo` を既定値にした NFS、Cache 側の FPolicy・監査、Active Directory 参加の SMB、GCNV を Origin にする向き、SnapMirror、他のリージョンです。
 
 ### GCNV の公開インターフェース
 
