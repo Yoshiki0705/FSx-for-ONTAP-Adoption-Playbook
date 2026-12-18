@@ -127,7 +127,7 @@ FlexCache を開始する前に、次の表の値を確定します。
 4. クラスタピアと SVM ピア。パスフレーズは、AWS 側が Secrets Manager のシークレットの ARN で受け取り、同じ値を Google の Secret Manager にも置きました。GCNV 側のクラスタピアは、CLI プロキシが対話入力を要するため、ONTAP REST で作りました
 5. FlexCache（GCNV 側が Cache）。最小サイズは 100 GB で、20 GB はジョブが失敗しました
 
-AWS 側の SVM ピアの API の State は INITIATED のまま残り、ONTAP の REST と GCNV の `vserver peer show` では peered でした。原因は確認していません（1 回観測）。
+AWS 側の SVM ピアの API の State は、作成後しばらく INITIATED でした。その間も ONTAP の REST と GCNV の `vserver peer show` では peered でした。同日の後に、FSx for ONTAP のコンソールでは PEERED と表示されました。INITIATED から PEERED に変わるまでの時間は測っていません（1 回観測）。
 
 測定条件は、64 B のファイル、並列度 1、n=30、タイムアウト 0 件、NFSv3（`actimeo=0`）、SMB は workgroup のローカルユーザーの NTLM（Active Directory なし）です。次の表は、Origin への書き込みが Cache で読めるまでの時間です。
 
