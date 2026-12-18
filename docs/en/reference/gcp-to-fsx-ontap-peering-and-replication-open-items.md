@@ -127,7 +127,7 @@ The path was built in this order.
 4. Cluster peer and SVM peer. On the AWS side the passphrase is passed as the ARN of a Secrets Manager secret, and the same value was also placed in Google Secret Manager. The GCNV-side cluster peer was created through ONTAP REST, because the CLI proxy needs interactive input
 5. FlexCache (GCNV as the cache). The minimum size is 100 GB; a 20 GB request failed as a job
 
-The AWS API State of the SVM peer stayed at INITIATED, while the ONTAP REST API and `vserver peer show` on GCNV reported peered. The cause was not investigated (observed once).
+The AWS API State of the SVM peer was INITIATED for a while after creation, while the ONTAP REST API and `vserver peer show` on GCNV reported peered during that time. Later the same day, the FSx for ONTAP console showed PEERED. The time from INITIATED to PEERED was not measured (observed once).
 
 Conditions: 64 B files, concurrency 1, n=30, 0 timeouts, NFSv3 (`actimeo=0`), and SMB with NTLM for a workgroup local user (no Active Directory). The table shows the time from a write to the origin until it could be read on the cache.
 
