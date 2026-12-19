@@ -100,7 +100,7 @@ flowchart TD
 
 *図 1: GCP と Amazon FSx for NetApp ONTAP の route、NFS 検証経路、管理面の停止境界。*（[ダークテーマ版](../../_assets/images/gcp-fsx-ontap-peering-overview-dark.svg)）
 
-方向別の図は [SnapMirror FSx for ONTAP → GCNV](../../_assets/images/gcp-fsx-ontap-snapmirror-fsx-to-gcnv.svg)、[Reverse Resync GCNV → FSx for ONTAP](../../_assets/images/gcp-fsx-ontap-reverse-resync-gcnv-to-fsx.svg)、[FlexCache FSx for ONTAP origin → GCNV cache](../../_assets/images/gcp-fsx-ontap-flexcache-fsx-origin-to-gcnv-cache.svg)、[FlexCache GCNV origin → FSx for ONTAP cache](../../_assets/images/gcp-fsx-ontap-flexcache-gcnv-origin-to-fsx-cache.svg) です。各図の dark theme は同じディレクトリにあります。
+方向別の図は [SnapMirror FSx for ONTAP → Google Cloud NetApp Volumes](../../_assets/images/gcp-fsx-ontap-snapmirror-fsx-to-gcnv.svg)、[Reverse Resync Google Cloud NetApp Volumes → FSx for ONTAP](../../_assets/images/gcp-fsx-ontap-reverse-resync-gcnv-to-fsx.svg)、[FlexCache FSx for ONTAP origin → Google Cloud NetApp Volumes cache](../../_assets/images/gcp-fsx-ontap-flexcache-fsx-origin-to-gcnv-cache.svg)、[FlexCache Google Cloud NetApp Volumes origin → FSx for ONTAP cache](../../_assets/images/gcp-fsx-ontap-flexcache-gcnv-origin-to-fsx-cache.svg) です。各図の dark theme は同じディレクトリにあります。
 
 ## 前提条件と記録する値
 
@@ -609,11 +609,11 @@ password を command line に置く形は実行せず、承認済み secret hand
 <source-cluster>::> vserver peer show
 ```
 
-これは GCNV の generated command や acceptance interface を代用しません。FlexCache の Cache を GCNV に作る場合に限り、generated command は GCNV の公開手順にあります（`gcloud beta netapp volumes describe` の `cacheParameters` が返す `cluster peer create` と `vserver peer create`。[GCNV の公開インターフェース](gcp-to-fsx-ontap-peering-and-replication-open-items.md#gcnv-の公開インターフェース)）。**Expected state** は両 cluster の availability、authentication、SVM `peered`、application、identity が fresh read で一致することです。**Inverse** は public provider guidance と dependency を確認した後の `cluster peer delete` または SVM peer removal ですが、last replication、active transfer、共有 peer がある場合は使えません。**Approval gate** は peering、passphrase、network rule、両 provider owner の承認です。片側だけ `peered`、cluster peer が `Unavailable`、GCNV interface が不明、identity が違う場合は STOP とし、`Open` のままにします。[AWS FlexCache の peer prerequisites と CLI](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/create-flexcache.html)を参照します。
+これは Google Cloud NetApp Volumes の generated command や acceptance interface を代用しません。FlexCache の Cache を Google Cloud NetApp Volumes に作る場合に限り、generated command は Google Cloud NetApp Volumes の公開手順にあります（`gcloud beta netapp volumes describe` の `cacheParameters` が返す `cluster peer create` と `vserver peer create`。[Google Cloud NetApp Volumes の公開インターフェース](gcp-to-fsx-ontap-peering-and-replication-open-items.md#google-cloud-netapp-volumes-の公開インターフェース)）。**Expected state** は両 cluster の availability、authentication、SVM `peered`、application、identity が fresh read で一致することです。**Inverse** は public provider guidance と dependency を確認した後の `cluster peer delete` または SVM peer removal ですが、last replication、active transfer、共有 peer がある場合は使えません。**Approval gate** は peering、passphrase、network rule、両 provider owner の承認です。片側だけ `peered`、cluster peer が `Unavailable`、Google Cloud NetApp Volumes interface が不明、identity が違う場合は STOP とし、`Open` のままにします。[AWS FlexCache の peer prerequisites と CLI](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/create-flexcache.html)を参照します。
 
 ### SnapMirror の create と initialize
 
-**Preconditions** は FSx for ONTAP source、GCNV destination、DP role、source/destination SVM、cluster/SVM peering、schedule、network、GCNV external replication resource、generated hybrid command、destination-side operator、common snapshot です。GCNV console の **NetApp Volumes > Data protection > External replications** で対象を確認できますが、create の現在の provider contract が非公開の記録にない場合は `Open` です。
+**Preconditions** は FSx for ONTAP source、Google Cloud NetApp Volumes destination、DP role、source/destination SVM、cluster/SVM peering、schedule、network、Google Cloud NetApp Volumes external replication resource、generated hybrid command、destination-side operator、common snapshot です。Google Cloud NetApp Volumes console の **NetApp Volumes > Data protection > External replications** で対象を確認できますが、create の現在の provider contract が非公開の記録にない場合は `Open` です。
 
 NetApp の公開 ONTAP 手順が示す initialize の形は次のとおりです。initialize は destination SVM または destination cluster から実行します。
 
@@ -625,11 +625,11 @@ NetApp の公開 ONTAP 手順が示す initialize の形は次のとおりです
   -destination-path <destination-svm>:<destination-volume>
 ```
 
-**Expected state** は baseline transfer 完了後の mirror state、relationship status、health、source/destination が記録した値と一致することです。**Inverse** は initialize の途中停止ではなく、provider が示す stop または delete sequence です。途中状態で任意の `break`、`delete`、再 initialize をしません。**Approval gate** は baseline の時間、destination read-only、RPO、費用、GCNV generated command の確認です。GCNV resource がない、peering が片側、destination role が RW、state が contradictory、generated command が取れない場合は STOP です。[initialize の前提と destination-side command](https://docs.netapp.com/us-en/ontap/data-protection/initialize-replication-relationship-task.html)、[GCNV external replication overview](https://docs.cloud.google.com/netapp/volumes/docs/protect-data/replicate-ontap/overview)、[AWS SnapMirror の設計例](https://aws.amazon.com/blogs/storage/highly-scalable-solution-design-to-replicate-data-using-amazon-fsx-for-netapp-ontap-and-snapmirror/)を参照します。
+**Expected state** は baseline transfer 完了後の mirror state、relationship status、health、source/destination が記録した値と一致することです。**Inverse** は initialize の途中停止ではなく、provider が示す stop または delete sequence です。途中状態で任意の `break`、`delete`、再 initialize をしません。**Approval gate** は baseline の時間、destination read-only、RPO、費用、Google Cloud NetApp Volumes generated command の確認です。Google Cloud NetApp Volumes resource がない、peering が片側、destination role が RW、state が contradictory、generated command が取れない場合は STOP です。[initialize の前提と destination-side command](https://docs.netapp.com/us-en/ontap/data-protection/initialize-replication-relationship-task.html)、[Google Cloud NetApp Volumes external replication overview](https://docs.cloud.google.com/netapp/volumes/docs/protect-data/replicate-ontap/overview)、[AWS SnapMirror の設計例](https://aws.amazon.com/blogs/storage/highly-scalable-solution-design-to-replicate-data-using-amazon-fsx-for-netapp-ontap-and-snapmirror/)を参照します。
 
 ### Stop / pause
 
-**Preconditions** は current state が GCNV external replication と ONTAP の両方で一致し、active transfer の扱い、destination を RW にする影響、resume inverse が承認されていることです。GCNV の公開 CLI 形は次のとおりです。
+**Preconditions** は current state が Google Cloud NetApp Volumes external replication と ONTAP の両方で一致し、active transfer の扱い、destination を RW にする影響、resume inverse が承認されていることです。Google Cloud NetApp Volumes の公開 CLI 形は次のとおりです。
 
 ```bash
 gcloud netapp volumes replications stop "<replication-name>" \
@@ -637,11 +637,11 @@ gcloud netapp volumes replications stop "<replication-name>" \
   --location="<region>"
 ```
 
-GCNV console は **NetApp Volumes > Data protection > External replications > target > Stop** です。ONTAP destination の場合は GCNV が表示する `snapmirror show` の state を確認し、画面が要求する command だけを使います。**Expected state** は transfer stopped、destination RW など provider が示す post-state と ONTAP state が一致することです。**Inverse** は GCNV `resume` と、必要なら generated `snapmirror resync` です。**Approval gate** は destination の書き込み許可とデータ保護影響です。active transfer、state 不一致、command 非表示、逆操作不明なら STOP です。[GCNV stop guidance](https://docs.cloud.google.com/netapp/volumes/docs/protect-data/replicate-ontap/manage-external-replication)を参照します。
+Google Cloud NetApp Volumes console は **NetApp Volumes > Data protection > External replications > target > Stop** です。ONTAP destination の場合は Google Cloud NetApp Volumes が表示する `snapmirror show` の state を確認し、画面が要求する command だけを使います。**Expected state** は transfer stopped、destination RW など provider が示す post-state と ONTAP state が一致することです。**Inverse** は Google Cloud NetApp Volumes `resume` と、必要なら generated `snapmirror resync` です。**Approval gate** は destination の書き込み許可とデータ保護影響です。active transfer、state 不一致、command 非表示、逆操作不明なら STOP です。[Google Cloud NetApp Volumes stop guidance](https://docs.cloud.google.com/netapp/volumes/docs/protect-data/replicate-ontap/manage-external-replication)を参照します。
 
 ### Resume
 
-**Preconditions** は stopped state、checkpoint、destination identity、resume の影響、GCNV が提示する ONTAP state predicate です。公開 CLI の形は次のとおりです。
+**Preconditions** は stopped state、checkpoint、destination identity、resume の影響、Google Cloud NetApp Volumes が提示する ONTAP state predicate です。公開 CLI の形は次のとおりです。
 
 ```bash
 gcloud netapp volumes replications resume "<replication-name>" \
@@ -649,18 +649,18 @@ gcloud netapp volumes replications resume "<replication-name>" \
   --location="<region>"
 ```
 
-ONTAP destination では GCNV の指示に従って `snapmirror show` を先に読み、条件が満たされる場合だけ次の形を使います。
+ONTAP destination では Google Cloud NetApp Volumes の指示に従って `snapmirror show` を先に読み、条件が満たされる場合だけ次の形を使います。
 
 ```text
 <ontap>::> snapmirror resync -destination-path <svm-name>:<ontap-volume-name>
 <ontap>::> snapmirror show -destination-path <svm-name>:<ontap-volume-name>
 ```
 
-**Expected state** は transfer が `Preparing` または `Mirrored` など provider が指定する状態へ進み、direction と destination が変わらないことです。**Inverse** は同じ relationship の stop/pause と provider が示す sequence です。**Approval gate** は stopped data の上書き、checkpoint、RPO、実行時間帯です。`snapmirror show` が要求 state でない、対象が違う、resync command が GCNV response にない場合は STOP です。[GCNV resume guidance](https://docs.cloud.google.com/netapp/volumes/docs/protect-data/replicate-ontap/manage-external-replication)を参照します。
+**Expected state** は transfer が `Preparing` または `Mirrored` など provider が指定する状態へ進み、direction と destination が変わらないことです。**Inverse** は同じ relationship の stop/pause と provider が示す sequence です。**Approval gate** は stopped data の上書き、checkpoint、RPO、実行時間帯です。`snapmirror show` が要求 state でない、対象が違う、resync command が Google Cloud NetApp Volumes response にない場合は STOP です。[Google Cloud NetApp Volumes resume guidance](https://docs.cloud.google.com/netapp/volumes/docs/protect-data/replicate-ontap/manage-external-replication)を参照します。
 
 ### Reverse と Reverse Resync
 
-**Preconditions** は replication が stopped、current destination の変更を失う影響を承認済み、new source/destination、common checkpoint、GCNV external replication resource、generated ONTAP command、direction-specific content test が確定していることです。公開 CLI の reverse 形は次のとおりです。
+**Preconditions** は replication が stopped、current destination の変更を失う影響を承認済み、new source/destination、common checkpoint、Google Cloud NetApp Volumes external replication resource、generated ONTAP command、direction-specific content test が確定していることです。公開 CLI の reverse 形は次のとおりです。
 
 ```bash
 gcloud netapp volumes replications reverse "<replication-name>" \
@@ -671,7 +671,7 @@ gcloud netapp volumes replications list \
   --location="<region>"
 ```
 
-GCNV が ONTAP destination 用の `hybridReplicationUserCommands` を返した場合だけ、その response の exact command を承認記録へ転記します。NetApp の一般的な reverse resync 形は次のとおりですが、target-specific generated command の代用にはしません。
+Google Cloud NetApp Volumes が ONTAP destination 用の `hybridReplicationUserCommands` を返した場合だけ、その response の exact command を承認記録へ転記します。NetApp の一般的な reverse resync 形は次のとおりですが、target-specific generated command の代用にはしません。
 
 ```text
 <original-source-cluster>::> snapmirror resync \
@@ -679,7 +679,7 @@ GCNV が ONTAP destination 用の `hybridReplicationUserCommands` を返した�
   -destination-path <original-source-svm>:<original-source-volume>
 ```
 
-**Expected state** は new direction、mirror state、relationship status、content evidence が別々に合格することです。common snapshot がない場合、公開手順では resync が失敗し initialize が必要になります。**Inverse** は再度 stop と reverse を含む別承認の sequence で、無条件の reverse again は inverse とみなしません。**Approval gate** は新 destination の過去 checkpoint への戻り、書き込みの消失、client cutover、RPO/RTO、generated command の有効時間です。provider state が contradictory、stop 前、common snapshot 不在、GCNV interface 不明の場合は STOP して `Open` のままにします。[GCNV reverse guidance](https://docs.cloud.google.com/netapp/volumes/docs/protect-data/replicate-ontap/manage-external-replication) と [ONTAP reverse resync sequence](https://docs.netapp.com/us-en/ontap/data-protection/reactivate-original-source-volume-task.html)を参照します。
+**Expected state** は new direction、mirror state、relationship status、content evidence が別々に合格することです。common snapshot がない場合、公開手順では resync が失敗し initialize が必要になります。**Inverse** は再度 stop と reverse を含む別承認の sequence で、無条件の reverse again は inverse とみなしません。**Approval gate** は新 destination の過去 checkpoint への戻り、書き込みの消失、client cutover、RPO/RTO、generated command の有効時間です。provider state が contradictory、stop 前、common snapshot 不在、Google Cloud NetApp Volumes interface 不明の場合は STOP して `Open` のままにします。[Google Cloud NetApp Volumes reverse guidance](https://docs.cloud.google.com/netapp/volumes/docs/protect-data/replicate-ontap/manage-external-replication) と [ONTAP reverse resync sequence](https://docs.netapp.com/us-en/ontap/data-protection/reactivate-original-source-volume-task.html)を参照します。
 
 ### FlexCache の作成
 
@@ -697,27 +697,27 @@ GCNV が ONTAP destination 用の `hybridReplicationUserCommands` を返した�
 <cache-cluster>::> volume flexcache show
 ```
 
-上の ONTAP CLI の形は、Cache を FSx for ONTAP に作る方向です。Cache を GCNV に作る方向の公開インターフェースは [GCNV の公開インターフェース](gcp-to-fsx-ontap-peering-and-replication-open-items.md#gcnv-の公開インターフェース) にあります。**Expected state** は cache identity、origin identity、cache state、write mode、SVM peer、content read が一致することです。**Inverse** は依存 relationship、client mount、cache state を確認した上での volume deletion です。GCNV の cache は通常の volume と同じ手順で削除でき、write-back を有効にしている場合は先に無効化します（[Manage FlexCache volumes](https://docs.cloud.google.com/netapp/volumes/docs/configure-and-use/volumes/cache-ontap-volumes/manage-flexcache-volume)）。**Approval gate** は origin/cache 方向、write-back の選択、データアクセス経路、費用、削除承認です。owner、post-state が不明、方向が逆、peering が片側、対象プロジェクトで GCNV の FlexCache が有効でない場合は STOP です。[AWS FlexCache workflow](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/create-flexcache.html)、[ONTAP FlexCache volume sequence](https://docs.netapp.com/us-en/ontap/flexcache/create-volume-task.html)、[TR-4743 index](https://docs.netapp.com/us-en/ontap-technical-reports/nas-containers.html)を参照します。
+上の ONTAP CLI の形は、Cache を FSx for ONTAP に作る方向です。Cache を Google Cloud NetApp Volumes に作る方向の公開インターフェースは [Google Cloud NetApp Volumes の公開インターフェース](gcp-to-fsx-ontap-peering-and-replication-open-items.md#google-cloud-netapp-volumes-の公開インターフェース) にあります。**Expected state** は cache identity、origin identity、cache state、write mode、SVM peer、content read が一致することです。**Inverse** は依存 relationship、client mount、cache state を確認した上での volume deletion です。Google Cloud NetApp Volumes の cache は通常の volume と同じ手順で削除でき、write-back を有効にしている場合は先に無効化します（[Manage FlexCache volumes](https://docs.cloud.google.com/netapp/volumes/docs/configure-and-use/volumes/cache-ontap-volumes/manage-flexcache-volume)）。**Approval gate** は origin/cache 方向、write-back の選択、データアクセス経路、費用、削除承認です。owner、post-state が不明、方向が逆、peering が片側、対象プロジェクトで Google Cloud NetApp Volumes の FlexCache が有効でない場合は STOP です。[AWS FlexCache workflow](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/create-flexcache.html)、[ONTAP FlexCache volume sequence](https://docs.netapp.com/us-en/ontap/flexcache/create-volume-task.html)、[TR-4743 index](https://docs.netapp.com/us-en/ontap-technical-reports/nas-containers.html)を参照します。
 
 ### Delete
 
-**Preconditions** は replication が stopped、ONTAP connection が存在しないか `Broken-off`、active transfer がなく、依存 relationship、cluster peer、SVM peer、volume、network rule の所有者と順序が確定していることです。GCNV の公開 CLI の形は次のとおりです。
+**Preconditions** は replication が stopped、ONTAP connection が存在しないか `Broken-off`、active transfer がなく、依存 relationship、cluster peer、SVM peer、volume、network rule の所有者と順序が確定していることです。Google Cloud NetApp Volumes の公開 CLI の形は次のとおりです。
 
 ```bash
-# GCNV 側の current state を確認した後だけ実行する。
+# Google Cloud NetApp Volumes 側の current state を確認した後だけ実行する。
 gcloud netapp volumes replications delete "<replication-name>" \
   --volume="<destination-volume>" \
   --location="<region>"
 ```
 
-ONTAP 側は GCNV の画面が要求する state を確認し、`Broken-off` の場合にだけ次の形を検討します。
+ONTAP 側は Google Cloud NetApp Volumes の画面が要求する state を確認し、`Broken-off` の場合にだけ次の形を検討します。
 
 ```text
 <ontap>::> snapmirror show -destination-path <svm-name>:<ontap-volume-name>
 <ontap>::> snapmirror delete -destination-path <svm-name>:<ontap-volume-name>
 ```
 
-**Expected state** は GCNV と ONTAP の両方から対象 relationship が消え、共有でない peer と network dependency が残っていないことです。**Inverse** は安全な一発の復元ではありません。再作成、再 peering、再 initialize が必要になるため、削除前に別の restore design と承認を要します。**Approval gate** は destructive operation、最終 manifest、owner、保持要件、費用、再作成計画です。stopped でない、active transfer、last replication、共有 peer、state 不一致、逆操作不明の場合は STOP です。[GCNV deletion sequence](https://docs.cloud.google.com/netapp/volumes/docs/protect-data/replicate-ontap/manage-external-replication)を参照します。
+**Expected state** は Google Cloud NetApp Volumes と ONTAP の両方から対象 relationship が消え、共有でない peer と network dependency が残っていないことです。**Inverse** は安全な一発の復元ではありません。再作成、再 peering、再 initialize が必要になるため、削除前に別の restore design と承認を要します。**Approval gate** は destructive operation、最終 manifest、owner、保持要件、費用、再作成計画です。stopped でない、active transfer、last replication、共有 peer、state 不一致、逆操作不明の場合は STOP です。[Google Cloud NetApp Volumes deletion sequence](https://docs.cloud.google.com/netapp/volumes/docs/protect-data/replicate-ontap/manage-external-replication)を参照します。
 
 ## Security と監査
 

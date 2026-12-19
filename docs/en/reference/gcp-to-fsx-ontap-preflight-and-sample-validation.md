@@ -100,7 +100,7 @@ The flow closes read-only discrepancies before any provider mutation. The diagra
 
 *Figure 1: GCP and Amazon FSx for NetApp ONTAP routes, NFS validation path, and management-plane stop boundary.* ([dark theme](../../_assets/images/gcp-fsx-ontap-peering-overview-en-dark.svg))
 
-Direction-specific figures cover [SnapMirror FSx for ONTAP to GCNV](../../_assets/images/gcp-fsx-ontap-snapmirror-fsx-to-gcnv-en.svg), [Reverse Resync GCNV to FSx for ONTAP](../../_assets/images/gcp-fsx-ontap-reverse-resync-gcnv-to-fsx-en.svg), [FlexCache FSx for ONTAP origin to GCNV cache](../../_assets/images/gcp-fsx-ontap-flexcache-fsx-origin-to-gcnv-cache-en.svg), and [FlexCache GCNV origin to FSx for ONTAP cache](../../_assets/images/gcp-fsx-ontap-flexcache-gcnv-origin-to-fsx-cache-en.svg). Each figure has a matching dark-theme asset.
+Direction-specific figures cover [SnapMirror FSx for ONTAP to Google Cloud NetApp Volumes](../../_assets/images/gcp-fsx-ontap-snapmirror-fsx-to-gcnv-en.svg), [Reverse Resync Google Cloud NetApp Volumes to FSx for ONTAP](../../_assets/images/gcp-fsx-ontap-reverse-resync-gcnv-to-fsx-en.svg), [FlexCache FSx for ONTAP origin to Google Cloud NetApp Volumes cache](../../_assets/images/gcp-fsx-ontap-flexcache-fsx-origin-to-gcnv-cache-en.svg), and [FlexCache Google Cloud NetApp Volumes origin to FSx for ONTAP cache](../../_assets/images/gcp-fsx-ontap-flexcache-gcnv-origin-to-fsx-cache-en.svg). Each figure has a matching dark-theme asset.
 
 ## Prerequisites and recorded values
 
@@ -588,7 +588,7 @@ The preconditions are intercluster LIFs, TCP 11104/11105, ICMP, security rules, 
 <source-cluster>::> vserver peer show
 ```
 
-Do not substitute a guessed GCNV command or acceptance interface. For a FlexCache Cache created on GCNV, GCNV documents the generated commands: `cluster peer create` and `vserver peer create`, returned in `cacheParameters` by `gcloud beta netapp volumes describe` ([GCNV public interface](gcp-to-fsx-ontap-peering-and-replication-open-items.md#gcnv-public-interface)). The expected state is available/authenticated cluster peering and matching `peered` SVM state and applications on fresh reads. Stop on one-sided state, `Unavailable`, an unknown GCNV interface, or an identity mismatch.
+Do not substitute a guessed Google Cloud NetApp Volumes command or acceptance interface. For a FlexCache Cache created on Google Cloud NetApp Volumes, Google Cloud NetApp Volumes documents the generated commands: `cluster peer create` and `vserver peer create`, returned in `cacheParameters` by `gcloud beta netapp volumes describe` ([Google Cloud NetApp Volumes public interface](gcp-to-fsx-ontap-peering-and-replication-open-items.md#google-cloud-netapp-volumes-public-interface)). The expected state is available/authenticated cluster peering and matching `peered` SVM state and applications on fresh reads. Stop on one-sided state, `Unavailable`, an unknown Google Cloud NetApp Volumes interface, or an identity mismatch.
 
 ### SnapMirror create and initialize
 
@@ -604,7 +604,7 @@ The preconditions are source and destination, `DP` destination role, cluster/SVM
   -destination-path <destination-svm>:<destination-volume>
 ```
 
-Run initialization from the destination cluster or SVM only after relationship identity matches. The expected state is a completed baseline and a matching mirror state, relationship status, and health. Stop on unavailable peering, missing generated GCNV commands, a non-DP destination, or a contradictory state. See [Create a SnapMirror relationship](https://docs.netapp.com/us-en/ontap/data-protection/create-replication-relationship-task.html) and [Initialize a SnapMirror relationship](https://docs.netapp.com/us-en/ontap/data-protection/initialize-replication-relationship-task.html).
+Run initialization from the destination cluster or SVM only after relationship identity matches. The expected state is a completed baseline and a matching mirror state, relationship status, and health. Stop on unavailable peering, missing generated Google Cloud NetApp Volumes commands, a non-DP destination, or a contradictory state. See [Create a SnapMirror relationship](https://docs.netapp.com/us-en/ontap/data-protection/create-replication-relationship-task.html) and [Initialize a SnapMirror relationship](https://docs.netapp.com/us-en/ontap/data-protection/initialize-replication-relationship-task.html).
 
 ### Stop and pause
 
@@ -659,7 +659,7 @@ The preconditions are intercluster LIFs, TCP 11104/11105, cluster/SVM peering, c
 <cache-cluster>::> volume flexcache show
 ```
 
-The command shape above creates a Cache on FSx for ONTAP. For a Cache on GCNV, see [GCNV public interface](gcp-to-fsx-ontap-peering-and-replication-open-items.md#gcnv-public-interface). A GCNV cache is deleted like any other volume, after disabling write-back if it is enabled ([Manage FlexCache volumes](https://docs.cloud.google.com/netapp/volumes/docs/configure-and-use/volumes/cache-ontap-volumes/manage-flexcache-volume)). Stop until cluster peer is `Available`, SVM peer is `peered`, the application is `flexcache`, identities match, and the inverse is recorded. Also stop when the owner or post-state is unknown, the direction is reversed, peering is one-sided, or GCNV FlexCache is not enabled in the target project. See [Creating a FlexCache](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/create-flexcache.html), [Create ONTAP FlexCache volumes](https://docs.netapp.com/us-en/ontap/flexcache/create-volume-task.html), and [TR-4743](https://docs.netapp.com/us-en/ontap-technical-reports/nas-containers.html).
+The command shape above creates a Cache on FSx for ONTAP. For a Cache on Google Cloud NetApp Volumes, see [Google Cloud NetApp Volumes public interface](gcp-to-fsx-ontap-peering-and-replication-open-items.md#google-cloud-netapp-volumes-public-interface). A Google Cloud NetApp Volumes cache is deleted like any other volume, after disabling write-back if it is enabled ([Manage FlexCache volumes](https://docs.cloud.google.com/netapp/volumes/docs/configure-and-use/volumes/cache-ontap-volumes/manage-flexcache-volume)). Stop until cluster peer is `Available`, SVM peer is `peered`, the application is `flexcache`, identities match, and the inverse is recorded. Also stop when the owner or post-state is unknown, the direction is reversed, peering is one-sided, or Google Cloud NetApp Volumes FlexCache is not enabled in the target project. See [Creating a FlexCache](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/create-flexcache.html), [Create ONTAP FlexCache volumes](https://docs.netapp.com/us-en/ontap/flexcache/create-volume-task.html), and [TR-4743](https://docs.netapp.com/us-en/ontap-technical-reports/nas-containers.html).
 
 ### Delete
 

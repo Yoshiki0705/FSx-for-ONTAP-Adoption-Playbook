@@ -275,7 +275,7 @@ FlexCache は delegation、ロック、negative lookup cache、disconnected mode
 
 ## Related documents
 
-- [GCP / FSx for ONTAP のピアリングとレプリケーション未解決項目](gcp-to-fsx-ontap-peering-and-replication-open-items.md) — 本手順を GCNV を Cache 側に置く文脈へ適用する際の、GCNV 管理面インターフェースの未解決項目
+- [GCP / FSx for ONTAP のピアリングとレプリケーション未解決項目](gcp-to-fsx-ontap-peering-and-replication-open-items.md) — 本手順を Google Cloud NetApp Volumes を Cache 側に置く文脈へ適用する際の、Google Cloud NetApp Volumes 管理面インターフェースの未解決項目
 - [GCP / FSx for ONTAP の read-only 事前確認とサンプル検証](gcp-to-fsx-ontap-preflight-and-sample-validation.md)
 - [Evidence policy](../evidence-policy.md)
 - [AWS: Creating a FlexCache](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/create-flexcache.html)
