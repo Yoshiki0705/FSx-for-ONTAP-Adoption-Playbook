@@ -7,7 +7,7 @@ PY ?= python3
 # running. scripts/tests/test_makefile_phony.py fails when a target is missing.
 .PHONY: sweep-probes entry-points allow-budget workflow-observability supply-chain-copy supply-chain-copy-external help lint i18n-status i18n-check switcher-check ja-markers switcher-write audit links links-external anchors pr-verify hooks all \
         frontmatter markdown headings python powershell format-python new-note stats drift test secrets clean \
-        diagrams diagrams-check diagram-fonts diagram-flow cfn shell cross-repo cross-repo-external \
+        diagrams diagrams-check diagram-fonts diagram-flow diagram-overlaps cfn shell cross-repo cross-repo-external \
         source-freshness source-freshness-external \
         reachability reachability-external reachability-signposted reachability-signposted-external \
         spoke-search \
@@ -341,7 +341,7 @@ links-external: ## Check internal + external links (network required)
 gate: ## Run `all` and assert it did not change the git index (what the hooks run)
 	@scripts/run_gate.sh /tmp/gate.log
 
-all: sweep-probes lint entry-points i18n-check switcher-check ja-markers audit allow-budget workflow-observability supply-chain-copy secrets links cross-repo source-freshness reachability reachability-signposted inbound-probes anchors knowledge-quality-status diagram-fonts diagram-flow drift test ## Run every check (commit gate)
+all: sweep-probes lint entry-points i18n-check switcher-check ja-markers audit allow-budget workflow-observability supply-chain-copy secrets links cross-repo source-freshness reachability reachability-signposted inbound-probes anchors knowledge-quality-status diagram-fonts diagram-flow diagram-overlaps drift test ## Run every check (commit gate)
 	@echo "All checks passed."
 
 # In `all`, unlike `diagrams-check`: this reads the committed .drawio and .svg only, so it needs
@@ -353,6 +353,10 @@ diagram-fonts: ## Check that diagram labels clear the readability floor
 diagram-flow: ## Check that diagrams read rightwards and downwards, with labels under icons
 	@$(PY) tools/check_diagram_flow.py --selftest >/dev/null
 	@$(PY) tools/check_diagram_flow.py
+
+diagram-overlaps: ## Check that diagram labels, icons, and edges do not collide
+	@$(PY) tools/check_diagram_overlaps.py --selftest >/dev/null
+	@$(PY) tools/check_diagram_overlaps.py
 
 hooks: ## Activate the tracked pre-commit and pre-push hooks in this clone (idempotent)
 	@current="$$(git config --local --get core.hooksPath || true)"; \

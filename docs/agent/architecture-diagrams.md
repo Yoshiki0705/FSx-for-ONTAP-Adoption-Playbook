@@ -14,8 +14,12 @@ Follow the same standard as sibling repositories:
 - Sources live in `docs/_assets/diagrams/`, exports in `docs/_assets/images/` and `docs/_assets/images/png/`. Diagrams are language-neutral; the underscore marks the directory as not-content, which is also why the validators skip it.
 - Ship **both themes**: light is the default and what docs display; dark is generated from light with `Res_*_48_Dark` icon substitution and linked alongside.
 - Never commit the icon asset package itself — only diagrams with icons already embedded.
-- `ET.parse()` passing is not verification. **Render the PNG and look at it**, per language.
+- `ET.parse()` passing is not verification. **Render the PNG and look at it**, per language. If the
+  client or model cannot read images, do not claim a visual inspection: run `make diagram-overlaps`
+  and report the geometric checks that were actually performed.
 - `@2x` exports exceed the 2000px read limit; downscale to a preview before reading.
+- `make diagram-overlaps` reads the committed `.drawio` and `.svg` files, so it needs neither the
+  AWS icon package nor the draw.io CLI. It runs in `make all` and CI.
 
 ## Label size — the floor is what a reader sees, not the attribute
 
@@ -59,6 +63,32 @@ When a compliant label no longer fits, work down this list. Shrinking the font i
    and top-to-bottom flow is the reading order a diagram should already have.
 4. Split the figure.
 5. Abstract — collapse individual resources into the role they play.
+
+## Collision gate — labels, icons, and arrows
+
+`make diagram-overlaps` reads the committed `.drawio` and `.svg` files. It checks four geometry
+conditions that `diagram-fonts` and `diagram-flow` do not read:
+
+| Finding | What it catches |
+|---|---|
+| `label-overlap` | Label ink over another label or an icon |
+| `edge-icon` | An arrow path entering an icon |
+| `edge-label` | An arrow path crossing another cell's label |
+| `text-fit` | Box or note text extending outside its own rectangle |
+
+An edge label on its own edge is not a finding. That is draw.io's label convention and the edge
+style supplies an opaque background. A service name or another cell's label under an arrow is a
+finding.
+
+The checker measures the non-background pixels of each embedded PNG. A label's image rectangle is
+larger than its words, and a frame title is exported at the full frame width. Using the image
+rectangle alone produces false positives, such as an arrow crossing an empty part of a frame title;
+using only a label-to-label rectangle check misses the arrow entirely. The selftest covers every
+finding category and a clean control, and runs before the scan.
+
+An ad-hoc script that prints collisions but exits 0 is not a gate. A check that runs outside
+`make all` and CI is not a gate either. If a script is used while authoring, its result must be
+promoted into a tracked check before the change is called complete.
 
 Colour, contrast, and effects (gradients, shadows, emoji) are covered in [`visual-design.md`](visual-design.md) (日本語).
 

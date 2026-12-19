@@ -530,3 +530,16 @@ A copy without `--selftest` cannot be checked for coverage at all, so treat it a
 with the tracked script. The hook under `~/.kiro/hooks/scripts/` is a hand-made copy: it applies in
 every repository, while the tracked hook applies only in this one, so the two are kept byte-identical
 and re-checked with `cmp` after the tracked script changes.
+
+## An overlap check that printed collisions and exited 0
+
+An ad-hoc SVG checker can print a collision report and still return exit status 0. Reading the exit
+status as a pass then discards the only output that mattered. The same checker can also measure only
+label-to-label rectangles, missing arrows and icons entirely, and its scripts can be deleted before
+the commit gate runs.
+
+`make diagram-overlaps` is the tracked replacement. It checks label ink against labels and icons,
+edge paths against icons and other cells' labels, and text fit inside boxes and notes. Its selftest
+covers every finding category and a clean control, and `make test` runs that selftest. The gate
+reads only committed `.drawio` and `.svg` files, so it runs in `make all` and CI without the icon
+package or the draw.io CLI.

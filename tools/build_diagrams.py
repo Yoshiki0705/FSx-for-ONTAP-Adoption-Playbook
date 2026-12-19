@@ -2343,23 +2343,19 @@ def _backup_copy() -> Diagram:
                 "backup_plan",
                 exit_at=(1.0, 0.5),
                 entry_at=(1.0, 0.5),
+                points=((220, 370),),
             ),
             Edge(
                 "e5",
                 "backup_svc",
                 "vault",
                 "copy_rule",
-                # Leaves the bottom right of the icon rather than its centre: the service label sits
-                # under the icon (verticalLabelPosition=bottom), so a bottom-centre exit drew the
-                # line straight through the words "AWS Backup". Visible only in the exported PNG,
-                # which is why the procedure requires looking at it rather than at the XML.
-                #
-                # It used to leave the left edge instead, which cleared the label just as well and
-                # put a leftward jog into a figure that otherwise only advances rightwards and
-                # downwards. The jog is invisible to the direction gate, which compares the points
-                # an edge joins and not the route between them, so this one is on the eye.
-                exit_at=(0.8, 1.0),
-                entry_at=(0.5, 0.0),
+                # Leaves on the left and drops through the empty margin beside the region
+                # title. The right-hand route crossed both this node's own AWS Backup label
+                # and the destination Region title in the exported SVG.
+                exit_at=(0.0, 0.5),
+                entry_at=(0.0, 0.5),
+                points=((80, 370), (80, 570)),
             ),
             Edge(
                 "e6",
@@ -2517,9 +2513,9 @@ def _qos_use_cases() -> Diagram:
                 "fsx",
                 "cloudwatch",
                 "throughput_metrics",
-                exit_at=(0.5, 1.0),
-                entry_at=(0.5, 0.0),
-                label_at=0.45,
+                exit_at=(1.0, 0.5),
+                entry_at=(1.0, 0.5),
+                points=((800, 510), (800, 690)),
                 label_offset=(0, 0),
             ),
         ),
@@ -2546,10 +2542,10 @@ def _gcp_overview() -> Diagram:
         ),
         nodes=(
             Node("gcp_client", "gcp_compute", "gcp_client", 140, 130),
-            Node("gcp_vpn", "gcp_vpn", "gcp_vpn", 140, 245),
-            Node("gcp_router", "gcp_router", "gcp_router", 140, 360),
+            Node("gcp_vpn", "gcp_vpn", "gcp_vpn", 140, 260),
+            Node("gcp_router", "gcp_router", "gcp_router", 140, 375),
             Node("gcnv", "gcp_storage", "gcnv_storage", 140, 515),
-            Node("aws_vpn", "aws_vpn", "aws_vpn", 710, 245),
+            Node("aws_vpn", "aws_vpn", "aws_vpn", 710, 260),
             Node("fsx", "fsx_ontap", "fsx_cloud", 710, 515),
         ),
         edges=(
@@ -3074,7 +3070,7 @@ def _s3files_s3ap_copy_bridge() -> Diagram:
                 "import_edge",
                 exit_at=(1.0, 0.5),
                 entry_at=(0.0, 0.5),
-                label_offset=(0, -46),
+                label_offset=(0, -70),
             ),
             Edge("i4", "s3f_in", "ec2_in", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
         ),
@@ -4243,7 +4239,14 @@ def _ems_notification_paths() -> Diagram:
             ),
             Edge("e_tgw", "relay", "tgw", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
             Edge("e_dx", "tgw", "dx", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
-            Edge("e_egress", "dx", "egress", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
+            Edge(
+                "e_egress",
+                "dx",
+                "egress",
+                exit_at=(0.0, 0.5),
+                entry_at=(0.0, 0.5),
+                points=((600, 570), (600, 760)),
+            ),
             Edge(
                 "e_receiver",
                 "egress",
