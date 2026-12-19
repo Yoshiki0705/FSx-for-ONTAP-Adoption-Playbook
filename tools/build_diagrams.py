@@ -1398,9 +1398,21 @@ LABELS: dict[str, dict[str, str]] = {
         "ja": "FlexCache<br>（VPN 経由、実機 1 回）",
         "en": "FlexCache<br>(over VPN, tested once)",
     },
+    "gcnv_origin": {
+        "ja": "Google Cloud NetApp Volumes<br>（ONTAP モード、Origin）",
+        "en": "Google Cloud NetApp Volumes<br>(ONTAP mode, Origin)",
+    },
+    "fsx_cache_crosscloud": {
+        "ja": "Amazon FSx for NetApp ONTAP<br>（Cache。NFS で読む）",
+        "en": "Amazon FSx for NetApp ONTAP<br>(Cache, read over NFS)",
+    },
+    "flexcache_gcnv_origin_once": {
+        "ja": "FlexCache<br>（VPN 経由、NFS で実機 1 回）",
+        "en": "FlexCache<br>(over VPN, NFS, tested once)",
+    },
     "crosscloud_open": {
-        "ja": "線を引いていない向き（GCNV を Origin、Azure NetApp Files との FlexCache）は、公式ドキュメントに記載あり、実機の公開記録なし",
-        "en": "Not drawn (GCNV as Origin, FlexCache with Azure NetApp Files): documented by the vendors, no published test record",
+        "ja": "線を引かない向き: Azure NetApp Files との FlexCache（実機の公開記録なし）",
+        "en": "Not drawn (FlexCache with Azure NetApp Files): documented by the vendors, no published test record",
     },
     "mobility_notes": {
         "ja": (
@@ -1409,9 +1421,10 @@ LABELS: dict[str, dict[str, str]] = {
             "書き込み経路にクロスクラウド依存を入れると、取り込みが相手の API に結合する。<br>"
             "※2 FlexCache の Cache は S3 Access Points を付けられない<br>"
             "S3 API で読ませるなら SnapMirror の宛先を使う。<br>"
-            "※3 他クラウドとの線は、実機で 1 回測った向きだけ<br>"
-            "FSx for ONTAP を Origin、GCNV を Cache とする向きを、HA VPN 経由で 1 回測った。"
-            "ほかの向きは公式ドキュメントに記載はあるが、実機の公開記録がなく、線を引いていない。"
+            "※3 他クラウドとの線は、実機で測った向きだけ<br>"
+            "FSx for ONTAP を Origin、GCNV を Cache とする向きは 3 日（各 1 回）、"
+            "GCNV を Origin、FSx for ONTAP を Cache とする向きは NFS で 1 回、HA VPN 経由で測った。"
+            "Azure NetApp Files との FlexCache は公式ドキュメントに記載はあるが、実機の公開記録がなく、線を引いていない。"
             "ネットワーク到達性と FlexCache の成立は別の問い。"
         ),
         "en": (
@@ -1420,9 +1433,10 @@ LABELS: dict[str, dict[str, str]] = {
             "A write path that crosses clouds couples ingest to the remote API.<br>"
             "*2 A FlexCache Cache cannot take an S3 Access Point<br>"
             "To serve over the S3 API, use a SnapMirror destination.<br>"
-            "*3 A line to a non-AWS service only where it was tested once<br>"
-            "FSx for ONTAP as Origin and GCNV as Cache was tested once over HA VPN. "
-            "The other directions are documented by the vendors with no published test record, "
+            "*3 A line to a non-AWS service only where it was tested<br>"
+            "FSx for ONTAP as Origin and GCNV as Cache was tested on three days (once each), "
+            "and GCNV as Origin with FSx for ONTAP as Cache was tested once over NFS, both over HA VPN. "
+            "FlexCache with Azure NetApp Files is documented by the vendors with no published test record, "
             "so no line is drawn. Reachability is not a working FlexCache."
         ),
     },
@@ -2643,24 +2657,26 @@ def _crosscloud_mobility() -> Diagram:
         name="ai-hpc-cross-cloud-mobility",
         diagram_id="ai-hpc-cross-cloud-mobility",
         width=960,
-        height=1060,
+        height=1250,
         frames=(
             Frame("fc_row", "flexcache_row_frame", 30, 30, 900, 230),
             Frame("sm_row", "snapmirror_row_frame", 30, 290, 900, 230),
-            Frame("crosscloud", "crosscloud_frame", 30, 550, 900, 280),
+            Frame("crosscloud", "crosscloud_frame", 30, 550, 900, 440),
         ),
         boxes=(
             Box("onprem_fc", "onprem_ontap_origin", 60, 100, 200, 80),
             Box("onprem_sm", "onprem_ontap_source", 60, 360, 200, 80),
             Box("gcnv", "gcnv_cache", 560, 610, 300, 80),
-            Box("open", "crosscloud_open", 60, 750, 840, 64),
+            Box("gcnv_o", "gcnv_origin", 60, 770, 300, 80),
+            Box("open", "crosscloud_open", 60, 910, 840, 64),
         ),
-        notes=(Note("notes", "mobility_notes", 30, 860, 900, 170),),
+        notes=(Note("notes", "mobility_notes", 30, 1030, 900, 190),),
         nodes=(
             Node("fsx_cache", "fsx_ontap", "fsx_cache_read", 420, 100),
             Node("fsx_dest", "fsx_ontap", "fsx_dest_read", 420, 360),
             Node("ap", "s3_access_point", "s3_access_point_analytics", 700, 376),
             Node("fsx_origin", "fsx_ontap", "fsx_origin_crosscloud", 130, 610),
+            Node("fsx_cache2", "fsx_ontap", "fsx_cache_crosscloud", 700, 770),
         ),
         edges=(
             Edge(
@@ -2695,6 +2711,15 @@ def _crosscloud_mobility() -> Diagram:
                 "fsx_origin",
                 "gcnv",
                 "flexcache_gcnv_once",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -28),
+            ),
+            Edge(
+                "e5",
+                "gcnv_o",
+                "fsx_cache2",
+                "flexcache_gcnv_origin_once",
                 exit_at=(1.0, 0.5),
                 entry_at=(0.0, 0.5),
                 label_offset=(0, -28),
