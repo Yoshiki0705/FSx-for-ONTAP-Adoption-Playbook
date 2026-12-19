@@ -175,7 +175,7 @@ ONTAP-Edge-to-Cloud-AI	docs/ja/agentic-ai-on-aws.md	retraction	真実の源は A
 ONTAP-Edge-to-Cloud-AI	docs/ja/iot-greengrass-flexcache-integration.md	retraction	write-back モードではデータはまずエッジ側キャッシュの安定ストレージにコミットされる
 S3-Burst-on-ONTAP-Files	docs/en/multi-cloud-connectivity.md	retraction	This table is not maintained by hand.
 S3-Burst-on-ONTAP-Files	docs/en/reference/limits/s3ap-interoperability.md	retraction	The sha256 of a 256 MiB file matched the parent
-S3-Burst-on-ONTAP-Files	docs/en/verification/flexcache-gcnv-data-path.md	retraction	A write to the GCNV Origin became readable on the FSx for ONTAP Cache at p50 49.5 ms
+S3-Burst-on-ONTAP-Files	docs/en/verification/flexcache-gcnv-data-path.md	retraction	A write to the Google Cloud NetApp Volumes Origin became readable on the FSx for ONTAP Cache at p50 49.5 ms
 S3-Burst-on-ONTAP-Files	docs/en/verification/flexcache-gcnv-data-path.md	retraction	One cold read on the Cache is 9 RPCs
 S3-Burst-on-ONTAP-Files	docs/en/verification/flexcache-gcnv-data-path.md	retraction	The extra spread of about one second is not a delay in
 S3-Burst-on-ONTAP-Files	docs/en/verification/flexcache-gcnv-data-path.md	retraction	client-side latency (the delay incurred on the client side) until the next request was p50 1,003 ms
@@ -221,8 +221,8 @@ S3-Burst-on-ONTAP-Files	docs/ja/support-matrix.md	retraction	の行を、S3 Acce
 S3-Burst-on-ONTAP-Files	docs/ja/verification-status.md	retraction	3 回一致しないため上限値ではない
 S3-Burst-on-ONTAP-Files	docs/ja/verification-status.md	retraction	6.1.186-228.374 / 6.12.103-127.188 / 6.18.48-107.148
 S3-Burst-on-ONTAP-Files	docs/ja/verification-status.md	retraction	ANA は 2 つのコントローラを 1 デバイスに統合し、逐次読みを 23% 上げた
-S3-Burst-on-ONTAP-Files	docs/ja/verification-status.md	retraction	GCNV は条件つきで documented（2026-09-20）。ANF は未確認
-S3-Burst-on-ONTAP-Files	docs/ja/verification-status.md	retraction	HA VPN 経由のクラスタ / SVM ピアリング確立・GCNV 側 Cache ボリューム作成・GCE からの NFS 読み取りまでを他プロジェクトで一度観測した
+S3-Burst-on-ONTAP-Files	docs/ja/verification-status.md	retraction	Google Cloud NetApp Volumes は条件つきで documented（2026-09-20）。ANF は未確認
+S3-Burst-on-ONTAP-Files	docs/ja/verification-status.md	retraction	HA VPN 経由のクラスタ / SVM ピアリング確立・Google Cloud NetApp Volumes 側 Cache ボリューム作成・GCE からの NFS 読み取りまでを他プロジェクトで一度観測した
 S3-Burst-on-ONTAP-Files	docs/ja/verification-status.md	retraction	これは既定値での上限で、ファイルシステムの上限ではない
 S3-Burst-on-ONTAP-Files	docs/ja/verification-status.md	retraction	シークレットの値と実際のパスワードが一致しなかった
 S3-Burst-on-ONTAP-Files	docs/ja/verification-status.md	retraction	公開ドキュメントに記載を見つけられていない。「できない」ではない
@@ -235,7 +235,7 @@ S3-Burst-on-ONTAP-Files	docs/ja/verification/cross-protocol-directions.md	retrac
 S3-Burst-on-ONTAP-Files	docs/ja/verification/cross-protocol-directions.md	retraction	持続接続では SMB と NFS は同等です
 S3-Burst-on-ONTAP-Files	docs/ja/verification/cross-protocol-directions.md	retraction	正しい値は今回の p50 44 ms です
 S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-gcnv-data-path.md	retraction	Cache のコールドな読み取り 1 回は 9 RPC
-S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-gcnv-data-path.md	retraction	GCNV の Origin への書き込みが FSx for ONTAP の Cache で読めるまで p50 49.5 ms
+S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-gcnv-data-path.md	retraction	Google Cloud NetApp Volumes の Origin への書き込みが FSx for ONTAP の Cache で読めるまで p50 49.5 ms
 S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-gcnv-data-path.md	retraction	Origin への書き込みが Cache で、NFS と SMB のどちらでも数十 ms で見えました
 S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-gcnv-data-path.md	retraction	client-side latency）は p50 1,003 ms だった
 S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-gcnv-data-path.md	retraction	約 1 秒に広がる分は、Cache での見え方の遅れではなく
