@@ -63,9 +63,9 @@ advanced
 
 **どちらも「書き込みはローカル、クロスな依存は読み取り側」という原則に沿います。** SnapMirror は書き込みを Origin に閉じ、複製先で読ませます。FlexCache は読み取りを遠い側へ運び、キャッシュミスと書き込み確認だけが Origin への依存になります。機構はこの 2 つのノートにあるので再説明しません。
 
-![データモビリティの 3 つの枠。上の枠は、オンプレミスの NetApp ONTAP を Origin に FlexCache で FSx for ONTAP の Cache へ必要分を取得し、Cache は NFS / SMB で読む（Cache に S3 Access Points は付けられない）。中の枠は、SnapMirror で FSx for ONTAP の宛先へ複製し、宛先に付けた S3 Access Points から break せず S3 API で読む。下の枠は他クラウドの ONTAP サービスとの FlexCache で、FSx for ONTAP を Origin、Google Cloud NetApp Volumes（ONTAP モード）を Cache とする向きに、VPN 経由で実機で 1 回測ったことを示す線を引く。ほかの向き（GCNV を Origin、Azure NetApp Files との FlexCache）は、公式ドキュメントに記載はあるが実機の公開記録がないため線を引かず、その旨を注記する。](../../../../_assets/images/ai-hpc-cross-cloud-mobility.svg)
+![データモビリティの 3 つの枠。上の枠は、オンプレミスの NetApp ONTAP を Origin に FlexCache で FSx for ONTAP の Cache へ必要分を取得し、Cache は NFS / SMB で読む（Cache に S3 Access Points は付けられない）。中の枠は、SnapMirror で FSx for ONTAP の宛先へ複製し、宛先に付けた S3 Access Points から break せず S3 API で読む。下の枠は他クラウドの ONTAP サービスとの FlexCache で、2 本の線を引く。1 本は、FSx for ONTAP を Origin、Google Cloud NetApp Volumes（ONTAP モード）を Cache とする向きで、VPN 経由で実機で測ったことを示す。もう 1 本は、GCNV を Origin、FSx for ONTAP を Cache とする向きで、NFS を 1 回測ったことを示す。Azure NetApp Files との FlexCache は、実機の公開記録がないため線を引かず、その旨を注記する。](../../../../_assets/images/ai-hpc-cross-cloud-mobility.svg)
 
-図 1: FlexCache は読み取りを近づけ、S3 API で読ませるなら SnapMirror の宛先を使う。他クラウドの ONTAP サービスとの FlexCache は、FSx for ONTAP を Origin、GCNV を Cache とする向きだけ、HA VPN 経由で実機で 1 回測った記録があるため線を引く。ほかの向きは、公式ドキュメントに記載はあるが実機の公開記録がないため、線を引かない。ただし、GCNV を Origin とする NFS の 1 回の測定（2026-12-19）は、図 1 に描いていない。
+図 1: FlexCache は読み取りを近づけ、S3 API で読ませるなら SnapMirror の宛先を使う。他クラウドの ONTAP サービスとの FlexCache は、実機の記録がある 2 つの向きだけ線を引く。FSx for ONTAP を Origin、GCNV を Cache とする向きは HA VPN 経由で 3 日それぞれ 1 回、GCNV を Origin、FSx for ONTAP を Cache とする向きは NFS（64 B）で 1 回測った。Azure NetApp Files との FlexCache は、公式ドキュメントに記載はあるが実機の公開記録がないため、線を引かない。
 
 図 1 の線と枠の内容は、次のとおりです。
 
@@ -73,8 +73,9 @@ advanced
 |---|---|---|
 | オンプレミスの NetApp ONTAP → FSx for ONTAP | FlexCache | 公式ドキュメントの記載（[参照した公式ドキュメント](#参照した公式ドキュメント)） |
 | オンプレミスの NetApp ONTAP → FSx for ONTAP | SnapMirror。宛先に S3 Access Points | 公式ドキュメントの記載（[別ノート](serving-a-replication-destination-over-s3.md)） |
-| FSx for ONTAP → GCNV（ONTAP モード） | FlexCache（HA VPN 経由） | 2026-12-17、12-18、12-19 に実機で各 1 回測定した Spoke の[検証記録](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/6b4a9d0702d47e265366720c4260c384a9baa604/docs/ja/verification/flexcache-gcnv-data-path.md)。ONTAP のバージョンとプールの性能設定が日によって違いうる。それぞれ 1 回の観測であり、一般化しません |
-| GCNV → FSx for ONTAP、Azure NetApp Files との FlexCache | 線なし | 公式ドキュメントに記載がある。GCNV → FSx for ONTAP は、2026-12-19 に NFS（64 B）を 1 回測った Spoke の記録がある（図には描いていない）。Azure NetApp Files は、実機の公開記録がない |
+| FSx for ONTAP → GCNV（ONTAP モード） | FlexCache（HA VPN 経由） | 2026-12-17、12-18、12-19 に実機で各 1 回測定した Spoke の[検証記録](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/1fe6d7c60c75a11b565f763b685570fb3dca7aa3/docs/ja/verification/flexcache-gcnv-data-path.md)。ONTAP のバージョンとプールの性能設定が日によって違いうる。それぞれ 1 回の観測であり、一般化しません |
+| GCNV（ONTAP モード）→ FSx for ONTAP | FlexCache（HA VPN 経由、NFS のみ）。GCNV が Origin、FSx for ONTAP が Cache | 2026-12-19 に NFS（64 B）を 1 回測った Spoke の[検証記録](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/1fe6d7c60c75a11b565f763b685570fb3dca7aa3/docs/ja/verification/flexcache-gcnv-data-path.md)。SMB は測っていない。1 回の観測であり、一般化しません |
+| Azure NetApp Files との FlexCache | 線なし | 公式ドキュメントに記載がある。実機の公開記録がない |
 
 ---
 
@@ -103,7 +104,7 @@ advanced
 
 **このリポジトリ（Hub）自体には、実機で再現した記録はありません。** FSx for ONTAP を Origin、GCNV（ONTAP モード）を Cache とする向きの実機の情報は、出所が別の 2 つがあります。
 
-- **このリポジトリが転記している測定記録は、1 つ**です。S3-Burst-on-ONTAP-Files が [`docs/ja/verification/flexcache-gcnv-data-path.md`](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/6b4a9d0702d47e265366720c4260c384a9baa604/docs/ja/verification/flexcache-gcnv-data-path.md) に残した、2026-12-17、12-18、12-19 の測定です（各 1 回。AWS ap-northeast-1 と Google Cloud asia-northeast1、HA VPN。2026-12-17 は NFS・SMB・S3 Access Points、2026-12-18 は write-back、ピアの作成経路、SMB の約 1 秒の原因など、2026-12-19 は認証ありのクラスタピア、NFS の RPC の内訳、GCNV を Origin とする NFS、Active Directory 参加の SMB、SMB の遅延の発生箇所、4 KiB のファイル 10,000 個の読み取りなど）。ONTAP のバージョンとプールの性能設定が日によって違いうるので、この範囲を超えて一般化しません。2026-12-17 の数値は S3-Burst-on-ONTAP-Files の記録を参照してください。2026-12-18 と 2026-12-19 の条件と数値は、[GCNV ⇄ FSx for ONTAP のピアリングとレプリケーションの未解決項目](../../../reference/gcp-to-fsx-ontap-peering-and-replication-open-items.md#flexcache-の測定結果)にあります。
+- **このリポジトリが転記している測定記録は、1 つ**です。S3-Burst-on-ONTAP-Files が [`docs/ja/verification/flexcache-gcnv-data-path.md`](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/1fe6d7c60c75a11b565f763b685570fb3dca7aa3/docs/ja/verification/flexcache-gcnv-data-path.md) に残した、2026-12-17、12-18、12-19 の測定です（各 1 回。AWS ap-northeast-1 と Google Cloud asia-northeast1、HA VPN。2026-12-17 は NFS・SMB・S3 Access Points、2026-12-18 は write-back、ピアの作成経路、SMB の約 1 秒の原因など、2026-12-19 は認証ありのクラスタピア、NFS の RPC の内訳、GCNV を Origin とする NFS、Active Directory 参加の SMB、SMB の遅延の発生箇所、4 KiB のファイル 10,000 個の読み取りなど）。ONTAP のバージョンとプールの性能設定が日によって違いうるので、この範囲を超えて一般化しません。2026-12-17 の数値は S3-Burst-on-ONTAP-Files の記録を参照してください。2026-12-18 と 2026-12-19 の条件と数値は、[GCNV ⇄ FSx for ONTAP のピアリングとレプリケーションの未解決項目](../../../reference/gcp-to-fsx-ontap-peering-and-replication-open-items.md#flexcache-の測定結果)にあります。
 - **これとは別に、第三者の記事が 1 つ**あります。ここでの第三者は、このリポジトリの著者以外の人を指します。S3-Burst-on-ONTAP-Files の[確認状況表](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/verification-status.md)は、HA VPN 経由のクラスタ / SVM ピアリング確立・GCNV 側 Cache ボリューム作成・GCE からの NFS 読み取りまでを他プロジェクトで一度観測したと記録しています。このリポジトリは、この観測を再現しておらず、実値も持ちません。
 - 逆向き（GCNV / ANF を Origin）は、確認状況表が「GCNV は条件つきで documented（2026-09-20）。ANF は未確認」と記録しています。
 - GCNV との手順の未解決項目は [GCNV ⇄ FSx for ONTAP のピアリングとレプリケーションの未解決項目](../../../reference/gcp-to-fsx-ontap-peering-and-replication-open-items.md) に整理しています。

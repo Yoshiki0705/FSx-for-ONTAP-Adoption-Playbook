@@ -175,7 +175,10 @@ ONTAP-Edge-to-Cloud-AI	docs/ja/agentic-ai-on-aws.md	retraction	真実の源は A
 ONTAP-Edge-to-Cloud-AI	docs/ja/iot-greengrass-flexcache-integration.md	retraction	write-back モードではデータはまずエッジ側キャッシュの安定ストレージにコミットされる
 S3-Burst-on-ONTAP-Files	docs/en/multi-cloud-connectivity.md	retraction	This table is not maintained by hand.
 S3-Burst-on-ONTAP-Files	docs/en/reference/limits/s3ap-interoperability.md	retraction	The sha256 of a 256 MiB file matched the parent
+S3-Burst-on-ONTAP-Files	docs/en/verification/flexcache-gcnv-data-path.md	retraction	A write to the GCNV Origin became readable on the FSx for ONTAP Cache at p50 49.5 ms
+S3-Burst-on-ONTAP-Files	docs/en/verification/flexcache-gcnv-data-path.md	retraction	One cold read on the Cache is 9 RPCs
 S3-Burst-on-ONTAP-Files	docs/en/verification/flexcache-gcnv-data-path.md	retraction	The extra spread of about one second is not a delay in
+S3-Burst-on-ONTAP-Files	docs/en/verification/flexcache-gcnv-data-path.md	retraction	client-side latency (the delay incurred on the client side) until the next request was p50 1,003 ms
 S3-Burst-on-ONTAP-Files	docs/ja/architecture.md	retraction	すべての HiL 環境がこうだという主張ではない。
 S3-Burst-on-ONTAP-Files	docs/ja/deployment/onprem-terraform.md	retraction	クラスタピアと SVM ピアが先に必要です。
 S3-Burst-on-ONTAP-Files	docs/ja/design-first-decisions.md	retraction	取り消せない。**保持期間を明示した指示がない限り有効化しない**
@@ -231,7 +234,10 @@ S3-Burst-on-ONTAP-Files	docs/ja/verification/block-protocol-matrix-plan.md	retra
 S3-Burst-on-ONTAP-Files	docs/ja/verification/cross-protocol-directions.md	retraction	4 方向の反映速度を同一条件で比較し
 S3-Burst-on-ONTAP-Files	docs/ja/verification/cross-protocol-directions.md	retraction	持続接続では SMB と NFS は同等です
 S3-Burst-on-ONTAP-Files	docs/ja/verification/cross-protocol-directions.md	retraction	正しい値は今回の p50 44 ms です
+S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-gcnv-data-path.md	retraction	Cache のコールドな読み取り 1 回は 9 RPC
+S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-gcnv-data-path.md	retraction	GCNV の Origin への書き込みが FSx for ONTAP の Cache で読めるまで p50 49.5 ms
 S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-gcnv-data-path.md	retraction	Origin への書き込みが Cache で、NFS と SMB のどちらでも数十 ms で見えました
+S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-gcnv-data-path.md	retraction	client-side latency）は p50 1,003 ms だった
 S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-gcnv-data-path.md	retraction	約 1 秒に広がる分は、Cache での見え方の遅れではなく
 S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-s3ap-visibility.md	retraction	Origin への往復が不要になります
 S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-s3ap-visibility.md	retraction	代表値として引くなら 8 ms です
