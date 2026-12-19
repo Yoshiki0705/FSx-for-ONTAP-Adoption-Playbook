@@ -1,6 +1,6 @@
 # AWS Ops Agent（旧称 AWS DevOps Agent）を FSx for ONTAP 運用に使う
 
-> 本番運用のインシデントを調査・予防するエージェント。FSx for ONTAP は **CloudWatch 経由の監視対象**として重ねる（ONTAP 管理面は MCP を自作して届かせる）。
+> 本番運用のインシデントを調査・予防するエージェント。FSx for ONTAP は **CloudWatch 経由の監視対象**として重ねる（ONTAP 管理面は MCP サーバーを登録して届かせる）。
 
 [🏠 リポジトリトップ](../../../../README.md)
 
@@ -56,7 +56,9 @@ AWS Ops Agent は、**本番運用のインシデントを解決・予防し、�
 
 FSx for ONTAP には AWS 管理面（CloudWatch メトリクス、Amazon FSx の API）と ONTAP 管理面（ONTAP REST API）という 2 つの真実の源があります。これは [ONTAP 側の設定に届く経路の比較](../../reference/comparison/ontap-configuration-routes.md) や [この設定はどこから作るか](../../reference/decision-trees/where-a-setting-is-created.md) で扱っている通りです。
 
-Ops Agent が既定で見るのは **AWS 管理面（CloudWatch）側**です。ONTAP 管理面の指標（アグリゲート使用率、SnapMirror の遅延、qtree quota、CIFS セッションなど）を取りに行くには、**ONTAP REST API を叩くカスタム MCP サーバと、それを呼ぶ Skill を自作する**必要があります。Ops Agent が ONTAP REST を直接叩く組み込み機能を持つかは、公式ドキュメントでは確認できていません。
+Ops Agent が既定で見るのは **AWS 管理面（CloudWatch）側**です。ONTAP 管理面の指標（アグリゲート使用率、SnapMirror の遅延、qtree quota、CIFS セッションなど）を取りに行くには、**ONTAP REST API を叩く MCP サーバーを登録し、Agent Space で必要なツールを allowlist します。** 調査手順を定型化する Skill は、そのうえで追加します。MCP ツールの登録に Skill は必須ではありません。
+
+Ops Agent への MCP サーバー登録は Streamable HTTP と認証を前提とします。private connection にも対応しますが、SigV4 認証では private connection を使えません。Kiro から Ops Agent を使う向きは別で、`aws-ops-agent` power が remote MCP 接続を提供します。
 
 ---
 
@@ -131,6 +133,8 @@ Ops Agent の Skills は、エージェントに調査手順とドメイン知�
 - [aws-samples/sample-skills-for-AWS-Devops-agent](https://github.com/aws-samples/sample-skills-for-AWS-Devops-agent) — EKS resilience / Well-Architected review / マルチアカウントの実例。FSx for ONTAP 向け Skill の雛形に使える
 - [Custom agents（AWS 公式）](https://docs.aws.amazon.com/devopsagent/latest/userguide/working-with-devops-agent-custom-agents-index.html) — system prompt・ツール・Skill・memory を束ねた専用エージェント定義
 - [Production operations（AWS 公式）](https://docs.aws.amazon.com/devopsagent/latest/userguide/working-with-devops-agent-production-operations-index.html) — インシデントライフサイクル全体での位置づけ
+- [Connecting MCP Servers（AWS 公式）](https://docs.aws.amazon.com/devopsagent/latest/userguide/configuring-integrations-and-knowledge-connecting-mcp-servers.html) — Ops Agent 側の MCP 登録、認証、allowlist、private connection
+- [Connecting to the Ops Agent MCP server（AWS 公式）](https://docs.aws.amazon.com/devopsagent/latest/userguide/connecting-to-devops-agent-remote-servers-connecting-to-the-devops-agent-mcp-server.html) — Kiro 側の `aws-ops-agent` power
 
 ---
 

@@ -769,6 +769,47 @@
         {"path": "docs/ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md"}
       ],
       "rationale": "The note records that file permissions are not carried into the index, that synced data is readable by every principal holding bedrock:Retrieve, and that the metadata filter is a caller-side condition, not enforcement."
+    },
+    {
+      "id": "wl-kiro-fsx-data-access",
+      "question": "How can Kiro IDE, Kiro CLI, Kiro Web, Kiro Mobile, or Kiro Crew use files and RAG from FSx for ONTAP over a private network?",
+      "keywords": [
+        {
+          "en": ["Kiro", "MCP", "RAG"],
+          "ja": ["Kiro", "MCP", "RAG"]
+        },
+        {
+          "en": ["private network", "PrivateLink", "closed network"],
+          "ja": ["閉域", "プライベートネットワーク", "PrivateLink"]
+        }
+      ],
+      "category": "workload",
+      "scope": "hub",
+      "targets": [
+        {"path": "docs/ja/ai-agents/kiro/private-networking.md"},
+        {"path": "docs/ja/ai-agents/kiro/current-status.md"}
+      ],
+      "rationale": "The Kiro guide separates local files, MCP, local Knowledge, and Bedrock Knowledge Bases, and the private-network page separates Kiro API, MCP, FSx for ONTAP, ingestion, and retrieval paths."
+    },
+    {
+      "id": "wl-ai-agent-service-selection",
+      "question": "How do I choose an AI agent service and data access route for FSx for ONTAP by runtime, private connectivity, ACL, and RAG freshness?",
+      "keywords": [
+        {
+          "en": ["AI agent", "Kiro", "Amazon Quick", "Bedrock"],
+          "ja": ["AI エージェント", "Kiro", "Amazon Quick", "Bedrock"]
+        },
+        {
+          "en": ["private connectivity", "ACL", "RAG", "MCP"],
+          "ja": ["閉域", "ACL", "RAG", "MCP"]
+        }
+      ],
+      "category": "workload",
+      "scope": "hub",
+      "targets": [
+        {"path": "docs/ja/reference/decision-trees/ai-agent-service-data-access.md"}
+      ],
+      "rationale": "The decision tree chooses by runtime, access method, private scope, and authorization unit, with volatile product status kept in a separate table."
     }
   ]
 }

@@ -42,7 +42,7 @@ graph LR
     D --> E["Quick Desktop の skill<br/>引用付きレポート生成"]
 ```
 
-上の流れを文で述べると、承認したレポート用フォルダだけを S3 Access Points で公開し、Quick の S3 integration がそのプレフィックスからナレッジベースを作り、Quick Desktop の skill がそれを引用してレポートや要約を生成します。**元ファイルは FSx for ONTAP から出ません。** 分析のためにデータレイクへ全量コピーする設計と違い、コピーの権限・保持・削除を別に管理する必要がありません（コピーを作らない 3 手段の比較は [コピーを増やさずデータへ届ける](../../domains/data-utilization/notes/reaching-data-without-copies.md) にあります）。
+上の流れを文で述べると、承認したレポート用フォルダだけを S3 Access Points で公開し、Quick の S3 integration がそのプレフィックスからナレッジベースを作り、Quick Desktop の skill がそれを引用してレポートや要約を生成します。**正本のファイルは FSx for ONTAP に残しますが、Quick 側にはナレッジベースと派生する索引が作られます。** 正本の移動を省けることと、派生データの権限・保持・削除を管理しないことは別です。
 
 ### 前提条件（documented）
 
