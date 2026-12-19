@@ -1658,8 +1658,8 @@ LEGEND_ROWS = {
         "en": "Globe icon = LIF (logical interface, the address clients connect to)",
     },
     "plain": {
-        "ja": "矢印のない線 = 原因を切り分けていない範囲が及ぶ要素",
-        "en": "Line without an arrowhead = an element the unseparated cause may lie in",
+        "ja": "矢印のない線 = 説明の箱と、その説明が指す要素を結ぶ線",
+        "en": "Line without an arrowhead = joins a note to the element it describes",
     },
 }
 
@@ -1868,45 +1868,80 @@ LABELS.update(
         "cc_e_smb3": {"ja": "SMB 3.0", "en": "SMB 3.0"},
         "cc_e_read": {"ja": "読み取り", "en": "Read"},
         "cc_s_open": {
-            "ja": "<b>原因を切り分けていない</b><br>cifs.ko（クライアント）側か、<br>ONTAP の CIFS サーバー側か",
-            "en": "<b>Cause not separated</b><br>cifs.ko on the client side,<br>or the ONTAP CIFS server side",
+            "ja": "<b>原因: cifs.ko の<br>クライアント側</b><br>カーネルの dentry の再検証:<br>存在しない名前は固定 1 秒",
+            "en": "<b>Cause: the cifs.ko<br>client side</b><br>Kernel dentry revalidation:<br>a name that does not exist<br>is fixed at 1 second",
+        },
+        "cc_s_control": {
+            "ja": "<b>対照: Cache を介さない</b><br>Origin の SMB を、存在しない<br>名前を open し続ける方法で<br>待つ: p50 532 ms<br>（範囲 17〜998 ms）",
+            "en": "<b>Control: no Cache involved</b><br>Waiting on the Origin SMB<br>by opening a name that does<br>not exist yet: p50 532 ms<br>(range 17 to 998 ms)",
         },
         "cc_s_methods": {
-            "ja": "<b>Compute Engine（cifs.ko）が Cache の SMB を読む 3 つの方法と、p50</b><br>条件: 64 B、並列度 1、n=30、HA VPN 越し、1 回の観測。3 つは別の測定回",
-            "en": "<b>Three ways the Compute Engine VM (cifs.ko) reads the Cache over SMB, with p50</b><br>Conditions: 64 B, concurrency 1, n=30, over HA VPN, one observation. The three come from separate runs",
+            "ja": "<b>Compute Engine（cifs.ko）が Cache の SMB を読む 4 つの方法と、p50</b><br>条件: 64 B、並列度 1、n=30、同一 VM、HA VPN 越し、1 回の観測。マウントは vers=3.0,cache=none",
+            "en": "<b>Four ways the Compute Engine VM (cifs.ko) reads the Cache over SMB, with p50</b><br>Conditions: 64 B, concurrency 1, n=30, same VM, over HA VPN, one observation. Mounted with vers=3.0,cache=none",
         },
         "cc_s_m1": {
             "ja": (
                 "<b>存在しない名前を<br>open し続ける</b><br>"
-                "p50 466〜548 ms<br>範囲 29〜1,026 ms<br>"
-                "（actimeo=0 でも p50 328 ms）"
+                "p50 498 ms<br>範囲 29〜1,009 ms<br>"
+                "マウントを替えても<br>p50 518〜532 ms"
             ),
             "en": (
                 "<b>Keep opening a name<br>that does not exist yet</b><br>"
-                "p50 466 to 548 ms<br>range 29 to 1,026 ms<br>"
-                "(p50 328 ms with actimeo=0)"
+                "p50 498 ms<br>range 29 to 1,009 ms<br>"
+                "With other mount options:<br>p50 518 to 532 ms"
             ),
         },
         "cc_s_m2": {
             "ja": (
-                "<b>ディレクトリ一覧に名前が<br>出るのを確かめてから open</b><br>"
-                "同一 VM: p50 39 ms<br>（範囲 22〜49 ms）<br>"
-                "S3 Access Points 経由、2 台:<br>p50 25 ms（範囲 20〜38 ms）"
+                "<b>一覧に名前が出てから<br>open</b><br>p50 41 ms<br>範囲 25〜56 ms"
             ),
             "en": (
-                "<b>Confirm the name is in the<br>directory listing, then open</b><br>"
-                "Same VM: p50 39 ms<br>(range 22 to 49 ms)<br>"
-                "Through S3 Access Points, 2 VMs:<br>p50 25 ms (range 20 to 38 ms)"
+                "<b>Wait for the name in<br>the listing, then open</b><br>"
+                "p50 41 ms<br>range 25 to 56 ms"
             ),
         },
         "cc_s_m3": {
             "ja": (
+                "<b>smbclient の ls を<br>存在するまで繰り返す</b><br>"
+                "p50 37 ms<br>範囲 9.6〜248 ms<br>"
+                "カーネルを介さない"
+            ),
+            "en": (
+                "<b>Repeat smbclient ls<br>until the name exists</b><br>"
+                "p50 37 ms<br>range 9.6 to 248 ms<br>"
+                "Bypasses the kernel<br>client"
+            ),
+        },
+        "cc_s_m4": {
+            "ja": (
                 "<b>書き終えてから<br>読み始める</b><br>"
-                "同一 VM: p50 48.9 ms<br>範囲 38.9〜49.7 ms"
+                "p50 48.9 ms<br>範囲 38.9〜49.7 ms<br>"
+                "Origin の SMB 書き、<br>2026-12-17 の測定"
             ),
             "en": (
                 "<b>Start reading after<br>the write finishes</b><br>"
-                "Same VM: p50 48.9 ms<br>range 38.9 to 49.7 ms"
+                "p50 48.9 ms<br>range 38.9 to 49.7 ms<br>"
+                "Origin SMB write,<br>measured 2026-12-17"
+            ),
+        },
+        "cc_s_supp": {
+            "ja": (
+                "<b>補足</b><br>"
+                "存在しない名前を 10 秒間 open し続けると、約 100 万回の open に対し、<br>"
+                "/proc/fs/cifs/Stats の CREATE は +10 回（1 秒に 1 回）<br>"
+                "機構: upstream Linux v6.1 の fs/cifs/dir.c の cifs_d_revalidate。<br>"
+                "VM のカーネルは Debian 6.1.0-58 で、差分は未確認<br>"
+                "測定日と ONTAP: 左の 3 つの方法は 2026-12-18（FSx for ONTAP 9.19.1P4D3、GCNV 9.19.1P5）、<br>"
+                "「書き終えてから読み始める」は 2026-12-17（FSx for ONTAP 9.18.1P6）"
+            ),
+            "en": (
+                "<b>Notes</b><br>"
+                "Opening a name that does not exist for 10 seconds made about 1 million opens,<br>"
+                "and the CREATE count in /proc/fs/cifs/Stats rose by only 10 (once per second)<br>"
+                "Mechanism: cifs_d_revalidate in fs/cifs/dir.c of upstream Linux v6.1.<br>"
+                "The VM runs Debian 6.1.0-58; the difference from that source is unchecked<br>"
+                "Dates and ONTAP: the first three methods on 2026-12-18 (FSx for ONTAP 9.19.1P4D3, GCNV 9.19.1P5);<br>"
+                "start reading after the write on 2026-12-17 (FSx for ONTAP 9.18.1P6)"
             ),
         },
     }
@@ -4567,17 +4602,17 @@ def _cc_data_paths() -> Diagram:
 
 
 def _cc_smb_read_methods() -> Diagram:
-    """The same Cache read over SMB in three ways, with the p50 of each.
+    """The Cache read over SMB in four ways, with the p50 of each, and the cause of the ~1 s spread.
     Origin above, Cache below, the Compute Engine VM that reads on the left of the Cache cluster.
-    The box between the VM and the CIFS server is the part of the path whose slowness has not been
-    traced: it is joined by plain lines to both elements it may lie in.
+    The cause box is joined by a plain line to the VM (cifs.ko) The control, an Origin SMB read
+    that does not pass through the Cache, is a note joined by a plain line to the Origin CIFS server.
     """
     return Diagram(
         dark_plate=_CC_DARK_PLATE,
         name="crosscloud-flexcache-smb-read-methods",
         diagram_id="crosscloud-flexcache-smb-read-methods",
         width=960,
-        height=1215,
+        height=1420,
         groups=(Group("aws", "aws_cloud", 30, 30, 900, 345),),
         frames=(
             Frame("gcp", "cc_gcp_frame", 30, 435, 900, 345, kind="cloud"),
@@ -4603,20 +4638,26 @@ def _cc_smb_read_methods() -> Diagram:
                 indent=110,
             ),
             Frame("gcp_svm", "cc_svm", 345, 595, 370, 150, kind="svm"),
-            Frame("methods", "cc_s_methods", 30, 810, 900, 250),
+            Frame("methods", "cc_s_methods", 30, 810, 900, 270),
         ),
         boxes=(
-            Box("open", "cc_s_open", 50, 480, 260, 100),
-            Box("m1", "cc_s_m1", 45, 885, 280, 165),
-            Box("m2", "cc_s_m2", 340, 885, 280, 165),
-            Box("m3", "cc_s_m3", 635, 885, 280, 165),
+            Box("open", "cc_s_open", 50, 475, 260, 125),
+            Box("control", "cc_s_control", 50, 95, 260, 120),
+            Box("m1", "cc_s_m1", 45, 885, 205, 180),
+            Box("m2", "cc_s_m2", 260, 885, 205, 180),
+            Box("m3", "cc_s_m3", 475, 885, 205, 180),
+            Box("m4", "cc_s_m4", 690, 885, 205, 180),
         ),
-        notes=(Note("legend", "cc_legend_smb", 30, 1085, 900, 105),),
+        notes=(
+            Note("supp", "cc_s_supp", 30, 1110, 900, 155),
+            Note("legend", "cc_legend_smb", 30, 1290, 900, 105),
+        ),
         nodes=(
             Node("aws_badge", "fsx_ontap", "", 340, 70),
             Node("gcp_badge", "gcp_storage", "", 340, 475),
             Node("ovol", "disk", "cc_s_vol_origin", 556, 232),
             Node("ce", "gcp_compute", "cc_s_ce", 110, 621),
+            Node("ocifs", "server", "cc_s_cifs", 396, 232),
             Node("cifs", "server", "cc_s_cifs", 396, 637),
             Node("vol", "disk", "cc_vol_cache", 556, 637),
         ),
@@ -4643,21 +4684,21 @@ def _cc_smb_read_methods() -> Diagram:
                 label_offset=(0, -22),
             ),
             Edge("read", "cifs", "vol", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge("oread", "ocifs", "ovol", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge(
+                "control_origin",
+                "control",
+                "ocifs",
+                exit_at=(0.5, 1.0),
+                entry_at=(0.0, 0.5),
+                plain=True,
+            ),
             Edge(
                 "cause_client",
                 "open",
                 "ce",
                 exit_at=(0.385, 1.0),
                 entry_at=(0.5, 0.0),
-                plain=True,
-            ),
-            Edge(
-                "cause_server",
-                "open",
-                "cifs",
-                exit_at=(1.0, 0.9),
-                entry_at=(0.5, 0.0),
-                points=((420, 570),),
                 plain=True,
             ),
         ),
