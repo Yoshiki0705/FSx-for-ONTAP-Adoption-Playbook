@@ -1217,24 +1217,24 @@ LABELS: dict[str, dict[str, str]] = {
         "en": "Open: do not run unverified provider operations",
     },
     "direction_forward": {
-        "ja": "SnapMirror: FSx for ONTAP → GCNV",
-        "en": "SnapMirror: FSx for ONTAP → GCNV",
+        "ja": "SnapMirror: FSx for ONTAP → Google Cloud NetApp Volumes",
+        "en": "SnapMirror: FSx for ONTAP → Google Cloud NetApp Volumes",
     },
     "direction_overview": {
         "ja": "SnapMirror / Reverse Resync / FlexCache<br>方向別の図を参照",
         "en": "SnapMirror / Reverse Resync / FlexCache<br>see direction figures",
     },
     "direction_reverse": {
-        "ja": "Reverse Resync: GCNV → FSx for ONTAP",
-        "en": "Reverse Resync: GCNV → FSx for ONTAP",
+        "ja": "Reverse Resync: Google Cloud NetApp Volumes → FSx for ONTAP",
+        "en": "Reverse Resync: Google Cloud NetApp Volumes → FSx for ONTAP",
     },
     "direction_flex_forward": {
-        "ja": "FlexCache: FSx for ONTAP origin → GCNV cache",
-        "en": "FlexCache: FSx for ONTAP origin → GCNV cache",
+        "ja": "FlexCache: FSx for ONTAP origin → Google Cloud NetApp Volumes cache",
+        "en": "FlexCache: FSx for ONTAP origin → Google Cloud NetApp Volumes cache",
     },
     "direction_flex_reverse": {
-        "ja": "FlexCache: GCNV origin → FSx for ONTAP cache",
-        "en": "FlexCache: GCNV origin → FSx for ONTAP cache",
+        "ja": "FlexCache: Google Cloud NetApp Volumes origin → FSx for ONTAP cache",
+        "en": "FlexCache: Google Cloud NetApp Volumes origin → FSx for ONTAP cache",
     },
     "direction_open": {
         "ja": "Open: creation interface / post-state 未検証",
@@ -1343,7 +1343,7 @@ LABELS: dict[str, dict[str, str]] = {
         ),
     },
     # --- ai-hpc-cross-cloud-mobility ------------------------------------------------------------
-    # Reuses the GCNV/FSx mobility framing of the gcp-fsx figures, lifted to the cross-cloud
+    # Reuses the Google Cloud NetApp Volumes/FSx mobility framing of the gcp-fsx figures, lifted to the cross-cloud
     # analytics context: write path local, cross-cloud dependency on the read side.
     "flexcache_fetch": {
         "ja": "FlexCache<br>（必要分を取得）",
@@ -1414,8 +1414,8 @@ LABELS: dict[str, dict[str, str]] = {
             "※2 FlexCache の Cache は S3 Access Points を付けられない<br>"
             "S3 API で読ませるなら SnapMirror の宛先を使う。<br>"
             "※3 他クラウドとの線は、実機で測った向きだけ<br>"
-            "どちらも HA VPN 経由。FSx for ONTAP を Origin、GCNV を Cache とする向きは 3 日、各 1 回。"
-            "<br>GCNV を Origin、FSx for ONTAP を Cache とする向きは NFS で 1 回。<br>"
+            "どちらも HA VPN 経由。FSx for ONTAP を Origin、Google Cloud NetApp Volumes を Cache とする向きは 3 日、各 1 回。"
+            "<br>Google Cloud NetApp Volumes を Origin、FSx for ONTAP を Cache とする向きは NFS で 1 回。<br>"
             "Azure NetApp Files との FlexCache は公式ドキュメントに記載はあるが、実機の公開記録がなく、線を引いていない。<br>"
             "ネットワーク到達性と FlexCache の成立は別の問い。"
         ),
@@ -1426,8 +1426,8 @@ LABELS: dict[str, dict[str, str]] = {
             "*2 A FlexCache Cache cannot take an S3 Access Point<br>"
             "To serve over the S3 API, use a SnapMirror destination.<br>"
             "*3 A line to a non-AWS service only where it was tested<br>"
-            "Both over HA VPN. FSx for ONTAP as Origin and GCNV as Cache: 3 days, once each. "
-            "GCNV as Origin and FSx for ONTAP as Cache: once, over NFS.<br>"
+            "Both over HA VPN. FSx for ONTAP as Origin and Google Cloud NetApp Volumes as Cache: 3 days, once each. "
+            "Google Cloud NetApp Volumes as Origin and FSx for ONTAP as Cache: once, over NFS.<br>"
             "FlexCache with Azure NetApp Files is documented by the vendors with no published test record, "
             "so no line is drawn.<br>"
             "Reachability is not a working FlexCache."
@@ -1627,7 +1627,7 @@ LABELS: dict[str, dict[str, str]] = {
 # out removed a duplicate rather than a fact. Removing the mechanism as well as the content is the
 # point — a `Note` shape left in place is an invitation to put the next wall of text into a picture.
 
-# --- cross-cloud FlexCache figures (FSx for ONTAP Origin, GCNV Cache over HA VPN) ---------------
+# --- cross-cloud FlexCache figures (FSx for ONTAP Origin, Google Cloud NetApp Volumes Cache over HA VPN) ---------------
 # Five figures for the post on FlexCache between FSx for ONTAP and Google Cloud NetApp Volumes.
 # ONTAP resources are drawn the way the AWS documentation draws them: a cluster frame (the file
 # system, or the storage pool on the other cloud) holding a dotted SVM frame, which holds the
@@ -1792,12 +1792,12 @@ LABELS.update(
         "cc_dep_notes": {
             "ja": (
                 "<b>補足</b><br>"
-                "※1 カスタム アドバタイズの前は、AWS 側が GCNV の範囲を学べない<br>"
+                "※1 カスタム アドバタイズの前は、AWS 側が Google Cloud NetApp Volumes の範囲を学べない<br>"
                 "この図は Google Cloud 側の前提と、ピアリングの依存だけを描く"
             ),
             "en": (
                 "<b>Notes</b><br>"
-                "*1 Before the custom advertisement, the AWS side cannot learn the GCNV range<br>"
+                "*1 Before the custom advertisement, the AWS side cannot learn the Google Cloud NetApp Volumes range<br>"
                 "The figure shows only the Google Cloud prerequisites and the peering dependencies"
             ),
         },
@@ -1938,7 +1938,7 @@ LABELS.update(
                 "/proc/fs/cifs/Stats の CREATE は +10 回（1 秒に 1 回）<br>"
                 "機構: upstream Linux v6.1 の fs/cifs/dir.c の cifs_d_revalidate。<br>"
                 "VM のカーネルは Debian 6.1.0-58 で、差分は未確認<br>"
-                "測定日と ONTAP: 左の 3 つの方法は 2026-12-18（FSx for ONTAP 9.19.1P4D3、GCNV 9.19.1P5）、<br>"
+                "測定日と ONTAP: 左の 3 つの方法は 2026-12-18（FSx for ONTAP 9.19.1P4D3、Google Cloud NetApp Volumes 9.19.1P5）、<br>"
                 "「書き終えてから読み始める」は 2026-12-17（FSx for ONTAP 9.18.1P6）"
             ),
             "en": (
@@ -1947,7 +1947,7 @@ LABELS.update(
                 "and the CREATE count in /proc/fs/cifs/Stats rose by only 10 (once per second)<br>"
                 "Mechanism: cifs_d_revalidate in fs/cifs/dir.c of upstream Linux v6.1.<br>"
                 "The VM runs Debian 6.1.0-58; the difference from that source is unchecked<br>"
-                "Dates and ONTAP: the first three methods on 2026-12-18 (FSx for ONTAP 9.19.1P4D3, GCNV 9.19.1P5);<br>"
+                "Dates and ONTAP: the first three methods on 2026-12-18 (FSx for ONTAP 9.19.1P4D3, Google Cloud NetApp Volumes 9.19.1P5);<br>"
                 "start reading after the write on 2026-12-17 (FSx for ONTAP 9.18.1P6)"
             ),
         },
@@ -2720,7 +2720,7 @@ def _crosscloud_mobility() -> Diagram:
     Point without a break.
     A non-AWS ONTAP service gets one edge per measured direction, each drawn between the two
     volumes: FSx for ONTAP as Origin and Google Cloud NetApp Volumes as Cache (three days, once
-    each), and GCNV as Origin with FSx for ONTAP as Cache (once, over NFS), both over HA VPN. The
+    each), and Google Cloud NetApp Volumes as Origin with FSx for ONTAP as Cache (once, over NFS), both over HA VPN. The
     second sits on its own row with the clouds swapped, because every edge in a figure advances
     rightwards. The edge style is the preset arrow like every other edge (a different dash would be
     a second meaning carried by line style), so the label and note 3 carry "once". The other
@@ -4677,7 +4677,7 @@ def _cc_smb_read_methods() -> Diagram:
         name="crosscloud-flexcache-smb-read-methods",
         diagram_id="crosscloud-flexcache-smb-read-methods",
         width=960,
-        height=1420,
+        height=1435,
         groups=(Group("aws", "aws_cloud", 30, 30, 900, 345),),
         frames=(
             Frame("gcp", "cc_gcp_frame", 30, 435, 900, 345, kind="cloud"),
@@ -4714,8 +4714,8 @@ def _cc_smb_read_methods() -> Diagram:
             Box("m4", "cc_s_m4", 690, 885, 205, 180),
         ),
         notes=(
-            Note("supp", "cc_s_supp", 30, 1110, 900, 155),
-            Note("legend", "cc_legend_smb", 30, 1290, 900, 105),
+            Note("supp", "cc_s_supp", 30, 1110, 900, 180),
+            Note("legend", "cc_legend_smb", 30, 1305, 900, 105),
         ),
         nodes=(
             Node("aws_badge", "fsx_ontap", "", 340, 70),
