@@ -2516,7 +2516,7 @@ def _qos_use_cases() -> Diagram:
                 exit_at=(1.0, 0.5),
                 entry_at=(1.0, 0.5),
                 points=((800, 510), (800, 690)),
-                label_offset=(0, 0),
+                label_offset=(0, 10),
             ),
         ),
     )
@@ -2541,11 +2541,11 @@ def _gcp_overview() -> Diagram:
             Box("stop", "overview_stop", 330, 625, 280, 58),
         ),
         nodes=(
-            Node("gcp_client", "gcp_compute", "gcp_client", 140, 130),
-            Node("gcp_vpn", "gcp_vpn", "gcp_vpn", 140, 260),
+            Node("gcp_client", "gcp_compute", "gcp_client", 140, 136),
+            Node("gcp_vpn", "gcp_vpn", "gcp_vpn", 140, 262),
             Node("gcp_router", "gcp_router", "gcp_router", 140, 375),
             Node("gcnv", "gcp_storage", "gcnv_storage", 140, 515),
-            Node("aws_vpn", "aws_vpn", "aws_vpn", 710, 260),
+            Node("aws_vpn", "aws_vpn", "aws_vpn", 710, 262),
             Node("fsx", "fsx_ontap", "fsx_cloud", 710, 515),
         ),
         edges=(
@@ -2564,7 +2564,7 @@ def _gcp_overview() -> Diagram:
                 "nfs",
                 exit_at=(0.0, 0.5),
                 entry_at=(0.5, 1.0),
-                points=((100, 170), (100, 600), (470, 600), (470, 570)),
+                points=((100, 176), (100, 600), (470, 600), (470, 570)),
             ),
             Edge(
                 "e3",
@@ -3073,7 +3073,7 @@ def _s3files_s3ap_copy_bridge() -> Diagram:
                 "import_edge",
                 exit_at=(1.0, 0.5),
                 entry_at=(0.0, 0.5),
-                label_offset=(0, -70),
+                label_offset=(0, -65),
             ),
             Edge("i4", "s3f_in", "ec2_in", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
         ),
@@ -3174,15 +3174,15 @@ def _archive_verify_delete() -> Diagram:
         width=1000,
         height=1230,
         groups=(Group("aws_cloud", "aws_cloud", 20, 110, 960, 890),),
-        frames=(Frame("control", "avd_control_frame", 40, 160, 930, 330),),
+        frames=(Frame("control", "avd_control_frame", 140, 160, 830, 330),),
         boxes=(
-            Box("komprise", "avd_komprise_box", 40, 20, 300, 70),
+            Box("komprise", "avd_komprise_box", 20, 20, 300, 70),
             Box("approver", "avd_approver_box", 862, 300, 100, 80),
             Box("clumio", "avd_clumio_box", 410, 1030, 570, 70),
         ),
         notes=(Note("restore", "avd_restore_note", 40, 1130, 920, 70),),
         nodes=(
-            Node("sfn", "step_functions", "avd_sfn", 120, 195),
+            Node("sfn", "step_functions", "avd_sfn", 180, 200),
             Node("lam", "lambda", "avd_lambda", 330, 300),
             Node("far", "fargate", "avd_fargate", 440, 300),
             Node("ddb", "dynamodb", "avd_dynamodb", 630, 300),
@@ -3202,7 +3202,8 @@ def _archive_verify_delete() -> Diagram:
                 "avd_komprise_edge",
                 exit_at=(0.4, 1.0),
                 entry_at=(0.5, 0.0),
-                label_offset=(40, 0),
+                points=((180, 200),),
+                label_offset=(4, 0),
             ),
             Edge(
                 "e_lam",
@@ -4559,7 +4560,7 @@ def _cc_overview() -> Diagram:
             *gcp_nodes,
             Node("avpn", "aws_vpn", "cc_aws_vpn", 780, ra - 40),
             Node("gvpn", "gcp_vpn", "cc_gcp_vpn", 780, rg - 40),
-            Node("gce", "gcp_compute", "cc_gce", 50, rg - 40),
+            Node("gce", "gcp_compute", "cc_gce", 60, rg - 40),
         ),
         edges=(
             Edge(
@@ -4775,7 +4776,7 @@ def _cc_data_paths() -> Diagram:
         ),
         nodes=(
             Node("aws_badge", "fsx_ontap", "", 215, 70),
-            Node("gcp_badge", "gcp_storage", "", 635, 70),
+            Node("gcp_badge", "gcp_storage", "", 615, 70),
             Node("gw_nfs", "gcp_compute", "cc_p_gce_w_nfs", 50, 192),
             Node("gw_smb", "gcp_compute", "cc_p_gce_w_smb", 50, 490),
             Node("s3u", "client", "cc_p_s3", 66, r1),
@@ -4786,7 +4787,7 @@ def _cc_data_paths() -> Diagram:
             Node("on", "disk", "cc_p_origin_ntfs", 446, r2),
             Node("cu", "disk", "cc_p_cache_nfs", 746, r1),
             Node("cn", "disk", "cc_p_cache_smb", 746, r2),
-            Node("reader", "gcp_compute", "cc_p_reader", 868, r2 - 16),
+            Node("reader", "gcp_compute", "cc_p_reader", 871, r2 - 16),
         ),
         edges=(
             Edge(
@@ -5058,7 +5059,7 @@ def _kiro_series_connectivity() -> Diagram:
                 "lane4_bedrock",
                 "kiro_retrieve",
                 both=True,
-                label_offset=(0, -28),
+                label_offset=(0, -55),
             ),
             Edge(
                 "lane4_index",

@@ -56,7 +56,7 @@
         </mxCell>
         <mxCell id="lane4_retrieve" value="Retrieve" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#232F3E;strokeWidth=1;fontSize=18;fontColor=#232F3E;labelBackgroundColor=#FFFFFF;startArrow=open;startFill=0;" edge="1" source="lane4_mcp" target="lane4_bedrock" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint as="offset" x="0" y="-28" />
+            <mxPoint as="offset" x="0" y="-55" />
           </mxGeometry>
         </mxCell>
         <mxCell id="lane4_index" value="Retrieve" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#232F3E;strokeWidth=1;fontSize=18;fontColor=#232F3E;labelBackgroundColor=#FFFFFF;startArrow=open;startFill=0;" edge="1" source="lane4_bedrock" target="lane4_vector" parent="1">

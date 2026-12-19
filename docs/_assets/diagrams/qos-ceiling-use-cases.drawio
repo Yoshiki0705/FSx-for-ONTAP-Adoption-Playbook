@@ -20,7 +20,7 @@
         </mxCell>
         <mxCell id="e4" value="スループット監視" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#232F3E;strokeWidth=1;fontSize=16;fontColor=#232F3E;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=1.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="fsx" target="cloudwatch" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint as="offset" x="0" y="0" />
+            <mxPoint as="offset" x="0" y="10" />
             <Array as="points">
               <mxPoint x="800" y="510" />
               <mxPoint x="800" y="690" />

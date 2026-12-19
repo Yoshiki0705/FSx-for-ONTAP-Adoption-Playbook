@@ -3,7 +3,7 @@
 
 The other diagram gates read style and direction. This one reads the geometry a reader sees:
 
-* label ink over another label, an icon, or another cell's border
+* label ink within 2 logical pixels of another label, an icon, or another cell's border
 * an edge path through an icon or another cell's label
 * box/note text that no longer fits inside its own rectangle
 * unrelated connector paths sharing a segment or crossing
@@ -39,7 +39,8 @@ from xml.etree import ElementTree as ET
 
 SVG_NS = "{http://www.w3.org/2000/svg}"
 XLINK = "{http://www.w3.org/1999/xlink}"
-TOLERANCE = 2.0
+TOLERANCE = 0.5
+CLEARANCE = 2.0
 
 
 # --- PNG ink bounds ---------------------------------------------------------------------------
@@ -197,6 +198,14 @@ class Box:
             self.y + amount,
             self.w - 2 * amount,
             self.h - 2 * amount,
+        )
+
+    def expanded(self, amount: float) -> Box:
+        return Box(
+            self.x - amount,
+            self.y - amount,
+            self.w + 2 * amount,
+            self.h + 2 * amount,
         )
 
     def intersects(self, other: Box) -> bool:
@@ -486,11 +495,11 @@ def check_file(svg_path: Path, drawio_path: Path) -> list[Finding]:
         for second in items[index + 1 :]:
             if first.kind == "icon" and second.kind == "icon":
                 continue
-            if not first.box.inset(TOLERANCE).intersects(second.box.inset(TOLERANCE)):
+            if not first.box.intersects(second.box):
                 continue
             first_box = first.ink_box() if first.kind == "label" else first.box
             second_box = second.ink_box() if second.kind == "label" else second.box
-            if first_box.inset(TOLERANCE).intersects(second_box.inset(TOLERANCE)):
+            if first_box.expanded(CLEARANCE).intersects(second_box.expanded(CLEARANCE)):
                 findings.append(
                     Finding(
                         svg_path,
@@ -502,12 +511,22 @@ def check_file(svg_path: Path, drawio_path: Path) -> list[Finding]:
                 )
 
     # Edge paths against icons and other cells' labels. Own-edge labels are intentionally skipped.
+    # Arrowheads are short paths by construction; skip them so a normal terminal attachment is not
+    # reported as an intrusion into an icon.
+    long_paths = []
     for edge_cell, data in paths:
+        points = _path_points(data)
+        if any(
+            abs(b[0] - a[0]) + abs(b[1] - a[1]) >= 20
+            for a, b in itertools.pairwise(points)
+        ):
+            long_paths.append((edge_cell, data))
+    for edge_cell, data in long_paths:
         if not data.startswith("M"):
             continue
         for item in items:
             if item.kind == "icon":
-                target = item.box.inset(4)
+                target = item.box.inset(2)
                 if target.w > 0 and target.h > 0 and _path_hits_box(data, target):
                     findings.append(
                         Finding(
@@ -521,9 +540,9 @@ def check_file(svg_path: Path, drawio_path: Path) -> list[Finding]:
                 continue
             if item.cell == edge_cell:
                 continue
-            if not _path_hits_box(data, item.box.inset(3)):
+            if not _path_hits_box(data, item.box.inset(1)):
                 continue
-            ink = item.ink_box().inset(3)
+            ink = item.ink_box().inset(1)
             if ink.w > 0 and ink.h > 0 and _path_hits_box(data, ink):
                 findings.append(
                     Finding(
@@ -626,7 +645,7 @@ def check_file(svg_path: Path, drawio_path: Path) -> list[Finding]:
     for item in items:
         if item.kind != "label":
             continue
-        ink = item.ink_box().inset(1)
+        ink = item.ink_box().expanded(CLEARANCE)
         if ink.w <= 0 or ink.h <= 0:
             continue
         for other_cell, rect in rects.items():

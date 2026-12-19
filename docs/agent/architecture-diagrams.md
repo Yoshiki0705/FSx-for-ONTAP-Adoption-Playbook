@@ -71,11 +71,11 @@ conditions that `diagram-fonts` and `diagram-flow` do not read:
 
 | Finding | What it catches |
 |---|---|
-| `label-overlap` | Label ink over another label or an icon |
-| `edge-icon` | An arrow path entering an icon |
+| `label-overlap` | Label ink within 2 logical px of another label or icon |
+| `edge-icon` | An arrow path entering an icon, beyond the terminal arrowhead |
 | `edge-label` | An arrow path crossing another cell's label |
 | `text-fit` | Box or note text extending outside its own rectangle |
-| `border-label` | Label ink crossing another cell's frame or box border |
+| `border-label` | Label ink within 2 logical px of another cell's frame or box border |
 | `edge-overlap` | Unrelated connector paths sharing a segment |
 | `edge-crossing` | Unrelated connector paths crossing |
 
@@ -92,6 +92,10 @@ larger than its words, and a frame title is exported at the full frame width. Us
 rectangle alone produces false positives, such as an arrow crossing an empty part of a frame title;
 using only a label-to-label rectangle check misses the arrow entirely. The selftest covers every
 finding category and a clean control, and runs before the scan.
+
+Label-to-label, label-to-icon, and label-to-border checks require 2 logical pixels of clear space, so
+a 1px contact at the exported size cannot become a visible 2px contact in the @2x PNG. Arrowheads
+are allowed to touch an icon at their terminal; the edge checks use a small inset for that reason.
 
 An ad-hoc script that prints collisions but exits 0 is not a gate. A check that runs outside
 `make all` and CI is not a gate either. If a script is used while authoring, its result must be
