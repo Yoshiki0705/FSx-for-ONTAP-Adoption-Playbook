@@ -164,6 +164,7 @@ Kiro Mobile のアプリ操作、Kiro IDE の Remote SSH 画面操作、cloud se
 ## 関連ドキュメント
 
 - [Kiro シリーズのプライベートネットワーク設計](private-networking.md) — 5 つの通信経路と確認手順
+- [1 つの FSx for ONTAP ボリュームを Kiro シリーズと AI サービスで共有する設計](shared-volume.md) — 個人の Kiro と Shared Kiro Crew を同じ正本にする構成と利点
 - [Kiro シリーズの対応状況](current-status.md) — 変動する版、提供状態、リージョンを確認日付きで管理
 - [AI エージェントのデータアクセス経路を決める](../../reference/decision-trees/ai-agent-service-data-access.md) — Kiro 以外の AI サービスも含む選定ツリー
 - [Bedrock Knowledge Bases のデータソースに FSx for ONTAP を使う](../bedrock-knowledge-base/README.md) — RAG の取り込み経路

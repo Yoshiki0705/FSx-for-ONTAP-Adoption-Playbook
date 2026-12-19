@@ -182,6 +182,9 @@ ICONS = {
         "Architecture-Service-Icons_{d}/Arch_Security-Identity/64/"
         "Arch_AWS-Secrets-Manager_64.svg"
     ),
+    "quick": (
+        "Architecture-Service-Icons_{d}/Arch_Business-Applications/64/Arch_Amazon-Quick_64.svg"
+    ),
     "s3_access_point": (
         "Resource-Icons_{d}/Res_Storage/"
         "Res_Amazon-Simple-Storage-Service_General-Access-Points_48.svg"
@@ -254,6 +257,7 @@ ICON_SIZE = {
     "privatelink": 80,
     "vpc_endpoints": 48,
     "secrets_manager": 80,
+    "quick": 80,
     "s3_access_point": 48,
     "s3_files": 48,
     "step_functions": 80,
@@ -460,6 +464,43 @@ def edge_style(ink: str, background: str) -> str:
 LABELS: dict[str, dict[str, str]] = {
     "aws_cloud": {"ja": "AWS Cloud", "en": "AWS Cloud"},
     # --- Kiro-series FSx for ONTAP connectivity figures ---
+    # --- Kiro series sharing one FSx for ONTAP volume (kiro-shared-volume-source-of-truth) ---
+    "kiro_team": {
+        "ja": "メンバー<br>(Crew アプリ)",
+        "en": "Teammates<br>(Crew app)",
+    },
+    "kiro_shared_crew": {
+        "ja": "Shared Kiro Crew<br>(1 台のホスト)",
+        "en": "Shared Kiro Crew<br>(one host)",
+    },
+    "kiro_ide_cli": {
+        "ja": "Kiro IDE / Kiro CLI<br>(個人の環境)",
+        "en": "Kiro IDE / Kiro CLI<br>(individual)",
+    },
+    "kiro_ssot_frame": {"ja": "唯一の正本", "en": "Source of truth"},
+    "kiro_protect": {
+        "ja": "データ保護<br>Snapshot / FlexClone<br>SnapMirror",
+        "en": "Data protection<br>Snapshot / FlexClone<br>SnapMirror",
+    },
+    "kiro_quick": {"ja": "Amazon Quick", "en": "Amazon Quick"},
+    "kiro_other_services": {
+        "ja": "Athena / Glue<br>Lambda<br>EMR Serverless",
+        "en": "Athena / Glue<br>Lambda<br>EMR Serverless",
+    },
+    "kiro_notes_ssot": {
+        "ja": (
+            "<b>補足</b><br><br>"
+            "<b>※1 正本</b><br>ファイルは FSx for ONTAP に置いたまま<br>NFS / SMB と S3 API の両方で読み書き<br><br>"
+            "<b>※2 派生データ</b><br>Knowledge Base の索引、Quick のナレッジベース、<br>Kiro の Knowledge 索引は別の場所に作られる。<br>権限と保持は別に設計<br><br>"
+            "<b>※3 同時書き込み</b><br>同じファイルを同時に更新する運用は<br>ロックとバージョン管理を別に設計"
+        ),
+        "en": (
+            "<b>Notes</b><br><br>"
+            "<b>*1 Source</b><br>Files stay on FSx for ONTAP and are read<br>and written over NFS / SMB and the S3 API<br><br>"
+            "<b>*2 Derived data</b><br>Knowledge Base indexes, Quick knowledge bases,<br>and Kiro Knowledge indexes live elsewhere.<br>Design their permissions and retention separately<br><br>"
+            "<b>*3 Concurrent writes</b><br>Updating one file at the same time needs<br>locking and version control designed separately"
+        ),
+    },
     "kiro_user": {"ja": "利用者", "en": "User"},
     "kiro_local_clients": {
         "ja": "Kiro IDE / Kiro CLI<br>Kiro for VS Code",
@@ -5073,6 +5114,98 @@ def _kiro_series_connectivity() -> Diagram:
     )
 
 
+def _kiro_shared_volume_source_of_truth() -> Diagram:
+    """One FSx for ONTAP volume used by an individual Kiro and a Shared Kiro Crew host.
+
+    Every edge advances right or down: the two work surfaces sit above the volume, and the AWS
+    services that read it through S3 Access Points sit to the right and below it. Both mounts
+    share one trunk at x=340, and the three consumers share one trunk at x=765.
+    """
+    return Diagram(
+        name="kiro-shared-volume-source-of-truth",
+        diagram_id="kiro-shared-volume-source-of-truth",
+        width=1000,
+        height=1190,
+        frames=(Frame("ssot", "kiro_ssot_frame", 390, 400, 220, 340, kind="dashed"),),
+        boxes=(
+            Box("protect", "kiro_protect", 410, 620, 180, 100),
+            Box("others", "kiro_other_services", 820, 780, 160, 100),
+        ),
+        notes=(Note("notes", "kiro_notes_ssot", 40, 780, 720, 380),),
+        nodes=(
+            Node("team", "users", "kiro_team", 20, 110),
+            Node("crew", "ec2", "kiro_shared_crew", 160, 90),
+            Node("user", "user", "kiro_user", 20, 300),
+            Node("ide", "client", "kiro_ide_cli", 160, 300),
+            Node("fsx", "fsx_ontap", "kiro_fsx", 460, 460),
+            Node("s3ap", "s3_access_point", "kiro_s3ap", 690, 476),
+            Node("bedrock", "bedrock", "kiro_bedrock", 850, 460),
+            Node("quick", "quick", "kiro_quick", 850, 620),
+        ),
+        edges=(
+            Edge("e_team", "team", "crew"),
+            Edge("e_user", "user", "ide", plain=True),
+            Edge(
+                "e_crew",
+                "crew",
+                "fsx",
+                "kiro_nfs_smb",
+                both=True,
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                points=((350, 130), (350, 500)),
+                label_at=-0.7,
+                label_offset=(-20, -28),
+            ),
+            Edge(
+                "e_ide",
+                "ide",
+                "fsx",
+                "kiro_nfs_smb",
+                both=True,
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                points=((350, 324), (350, 500)),
+                label_at=-0.7,
+                label_offset=(0, -28),
+            ),
+            Edge(
+                "e_s3",
+                "fsx",
+                "s3ap",
+                "kiro_s3_api",
+                both=True,
+                label_offset=(35, -28),
+            ),
+            Edge(
+                "e_bedrock",
+                "s3ap",
+                "bedrock",
+                "kiro_retrieve",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -28),
+            ),
+            Edge(
+                "e_quick",
+                "s3ap",
+                "quick",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                points=((805, 500), (805, 660)),
+            ),
+            Edge(
+                "e_others",
+                "s3ap",
+                "others",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                points=((805, 500), (805, 830)),
+            ),
+        ),
+    )
+
+
 def _kiro_remote_ssh_private_paths() -> Diagram:
     """Remote SSH execution, private FSx for ONTAP access, and Kiro/Bedrock PrivateLink.
 
@@ -5331,6 +5464,7 @@ DIAGRAMS = (
     _cc_data_paths(),
     _cc_smb_read_methods(),
     _kiro_series_connectivity(),
+    _kiro_shared_volume_source_of_truth(),
     _kiro_remote_ssh_private_paths(),
     _kiro_cloud_session_vpc(),
     _kiro_rag_sync_and_query(),
