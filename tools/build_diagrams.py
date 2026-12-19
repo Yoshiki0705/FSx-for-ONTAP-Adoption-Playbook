@@ -4889,7 +4889,7 @@ def _cc_smb_read_methods() -> Diagram:
             Frame("methods", "cc_s_methods", 30, 810, 900, 270),
         ),
         boxes=(
-            Box("open", "cc_s_open", 50, 475, 260, 125),
+            Box("open", "cc_s_open", 50, 475, 260, 108),
             Box("control", "cc_s_control", 50, 95, 260, 120),
             Box("m1", "cc_s_m1", 45, 885, 205, 180),
             Box("m2", "cc_s_m2", 260, 885, 205, 180),
@@ -4968,8 +4968,8 @@ def _kiro_series_connectivity() -> Diagram:
         height=1040,
         boxes=(
             Box("lane1_mcp", "kiro_mcp", 350, 90, 200, 70),
-            Box("lane2_knowledge", "kiro_local_knowledge", 350, 300, 200, 70),
-            Box("lane2_mount", "kiro_mount", 600, 300, 180, 70),
+            Box("lane2_knowledge", "kiro_local_knowledge", 260, 300, 200, 70),
+            Box("lane2_mount", "kiro_mount", 520, 300, 180, 70),
             Box("lane3_web", "kiro_web_box", 40, 510, 210, 70),
             Box("lane3_mcp", "kiro_mcp", 350, 510, 200, 70),
             Box("lane4_mcp", "kiro_mcp", 350, 720, 200, 70),

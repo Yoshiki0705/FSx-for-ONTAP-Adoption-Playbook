@@ -544,3 +544,9 @@ against frame or box borders, and connector paths from different terminals again
 Its selftest covers every finding category and a clean control, and `make test` runs that selftest.
 The gate reads only committed `.drawio` and `.svg` files, so it runs in `make all` and CI without
 the icon package or the draw.io CLI.
+
+A box touching an icon passed this gate too, until `node-gap` and `edge-short` were added. The
+earlier checks compared label ink and edge paths. Neither compared the shapes themselves, and a
+connector between two touching shapes has a zero-length path, which the edge checks skipped as noise.
+A viewer cannot be the check for this: say a diagram was verified only when `make diagram-overlaps`
+exited 0.

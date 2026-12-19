@@ -66,7 +66,7 @@ When a compliant label no longer fits, work down this list. Shrinking the font i
 
 ## Collision gate — labels, icons, and arrows
 
-`make diagram-overlaps` reads the committed `.drawio` and `.svg` files. It checks four geometry
+`make diagram-overlaps` reads the committed `.drawio` and `.svg` files. It checks the geometry
 conditions that `diagram-fonts` and `diagram-flow` do not read:
 
 | Finding | What it catches |
@@ -78,6 +78,8 @@ conditions that `diagram-fonts` and `diagram-flow` do not read:
 | `border-label` | Label ink within 2 logical px of another cell's frame or box border |
 | `edge-overlap` | Unrelated connector paths sharing a segment |
 | `edge-crossing` | Unrelated connector paths crossing |
+| `node-gap` | An icon within 16px of another icon or box (stacked plain boxes are exempt) |
+| `edge-short` | A connector whose source and target are closer than 30px, so it has no visible shaft |
 
 An edge label on its own edge is not a finding. That is draw.io's label convention and the edge
 style supplies an opaque background. A service name or another cell's label under an arrow is a
@@ -112,6 +114,23 @@ diagram is created or rearranged:
 | [awslabs/diagram-as-code の設計指針](https://github.com/awslabs/diagram-as-code) | Keep the resource hierarchy Canvas → AWS Cloud → Region → VPC → Subnet → Instance. Put external users at the top and internal resources below, group by function or security boundary, and use consistent names. |
 | [draw.io connector updates](https://www.drawio.com/blog/connector-updates/) and [waypoint shape](https://www.drawio.com/docs/manual/shapes/waypoint-shape/) | Route connectors around shapes, not through them. Use waypoints and separate corridors for fan-out instead of stacking connectors on one path. Move connector labels away from shape perimeters. |
 | [C4 model notation](https://c4model.com/diagrams/notation) | Give each diagram a title and a key, use unidirectional labelled relationships, and name the protocol or technology on each relationship. Keep colour meanings consistent. |
+
+Three public draw.io skills add rules that a geometry gate can check or that a reviewer applies:
+
+| Source | Rule applied here |
+|---|---|
+| [oharu121/skills, aws-architecture-diagram layout guidelines](https://github.com/oharu121/skills) | Keep a diagram to 15-20 icons. Space icons 80-120px apart horizontally and 60-80px vertically, with 30px of padding inside a group. Do not leave or enter an icon from its bottom edge. Route between rows through a gutter. Put an edge label on a straight segment that crosses nothing. Place managed services outside the VPC. |
+| [thomast1906/drawio-mcp-diagramming, layout anti-patterns](https://github.com/thomast1906/drawio-mcp-diagramming) | Give sibling edges distinct labels and offset each label through its `mxGeometry` x/y. Draw one `mxCell` per line. Run a pre-flight checklist before export. |
+| [Agents365-ai/drawio-skill, troubleshooting](https://github.com/Agents365-ai/drawio-skill) | The last segment before a target is at least 20px. Use 200-350px spacing for complex diagrams. Do not let a vision check be the only gate for edge geometry; read the SVG paths. |
+
+`node-gap` and `edge-short` check the first and third of these from the `.drawio` source. A box that
+touches an icon (0px gap) and a connector between them with no shaft passed every earlier check,
+because the gate measured labels and edge paths but never icon-to-box contact, and it skipped paths
+shorter than 20px. When boxes and icons are too close, shorten the long arrows elsewhere in the
+lane and move the shapes together; do not shrink an icon or a label.
+
+Pre-flight before export: icons at least 16px from neighbours, every connector at least 30px end to
+end, one label per edge, no label on a border, and `make diagram-overlaps` exits 0.
 
 For this repository, those rules become four concrete constraints:
 

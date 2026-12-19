@@ -41,6 +41,8 @@ SVG_NS = "{http://www.w3.org/2000/svg}"
 XLINK = "{http://www.w3.org/1999/xlink}"
 TOLERANCE = 0.5
 CLEARANCE = 2.0
+NODE_GAP = 16.0
+EDGE_MIN = 30.0
 
 
 # --- PNG ink bounds ---------------------------------------------------------------------------
@@ -254,6 +256,7 @@ class DrawioMeta:
     edges: set[str]
     vertex_styles: dict[str, str]
     endpoints: dict[str, tuple[str, str]]
+    geometry: dict[str, Box]
 
 
 @dataclass(frozen=True)
@@ -282,14 +285,23 @@ def _drawio_meta(path: Path) -> DrawioMeta:
     edges: set[str] = set()
     endpoints: dict[str, tuple[str, str]] = {}
     styles: dict[str, str] = {}
+    geometry: dict[str, Box] = {}
     for cell in root.iter("mxCell"):
         cell_id = cell.get("id", "")
+        geo = cell.find("mxGeometry")
+        if cell.get("vertex") == "1" and geo is not None and geo.get("width"):
+            geometry[cell_id] = Box(
+                float(geo.get("x", 0)),
+                float(geo.get("y", 0)),
+                float(geo.get("width", 0)),
+                float(geo.get("height", 0)),
+            )
         if cell.get("edge") == "1":
             edges.add(cell_id)
             endpoints[cell_id] = (cell.get("source", ""), cell.get("target", ""))
         if cell.get("vertex") == "1":
             styles[cell_id] = cell.get("style", "")
-    return DrawioMeta(edges, styles, endpoints)
+    return DrawioMeta(edges, styles, endpoints, geometry)
 
 
 def _svg_items(root: ET.Element) -> list[Item]:
@@ -670,6 +682,74 @@ def check_file(svg_path: Path, drawio_path: Path) -> list[Finding]:
                     )
                 )
                 break
+    findings.extend(_layout_findings(svg_path, meta))
+    return findings
+
+
+def _gap(a: Box, b: Box) -> float:
+    """Clear distance between two rectangles; negative when they overlap."""
+    dx = max(a.x - b.right, b.x - a.right)
+    dy = max(a.y - b.bottom, b.y - a.bottom)
+    if dx > 0 and dy > 0:
+        return max(dx, dy)
+    return max(dx, dy)
+
+
+def _is_leaf(style: str) -> bool:
+    """Icons and plain boxes. Frames, groups and notes are containers or annotations."""
+    if "shape=mxgraph.aws4.group" in style or "dashed=1" in style:
+        return False
+    return "shape=image" in style or "verticalAlign=middle" in style
+
+
+def _layout_findings(svg_path: Path, meta: DrawioMeta) -> list[Finding]:
+    """Spacing rules read from the diagram source, before any rendering.
+
+    * `node-gap`: two icons or boxes closer than NODE_GAP touch visually. An 80px icon beside a box
+      with no gap reads as one shape, and the connector between them has no room to exist.
+    * `edge-short`: a connector whose ends are closer than EDGE_MIN has no visible shaft; its
+      arrowhead sits on top of the next shape. The draw.io skills call this the arrowhead-over-bend
+      rule: the last segment before a target needs at least 20px.
+    """
+    findings: list[Finding] = []
+    leaves = {
+        cell: box
+        for cell, box in meta.geometry.items()
+        if _is_leaf(meta.vertex_styles.get(cell, ""))
+    }
+    names = sorted(leaves)
+    for index, first in enumerate(names):
+        for second in names[index + 1 :]:
+            # Stacked plain boxes (a list of results) may sit close; an icon may not.
+            if not (
+                "shape=image" in meta.vertex_styles.get(first, "")
+                or "shape=image" in meta.vertex_styles.get(second, "")
+            ):
+                continue
+            gap = _gap(leaves[first], leaves[second])
+            if gap < NODE_GAP:
+                findings.append(
+                    Finding(
+                        svg_path,
+                        "node-gap",
+                        first,
+                        second,
+                        f"icons or boxes are {gap:.0f}px apart (minimum {NODE_GAP:.0f}px)",
+                    )
+                )
+    for edge, (source, target) in meta.endpoints.items():
+        if source in meta.geometry and target in meta.geometry:
+            gap = _gap(meta.geometry[source], meta.geometry[target])
+            if gap < EDGE_MIN:
+                findings.append(
+                    Finding(
+                        svg_path,
+                        "edge-short",
+                        edge,
+                        target,
+                        f"connector ends are {gap:.0f}px apart (minimum {EDGE_MIN:.0f}px)",
+                    )
+                )
     return findings
 
 
@@ -745,7 +825,25 @@ def _self_test() -> int:
             print("diagram-overlaps: selftest missed text overflow", file=sys.stderr)
             return 1
 
-        # A clean control: icon and label do not touch, and the edge stays away.
+        for category, message in (
+            ("node-gap", "box touching an icon"),
+            ("edge-short", "connector with no visible shaft"),
+        ):
+            if category not in categories:
+                print(f"diagram-overlaps: selftest missed {message}", file=sys.stderr)
+                return 1
+
+        # A clean control: icon and label do not touch, and the edge stays away. The sources are
+        # replaced too, so shapes keep the spacing the layout rules ask for.
+        drawio.write_text(
+            """<mxfile><diagram><mxGraphModel><root>
+<mxCell id="0"/><mxCell id="1" parent="0"/>
+<mxCell id="a" value="A" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="0" y="0" width="40" height="40" as="geometry"/></mxCell>
+<mxCell id="b" value="B" style="shape=image;" vertex="1" parent="1"><mxGeometry x="100" y="0" width="40" height="40" as="geometry"/></mxCell>
+<mxCell id="e" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="a" target="b"><mxGeometry relative="1" as="geometry"/></mxCell>
+</root></mxGraphModel></diagram></mxfile>""",
+            encoding="utf-8",
+        )
         svg.write_text(
             f"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="200" height="200">
 <defs><symbol id="label" viewBox="0 0 1 1"><image width="1" height="1" xlink:href="{href}"/></symbol></defs>
