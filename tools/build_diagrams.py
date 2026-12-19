@@ -552,12 +552,12 @@ LABELS: dict[str, dict[str, str]] = {
     "kiro_disk": {"ja": "ローカル索引<br>(disk)", "en": "Local index<br>(disk)"},
     "kiro_notes_private": {
         "ja": (
-            "<b>補足</b><br><br>"
+            "<b>補足</b><br>各行は同じ EC2 Remote SSH ホストを使う<br><br>"
             "<b>※1 Kiro API PrivateLink</b><br>us-east-1 / eu-central-1 /<br>GovCloud。ap-northeast-1 の<br>サービス名は列挙されていない<br><br>"
             "<b>※2 通信の方向</b><br>PrivateLink は VPC から<br>Kiro API へ。cloud sessions の<br>VPC connection は<br>sandbox から VPC へ"
         ),
         "en": (
-            "<b>Notes</b><br><br>"
+            "<b>Notes</b><br>Each lane uses the same EC2 Remote SSH host<br><br>"
             "<b>*1 Kiro API PrivateLink</b><br>us-east-1 / eu-central-1 /<br>GovCloud. No ap-northeast-1<br>service name is listed<br><br>"
             "<b>*2 Direction</b><br>PrivateLink: VPC to Kiro API.<br>Cloud-session VPC connection:<br>sandbox to the VPC"
         ),
@@ -4886,11 +4886,36 @@ def _kiro_series_connectivity() -> Diagram:
         ),
         edges=(
             Edge("lane1_user_clients", "lane1_user", "lane1_clients", plain=True),
-            Edge("e_lane1_mcp", "lane1_clients", "lane1_mcp", "kiro_mcp_call"),
-            Edge("lane1_s3", "lane1_mcp", "lane1_s3ap", "kiro_s3_api", both=True),
+            Edge(
+                "e_lane1_mcp",
+                "lane1_clients",
+                "lane1_mcp",
+                "kiro_mcp_call",
+                label_offset=(0, -28),
+            ),
+            Edge(
+                "lane1_s3",
+                "lane1_mcp",
+                "lane1_s3ap",
+                "kiro_s3_api",
+                both=True,
+                label_offset=(0, -28),
+            ),
             Edge("lane1_attach", "lane1_s3ap", "lane1_fsx", plain=True),
-            Edge("lane2_folder", "lane2_crew", "lane2_knowledge", "kiro_folder"),
-            Edge("lane2_index", "lane2_knowledge", "lane2_mount", "kiro_local_index"),
+            Edge(
+                "lane2_folder",
+                "lane2_crew",
+                "lane2_knowledge",
+                "kiro_folder",
+                label_offset=(0, -55),
+            ),
+            Edge(
+                "lane2_index",
+                "lane2_knowledge",
+                "lane2_mount",
+                "kiro_local_index",
+                label_offset=(0, -55),
+            ),
             Edge(
                 "e_lane2_mount",
                 "lane2_mount",
@@ -4899,17 +4924,38 @@ def _kiro_series_connectivity() -> Diagram:
                 both=True,
                 exit_at=(1.0, 0.5),
                 entry_at=(0.0, 0.5),
+                label_offset=(0, -65),
             ),
-            Edge("e_lane3_mcp", "lane3_web", "lane3_mcp", "kiro_mcp_call"),
-            Edge("lane3_s3", "lane3_mcp", "lane3_s3ap", "kiro_s3_api", both=True),
+            Edge(
+                "e_lane3_mcp",
+                "lane3_web",
+                "lane3_mcp",
+                "kiro_mcp_call",
+                label_offset=(0, -28),
+            ),
+            Edge(
+                "lane3_s3",
+                "lane3_mcp",
+                "lane3_s3ap",
+                "kiro_s3_api",
+                both=True,
+                label_offset=(0, -28),
+            ),
             Edge("lane3_attach", "lane3_s3ap", "lane3_fsx", plain=True),
-            Edge("e_lane4_mcp", "lane4_crew", "lane4_mcp", "kiro_mcp_call"),
+            Edge(
+                "e_lane4_mcp",
+                "lane4_crew",
+                "lane4_mcp",
+                "kiro_mcp_call",
+                label_offset=(0, -28),
+            ),
             Edge(
                 "lane4_retrieve",
                 "lane4_mcp",
                 "lane4_bedrock",
                 "kiro_retrieve",
                 both=True,
+                label_offset=(0, -28),
             ),
             Edge(
                 "lane4_index",
@@ -4917,57 +4963,81 @@ def _kiro_series_connectivity() -> Diagram:
                 "lane4_vector",
                 "kiro_retrieve",
                 both=True,
+                label_offset=(0, -28),
             ),
         ),
     )
 
 
 def _kiro_remote_ssh_private_paths() -> Diagram:
-    """Remote SSH execution, private FSx for ONTAP access, and Kiro/Bedrock PrivateLink."""
+    """Remote SSH execution, private FSx for ONTAP access, and Kiro/Bedrock PrivateLink.
+
+    Each lane repeats the same EC2 host so a reader can follow one connection at a time. The
+    previous fan-out from one host made the Kiro API, Bedrock, NFS, and S3 edges cross each
+    other's labels; five short horizontal lanes leave room for 18px labels above the arrows.
+    """
     return Diagram(
         name="kiro-remote-ssh-private-paths",
         diagram_id="kiro-remote-ssh-private-paths",
         width=900,
-        height=1000,
+        height=1590,
         frames=(
-            Frame("vpc", "kiro_vpc", 230, 60, 640, 900, kind="cloud"),
-            Frame("subnet", "kiro_private_subnet", 260, 140, 580, 760),
+            Frame("vpc", "kiro_vpc", 200, 120, 660, 1080, kind="cloud"),
+            Frame("subnet", "kiro_private_subnet", 230, 170, 600, 980),
         ),
         boxes=(),
-        notes=(Note("notes", "kiro_notes_private", 40, 540, 260, 300),),
+        notes=(Note("notes", "kiro_notes_private", 40, 1230, 820, 320),),
         nodes=(
-            Node("remote", "client", "kiro_local_clients", 45, 180),
-            Node("ec2", "ec2", "kiro_ec2", 310, 230),
-            Node("fsx", "fsx_ontap", "kiro_fsx", 660, 610),
-            Node("s3ap", "s3_access_point", "kiro_s3ap", 320, 560),
-            Node("privatelink", "privatelink", "kiro_privatelink", 660, 310),
-            Node("bedrock", "bedrock", "kiro_bedrock_privatelink", 660, 420),
+            Node("remote", "client", "kiro_local_clients", 40, 260),
+            Node("ec2_ssh", "ec2", "kiro_ec2", 280, 250),
+            Node("ec2_nfs", "ec2", "kiro_ec2", 280, 390),
+            Node("fsx_nfs", "fsx_ontap", "kiro_fsx", 680, 390),
+            Node("ec2_s3", "ec2", "kiro_ec2", 280, 610),
+            Node("s3ap", "s3_access_point", "kiro_s3ap", 480, 620),
+            Node("fsx_s3", "fsx_ontap", "kiro_fsx", 700, 610),
+            Node("ec2_api", "ec2", "kiro_ec2", 280, 830),
+            Node("privatelink", "privatelink", "kiro_privatelink", 680, 830),
+            Node("ec2_bedrock", "ec2", "kiro_ec2", 280, 1050),
+            Node("bedrock", "bedrock", "kiro_bedrock_privatelink", 680, 1050),
         ),
         edges=(
-            Edge("e_ssh", "remote", "ec2", "kiro_ssh"),
+            Edge(
+                "e_ssh",
+                "remote",
+                "ec2_ssh",
+                "kiro_ssh",
+                label_offset=(0, -65),
+            ),
             Edge(
                 "e_ec2_fsx",
-                "ec2",
-                "fsx",
+                "ec2_nfs",
+                "fsx_nfs",
                 "kiro_nfs_smb",
                 both=True,
-                points=((600, 270), (600, 610)),
+                label_offset=(0, -28),
             ),
-            Edge("e_ec2_s3ap", "ec2", "s3ap", "kiro_s3_api", both=True),
-            Edge("e_s3ap_fsx", "s3ap", "fsx", plain=True),
+            Edge(
+                "e_ec2_s3ap",
+                "ec2_s3",
+                "s3ap",
+                "kiro_s3_api",
+                both=True,
+                label_offset=(0, -28),
+            ),
+            Edge("e_s3ap_fsx", "s3ap", "fsx_s3", plain=True),
             Edge(
                 "e_ec2_privatelink",
-                "ec2",
+                "ec2_api",
                 "privatelink",
                 "kiro_api_call",
-                label_offset=(0, 25),
+                label_offset=(0, -28),
             ),
             Edge(
                 "e_ec2_bedrock",
-                "ec2",
+                "ec2_bedrock",
                 "bedrock",
                 "kiro_bedrock_runtime",
-                points=((580, 270), (580, 420)),
+                label_offset=(0, -75),
             ),
         ),
     )
@@ -4978,12 +5048,12 @@ def _kiro_cloud_session_vpc() -> Diagram:
     return Diagram(
         name="kiro-cloud-session-vpc",
         diagram_id="kiro-cloud-session-vpc",
-        width=900,
+        width=920,
         height=860,
         frames=(
             Frame("sandbox", "kiro_cloud_sandbox", 230, 60, 300, 240, kind="dashed"),
-            Frame("vpc", "kiro_vpc", 600, 40, 270, 700, kind="cloud"),
-            Frame("subnet", "kiro_private_subnet", 625, 120, 235, 560),
+            Frame("vpc", "kiro_vpc", 600, 40, 300, 700, kind="cloud"),
+            Frame("subnet", "kiro_private_subnet", 625, 120, 270, 560),
         ),
         boxes=(
             Box("cloud_tools", "kiro_cloud_tools", 270, 160, 220, 70),
@@ -5001,17 +5071,32 @@ def _kiro_cloud_session_vpc() -> Diagram:
                 "user",
                 "sandbox",
                 "kiro_https",
-                label_offset=(80, -30),
+                label_offset=(-40, -75),
             ),
-            Edge("e_tools_vpc", "cloud_tools", "vpc_connection", "kiro_vpc_connection"),
-            Edge("e_vpc_fsx", "vpc_connection", "fsx", "kiro_nfs_smb", both=True),
+            Edge(
+                "e_tools_vpc",
+                "cloud_tools",
+                "vpc_connection",
+                "kiro_vpc_connection",
+                label_offset=(-20, -65),
+            ),
+            Edge(
+                "e_vpc_fsx",
+                "vpc_connection",
+                "fsx",
+                "kiro_nfs_smb",
+                both=True,
+                label_offset=(-70, 0),
+            ),
             Edge(
                 "e_vpc_s3ap",
                 "vpc_connection",
                 "s3ap",
                 "kiro_s3_api",
                 both=True,
-                points=((820, 230), (820, 610)),
+                entry_at=(1.0, 0.5),
+                points=((880, 230), (880, 634)),
+                label_offset=(-200, -150),
             ),
             Edge("e_s3ap_fsx", "fsx", "s3ap", plain=True),
         ),
@@ -5024,13 +5109,13 @@ def _kiro_rag_sync_and_query() -> Diagram:
         name="kiro-rag-sync-and-query",
         diagram_id="kiro-rag-sync-and-query",
         width=1000,
-        height=1100,
+        height=1230,
         frames=(
             Frame("ingest", "kiro_ingest_frame", 20, 30, 960, 300, kind="dashed"),
             Frame("query", "kiro_query_frame", 20, 370, 960, 500, kind="dashed"),
         ),
         boxes=(Box("mcp", "kiro_mcp", 340, 510, 200, 80),),
-        notes=(Note("notes", "kiro_notes_rag", 40, 920, 430, 150),),
+        notes=(Note("notes", "kiro_notes_rag", 40, 920, 430, 280),),
         nodes=(
             Node("ingest_fsx", "fsx_ontap", "kiro_fsx", 60, 120),
             Node("ingest_s3ap", "s3_access_point", "kiro_s3ap", 305, 130),
@@ -5044,20 +5129,65 @@ def _kiro_rag_sync_and_query() -> Diagram:
             Node("local_fsx", "fsx_ontap", "kiro_fsx", 745, 750),
         ),
         edges=(
-            Edge("e_ingest_1", "ingest_fsx", "ingest_s3ap", "kiro_s3_api"),
-            Edge("e_ingest_2", "ingest_s3ap", "ingest_bedrock", "kiro_sync"),
-            Edge("e_ingest_3", "ingest_bedrock", "ingest_vector", "kiro_local_index"),
-            Edge("e_query_mcp", "query_crew", "mcp", "kiro_mcp_call"),
-            Edge("e_query_bedrock", "mcp", "query_bedrock", "kiro_retrieve", both=True),
+            Edge(
+                "e_ingest_1",
+                "ingest_fsx",
+                "ingest_s3ap",
+                "kiro_s3_api",
+                label_offset=(0, -30),
+            ),
+            Edge(
+                "e_ingest_2",
+                "ingest_s3ap",
+                "ingest_bedrock",
+                "kiro_sync",
+                label_offset=(0, -30),
+            ),
+            Edge(
+                "e_ingest_3",
+                "ingest_bedrock",
+                "ingest_vector",
+                "kiro_local_index",
+                label_offset=(0, -30),
+            ),
+            Edge(
+                "e_query_mcp",
+                "query_crew",
+                "mcp",
+                "kiro_mcp_call",
+                label_offset=(0, -30),
+            ),
+            Edge(
+                "e_query_bedrock",
+                "mcp",
+                "query_bedrock",
+                "kiro_retrieve",
+                both=True,
+                label_offset=(0, -30),
+            ),
             Edge(
                 "e_query_vector",
                 "query_bedrock",
                 "query_vector",
                 "kiro_retrieve",
                 both=True,
+                label_offset=(0, -30),
             ),
-            Edge("e_local_index", "local_cli", "local_disk", "kiro_local_index"),
-            Edge("e_local_folder", "local_disk", "local_fsx", "kiro_folder", both=True),
+            Edge(
+                "e_local_index",
+                "local_cli",
+                "local_disk",
+                "kiro_local_index",
+                label_offset=(0, -30),
+            ),
+            Edge(
+                "e_local_folder",
+                "local_disk",
+                "local_fsx",
+                "kiro_folder",
+                both=True,
+                label_offset=(0, -35),
+            ),
         ),
     )
 
@@ -5346,7 +5476,16 @@ def render(
         )
 
     lines += ["      </root>", "    </mxGraphModel>", "  </diagram>", "</mxfile>", ""]
-    return "\n".join(lines)
+    xml = "\n".join(lines)
+    if diagram.name.startswith("kiro-"):
+        # The Kiro figures are read in the documentation column. Their lanes are spaced for an
+        # 18px body and a 20px frame title; the rest of the repository keeps the shared 16/18.
+        xml = re.sub(
+            r"fontSize=(\d+)",
+            lambda match: f"fontSize={int(match.group(1)) + 2}",
+            xml,
+        )
+    return xml
 
 
 # --- checking ------------------------------------------------------------------------------------
