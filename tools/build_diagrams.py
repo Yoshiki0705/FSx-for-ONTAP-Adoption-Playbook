@@ -396,6 +396,9 @@ def nested_frame_style(kind: str, p: Palette, indent: int) -> str:
         "cloud": (p.cloud_stroke, 1, ""),
         "cluster": (p.cluster_stroke, 3, ""),
         "gcnv": (p.gcnv_stroke, 3, ""),
+        # An on-premises ONTAP cluster has no cloud-vendor colour, so it takes the neutral frame
+        # grey at the cluster's line weight.
+        "onprem": (p.frame_stroke, 3, ""),
         "svm": (p.svm_stroke, 2, "dashed=1;dashPattern=2 4;"),
     }[kind]
     return (
@@ -1342,26 +1345,6 @@ LABELS: dict[str, dict[str, str]] = {
     # --- ai-hpc-cross-cloud-mobility ------------------------------------------------------------
     # Reuses the GCNV/FSx mobility framing of the gcp-fsx figures, lifted to the cross-cloud
     # analytics context: write path local, cross-cloud dependency on the read side.
-    "onprem_ontap_origin": {
-        "ja": "オンプレミスの NetApp ONTAP<br>（Origin）",
-        "en": "On-premises NetApp ONTAP<br>(Origin)",
-    },
-    "onprem_ontap_source": {
-        "ja": "オンプレミスの NetApp ONTAP<br>（SnapMirror 元）",
-        "en": "On-premises NetApp ONTAP<br>(SnapMirror source)",
-    },
-    "fsx_cache_read": {
-        "ja": "Amazon FSx for NetApp ONTAP<br>（Cache。NFS / SMB で読む）",
-        "en": "Amazon FSx for NetApp ONTAP<br>(Cache, read over NFS / SMB)",
-    },
-    "fsx_dest_read": {
-        "ja": "Amazon FSx for NetApp ONTAP<br>（SnapMirror の宛先）",
-        "en": "Amazon FSx for NetApp ONTAP<br>(SnapMirror destination)",
-    },
-    "s3_access_point_analytics": {
-        "ja": "Amazon S3 Access Points<br>（分析基盤が S3 API で読む）",
-        "en": "Amazon S3 Access Points<br>(analytics reads over the S3 API)",
-    },
     "flexcache_fetch": {
         "ja": "FlexCache<br>（必要分を取得）",
         "en": "FlexCache<br>(fetch on demand)",
@@ -1372,43 +1355,52 @@ LABELS: dict[str, dict[str, str]] = {
     },
     "serve_s3": {
         "ja": "break せず<br>S3 API で読む",
-        "en": "read over S3 API,<br>no break",
+        "en": "S3 API read,<br>no break",
     },
     "flexcache_row_frame": {
-        "ja": "読み取りを近づける: FlexCache（Cache に S3 Access Points は付けられない）",
-        "en": "Bring reads closer: FlexCache (no S3 Access Point on a Cache)",
+        "ja": "読み取りを近づける: FlexCache（Cache に S3 Access Points は付けられない）※1 ※2",
+        "en": "Bring reads closer: FlexCache (no S3 Access Point on a Cache) *1 *2",
     },
     "snapmirror_row_frame": {
-        "ja": "S3 API で読ませる: SnapMirror の宛先に S3 Access Points",
-        "en": "Serve over S3: S3 Access Point on a SnapMirror destination",
+        "ja": "S3 API で読ませる: SnapMirror の宛先に S3 Access Points ※1",
+        "en": "Serve over S3: S3 Access Point on a SnapMirror destination *1",
     },
     "crosscloud_frame": {
-        "ja": "他クラウドの ONTAP サービスとの FlexCache",
-        "en": "FlexCache with a non-AWS ONTAP service",
+        "ja": "他クラウドの ONTAP サービスとの FlexCache ※3",
+        "en": "FlexCache with a non-AWS ONTAP service *3",
     },
-    "fsx_origin_crosscloud": {
-        "ja": "Amazon FSx for NetApp ONTAP<br>（Origin）",
-        "en": "Amazon FSx for NetApp ONTAP<br>(Origin)",
+    "mob_onprem_cluster": {
+        "ja": "NetApp ONTAP<br>（クラスタ）",
+        "en": "NetApp ONTAP<br>(cluster)",
     },
-    "gcnv_cache": {
-        "ja": "Google Cloud NetApp Volumes<br>（ONTAP モード、Cache）",
-        "en": "Google Cloud NetApp Volumes<br>(ONTAP mode, Cache)",
+    "mob_fsx_title": {
+        "ja": "Amazon FSx for<br>NetApp ONTAP",
+        "en": "Amazon FSx for<br>NetApp ONTAP",
     },
-    "flexcache_gcnv_once": {
-        "ja": "FlexCache<br>（VPN 経由、実機 1 回）",
-        "en": "FlexCache<br>(over VPN, tested once)",
+    "mob_vol_src": {
+        "ja": "ボリューム<br>（SnapMirror 元）",
+        "en": "Volume<br>(SnapMirror source)",
     },
-    "gcnv_origin": {
-        "ja": "Google Cloud NetApp Volumes<br>（ONTAP モード、Origin）",
-        "en": "Google Cloud NetApp Volumes<br>(ONTAP mode, Origin)",
+    "mob_vol_dst": {
+        "ja": "ボリューム<br>（SnapMirror の宛先）",
+        "en": "Volume<br>(SnapMirror destination)",
     },
-    "fsx_cache_crosscloud": {
-        "ja": "Amazon FSx for NetApp ONTAP<br>（Cache。NFS で読む）",
-        "en": "Amazon FSx for NetApp ONTAP<br>(Cache, read over NFS)",
+    "mob_vol_cache_files": {
+        "ja": "ボリューム（Cache）<br>NFS / SMB で読む",
+        "en": "Volume (Cache)<br>read over NFS / SMB",
     },
-    "flexcache_gcnv_origin_once": {
-        "ja": "FlexCache<br>（VPN 経由、NFS で実機 1 回）",
-        "en": "FlexCache<br>(over VPN, NFS, tested once)",
+    "mob_vol_cache_nfs": {
+        "ja": "ボリューム（Cache）<br>NFS で読む",
+        "en": "Volume (Cache)<br>read over NFS",
+    },
+    "mob_ap": {"ja": "Amazon S3<br>Access Points", "en": "Amazon S3<br>Access Points"},
+    "mob_flex_a": {
+        "ja": "FlexCache（VPN 経由）<br>実機で 3 日、各 1 回",
+        "en": "FlexCache (over VPN)<br>real system, 3 days, once each",
+    },
+    "mob_flex_b": {
+        "ja": "FlexCache（VPN 経由、NFS）<br>実機で 1 回",
+        "en": "FlexCache (over VPN, NFS)<br>real system, once",
     },
     "crosscloud_open": {
         "ja": "線を引かない向き: Azure NetApp Files との FlexCache（実機の公開記録なし）",
@@ -1422,9 +1414,9 @@ LABELS: dict[str, dict[str, str]] = {
             "※2 FlexCache の Cache は S3 Access Points を付けられない<br>"
             "S3 API で読ませるなら SnapMirror の宛先を使う。<br>"
             "※3 他クラウドとの線は、実機で測った向きだけ<br>"
-            "FSx for ONTAP を Origin、GCNV を Cache とする向きは 3 日（各 1 回）、"
-            "GCNV を Origin、FSx for ONTAP を Cache とする向きは NFS で 1 回、HA VPN 経由で測った。"
-            "Azure NetApp Files との FlexCache は公式ドキュメントに記載はあるが、実機の公開記録がなく、線を引いていない。"
+            "どちらも HA VPN 経由。FSx for ONTAP を Origin、GCNV を Cache とする向きは 3 日、各 1 回。"
+            "<br>GCNV を Origin、FSx for ONTAP を Cache とする向きは NFS で 1 回。<br>"
+            "Azure NetApp Files との FlexCache は公式ドキュメントに記載はあるが、実機の公開記録がなく、線を引いていない。<br>"
             "ネットワーク到達性と FlexCache の成立は別の問い。"
         ),
         "en": (
@@ -1434,10 +1426,11 @@ LABELS: dict[str, dict[str, str]] = {
             "*2 A FlexCache Cache cannot take an S3 Access Point<br>"
             "To serve over the S3 API, use a SnapMirror destination.<br>"
             "*3 A line to a non-AWS service only where it was tested<br>"
-            "FSx for ONTAP as Origin and GCNV as Cache was tested on three days (once each), "
-            "and GCNV as Origin with FSx for ONTAP as Cache was tested once over NFS, both over HA VPN. "
+            "Both over HA VPN. FSx for ONTAP as Origin and GCNV as Cache: 3 days, once each. "
+            "GCNV as Origin and FSx for ONTAP as Cache: once, over NFS.<br>"
             "FlexCache with Azure NetApp Files is documented by the vendors with no published test record, "
-            "so no line is drawn. Reachability is not a working FlexCache."
+            "so no line is drawn.<br>"
+            "Reachability is not a working FlexCache."
         ),
     },
     # --- third-generation file systems (fsx-third-generation-overview) ---
@@ -2638,92 +2631,139 @@ def _genomics_data_layers() -> Diagram:
     )
 
 
+def _mob_side(
+    pid: str,
+    cloud: str,
+    cluster: str,
+    x: int,
+    y: int,
+    vol_label: str,
+    *,
+    width: int = 290,
+) -> tuple[tuple[Group, ...], tuple[Frame, ...], tuple[Node, ...]]:
+    """One ONTAP system drawn the way the cross-cloud figures draw it: cloud or site, then the
+    cluster, then the SVM, then the volume the FlexCache or SnapMirror line lands on.
+    `cloud` is aws, onprem or gcp; `cluster` is fsx, onprem or gcnv. `x` and `y` are the cloud
+    frame's top left. The cluster badge straddles the cluster frame's top left corner, below the
+    cloud's own title. LIFs are left out: this figure is about which volume talks to which, and the
+    peering figures draw the LIFs.
+    """
+    height = 295
+    cy = y + 60
+    if cloud == "aws":
+        groups = (Group(f"{pid}_cloud", "aws_cloud", x, y, width, height),)
+        frames: tuple[Frame, ...] = ()
+    elif cloud == "onprem":
+        groups = (
+            Group(
+                f"{pid}_cloud",
+                "ems_onprem",
+                x,
+                y,
+                width,
+                height,
+                gr_icon="group_corporate_data_center",
+            ),
+        )
+        frames = ()
+    else:
+        groups = ()
+        frames = (
+            Frame(f"{pid}_cloud", "cc_gcp_frame", x, y, width, height, kind="cloud"),
+        )
+    title, kind, badge, badge_dy, indent = {
+        "fsx": ("mob_fsx_title", "cluster", "fsx_ontap", 22, 100),
+        "gcnv": ("cc_gcnv_title", "gcnv", "gcp_storage", 22, 100),
+        "onprem": ("mob_onprem_cluster", "onprem", "servers", 24, 70),
+    }[cluster]
+    cluster_w = 260  # the cloud may be wider (S3 Access Points sits beside the cluster)
+    svm_w = cluster_w - 30
+    frames += (
+        Frame(
+            f"{pid}_cluster",
+            title,
+            x + 15,
+            cy,
+            cluster_w,
+            223,
+            kind=kind,
+            indent=indent,
+        ),
+        Frame(f"{pid}_svm", "cc_svm", x + 30, cy + 76, svm_w, 135, kind="svm"),
+    )
+    nodes = (
+        Node(f"{pid}_badge", badge, "", x + 25, cy - badge_dy),
+        Node(f"{pid}_vol", "disk", vol_label, x + 30 + (svm_w - 48) // 2, cy + 112),
+    )
+    return groups, frames, nodes
+
+
+def _mob_edge(cid: str, source: str, target: str, label: str, dx: int = 0) -> Edge:
+    """A straight run between two volumes on one horizontal, label above the line."""
+    return Edge(
+        cid,
+        source,
+        target,
+        label,
+        exit_at=(1.0, 0.5),
+        entry_at=(0.0, 0.5),
+        label_offset=(dx, -28),
+    )
+
+
 def _crosscloud_mobility() -> Diagram:
     """Cross-cloud data mobility: write path local, cross dependency on the read side.
-
     Two rows, both drawn only from what is documented. Top: on-premises ONTAP as Origin, FSx for
     ONTAP as Cache (FlexCache); the Cache is read over NFS / SMB and an S3 Access Point cannot be
-    attached to it, so no S3 edge leaves it. Bottom: on-premises ONTAP replicated by SnapMirror to
+    attached to it, so no S3 edge leaves it. Middle: on-premises ONTAP replicated by SnapMirror to
     FSx for ONTAP, whose destination volume can be read over the S3 API through an S3 Access
     Point without a break.
-
-    A non-AWS ONTAP service gets one edge: FSx for ONTAP as Origin and Google Cloud NetApp
-    Volumes as Cache, which a Spoke measured once over HA VPN. The edge style is the preset arrow
-    like every other edge (a different dash would be a second meaning carried by line style), so
-    the label and note 3 say "tested once". The other directions are documented by the vendors
-    with no test record, so they get no line.
+    A non-AWS ONTAP service gets one edge per measured direction, each drawn between the two
+    volumes: FSx for ONTAP as Origin and Google Cloud NetApp Volumes as Cache (three days, once
+    each), and GCNV as Origin with FSx for ONTAP as Cache (once, over NFS), both over HA VPN. The
+    second sits on its own row with the clouds swapped, because every edge in a figure advances
+    rightwards. The edge style is the preset arrow like every other edge (a different dash would be
+    a second meaning carried by line style), so the label and note 3 carry "once". The other
+    directions are documented by the vendors with no test record, so they get no line.
     """
+    lx, rx = 45, 625
+    r1, r2, r3 = 30, 415, 800
+    parts = (
+        _mob_side("o1", "onprem", "onprem", lx, r1 + 45, "cc_vol_origin"),
+        _mob_side("a1", "aws", "fsx", rx, r1 + 45, "mob_vol_cache_files"),
+        _mob_side("o2", "onprem", "onprem", lx, r2 + 45, "mob_vol_src"),
+        _mob_side("a2", "aws", "fsx", 435, r2 + 45, "mob_vol_dst", width=480),
+        _mob_side("a3", "aws", "fsx", lx, r3 + 45, "cc_vol_origin"),
+        _mob_side("g3", "gcp", "gcnv", rx, r3 + 45, "cc_vol_cache"),
+        _mob_side("g4", "gcp", "gcnv", lx, r3 + 360, "cc_vol_origin"),
+        _mob_side("a4", "aws", "fsx", rx, r3 + 360, "mob_vol_cache_nfs"),
+    )
+    groups = tuple(g for p in parts for g in p[0])
+    side_frames = tuple(f for p in parts for f in p[1])
+    nodes = tuple(n for p in parts for n in p[2])
+    ap_y = r2 + 45 + 60 + 112
     return Diagram(
+        dark_plate=_CC_DARK_PLATE,
         name="ai-hpc-cross-cloud-mobility",
         diagram_id="ai-hpc-cross-cloud-mobility",
         width=960,
-        height=1250,
+        height=1865,
+        groups=groups,
         frames=(
-            Frame("fc_row", "flexcache_row_frame", 30, 30, 900, 230),
-            Frame("sm_row", "snapmirror_row_frame", 30, 290, 900, 230),
-            Frame("crosscloud", "crosscloud_frame", 30, 550, 900, 440),
+            Frame("fc_row", "flexcache_row_frame", 30, r1, 900, 355),
+            Frame("sm_row", "snapmirror_row_frame", 30, r2, 900, 355),
+            Frame("crosscloud", "crosscloud_frame", 30, r3, 900, 754),
+            *side_frames,
         ),
-        boxes=(
-            Box("onprem_fc", "onprem_ontap_origin", 60, 100, 200, 80),
-            Box("onprem_sm", "onprem_ontap_source", 60, 360, 200, 80),
-            Box("gcnv", "gcnv_cache", 560, 610, 300, 80),
-            Box("gcnv_o", "gcnv_origin", 60, 770, 300, 80),
-            Box("open", "crosscloud_open", 60, 910, 840, 64),
-        ),
-        notes=(Note("notes", "mobility_notes", 30, 1030, 900, 190),),
-        nodes=(
-            Node("fsx_cache", "fsx_ontap", "fsx_cache_read", 420, 100),
-            Node("fsx_dest", "fsx_ontap", "fsx_dest_read", 420, 360),
-            Node("ap", "s3_access_point", "s3_access_point_analytics", 700, 376),
-            Node("fsx_origin", "fsx_ontap", "fsx_origin_crosscloud", 130, 610),
-            Node("fsx_cache2", "fsx_ontap", "fsx_cache_crosscloud", 700, 770),
-        ),
+        boxes=(Box("open", "crosscloud_open", 60, r3 + 675, 840, 64),),
+        notes=(Note("notes", "mobility_notes", 30, 1584, 900, 250),),
+        nodes=(*nodes, Node("ap", "s3_access_point", "mob_ap", 830, ap_y)),
         edges=(
-            Edge(
-                "e1",
-                "onprem_fc",
-                "fsx_cache",
-                "flexcache_fetch",
-                exit_at=(1.0, 0.5),
-                entry_at=(0.0, 0.5),
-                label_offset=(0, -28),
-            ),
-            Edge(
-                "e2",
-                "onprem_sm",
-                "fsx_dest",
-                "snapmirror_replicate",
-                exit_at=(1.0, 0.5),
-                entry_at=(0.0, 0.5),
-                label_offset=(0, -28),
-            ),
-            Edge(
-                "e3",
-                "fsx_dest",
-                "ap",
-                "serve_s3",
-                exit_at=(1.0, 0.5),
-                entry_at=(0.0, 0.5),
-                label_offset=(0, -28),
-            ),
-            Edge(
-                "e4",
-                "fsx_origin",
-                "gcnv",
-                "flexcache_gcnv_once",
-                exit_at=(1.0, 0.5),
-                entry_at=(0.0, 0.5),
-                label_offset=(0, -28),
-            ),
-            Edge(
-                "e5",
-                "gcnv_o",
-                "fsx_cache2",
-                "flexcache_gcnv_origin_once",
-                exit_at=(1.0, 0.5),
-                entry_at=(0.0, 0.5),
-                label_offset=(0, -28),
-            ),
+            _mob_edge("e1", "o1_vol", "a1_vol", "flexcache_fetch"),
+            _mob_edge("e2", "o2_vol", "a2_vol", "snapmirror_replicate"),
+            _mob_edge("e3", "a2_vol", "ap", "serve_s3", dx=53),
+            _mob_edge("e4", "a3_vol", "g3_vol", "mob_flex_a"),
+            _mob_edge("e5", "g4_vol", "a4_vol", "mob_flex_b"),
         ),
     )
 

@@ -19,18 +19,18 @@ For FlexCache with FSx for ONTAP as the origin and GCNV (ONTAP mode) as the cach
 
 On 2026-12-18, the same layout (FSx for ONTAP as the origin, GCNV as the cache) was measured with newer ONTAP versions (FSx for ONTAP 9.19.1P4D3, GCNV 9.19.1P5; on 2026-12-17 it was FSx for ONTAP 9.18.1P6). Each item was observed once. The findings are the four points below. Dates are Japan time, and the measurement behind the fourth point was made in the 0:00 hour of 2026-12-19 (2026-12-18 in UTC). Conditions and numbers are in [FlexCache measurement results](#flexcache-measurement-results).
 
-- The extra spread of about one second in cache SMB waits is explained by the Linux SMB client (cifs.ko) asking the server about a name that does not exist only once per second. The spread disappeared when the wait method changed, so it is not a delay in how the cache shows the data. How this separates from the delay incurred on the ONTAP CIFS server side is in the 2026-12-19 measurement below.
+- The extra spread of about one second in cache SMB waits is explained by the Linux SMB client (cifs.ko) asking the server about a name that does not exist only once per second. The spread disappeared when the wait method changed, so it is not a delay in how the cache shows the data. How this separates from server-side latency (which includes the network round trip and ONTAP processing) is in the 2026-12-19 measurement below.
 - A write-back cache did not shorten write time when writing new 64 B files one at a time. The p50 until fsync (the OS call that commits written data to storage) returned was about 2 times that of a write-around cache.
 - The AWS-side cluster peer and SVM peer could be created through the AWS API, the console, and CloudFormation, and each paired with GCNV. No ONTAP CLI was used for the AWS-side creation.
 - The only path that could create an unauthenticated cluster peer was the ONTAP CLI (`-no-authentication true`). While such a peer remained, the ONTAP policy could not be set back to require authentication.
 
 On 2026-12-19, the same layout was measured for the six points below (each item observed once; dates and times are Japan time). Conditions and numbers are in [FlexCache measurement results](#flexcache-measurement-results).
 
-- An authenticated cluster peer could be created through the AWS API, the console, and CloudFormation. On the GCNV side, ONTAP REST created it, while `cluster peer create` through the CLI proxy ended with `Interrupted` in about 2 seconds. The AWS API returned available after 4 minutes 22 seconds to 12 minutes 19 seconds, which was 3 to 12 minutes later than ONTAP.
+- An authenticated cluster peer could be created through the AWS API, the console, and CloudFormation. On the GCNV side, ONTAP REST created it, while `cluster peer create` through the CLI proxy ended with `Interrupted` in about 2 seconds. The AWS API returned available 4 minutes 22 seconds to 12 minutes 19 seconds after the AWS side was created. ONTAP showed Available / ok at the check 8 to 12 seconds after the GCNV side was created, so measured from the GCNV-side creation the AWS API took 2 minutes 28 seconds to 11 minutes 20 seconds (one run each).
 - One cold NFS read on the cache is 9 RPCs, and their response times total p50 18.30 ms (64 B, concurrency 1, n=30, `actimeo=0`).
 - With GCNV as the origin and FSx for ONTAP as the cache over NFS (64 B, concurrency 1, n=30), a write to the origin became readable on the cache at p50 49.5 ms.
 - With the SVMs of FSx for ONTAP and GCNV joined to AWS Managed Microsoft AD, the cache and the origin could be mounted over SMB with both NTLMv2 and Kerberos. The interval of about one second stayed the same when the authentication method changed.
-- Over SMB, the about one second appeared in client-side latency (the delay incurred on the client side). Server-side latency (the delay incurred on the ONTAP CIFS server side) for a response to a name that does not exist was p50 0.39 ms (cache, n=30).
+- Over SMB, the about one second appeared in client-side latency (the waiting inside the client between receiving a response and sending the next request). Server-side latency (the time from sending a request to receiving its response, excluding waiting inside the client; it includes the network round trip and ONTAP processing) for a request for a name that does not exist was p50 0.39 ms (cache, n=30).
 - Reads of 10,000 files of 4 KiB were capped in some conditions by the IOPS limit (1,024) of the GCNV pool, so files/s on the cache is not a limit of FlexCache itself. The same procedure with the limit raised to 8,192 IOPS removed the cap.
 
 In this document, a LIF is a logical network interface that an SVM or cluster exposes in ONTAP.
@@ -133,7 +133,7 @@ This confirms that an SVM peer and a SnapMirror relationship exist. The `Unavail
 | Direction (origin → cache) | Status | Basis and scope |
 |---|---|---|
 | FSx for ONTAP → GCNV (ONTAP mode) | One real-system measurement per condition | [Verification record](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/1fe6d7c60c75a11b565f763b685570fb3dca7aa3/docs/en/verification/flexcache-gcnv-data-path.md) in S3-Burst-on-ONTAP-Files. Measured on 2026-12-17, 2026-12-18, and 2026-12-19 over HA VPN (the ONTAP version and the pool performance setting may differ between days; the conditions are under [FlexCache measurement results](#flexcache-measurement-results)). Each is a single observation |
-| GCNV (ONTAP mode) → FSx for ONTAP | `documented` (NFS only, measured once on real systems) | GCNV's public documentation (read 2026-11-03). On real systems, the S3-Burst-on-ONTAP-Files [verification record](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/1fe6d7c60c75a11b565f763b685570fb3dca7aa3/docs/en/verification/flexcache-gcnv-data-path.md) measured NFS once on 2026-12-19 (64 B, concurrency 1, n=30; [Write time with GCNV as the origin](#write-time-with-gcnv-as-the-origin)). SMB and SnapMirror stay open |
+| GCNV (ONTAP mode) → FSx for ONTAP | `documented`, plus one NFS run on real systems (2026-12-19) | GCNV's public documentation (read 2026-11-03). On real systems, the S3-Burst-on-ONTAP-Files [verification record](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/1fe6d7c60c75a11b565f763b685570fb3dca7aa3/docs/en/verification/flexcache-gcnv-data-path.md) measured NFS once on 2026-12-19 (64 B, concurrency 1, n=30; [Write time with GCNV as the origin](#write-time-with-gcnv-as-the-origin)). SMB and SnapMirror stay open |
 
 ### Direction-specific FlexCache diagrams
 
@@ -185,7 +185,7 @@ There are three paths for creating the FSx for ONTAP-side cluster peer and SVM p
 
 | Path | Input and call | Until the cluster peer is available | From the accept on the GCNV side until the SVM peer is PEERED |
 |---|---|---|---|
-| AWS API (boto3) | The call returned in 0.3 seconds. Creating an SVM peer before a cluster peer exists returned a synchronous BadRequest | About 10 minutes from creation | After the accept at 16:41 Japan time, the 16:43 check showed INITIATED and the 16:46 check showed PEERED (checks were made to the minute, so it became PEERED between 16:43 and 16:46) |
+| AWS API (boto3) | The call returned in 0.3 seconds. Creating an SVM peer before a cluster peer exists returned a synchronous BadRequest | About 10 minutes from creation | The 16:43 check, 1 minute 24 seconds after the accept at 16:41:36 Japan time, showed INITIATED, and the 16:46 check, 4 minutes 24 seconds after it, showed PEERED (checks were made to the minute, so it became PEERED between 16:43 and 16:46) |
 | Console | Three input fields. There is no `AllowedSvmMode` field, and the value after creation was ALL. Missing input produced a per-field message. A failure after creation showed only a red flash message | About 3 minutes 49 seconds | 47 seconds |
 | CloudFormation | The second attempt, after creating the GCNV-side cluster peer first, succeeded in 52 seconds. The first attempt, without it, left SvmPeer in CREATE_FAILED (`(no access)`) and rolled back | Within 70 seconds | About 5 minutes |
 
@@ -349,7 +349,7 @@ As a control that bypasses the cache, writing with `smbclient put` and waiting o
 
 For traffic, opening a name that does not exist for 10 seconds made about 1 million opens, and CREATE in `/proc/fs/cifs/Stats` rose by 10 (once per second). tcpdump over the same interval showed 31 lines. One open took about 9 µs, so it is not waiting for a server response.
 
-The spread is explained by cifs.ko (the Linux SMB client) asking the server about a name that does not exist only once per second. The same spread appeared in the control that bypasses the cache, and disappeared when the wait method changed. The Origin and the Cache are both ONTAP CIFS servers, so this control, which changes only the wait method, cannot separate server-side latency (the delay incurred on the ONTAP CIFS server side) from client-side latency (the delay incurred on the client side). The separation in the packets of 2026-12-19 is in [Where the delay occurs](#where-the-delay-occurs). In upstream Linux v6.1, `cifs_d_revalidate` in `fs/cifs/dir.c` revalidates a name that does not exist (a negative dentry) at a fixed 1 second and does not consult `actimeo` (the source was read on 2026-12-18). The VM kernel is Debian 6.1.0-58, and its difference from this source was not checked. A p50 of about 500 ms is half of the 1-second cycle. Across the 30 trials, the wait rose by about 43 ms per trial and wrapped around near 1 second. The writer's cycle (about 3.04 seconds) leaves a remainder of about 0.04 seconds against the waiter's cycle (1 second), so the phase shifts a little each trial, which is consistent with this pattern. The writer's cycle was not changed to confirm this. When the wait used `listdir` or `smbclient`, the cache showed the write in tens of milliseconds.
+The spread is explained by cifs.ko (the Linux SMB client) asking the server about a name that does not exist only once per second. The same spread appeared in the control that bypasses the cache, and disappeared when the wait method changed. The Origin and the Cache are both ONTAP CIFS servers, so this control, which changes only the wait method, cannot separate server-side latency from client-side latency. The separation in the packets of 2026-12-19 is in [Where the delay occurs](#where-the-delay-occurs). In upstream Linux v6.1, `cifs_d_revalidate` in `fs/cifs/dir.c` revalidates a name that does not exist (a negative dentry) at a fixed 1 second and does not consult `actimeo` (the source was read on 2026-12-18). The VM kernel is Debian 6.1.0-58, and its difference from this source was not checked. A p50 of about 500 ms is half of the 1-second cycle. Across the 30 trials, the wait rose by about 43 ms per trial and wrapped around near 1 second. The writer's cycle (about 3.04 seconds) leaves a remainder of about 0.04 seconds against the waiter's cycle (1 second), so the phase shifts a little each trial, which is consistent with this pattern. The writer's cycle was not changed to confirm this. When the wait used `listdir` or `smbclient`, the cache showed the write in tens of milliseconds.
 
 #### Round-trip time
 
@@ -380,7 +380,7 @@ Conditions (2026-12-19, Japan time): FSx for ONTAP 9.19.1P4D3 and GCNV 9.19.1P5,
 - Creating an `AWS::FSx::ClusterPeer` with the same `PeerAddresses` while one peer existed ended in CREATE_FAILED in 4 seconds. The existing peer was not affected.
 - The secret had a policy that allowed `secretsmanager:GetSecretValue` to `fsx.amazonaws.com` with an `aws:SourceAccount` condition. The behavior without the policy was not tried.
 - For the SVM peer (created from the FSx for ONTAP side), ONTAP showed peered about 6 seconds after `vserver peer accept` on the GCNV side. The AWS API returned PEERED about 13 minutes 40 seconds and about 10 minutes 54 seconds after the accept (checked at 10-second intervals, once each).
-- What is shown: an authenticated cluster peer could be created through all three paths, and the state in AWS lagged ONTAP by 3 to 12 minutes. What is not shown: the cause of the lag, and the times in other Regions.
+- What is shown: an authenticated cluster peer could be created through all three paths, and the state in the AWS API became available 2 minutes 28 seconds to 11 minutes 20 seconds after the GCNV side was created, after ONTAP already showed Available / ok. What is not shown: the cause of the lag, and the times in other Regions.
 
 #### RPC breakdown of an NFS read
 
@@ -434,7 +434,7 @@ The p50 (ms) of the detection time on the cache is as follows.
 
 Conditions (13:22:52 to 13:32 on 2026-12-19): n=30 per condition, one run. The origin is an NTFS volume on FSx for ONTAP (workgroup CIFS server), and the cache is a FlexCache on GCNV (security style ntfs, workgroup CIFS). From the VM, cifs.ko (`vers=3.0,cache=none`) was used, and the writer wrote 64 B at 3-second intervals. SMB2 was analyzed with `tcpdump` (`tcp port 445`) and `tshark`.
 
-The delay was split in two. Server-side latency (the delay incurred on the ONTAP CIFS server side) is the time from an SMB2 request to its response, and it includes the processing of the ONTAP CIFS server and the network round trip. Client-side latency (the delay incurred on the client side) is the interval from a response to the next request, which is the waiting incurred in cifs.ko, smbclient, and Python on the VM.
+The delay was split in two. Server-side latency is the time, at the packet capture point on the VM, from sending an SMB2 request to receiving its response, excluding waiting inside the client. It includes the network round trip and the processing of the ONTAP CIFS server. Client-side latency is the waiting inside the client between receiving a response and sending the next request, incurred in cifs.ko, smbclient, and Python on the VM. This capture separates those two. It does not separate the network round trip from ONTAP processing inside server-side latency.
 
 | Condition | Request | server-side latency p50 / p95 (ms) | client-side latency p50 / p95 (ms) | Count |
 |---|---|---|---|---|
@@ -444,7 +444,7 @@ The delay was split in two. Server-side latency (the delay incurred on the ONTAP
 | Origin (a) | CREATE returned NOT_FOUND | 3.56 / 3.75 | 986.6 / 1181.8 (69 over 100 ms) | 81 |
 
 - In (a) on the cache, the response to a CREATE for a name that was not found was short at p50 0.39 ms, and then about 1 second (p50 1,003 ms) passed before cifs.ko issued the next request. During that time no request was sent to the ONTAP CIFS server. The about one second appeared in client-side latency, not in server-side latency.
-- Server-side latency of NOT_FOUND was shorter on the cache (p50 0.39 ms) than on the origin (p50 3.56 ms). The VM is in the same Google Cloud Region as the cache, and the origin is beyond the VPN, which matches the difference in round-trip time.
+- Server-side latency of NOT_FOUND was shorter on the cache (p50 0.39 ms) than on the origin (p50 3.56 ms). The VM is in the same Google Cloud Region as the cache, and the origin is beyond the VPN, which matches the difference in round-trip time (the gap is about 3.2 ms). No measurement split server-side latency into the round trip and ONTAP processing, so the whole gap cannot be attributed to the round trip.
 - Server-side latency of a successful CREATE on the cache (the first one after a write) was p50 13.12 ms. It is presumed to include the time the cache took to query the origin, but the traffic between the cache and the origin is not visible from the VM, so this is not confirmed.
 - Whether the interval of about one second comes from `actimeo` was not confirmed, because `actimeo` was not changed in this capture (on 2026-12-18 it did not change with `actimeo=0` and others).
 
@@ -492,7 +492,7 @@ The sources are the NetApp FlexCache [overview](https://docs.netapp.com/us-en/on
 
 ### What FlexCache testing did not measure
 
-None of the measurements of 2026-12-17, 2026-12-18, and 2026-12-19 covered the following items. The classification column states whether the reason is time or being out of scope.
+None of the measurements of 2026-12-17, 2026-12-18, and 2026-12-19 covered the following items. The classification column states whether the reason is technical difficulty, time, or being out of scope.
 
 | Item | Reason class | Note |
 |---|---|---|
