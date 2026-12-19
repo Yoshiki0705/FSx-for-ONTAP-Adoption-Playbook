@@ -75,6 +75,12 @@ lang: ja
 | azure-finops | https://learn.microsoft.com/azure/cost-management-billing/finops/ | 2026-11-09 | 90 | Microsoft の FinOps ガイダンス（中立性のための対等な一次情報） |
 | google-cloud-finops | https://cloud.google.com/architecture/framework/cost-optimization | 2026-11-09 | 90 | Google Cloud のコスト最適化ガイダンス（中立性のための対等な一次情報） |
 | s3-intelligent-tiering-tiers | https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html | 2026-11-24 | 30 | S3 Intelligent-Tiering の層の定義と、層へ移ったオブジェクトを FSx for ONTAP の S3 Access Points へサーバー側のコピーで戻せるか。確認日は Issue #435〜#437（2026-12-24、2027-02-22、2027-05-23）。確認したら結果を `s3-access-points-server-side-copy-use-cases.md` とブログの記事に反映し、次の確認日までの日数をこの行に入れる |
+| kiro-mcp | https://kiro.dev/docs/mcp/ | 2026-12-19 | 30 | Kiro IDE／CLI／Web／Mobile の local stdio・remote MCP、OAuth、設定同期。Kiro シリーズの対応表と設定例に影響する変更 |
+| kiro-powers | https://kiro.dev/docs/powers.md | 2026-12-19 | 30 | Kiro Powers の対応サーフェス、MCP／Skills の配布、remote MCP の OAuth。FSx for ONTAP 向け MCP サーバーの配布方法に影響する変更 |
+| kiro-crew-knowledge | https://kiro.dev/docs/crew/features/knowledge/ | 2026-12-19 | 30 | Kiro Crew のローカル Knowledge、Bedrock Knowledge Base source、profile／region 制約、live retrieval の仕様 |
+| kiro-vpc-endpoints | https://kiro.dev/docs/privacy-and-security/vpc-endpoints.md | 2026-12-19 | 30 | Kiro API への PrivateLink のサービス名、対応リージョン、オンプレミス経路。Kiro シリーズの閉域設計に影響する変更 |
+| kiro-cloud-sessions-vpc | https://kiro.dev/docs/cloud-sessions/vpc.md | 2026-12-19 | 30 | cloud sessions から利用者の VPC への VPC connection のプラン、profile、リージョン、サブネット、セキュリティグループ条件 |
+| fsx-ontap-bedrock-rag-tutorial | https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/tutorial-build-rag-with-bedrock.html | 2026-12-19 | 30 | FSx for ONTAP S3 Access Points を Bedrock Knowledge Bases のデータソースにする手順、NetworkOrigin、同期 API、Knowledge Base の種類 |
 
 <!-- source-freshness:end -->
 <!-- markdownlint-enable MD034 -->

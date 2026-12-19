@@ -554,6 +554,8 @@ lang: ja
 | `docs/en/reference/file-protocol-resource-map.md` | `S3-Burst-on-ONTAP-Files` | `docs/ja/verification/perf-matrix-results.md` | `この 1 点を根拠に本番構成を` | `retraction` | 同上（EN 版） |
 | `docs/en/reference/file-protocol-resource-map.md` | `S3-Burst-on-ONTAP-Files` | `docs/ja/verification/protocol-matrix-efs-vs-ontap.md` | `v4.0 でも 16 本開き` | `retraction` | 同上（EN 版） |
 | `docs/en/reference/file-protocol-resource-map.md` | `S3-Burst-on-ONTAP-Files` | `docs/ja/verification-status.md` | `これは既定値での上限で、ファイルシステムの上限ではない` | `retraction` | 同上（EN 版） |
+| `docs/ja/reference/decision-trees/ai-agent-service-data-access.md` | `FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns` | `patterns/mcp/claude-desktop/README.md` | `設定ファイルの場所と書式だけを公式ドキュメントで確認しています` | `retraction` | Claude Desktop の MCP ページが、設定書式と FSx for ONTAP との実行確認を分けている根拠。選定表でも設定書式と実行結果を分ける |
+| `docs/ja/reference/decision-trees/ai-agent-service-data-access.md` | `FSx-for-ONTAP-Agentic-Access-Aware-RAG` | `docs/mcp-external-tool-selection.md` | `「読み取りだけのツール」でも、検索語や URL といった引数は社外へ出ます` | `retraction` | MCP サーバーの供給元とツール選定の参照先。読み取り専用でも引数が社外へ出るという観点を、選定ツリーの MCP セキュリティから辿れるようにする |
 <!-- cross-repo-table:end -->
 
 ---

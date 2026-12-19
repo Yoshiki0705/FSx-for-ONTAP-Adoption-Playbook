@@ -141,6 +141,18 @@ ICONS = {
         "Architecture-Service-Icons_{d}/Arch_Artificial-Intelligence/64/"
         "Arch_Amazon-Bedrock-AgentCore_64.svg"
     ),
+    "bedrock": (
+        "Architecture-Service-Icons_{d}/Arch_Artificial-Intelligence/64/"
+        "Arch_Amazon-Bedrock_64.svg"
+    ),
+    "privatelink": (
+        "Architecture-Service-Icons_{d}/Arch_Networking-Content-Delivery/64/"
+        "Arch_AWS-PrivateLink_64.svg"
+    ),
+    "vpc_endpoints": (
+        "Resource-Icons_{d}/Res_Networking-Content-Delivery/"
+        "Res_Amazon-VPC_Endpoints_48.svg"
+    ),
     # S3 Files ships as a storage resource icon only, with no Light/Dark variant (like S3 Tables).
     "s3_files": "Resource-Icons_{d}/Res_Storage/Res_Amazon-Simple-Storage-Service_S3-Files_48.svg",
     "step_functions": (
@@ -238,6 +250,9 @@ ICON_SIZE = {
     "s3": 80,
     "s3_tables": 48,
     "agentcore": 80,
+    "bedrock": 80,
+    "privatelink": 80,
+    "vpc_endpoints": 48,
     "secrets_manager": 80,
     "s3_access_point": 48,
     "s3_files": 48,
@@ -444,6 +459,135 @@ def edge_style(ink: str, background: str) -> str:
 # titles, resource descriptions, the footnote — is localized.
 LABELS: dict[str, dict[str, str]] = {
     "aws_cloud": {"ja": "AWS Cloud", "en": "AWS Cloud"},
+    # --- Kiro-series FSx for ONTAP connectivity figures ---
+    "kiro_user": {"ja": "利用者", "en": "User"},
+    "kiro_local_clients": {
+        "ja": "Kiro IDE / Kiro CLI<br>Kiro for VS Code",
+        "en": "Kiro IDE / Kiro CLI<br>Kiro for VS Code",
+    },
+    "kiro_web_box": {
+        "ja": "Kiro Web / Kiro Mobile<br>cloud session",
+        "en": "Kiro Web / Kiro Mobile<br>cloud session",
+    },
+    "kiro_crew": {"ja": "Kiro Crew<br>Gateway", "en": "Kiro Crew<br>Gateway"},
+    "kiro_mcp": {
+        "ja": "MCP サーバー<br>stdio / Streamable HTTP",
+        "en": "MCP server<br>stdio / Streamable HTTP",
+    },
+    "kiro_mount": {"ja": "NFS / SMB<br>マウント", "en": "NFS / SMB<br>mount"},
+    "kiro_local_knowledge": {
+        "ja": "ローカル Knowledge<br>Kiro CLI / Kiro Crew",
+        "en": "Local Knowledge<br>Kiro CLI / Kiro Crew",
+    },
+    "kiro_fsx": {
+        "ja": "Amazon FSx for<br>NetApp ONTAP",
+        "en": "Amazon FSx for<br>NetApp ONTAP",
+    },
+    "kiro_s3ap": {"ja": "S3 Access Points", "en": "S3 Access Points"},
+    "kiro_ontap_api": {"ja": "ONTAP REST API", "en": "ONTAP REST API"},
+    "kiro_bedrock": {
+        "ja": "Amazon Bedrock<br>(Knowledge Bases)",
+        "en": "Amazon Bedrock<br>(Knowledge Bases)",
+    },
+    "kiro_vector": {
+        "ja": "Amazon S3<br>(vector store)",
+        "en": "Amazon S3<br>(vector store)",
+    },
+    "kiro_file_tools": {"ja": "ファイルツール", "en": "File tools"},
+    "kiro_powers_note": {
+        "ja": "Kiro Powers: MCP サーバー / Skills / 有効化コンテキストの配布",
+        "en": "Kiro Powers: distribute MCP servers, Skills, and activation context",
+    },
+    "kiro_mcp_call": {"ja": "MCP", "en": "MCP"},
+    "kiro_nfs_smb": {"ja": "NFS / SMB", "en": "NFS / SMB"},
+    "kiro_s3_api": {"ja": "S3 API", "en": "S3 API"},
+    "kiro_ontap_rest": {"ja": "ONTAP REST", "en": "ONTAP REST"},
+    "kiro_sync": {"ja": "同期", "en": "Sync"},
+    "kiro_retrieve": {"ja": "Retrieve", "en": "Retrieve"},
+    "kiro_local_index": {"ja": "ローカル索引", "en": "Local index"},
+    "kiro_folder": {"ja": "マウント済みフォルダ", "en": "Mounted folder"},
+    "kiro_ec2": {
+        "ja": "Amazon EC2<br>(Kiro Remote SSH host)",
+        "en": "Amazon EC2<br>(Kiro Remote SSH host)",
+    },
+    "kiro_privatelink": {
+        "ja": "AWS PrivateLink<br>(Kiro API)",
+        "en": "AWS PrivateLink<br>(Kiro API)",
+    },
+    "kiro_api_call": {"ja": "Kiro API", "en": "Kiro API"},
+    "kiro_bedrock_privatelink": {
+        "ja": "Amazon Bedrock<br>(PrivateLink)",
+        "en": "Amazon Bedrock<br>(PrivateLink)",
+    },
+    "kiro_bedrock_runtime": {
+        "ja": "Bedrock Runtime<br>(PrivateLink)",
+        "en": "Bedrock Runtime<br>(PrivateLink)",
+    },
+    "kiro_vpc": {"ja": "VPC", "en": "VPC"},
+    "kiro_private_subnet": {"ja": "プライベートサブネット", "en": "Private subnet"},
+    "kiro_vpc_endpoint": {
+        "ja": "Amazon VPC<br>Endpoint (S3 Gateway)",
+        "en": "Amazon VPC<br>Endpoint (S3 Gateway)",
+    },
+    "kiro_ssh": {"ja": "SSH / SSM ProxyCommand", "en": "SSH / SSM ProxyCommand"},
+    "kiro_vpc_connection": {
+        "ja": "VPC connection<br>network interface",
+        "en": "VPC connection<br>network interface",
+    },
+    "kiro_cloud_sandbox": {
+        "ja": "Kiro cloud sandbox<br>(managed)",
+        "en": "Kiro cloud sandbox<br>(managed)",
+    },
+    "kiro_cloud_tools": {
+        "ja": "MCP / AWS CLI / SDK",
+        "en": "MCP / AWS CLI / SDK",
+    },
+    "kiro_https": {"ja": "HTTPS / cloud session", "en": "HTTPS / cloud session"},
+    "kiro_remote_private": {
+        "ja": "VPC 内の private resource",
+        "en": "Private resources in the VPC",
+    },
+    "kiro_ingest_frame": {"ja": "取り込み", "en": "Ingestion"},
+    "kiro_query_frame": {"ja": "検索", "en": "Query"},
+    "kiro_disk": {"ja": "ローカル索引<br>(disk)", "en": "Local index<br>(disk)"},
+    "kiro_notes_private": {
+        "ja": (
+            "<b>補足</b><br><br>"
+            "<b>※1 Kiro API PrivateLink</b><br>us-east-1 / eu-central-1 /<br>GovCloud。ap-northeast-1 の<br>サービス名は列挙されていない<br><br>"
+            "<b>※2 通信の方向</b><br>PrivateLink は VPC から<br>Kiro API へ。cloud sessions の<br>VPC connection は<br>sandbox から VPC へ"
+        ),
+        "en": (
+            "<b>Notes</b><br><br>"
+            "<b>*1 Kiro API PrivateLink</b><br>us-east-1 / eu-central-1 /<br>GovCloud. No ap-northeast-1<br>service name is listed<br><br>"
+            "<b>*2 Direction</b><br>PrivateLink: VPC to Kiro API.<br>Cloud-session VPC connection:<br>sandbox to the VPC"
+        ),
+    },
+    "kiro_notes_cloud": {
+        "ja": (
+            "<b>補足</b><br>"
+            "<b>※ Enterprise / IAM Identity Center / Controls</b><br>"
+            "us-east-1 の Kiro profile と<br>同一リージョンの VPC。<br>"
+            "FSx 固有のマウント手順は<br>別途確認"
+        ),
+        "en": (
+            "<b>Notes</b><br>"
+            "<b>* Enterprise / IAM Identity Center / Controls</b><br>"
+            "A us-east-1 Kiro profile and<br>a VPC in the same Region.<br>"
+            "FSx mount steps are<br>a separate check"
+        ),
+    },
+    "kiro_notes_rag": {
+        "ja": (
+            "<b>補足</b><br><br>"
+            "<b>※1 取り込み</b><br>公式の FSx for ONTAP RAG<br>チュートリアルは Internet<br>network origin が前提<br><br>"
+            "<b>※2 派生データ</b><br>正本の移動が不要でも、<br>本文・チャンク・埋め込み・<br>索引の権限と保持は別に設計"
+        ),
+        "en": (
+            "<b>Notes</b><br><br>"
+            "<b>*1 Ingestion</b><br>The FSx for ONTAP RAG tutorial<br>requires an Internet network origin<br><br>"
+            "<b>*2 Derived data</b><br>Even with no source move,<br>design permissions and retention for<br>text, chunks, embeddings, and indexes"
+        ),
+    },
     # --- FSLogix profiles on two managed file servers (vdi-fslogix-file-servers) ---
     "vdi_pc": {"ja": "Amazon EC2<br>（利用者の PC）", "en": "Amazon EC2<br>(user PC)"},
     "vdi_rdsh": {
@@ -4705,6 +4849,219 @@ def _cc_smb_read_methods() -> Diagram:
     )
 
 
+def _kiro_series_connectivity() -> Diagram:
+    """Kiro surfaces and the four ways they reach FSx for ONTAP data.
+
+    Four horizontal lanes keep every edge on a single row. An earlier version stacked
+    shared targets in one column, and the exported image showed long edges crossing
+    unrelated boxes. Repetition is the cheaper fix: each lane repeats the small
+    target it needs instead of routing a line through another lane.
+    """
+    return Diagram(
+        name="kiro-series-connectivity",
+        diagram_id="kiro-series-connectivity",
+        width=900,
+        height=1040,
+        boxes=(
+            Box("lane1_mcp", "kiro_mcp", 350, 90, 200, 70),
+            Box("lane2_knowledge", "kiro_local_knowledge", 350, 300, 200, 70),
+            Box("lane2_mount", "kiro_mount", 600, 300, 180, 70),
+            Box("lane3_web", "kiro_web_box", 40, 510, 210, 70),
+            Box("lane3_mcp", "kiro_mcp", 350, 510, 200, 70),
+            Box("lane4_mcp", "kiro_mcp", 350, 720, 200, 70),
+            Box("powers", "kiro_powers_note", 40, 930, 800, 60),
+        ),
+        nodes=(
+            Node("lane1_user", "user", "kiro_user", 40, 100),
+            Node("lane1_clients", "client", "kiro_local_clients", 150, 100),
+            Node("lane1_s3ap", "s3_access_point", "kiro_s3ap", 615, 105),
+            Node("lane1_fsx", "fsx_ontap", "kiro_fsx", 780, 90),
+            Node("lane2_crew", "server", "kiro_crew", 45, 315),
+            Node("lane2_fsx", "fsx_ontap", "kiro_fsx", 780, 300),
+            Node("lane3_s3ap", "s3_access_point", "kiro_s3ap", 615, 525),
+            Node("lane3_fsx", "fsx_ontap", "kiro_fsx", 780, 510),
+            Node("lane4_crew", "server", "kiro_crew", 45, 735),
+            Node("lane4_bedrock", "bedrock", "kiro_bedrock", 615, 720),
+            Node("lane4_vector", "s3", "kiro_vector", 780, 735),
+        ),
+        edges=(
+            Edge("lane1_user_clients", "lane1_user", "lane1_clients", plain=True),
+            Edge("e_lane1_mcp", "lane1_clients", "lane1_mcp", "kiro_mcp_call"),
+            Edge("lane1_s3", "lane1_mcp", "lane1_s3ap", "kiro_s3_api", both=True),
+            Edge("lane1_attach", "lane1_s3ap", "lane1_fsx", plain=True),
+            Edge("lane2_folder", "lane2_crew", "lane2_knowledge", "kiro_folder"),
+            Edge("lane2_index", "lane2_knowledge", "lane2_mount", "kiro_local_index"),
+            Edge(
+                "e_lane2_mount",
+                "lane2_mount",
+                "lane2_fsx",
+                "kiro_nfs_smb",
+                both=True,
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+            ),
+            Edge("e_lane3_mcp", "lane3_web", "lane3_mcp", "kiro_mcp_call"),
+            Edge("lane3_s3", "lane3_mcp", "lane3_s3ap", "kiro_s3_api", both=True),
+            Edge("lane3_attach", "lane3_s3ap", "lane3_fsx", plain=True),
+            Edge("e_lane4_mcp", "lane4_crew", "lane4_mcp", "kiro_mcp_call"),
+            Edge(
+                "lane4_retrieve",
+                "lane4_mcp",
+                "lane4_bedrock",
+                "kiro_retrieve",
+                both=True,
+            ),
+            Edge(
+                "lane4_index",
+                "lane4_bedrock",
+                "lane4_vector",
+                "kiro_retrieve",
+                both=True,
+            ),
+        ),
+    )
+
+
+def _kiro_remote_ssh_private_paths() -> Diagram:
+    """Remote SSH execution, private FSx for ONTAP access, and Kiro/Bedrock PrivateLink."""
+    return Diagram(
+        name="kiro-remote-ssh-private-paths",
+        diagram_id="kiro-remote-ssh-private-paths",
+        width=900,
+        height=1000,
+        frames=(
+            Frame("vpc", "kiro_vpc", 230, 60, 640, 900, kind="cloud"),
+            Frame("subnet", "kiro_private_subnet", 260, 140, 580, 760),
+        ),
+        boxes=(),
+        notes=(Note("notes", "kiro_notes_private", 40, 540, 260, 300),),
+        nodes=(
+            Node("remote", "client", "kiro_local_clients", 45, 180),
+            Node("ec2", "ec2", "kiro_ec2", 310, 230),
+            Node("fsx", "fsx_ontap", "kiro_fsx", 660, 610),
+            Node("s3ap", "s3_access_point", "kiro_s3ap", 320, 560),
+            Node("privatelink", "privatelink", "kiro_privatelink", 660, 310),
+            Node("bedrock", "bedrock", "kiro_bedrock_privatelink", 660, 420),
+        ),
+        edges=(
+            Edge("e_ssh", "remote", "ec2", "kiro_ssh"),
+            Edge(
+                "e_ec2_fsx",
+                "ec2",
+                "fsx",
+                "kiro_nfs_smb",
+                both=True,
+                points=((600, 270), (600, 610)),
+            ),
+            Edge("e_ec2_s3ap", "ec2", "s3ap", "kiro_s3_api", both=True),
+            Edge("e_s3ap_fsx", "s3ap", "fsx", plain=True),
+            Edge(
+                "e_ec2_privatelink",
+                "ec2",
+                "privatelink",
+                "kiro_api_call",
+                label_offset=(0, 25),
+            ),
+            Edge(
+                "e_ec2_bedrock",
+                "ec2",
+                "bedrock",
+                "kiro_bedrock_runtime",
+                points=((580, 270), (580, 420)),
+            ),
+        ),
+    )
+
+
+def _kiro_cloud_session_vpc() -> Diagram:
+    """Kiro Web/Mobile cloud sandbox reaching a customer VPC through a VPC connection."""
+    return Diagram(
+        name="kiro-cloud-session-vpc",
+        diagram_id="kiro-cloud-session-vpc",
+        width=900,
+        height=860,
+        frames=(
+            Frame("sandbox", "kiro_cloud_sandbox", 230, 60, 300, 240, kind="dashed"),
+            Frame("vpc", "kiro_vpc", 600, 40, 270, 700, kind="cloud"),
+            Frame("subnet", "kiro_private_subnet", 625, 120, 235, 560),
+        ),
+        boxes=(
+            Box("cloud_tools", "kiro_cloud_tools", 270, 160, 220, 70),
+            Box("vpc_connection", "kiro_vpc_connection", 635, 190, 190, 80),
+        ),
+        notes=(Note("notes", "kiro_notes_cloud", 40, 400, 420, 210),),
+        nodes=(
+            Node("user", "user", "kiro_user", 50, 100),
+            Node("fsx", "fsx_ontap", "kiro_fsx", 700, 390),
+            Node("s3ap", "s3_access_point", "kiro_s3ap", 810, 610),
+        ),
+        edges=(
+            Edge(
+                "e_user_cloud",
+                "user",
+                "sandbox",
+                "kiro_https",
+                label_offset=(80, -30),
+            ),
+            Edge("e_tools_vpc", "cloud_tools", "vpc_connection", "kiro_vpc_connection"),
+            Edge("e_vpc_fsx", "vpc_connection", "fsx", "kiro_nfs_smb", both=True),
+            Edge(
+                "e_vpc_s3ap",
+                "vpc_connection",
+                "s3ap",
+                "kiro_s3_api",
+                both=True,
+                points=((820, 230), (820, 610)),
+            ),
+            Edge("e_s3ap_fsx", "fsx", "s3ap", plain=True),
+        ),
+    )
+
+
+def _kiro_rag_sync_and_query() -> Diagram:
+    """Bedrock Knowledge Bases ingestion, live retrieval, and local Knowledge."""
+    return Diagram(
+        name="kiro-rag-sync-and-query",
+        diagram_id="kiro-rag-sync-and-query",
+        width=1000,
+        height=1100,
+        frames=(
+            Frame("ingest", "kiro_ingest_frame", 20, 30, 960, 300, kind="dashed"),
+            Frame("query", "kiro_query_frame", 20, 370, 960, 500, kind="dashed"),
+        ),
+        boxes=(Box("mcp", "kiro_mcp", 340, 510, 200, 80),),
+        notes=(Note("notes", "kiro_notes_rag", 40, 920, 430, 150),),
+        nodes=(
+            Node("ingest_fsx", "fsx_ontap", "kiro_fsx", 60, 120),
+            Node("ingest_s3ap", "s3_access_point", "kiro_s3ap", 305, 130),
+            Node("ingest_bedrock", "bedrock", "kiro_bedrock", 545, 120),
+            Node("ingest_vector", "s3", "kiro_vector", 800, 120),
+            Node("query_crew", "server", "kiro_crew", 55, 530),
+            Node("query_bedrock", "bedrock", "kiro_bedrock", 625, 510),
+            Node("query_vector", "s3", "kiro_vector", 825, 510),
+            Node("local_cli", "client", "kiro_local_clients", 55, 760),
+            Node("local_disk", "disk", "kiro_disk", 405, 760),
+            Node("local_fsx", "fsx_ontap", "kiro_fsx", 745, 750),
+        ),
+        edges=(
+            Edge("e_ingest_1", "ingest_fsx", "ingest_s3ap", "kiro_s3_api"),
+            Edge("e_ingest_2", "ingest_s3ap", "ingest_bedrock", "kiro_sync"),
+            Edge("e_ingest_3", "ingest_bedrock", "ingest_vector", "kiro_local_index"),
+            Edge("e_query_mcp", "query_crew", "mcp", "kiro_mcp_call"),
+            Edge("e_query_bedrock", "mcp", "query_bedrock", "kiro_retrieve", both=True),
+            Edge(
+                "e_query_vector",
+                "query_bedrock",
+                "query_vector",
+                "kiro_retrieve",
+                both=True,
+            ),
+            Edge("e_local_index", "local_cli", "local_disk", "kiro_local_index"),
+            Edge("e_local_folder", "local_disk", "local_fsx", "kiro_folder", both=True),
+        ),
+    )
+
+
 DIAGRAMS = (
     _backup_copy(),
     _qos_two_plane(),
@@ -4739,6 +5096,10 @@ DIAGRAMS = (
     _cc_peering_layers(),
     _cc_data_paths(),
     _cc_smb_read_methods(),
+    _kiro_series_connectivity(),
+    _kiro_remote_ssh_private_paths(),
+    _kiro_cloud_session_vpc(),
+    _kiro_rag_sync_and_query(),
 )
 
 

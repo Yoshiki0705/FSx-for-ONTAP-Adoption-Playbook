@@ -33,7 +33,7 @@ PS_PATHS := examples scripts tools
 # Every directory holding tests. A tests/ directory that is not listed here runs
 # nowhere: not locally, not in CI, and only when someone remembers a command from a
 # README. scripts/tests/test_test_discovery.py fails when one is missing.
-TEST_DIRS := scripts/tests automation/ontap-ops/tests
+TEST_DIRS := scripts/tests automation/ontap-ops/tests automation/kiro-fsx-mcp/tests
 
 help: ## Show available targets
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) \
