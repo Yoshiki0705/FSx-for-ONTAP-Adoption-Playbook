@@ -3,9 +3,10 @@
 
 The other diagram gates read style and direction. This one reads the geometry a reader sees:
 
-* label ink over another label or an icon
+* label ink over another label, an icon, or another cell's border
 * an edge path through an icon or another cell's label
 * box/note text that no longer fits inside its own rectangle
+* unrelated connector paths sharing a segment or crossing
 
 It reads only committed .drawio and .svg files, so `make all` needs neither the icon package nor
 the draw.io CLI. Label images are larger than the words inside them, and frame titles are exported
@@ -243,6 +244,7 @@ class Item:
 class DrawioMeta:
     edges: set[str]
     vertex_styles: dict[str, str]
+    endpoints: dict[str, tuple[str, str]]
 
 
 @dataclass(frozen=True)
@@ -269,14 +271,16 @@ def _cell_id(element: ET.Element, parents: dict[ET.Element, ET.Element]) -> str:
 def _drawio_meta(path: Path) -> DrawioMeta:
     root = ET.parse(path).getroot()
     edges: set[str] = set()
+    endpoints: dict[str, tuple[str, str]] = {}
     styles: dict[str, str] = {}
     for cell in root.iter("mxCell"):
         cell_id = cell.get("id", "")
         if cell.get("edge") == "1":
             edges.add(cell_id)
+            endpoints[cell_id] = (cell.get("source", ""), cell.get("target", ""))
         if cell.get("vertex") == "1":
             styles[cell_id] = cell.get("style", "")
-    return DrawioMeta(edges, styles)
+    return DrawioMeta(edges, styles, endpoints)
 
 
 def _svg_items(root: ET.Element) -> list[Item]:
@@ -409,6 +413,37 @@ def _path_hits_box(data: str, box: Box) -> bool:
     return any(_segment_hits_box(a, b, box) for a, b in itertools.pairwise(points))
 
 
+def _orientation(
+    a: tuple[float, float], b: tuple[float, float], c: tuple[float, float]
+) -> float:
+    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+
+def _segment_relation(
+    a: tuple[float, float],
+    b: tuple[float, float],
+    c: tuple[float, float],
+    d: tuple[float, float],
+) -> str | None:
+    """Return 'overlap' for shared length, 'cross' for a proper crossing, else None."""
+    o1 = _orientation(a, b, c)
+    o2 = _orientation(a, b, d)
+    o3 = _orientation(c, d, a)
+    o4 = _orientation(c, d, b)
+    if o1 == 0 and o2 == 0 and o3 == 0 and o4 == 0:
+        # Collinear: compare projections on the longer axis.
+        if abs(b[0] - a[0]) >= abs(b[1] - a[1]):
+            low = max(min(a[0], b[0]), min(c[0], d[0]))
+            high = min(max(a[0], b[0]), max(c[0], d[0]))
+        else:
+            low = max(min(a[1], b[1]), min(c[1], d[1]))
+            high = min(max(a[1], b[1]), max(c[1], d[1]))
+        return "overlap" if high - low > 1 else None
+    if o1 * o2 < 0 and o3 * o4 < 0:
+        return "cross"
+    return None
+
+
 def _is_box_or_note(style: str) -> bool:
     if "shape=image" in style or "shape=mxgraph.aws4.group" in style:
         return False
@@ -500,6 +535,56 @@ def check_file(svg_path: Path, drawio_path: Path) -> list[Finding]:
                     )
                 )
 
+    # Connector-to-connector collisions. A shared source point is fine; a shared segment or a
+    # proper crossing is not. Fan-out edges need separate corridors.
+    edge_segments: list[
+        tuple[str, list[tuple[tuple[float, float], tuple[float, float]]]]
+    ] = []
+    for edge_cell, data in paths:
+        points = _path_points(data)
+        segments = [
+            (a, b)
+            for a, b in itertools.pairwise(points)
+            if abs(b[0] - a[0]) + abs(b[1] - a[1]) >= 20
+        ]
+        if segments:
+            edge_segments.append((edge_cell, segments))
+    reported_pairs: set[tuple[str, str]] = set()
+    for index, (first_cell, first_segments) in enumerate(edge_segments):
+        for second_cell, second_segments in edge_segments[index + 1 :]:
+            if first_cell == second_cell:
+                continue
+            first_ends = set(meta.endpoints.get(first_cell, ("", "")))
+            second_ends = set(meta.endpoints.get(second_cell, ("", "")))
+            if first_ends & second_ends:
+                # Fan-out and fan-in share a terminal. Their common trunk is intentional; only
+                # unrelated connectors must avoid one another.
+                continue
+            pair = (first_cell, second_cell)
+            if pair in reported_pairs:
+                continue
+            relation = None
+            for a, b in first_segments:
+                for c, d in second_segments:
+                    relation = _segment_relation(a, b, c, d)
+                    if relation:
+                        break
+                if relation:
+                    break
+            if relation:
+                reported_pairs.add(pair)
+                findings.append(
+                    Finding(
+                        svg_path,
+                        "edge-overlap" if relation == "overlap" else "edge-crossing",
+                        first_cell,
+                        second_cell,
+                        "connector paths share a segment"
+                        if relation == "overlap"
+                        else "connector paths cross",
+                    )
+                )
+
     # Text must stay inside a box/note rectangle. Icon labels belong below their icons and are not
     # checked here.
     rects = _svg_rects(root)
@@ -534,6 +619,38 @@ def check_file(svg_path: Path, drawio_path: Path) -> list[Finding]:
                     f"label ink exceeds its box by {max(overflow):.1f}px",
                 )
             )
+
+    # A label must not sit on another cell's border. Frame titles are exported at the full frame
+    # width, so the ink bounds are used here too. This is the check that catches a connector label
+    # parked on a VPC border or a box label touching an adjacent frame.
+    for item in items:
+        if item.kind != "label":
+            continue
+        ink = item.ink_box().inset(1)
+        if ink.w <= 0 or ink.h <= 0:
+            continue
+        for other_cell, rect in rects.items():
+            if other_cell == item.cell:
+                continue
+            if "shape=image" in meta.vertex_styles.get(other_cell, ""):
+                continue
+            borders = (
+                Box(rect.x, rect.y, rect.w, 2),
+                Box(rect.x, rect.bottom - 2, rect.w, 2),
+                Box(rect.x, rect.y, 2, rect.h),
+                Box(rect.right - 2, rect.y, 2, rect.h),
+            )
+            if any(ink.intersects(border) for border in borders):
+                findings.append(
+                    Finding(
+                        svg_path,
+                        "border-label",
+                        item.cell,
+                        other_cell,
+                        "label ink crosses another cell's border",
+                    )
+                )
+                break
     return findings
 
 
@@ -552,7 +669,9 @@ def _self_test() -> int:
 <mxCell id="0"/><mxCell id="1" parent="0"/>
 <mxCell id="a" value="A" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="0" y="0" width="40" height="40" as="geometry"/></mxCell>
 <mxCell id="b" value="B" style="shape=image;" vertex="1" parent="1"><mxGeometry x="0" y="0" width="40" height="40" as="geometry"/></mxCell>
-<mxCell id="e" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="frame" value="" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="35" y="0" width="40" height="40" as="geometry"/></mxCell>
+<mxCell id="e" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="a" target="b"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="f" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="c" target="d"><mxGeometry relative="1" as="geometry"/></mxCell>
 </root></mxGraphModel></diagram></mxfile>""",
             encoding="utf-8",
         )
@@ -568,8 +687,10 @@ def _self_test() -> int:
 <defs><symbol id="label" viewBox="0 0 1 1"><image width="1" height="1" xlink:href="{href}"/></symbol>
 <symbol id="icon" viewBox="0 0 1 1"><image width="1" height="1" xlink:href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiPjxyZWN0IHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9ImJsYWNrIi8+PC9zdmc+"/></symbol></defs>
 <g data-cell-id="a"><rect x="0" y="0" width="40" height="40"/><image x="30" y="30" width="20" height="20" xlink:href="{href}"/></g>
-<g data-cell-id="b"><use x="15" y="15" width="20" height="20" href="#icon"/></g>
+<g data-cell-id="b"><rect x="35" y="0" width="40" height="40"/><use x="15" y="15" width="20" height="20" href="#icon"/></g>
+<g data-cell-id="frame"><rect x="35" y="0" width="40" height="40"/></g>
 <g data-cell-id="e"><path d="M 20 20 L 100 20 L 100 40 L 0 40"/></g>
+<g data-cell-id="f"><path d="M 20 20 L 60 20 L 60 80"/></g>
 </svg>""",
             encoding="utf-8",
         )
@@ -586,6 +707,18 @@ def _self_test() -> int:
         if "edge-label" not in categories:
             print(
                 "diagram-overlaps: selftest missed edge/label collision",
+                file=sys.stderr,
+            )
+            return 1
+        if "border-label" not in categories:
+            print(
+                "diagram-overlaps: selftest missed border/label collision",
+                file=sys.stderr,
+            )
+            return 1
+        if "edge-overlap" not in categories:
+            print(
+                "diagram-overlaps: selftest missed connector overlap",
                 file=sys.stderr,
             )
             return 1

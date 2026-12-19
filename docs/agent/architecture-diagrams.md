@@ -75,10 +75,17 @@ conditions that `diagram-fonts` and `diagram-flow` do not read:
 | `edge-icon` | An arrow path entering an icon |
 | `edge-label` | An arrow path crossing another cell's label |
 | `text-fit` | Box or note text extending outside its own rectangle |
+| `border-label` | Label ink crossing another cell's frame or box border |
+| `edge-overlap` | Unrelated connector paths sharing a segment |
+| `edge-crossing` | Unrelated connector paths crossing |
 
 An edge label on its own edge is not a finding. That is draw.io's label convention and the edge
 style supplies an opaque background. A service name or another cell's label under an arrow is a
 finding.
+
+Connectors that share a source or target terminal may share a short trunk. Connectors from
+different terminals may not share a segment or cross. This keeps a fan-out readable without
+treating a normal tree-shaped trunk as a collision.
 
 The checker measures the non-background pixels of each embedded PNG. A label's image rectangle is
 larger than its words, and a frame title is exported at the full frame width. Using the image
@@ -89,6 +96,27 @@ finding category and a clean control, and runs before the scan.
 An ad-hoc script that prints collisions but exits 0 is not a gate. A check that runs outside
 `make all` and CI is not a gate either. If a script is used while authoring, its result must be
 promoted into a tracked check before the change is called complete.
+
+## Layout rules adopted from external guidance
+
+The checks above are necessary but not sufficient. The following public guidance is applied when a
+diagram is created or rearranged:
+
+| Source | Rule applied here |
+|---|---|
+| [AWS Builder Center: How to Design Better AWS Architecture Diagrams](https://builder.aws.com/content/3DttzYU07FWj09CqNczGbfSnYF4/how-to-design-better-aws-architecture-diagrams) | Define the audience and scope before drawing. Separate ingestion, processing, persistence, and failure paths into layers. Prefer a top-to-bottom flow and use dashed boundaries instead of adding decorative colour. |
+| [awslabs/diagram-as-code の設計指針](https://github.com/awslabs/diagram-as-code) | Keep the resource hierarchy Canvas → AWS Cloud → Region → VPC → Subnet → Instance. Put external users at the top and internal resources below, group by function or security boundary, and use consistent names. |
+| [draw.io connector updates](https://www.drawio.com/blog/connector-updates/) and [waypoint shape](https://www.drawio.com/docs/manual/shapes/waypoint-shape/) | Route connectors around shapes, not through them. Use waypoints and separate corridors for fan-out instead of stacking connectors on one path. Move connector labels away from shape perimeters. |
+| [C4 model notation](https://c4model.com/diagrams/notation) | Give each diagram a title and a key, use unidirectional labelled relationships, and name the protocol or technology on each relationship. Keep colour meanings consistent. |
+
+For this repository, those rules become four concrete constraints:
+
+1. A label does not sit on a frame or box border, even when the arrow itself must cross that border.
+2. A connector label is not duplicated in an adjacent box. One label carries the meaning.
+3. A fan-out uses separate corridors or a short shared trunk from one terminal. Arrows from
+   different terminals do not share a segment or cross.
+4. A figure that needs more than two lines of text per element is split or moved into the prose
+   table. More detail belongs in a second diagram, not in a smaller font.
 
 Colour, contrast, and effects (gradients, shadows, emoji) are covered in [`visual-design.md`](visual-design.md) (日本語).
 

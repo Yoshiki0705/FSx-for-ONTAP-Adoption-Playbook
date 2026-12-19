@@ -6,13 +6,24 @@
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="e1" value="VPN / BGP" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#FFFFFF;strokeWidth=1;fontSize=16;fontColor=#FFFFFF;labelBackgroundColor=#232F3E;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="gcp_vpn" target="aws_vpn" parent="1">
-          <mxGeometry relative="1" as="geometry" />
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" x="0" y="-20" />
+          </mxGeometry>
         </mxCell>
-        <mxCell id="e2" value="NFS 検証経路" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#FFFFFF;strokeWidth=1;fontSize=16;fontColor=#FFFFFF;labelBackgroundColor=#232F3E;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="gcp_client" target="nfs" parent="1">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#FFFFFF;strokeWidth=1;fontSize=16;fontColor=#FFFFFF;labelBackgroundColor=#232F3E;exitX=0.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1.0;entryDx=0;entryDy=0;" edge="1" source="gcp_client" target="nfs" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="100" y="170" />
+              <mxPoint x="100" y="600" />
+              <mxPoint x="470" y="600" />
+              <mxPoint x="470" y="570" />
+            </Array>
+          </mxGeometry>
         </mxCell>
         <mxCell id="e3" value="NFS / 2049" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#FFFFFF;strokeWidth=1;fontSize=16;fontColor=#FFFFFF;labelBackgroundColor=#232F3E;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="nfs" target="fsx" parent="1">
-          <mxGeometry relative="1" as="geometry" />
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" x="-90" y="-60" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="gcp_cloud" value="Google Cloud" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 4;strokeColor=#B0B8C1;fillColor=none;fontColor=#FFFFFF;fontSize=16;verticalAlign=top;align=center;spacingTop=8;" vertex="1" parent="1">
           <mxGeometry x="30" y="30" width="300" height="700" as="geometry" />
@@ -30,7 +41,7 @@
           <mxGeometry x="350" y="160" width="240" height="82" as="geometry" />
         </mxCell>
         <mxCell id="replication" value="SnapMirror / Reverse Resync / FlexCache&lt;br&gt;方向別の図を参照" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFFFFF;fillColor=none;fontColor=#FFFFFF;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
-          <mxGeometry x="350" y="300" width="240" height="100" as="geometry" />
+          <mxGeometry x="350" y="320" width="240" height="100" as="geometry" />
         </mxCell>
         <mxCell id="nfs" value="NFS 検証経路" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFFFFF;fillColor=none;fontColor=#FFFFFF;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
           <mxGeometry x="350" y="500" width="240" height="70" as="geometry" />

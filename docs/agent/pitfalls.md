@@ -539,7 +539,8 @@ label-to-label rectangles, missing arrows and icons entirely, and its scripts ca
 the commit gate runs.
 
 `make diagram-overlaps` is the tracked replacement. It checks label ink against labels and icons,
-edge paths against icons and other cells' labels, and text fit inside boxes and notes. Its selftest
-covers every finding category and a clean control, and `make test` runs that selftest. The gate
-reads only committed `.drawio` and `.svg` files, so it runs in `make all` and CI without the icon
-package or the draw.io CLI.
+edge paths against icons and other cells' labels, text fit inside boxes and notes, label ink
+against frame or box borders, and connector paths from different terminals against one another.
+Its selftest covers every finding category and a clean control, and `make test` runs that selftest.
+The gate reads only committed `.drawio` and `.svg` files, so it runs in `make all` and CI without
+the icon package or the draw.io CLI.
