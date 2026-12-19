@@ -73,7 +73,7 @@ advanced
 |---|---|---|
 | オンプレミスの NetApp ONTAP → FSx for ONTAP | FlexCache | 公式ドキュメントの記載（[参照した公式ドキュメント](#参照した公式ドキュメント)） |
 | オンプレミスの NetApp ONTAP → FSx for ONTAP | SnapMirror。宛先に S3 Access Points | 公式ドキュメントの記載（[別ノート](serving-a-replication-destination-over-s3.md)） |
-| FSx for ONTAP → GCNV（ONTAP モード） | FlexCache（HA VPN 経由） | 2026-12-17 と 2026-12-18 に実機で各 1 回測定した Spoke の[検証記録](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/fcb52268a8da28bed411bbb90124d6e91455a0b9/docs/ja/verification/flexcache-gcnv-data-path.md)（リンク先の版は 2026-12-17 の分まで）。ONTAP のバージョンが 2 日で違い、それぞれ 1 回の観測であり、一般化しません |
+| FSx for ONTAP → GCNV（ONTAP モード） | FlexCache（HA VPN 経由） | 2026-12-17 と 2026-12-18 に実機で各 1 回測定した Spoke の[検証記録](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/7afd9aa4bb1f13ae884c615256e90b8ed4666bb2/docs/ja/verification/flexcache-gcnv-data-path.md)。ONTAP のバージョンが 2 日で違い、それぞれ 1 回の観測であり、一般化しません |
 | GCNV → FSx for ONTAP、Azure NetApp Files との FlexCache | 線なし | 公式ドキュメントに記載はあるが、実機の公開記録がない |
 
 ---
@@ -103,7 +103,7 @@ advanced
 
 **このリポジトリ（Hub）自体には、実機で再現した記録はありません。** FSx for ONTAP を Origin、GCNV（ONTAP モード）を Cache とする向きの実機の情報は、出所が別の 2 つがあります。
 
-- **このリポジトリが転記している測定記録は、1 つ**です。S3-Burst-on-ONTAP-Files が [`docs/ja/verification/flexcache-gcnv-data-path.md`](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/fcb52268a8da28bed411bbb90124d6e91455a0b9/docs/ja/verification/flexcache-gcnv-data-path.md) に残した、2026-12-17 と 2026-12-18 の測定です（各 1 回。AWS ap-northeast-1 と Google Cloud asia-northeast1、HA VPN。2026-12-17 は NFS・SMB・S3 Access Points、2026-12-18 は write-back、ピアの作成経路、SMB の約 1 秒の原因など）。ONTAP のバージョンが 2 日で違い、この範囲を超えて一般化しません。2026-12-17 の数値は S3-Burst-on-ONTAP-Files の記録を参照してください。2026-12-18 の条件と数値は、[GCNV ⇄ FSx for ONTAP のピアリングとレプリケーションの未解決項目](../../../reference/gcp-to-fsx-ontap-peering-and-replication-open-items.md#flexcache-の測定結果)にあります。
+- **このリポジトリが転記している測定記録は、1 つ**です。S3-Burst-on-ONTAP-Files が [`docs/ja/verification/flexcache-gcnv-data-path.md`](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/7afd9aa4bb1f13ae884c615256e90b8ed4666bb2/docs/ja/verification/flexcache-gcnv-data-path.md) に残した、2026-12-17 と 2026-12-18 の測定です（各 1 回。AWS ap-northeast-1 と Google Cloud asia-northeast1、HA VPN。2026-12-17 は NFS・SMB・S3 Access Points、2026-12-18 は write-back、ピアの作成経路、SMB の約 1 秒の原因など）。ONTAP のバージョンが 2 日で違い、この範囲を超えて一般化しません。2026-12-17 の数値は S3-Burst-on-ONTAP-Files の記録を参照してください。2026-12-18 の条件と数値は、[GCNV ⇄ FSx for ONTAP のピアリングとレプリケーションの未解決項目](../../../reference/gcp-to-fsx-ontap-peering-and-replication-open-items.md#flexcache-の測定結果)にあります。
 - **これとは別に、第三者の記事が 1 つ**あります。ここでの第三者は、このリポジトリの著者以外の人を指します。S3-Burst-on-ONTAP-Files の[確認状況表](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/verification-status.md)は、HA VPN 経由のクラスタ / SVM ピアリング確立・GCNV 側 Cache ボリューム作成・GCE からの NFS 読み取りまでを他プロジェクトで一度観測したと記録しています。このリポジトリは、この観測を再現しておらず、実値も持ちません。
 - 逆向き（GCNV / ANF を Origin）は、確認状況表が「GCNV は条件つきで documented（2026-09-20）。ANF は未確認」と記録しています。
 - GCNV との手順の未解決項目は [GCNV ⇄ FSx for ONTAP のピアリングとレプリケーションの未解決項目](../../../reference/gcp-to-fsx-ontap-peering-and-replication-open-items.md) に整理しています。

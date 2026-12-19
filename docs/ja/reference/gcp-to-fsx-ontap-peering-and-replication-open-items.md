@@ -123,7 +123,7 @@ Expiry predicate: <documented-expiry-field-and-condition>
 
 | 向き（Origin → Cache） | 確認状況 | 根拠と範囲 |
 |---|---|---|
-| FSx for ONTAP → GCNV（ONTAP モード） | 実機で 1 回測定 | S3-Burst-on-ONTAP-Files の[検証記録](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/fcb52268a8da28bed411bbb90124d6e91455a0b9/docs/ja/verification/flexcache-gcnv-data-path.md)。測定日は 2026-12-17 と 2026-12-18（ONTAP のバージョンが 2 日で違う。日付の基準は[FlexCache の測定結果](#flexcache-の測定結果)）、HA VPN 経由。それぞれ 1 回の観測。2026-12-18 の分は、リンク先の版には含まれない |
+| FSx for ONTAP → GCNV（ONTAP モード） | 実機で 1 回測定 | S3-Burst-on-ONTAP-Files の[検証記録](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/7afd9aa4bb1f13ae884c615256e90b8ed4666bb2/docs/ja/verification/flexcache-gcnv-data-path.md)。測定日は 2026-12-17 と 2026-12-18（ONTAP のバージョンが 2 日で違う。日付の基準は[FlexCache の測定結果](#flexcache-の測定結果)）、HA VPN 経由。それぞれ 1 回の観測 |
 | GCNV（ONTAP モード）→ FSx for ONTAP | `documented` | GCNV の公開ドキュメント（2026-11-03 に確認）。実機の記録はなく、open |
 
 ### FlexCache の方向別図
@@ -260,7 +260,7 @@ GCNV で ONTAP モードのプールに write-back の Cache を作るときの�
 
 ### FlexCache の測定結果
 
-転記元は、S3-Burst-on-ONTAP-Files の[検証記録](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/fcb52268a8da28bed411bbb90124d6e91455a0b9/docs/ja/verification/flexcache-gcnv-data-path.md)です。この節の内容は、それぞれ 1 回の観測で、ほかの環境や条件へ一般化しません。この文書の証拠の区分（[証拠ポリシー](../evidence-policy.md)）は `documented` のままで、この節で引き上げません。
+転記元は、S3-Burst-on-ONTAP-Files の[検証記録](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/7afd9aa4bb1f13ae884c615256e90b8ed4666bb2/docs/ja/verification/flexcache-gcnv-data-path.md)です。この節の内容は、それぞれ 1 回の観測で、ほかの環境や条件へ一般化しません。この文書の証拠の区分（[証拠ポリシー](../evidence-policy.md)）は `documented` のままで、この節で引き上げません。
 
 測定環境は、2 日で違います。2026-12-17 の Origin（FSx for ONTAP）は ONTAP 9.18.1P6 です。2026-12-18 は、FSx for ONTAP が ONTAP 9.19.1P4D3、GCNV が 9.19.1P5 です。マウントのオプションを除く環境と条件は、2026-12-17 と同じです。マウントのオプションは、2026-12-17 の分の全体を記録していないため、同じとは言えません。2026-12-18 の SMB のマウントには、`vers=3.0,cache=none` に加えて、`actimeo=1,closetimeo=1,serverino,soft` が既定で付きました。ONTAP のバージョンが違うため、2 日の値は同じ表に並べません。
 

@@ -123,7 +123,7 @@ This confirms that an SVM peer and a SnapMirror relationship exist. The `Unavail
 
 | Direction (origin → cache) | Status | Basis and scope |
 |---|---|---|
-| FSx for ONTAP → GCNV (ONTAP mode) | One real-system measurement | [Verification record](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/fcb52268a8da28bed411bbb90124d6e91455a0b9/docs/en/verification/flexcache-gcnv-data-path.md) in S3-Burst-on-ONTAP-Files. Measured on 2026-12-17 and 2026-12-18 over HA VPN (the ONTAP version differs between the two days; the basis of the dates is under [FlexCache measurement results](#flexcache-measurement-results)). Each is a single observation. The 2026-12-18 results are not in the linked version |
+| FSx for ONTAP → GCNV (ONTAP mode) | One real-system measurement | [Verification record](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/7afd9aa4bb1f13ae884c615256e90b8ed4666bb2/docs/en/verification/flexcache-gcnv-data-path.md) in S3-Burst-on-ONTAP-Files. Measured on 2026-12-17 and 2026-12-18 over HA VPN (the ONTAP version differs between the two days; the basis of the dates is under [FlexCache measurement results](#flexcache-measurement-results)). Each is a single observation |
 | GCNV (ONTAP mode) → FSx for ONTAP | `documented` | GCNV's public documentation (read 2026-11-03). No real-system record, so it stays open |
 
 ### Direction-specific FlexCache diagrams
@@ -260,7 +260,7 @@ Build order for this configuration:
 
 ### FlexCache measurement results
 
-The source is the [verification record](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/fcb52268a8da28bed411bbb90124d6e91455a0b9/docs/en/verification/flexcache-gcnv-data-path.md) in S3-Burst-on-ONTAP-Files. Each result in this section is a single observation and is not generalized to other environments or conditions. This document's evidence tier (see the [evidence policy](../evidence-policy.md)) stays `documented`; this section does not raise it.
+The source is the [verification record](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/7afd9aa4bb1f13ae884c615256e90b8ed4666bb2/docs/en/verification/flexcache-gcnv-data-path.md) in S3-Burst-on-ONTAP-Files. Each result in this section is a single observation and is not generalized to other environments or conditions. This document's evidence tier (see the [evidence policy](../evidence-policy.md)) stays `documented`; this section does not raise it.
 
 The measurement environment differs between the two days. On 2026-12-17, the origin (FSx for ONTAP) ran ONTAP 9.18.1P6. On 2026-12-18, FSx for ONTAP ran ONTAP 9.19.1P4D3 and GCNV ran 9.19.1P5. The environment and conditions other than the mount options were the same as on 2026-12-17. The full mount options of the 2026-12-17 measurement were not recorded, so they cannot be called the same. The 2026-12-18 SMB mount carried `actimeo=1,closetimeo=1,serverino,soft` by default, in addition to `vers=3.0,cache=none`. Because the ONTAP versions differ, values from the two days are not placed in the same table.
 
