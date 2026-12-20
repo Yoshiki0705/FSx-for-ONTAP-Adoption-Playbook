@@ -17,6 +17,7 @@ lang: ja
 <!-- lang-switcher:start -->
 🌐 [日本語](ios-files-app-and-dfs-namespaces.md) | [English](../../../../en/domains/client-access/notes/ios-files-app-and-dfs-namespaces.md) | [🏠 リポジトリトップ](../../../../../README.md)
 <!-- lang-switcher:end -->
+
 ## このノートで学べること
 
 - iPhone のファイル App が DFS のフォルダーの先を開けないこと。サーバー側の記録で、紹介（フォルダーの先の問い合わせ）を出していないことまで確認した。共有への直接接続と、FSx for ONTAP だけの署名付き URL の経路は使える
@@ -135,7 +136,7 @@ Amazon FSx for Windows File Server には、S3 Access Points がありません�
 |---|---|---|
 | 共有へ直接つなぐ手順を案内する | 社内か VPN の中で、閲覧と編集 | DFS の利点（パスにサーバーの引っ越しを出さない）を、端末では使えない。FSx for Windows File Server でも FSx for ONTAP でも使える |
 | S3 Access Points と署名付き URL（認証つきのポータルを含む） | VPN なしで、閲覧が中心 | FSx for ONTAP だけ。ロックがなく上書きされる。端末のポリシーによっては、保存の手順が成り立たない |
-| ファイルサーバーの名前を DNS の別名に統一する | DFS の機能（複数サーバーへの振り分け）を使っていない | Kerberos のサービス名の設定が要る。この検証では確かめていない |
+| ファイルサーバーの名前を DNS の別名に統一する | DFS の機能（複数サーバーへの振り分け）を使っていない | Kerberos のサービス名の設定が要る。FSx for ONTAP の別名への移行は、[別のノート](leaving-dfs-for-direct-share-paths.md)で実測した |
 
 ---
 
@@ -178,5 +179,7 @@ $set = Get-Counter -ListSet 'DFS Namespace Service Referrals'
 このコマンドはカウンターを読むだけで、名前空間にも共有にも変更を加えません。
 
 ## Read next
+
+[DFS の名前空間から FSx for ONTAP の共有への直接パスへ移す手順](leaving-dfs-for-direct-share-paths.md)
 
 [端末から S3 Access Points に届くには何が要るか？](what-an-endpoint-needs-to-reach-s3-access-points.md)

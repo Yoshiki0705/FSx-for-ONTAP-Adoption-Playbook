@@ -35,6 +35,7 @@
 | 6 | 端末から S3 Access Points に届くには何が要るか | [端末から S3 Access Points に届く条件](notes/what-an-endpoint-needs-to-reach-s3-access-points.md) |
 | 7 | ブラウザで見せる経路にはどの選択肢があるか | [エンドユーザーがデータに届く経路は 4 つある](../../playbooks/02-design/notes/how-end-users-reach-the-data.md) |
 | 8 | iPhone のファイル App で DFS の名前空間のフォルダーを開けるか | [iPhone のファイル App は DFS のフォルダーをたどれない](notes/ios-files-app-and-dfs-namespaces.md) |
+| 9 | DFS の名前空間をやめて、SVM の共有を別名の直接のパスで使うにはどうするか | [DFS の名前空間から FSx for ONTAP の共有への直接パスへ移す手順](notes/leaving-dfs-for-direct-share-paths.md) |
 
 ---
 

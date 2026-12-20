@@ -38,6 +38,7 @@ below is a table of contents; this is the entry point.
 | 6 | What an endpoint needs to reach S3 Access Points | [What an endpoint needs to reach S3 Access Points (日本語)](../../../ja/domains/client-access/notes/what-an-endpoint-needs-to-reach-s3-access-points.md) |
 | 7 | Which routes exist for showing data in a browser | [Four routes reach end users (日本語)](../../../ja/playbooks/02-design/notes/how-end-users-reach-the-data.md) |
 | 8 | Can the iPhone Files app open a DFS namespace folder | [The iPhone Files app cannot follow DFS folders](notes/ios-files-app-and-dfs-namespaces.md) |
+| 9 | How do you stop using a DFS namespace and reach an SVM share through an alias path | [Moving from a DFS namespace to direct share paths on FSx for ONTAP](notes/leaving-dfs-for-direct-share-paths.md) |
 
 Notes are written in Japanese, marked (日本語) above, unless an English version is linked. The English tree carries the module hubs.
 
