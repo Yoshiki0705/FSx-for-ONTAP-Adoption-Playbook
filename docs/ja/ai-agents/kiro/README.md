@@ -22,7 +22,7 @@ Kiro IDE、Kiro for VS Code、Kiro CLI、Kiro Web、Kiro Mobile、Kiro Crew か�
 |---|---|
 | Kiro の実行場所、MCP、cloud sessions、PrivateLink、Knowledge の仕様 | Kiro 公式ドキュメント。`documented` |
 | FSx for ONTAP との組み合わせ | 文書化された機能を使った設計。公式の end-to-end 手順という意味ではない |
-| Kiro IDE 1.7.25 の MCP 接続と呼び出し | workspace の MCP 設定を一時追加し、接続ログと `s3ap_list_objects` / `s3ap_get_object_text` / `bedrock_kb_retrieve` の呼び出しを確認。設定は復元済み |
+| Kiro IDE 1.7.25 の MCP 接続と呼び出し | workspace の MCP 設定に追加し、接続ログと `s3ap_list_objects` / `s3ap_get_object_text` / `bedrock_kb_retrieve` の呼び出しを確認 |
 | Kiro CLI 3.13.0 から S3 Access Points と Bedrock Knowledge Bases を呼んだ結果 | 2026-12-19 の検証環境で実行。範囲は[検証結果と対象外の範囲](#検証結果と対象外の範囲)に記載 |
 | Kiro Crew 0.14.3 から MCP と Bedrock Knowledge Base source を使った結果 | 隔離した `KIROCREW_HOME` で Gateway を起動して実行。範囲は同じく検証結果に記載 |
 | Kiro Web の cloud session から S3 Access Points と Bedrock Knowledge Bases を呼んだ結果 | 2026-12-19 の検証環境で、IAM ロールを使って実行。VPC connection を使った閉域経路ではない |
@@ -127,11 +127,11 @@ Kiro Crew / MCP ツール → Knowledge Base を検索
 
 ## 検証結果と対象外の範囲
 
-2026-12-19 に、macOS 上の Kiro IDE 1.7.25、Kiro CLI 3.13.0、Kiro Crew 0.14.3、boto3 1.42.97 を使って確認しました。Kiro IDE では workspace の MCP 設定を一時的に追加し、接続ログを確認したうえで `s3ap_list_objects`、`s3ap_get_object_text`、`bedrock_kb_retrieve` を呼びました。確認後に設定を元へ戻しています。Kiro CLI と Kiro Crew でも同じ MCP サーバーを呼びました。
+2026-12-19 に、macOS 上の Kiro IDE 1.7.25、Kiro CLI 3.13.0、Kiro Crew 0.14.3、boto3 1.42.97 を使って確認しました。Kiro IDE では workspace の MCP 設定を一時的に追加し、接続ログを確認したうえで `s3ap_list_objects`、`s3ap_get_object_text`、`bedrock_kb_retrieve` を呼びました。Kiro CLI と Kiro Crew でも同じ MCP サーバーを呼びました。
 
 | 確認 | 結果 | 範囲 |
 |---|---|---|
-| Kiro IDE から S3 Access Points の一覧・取得 | 78 バイトの検証用オブジェクトを取得し、本文一致。MCP ログに `mcp.connect.ok` と `mcp.listTools.ok` | Kiro IDE 1.7.25、workspace MCP 設定を一時追加。確認後に設定を復元 |
+| Kiro IDE から S3 Access Points の一覧・取得 | 78 バイトの検証用オブジェクトを取得し、本文一致。MCP ログに `mcp.connect.ok` と `mcp.listTools.ok` | Kiro IDE 1.7.25、workspace の MCP 設定に追加して実行 |
 | Kiro CLI から S3 Access Points の一覧・取得 | 検証用 prefix に置いた 74 バイトのオブジェクトを取得。`truncated: false`、本文一致 | `ap-northeast-1`、Internet network origin、既存の UNIX root の S3 Access Points。閉域経路の確認ではない |
 | Kiro CLI から Bedrock Knowledge Bases の検索 | 既知の語句で本文と source URI を取得。スコア 0.8427544236 | `us-east-1` の既存 Knowledge Base。`bedrock_kb_retrieve` を MCP ツールとして実行 |
 | Kiro Crew から S3 Access Points の一覧・取得 | Kiro CLI と同じ 74 バイトのオブジェクトを取得し、本文一致 | Kiro Crew 0.14.3、隔離した `KIROCREW_HOME`、read-only custom agent |
@@ -142,8 +142,6 @@ Kiro Crew / MCP ツール → Knowledge Base を検索
 | Kiro API の PrivateLink | インターネット出口のない VPC 内の EC2 で、Private DNS 名が VPC 内 IP に解決。Kiro CLI V2 が `kiro-privatelink-ok` を返した | `us-east-1`、Kiro API 用 interface endpoint、Kiro CLI 3.13.0 の V2 agent engine。FSx for ONTAP のデータ操作と `ap-northeast-1` は対象外 |
 | Remote SSH ホストで Kiro CLI と NFS を使ったファイル読み取り | プライベートサブネットの Linux ホストで `/vol1` を NFSv4.1 マウントし、Kiro CLI V2 の `fs_read` が 31 バイトの本文を一致して返した | Kiro IDE の Remote SSH 画面操作ではない。Kiro CLI 3.13.0 の V2 agent engine、同一 VPC の FSx for ONTAP。SMB と書き込みは対象外 |
 | 参照実装の単体テスト | 7 件成功。alias と Knowledge Base ID をモデル引数で変えられないこと、取得上限を確認 | AWS への書き込みなし |
-
-Kiro Crew は検証後に Gateway を停止し、隔離したデータディレクトリと検証用 agent を削除しました。Kiro Web は検証後に IAM ロールの設定と一時ロールを削除し、Network access を `Repository access only` に戻しました。一時的な VPC 起点の S3 Access Points、IAM ポリシー、PrivateLink 検証 VPC、S3 バケット、API キーも削除しています。Remote SSH 検証に使った既存の一時 Linux ホストには、検証用の鍵、Kiro CLI、API キー、swap、NFS マウントを残していません。
 
 Kiro Mobile のアプリ操作、Kiro IDE の Remote SSH 画面操作、cloud sessions の VPC connection、Bedrock Knowledge Bases の VPC 起点 S3 Access Points からの取り込みは実行していません。Remote SSH では SSH／SSM ProxyCommand と SSH 先の Kiro CLI を確認し、Kiro Web ではマネージド cloud sandbox の IAM ロールを確認しています。これらの結果を、別の接続方式の成立として扱いません。既存のプロトコル・AWS サービスの測定記録は、[確認済みの所在マップ](../../reference/verification-evidence-locator.md)から辿れます。未実行項目の実行条件と記録項目は、[Issue #531](https://github.com/Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook/issues/531) と [Issue #532](https://github.com/Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook/issues/532) に記録しています。
 

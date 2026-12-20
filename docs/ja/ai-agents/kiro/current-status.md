@@ -52,16 +52,15 @@
 
 | 実行環境 | 実行したこと | 結果 | 対象外 |
 |---|---|---|---|
-| macOS、Kiro IDE 1.7.25、2026-12-19 | workspace MCP 設定を一時追加し、`s3ap_list_objects` / `s3ap_get_object_text` / `bedrock_kb_retrieve` を呼び出す | MCP ログに `mcp.connect.ok` と `mcp.listTools.ok`。78 バイトのオブジェクトを本文一致で取得。確認後に設定を復元 | Kiro Web、Kiro Mobile、Remote SSH |
+| macOS、Kiro IDE 1.7.25、2026-12-19 | workspace MCP 設定を一時追加し、`s3ap_list_objects` / `s3ap_get_object_text` / `bedrock_kb_retrieve` を呼び出す | MCP ログに `mcp.connect.ok` と `mcp.listTools.ok`。78 バイトのオブジェクトを本文一致で取得 | Kiro Web、Kiro Mobile、Remote SSH |
 | macOS、Kiro CLI 3.13.0 V3、boto3 1.42.97、2026-12-19 | `s3ap_list_objects` と `s3ap_get_object_text` を Kiro CLI から呼び、`ap-northeast-1` の Internet origin の S3 Access Points を読む | 74 バイト、`truncated: false`、本文一致。Kiro CLI のツールログでも完了を確認 | Kiro API の PrivateLink、Kiro クライアントを VPC 内で動かす構成 |
 | 同上 | `bedrock_kb_retrieve` を Kiro CLI から呼び、`us-east-1` の既存 Knowledge Base を検索 | 本文と source URI を取得。スコア 0.8427544236 | Knowledge Base の同期 |
-| VPC 内の Windows ホスト、AWS CLI 2.36.14、2026-12-19 | 一時的な VPC 起点の S3 Access Points を S3 Gateway endpoint 経由で一覧・取得 | 7 バイト、SHA-256 が Internet 起点の対照と一致。一時的な access point と IAM ポリシーを削除 | Kiro クライアントを VPC 内で動かす構成、VPN／Direct Connect |
+| VPC 内の Windows ホスト、AWS CLI 2.36.14、2026-12-19 | 一時的な VPC 起点の S3 Access Points を S3 Gateway endpoint 経由で一覧・取得 | 7 バイト、SHA-256 が Internet 起点の対照と一致 | Kiro クライアントを VPC 内で動かす構成、VPN／Direct Connect |
 | macOS、Kiro Crew 0.14.3、隔離した `KIROCREW_HOME`、2026-12-19 | `s3ap_list_objects` と `s3ap_get_object_text` を Kiro Crew から呼ぶ | 74 バイト、本文一致。transcript に MCP 呼び出しと完了を記録 | Kiro Web、Kiro Mobile |
 | 同上 | 参照実装の単体テスト 7 件 | すべて成功。取得上限と固定された alias／Knowledge Base ID を確認 | AWS への書き込み |
-| Kiro Web cloud session、IAM ロール、2026-12-19 | Internet 起点の S3 Access Points を一覧・取得し、Bedrock Knowledge Bases を検索 | 91 バイトのオブジェクトを本文一致で取得。`Retrieve` が本文を返した。検証後に IAM ロール設定と一時ロールを削除し、Network access を `Repository access only` に復元 | VPC connection、VPC 起点、利用者ごとの認可。実行ログには outbound network `allow all` と表示 |
-| `us-east-1` の閉じた VPC、Kiro CLI 3.13.0 V2、2026-12-19 | インターネットゲートウェイと NAT のない VPC で Kiro API の PrivateLink 経由に DNS と HTTPS を確認し、Kiro CLI を実行 | `runtime.us-east-1.kiro.dev`、`q.us-east-1.amazonaws.com`、`codewhisperer.us-east-1.amazonaws.com` が VPC 内 IP に解決。Kiro CLI が `kiro-privatelink-ok` を返した。VPC、endpoint、EC2、S3 バケット、API キーを削除 | FSx for ONTAP、MCP、Bedrock、`ap-northeast-1`、V3 agent engine |
-| プライベートサブネットの Linux ホスト、Kiro CLI 3.13.0 V2、2026-12-19 | SSH／SSM ProxyCommand で接続し、NFSv4.1 で FSx for ONTAP の `/vol1` をマウント。`fs_read` で 31 バイトのファイルを読み取る | Kiro CLI が本文を一致して返した。検証用ファイル、公開鍵、Kiro CLI、API キー、swap、マウントを削除 | Kiro IDE の Remote SSH 画面操作、SMB、書き込み |
-| 同上、RAM 913 MiB | Kiro CLI 3.13.0 V3 の起動を試す | KAS bundle の展開に失敗し、OOM kill を 1 回観測。V2 は 2 GiB の swap を追加して実行 | V3 の一般的な最小メモリ要件の断定 |
+| Kiro Web cloud session、IAM ロール、2026-12-19 | Internet 起点の S3 Access Points を一覧・取得し、Bedrock Knowledge Bases を検索 | 91 バイトのオブジェクトを本文一致で取得。`Retrieve` が本文を返した | VPC connection、VPC 起点、利用者ごとの認可。実行ログには outbound network `allow all` と表示 |
+| `us-east-1` の閉じた VPC、Kiro CLI 3.13.0 V2、2026-12-19 | インターネットゲートウェイと NAT のない VPC で Kiro API の PrivateLink 経由に DNS と HTTPS を確認し、Kiro CLI を実行 | `runtime.us-east-1.kiro.dev`、`q.us-east-1.amazonaws.com`、`codewhisperer.us-east-1.amazonaws.com` が VPC 内 IP に解決。Kiro CLI が `kiro-privatelink-ok` を返した | FSx for ONTAP、MCP、Bedrock、`ap-northeast-1`、V3 agent engine |
+| プライベートサブネットの Linux ホスト、Kiro CLI 3.13.0 V2、2026-12-19 | SSH／SSM ProxyCommand で接続し、NFSv4.1 で FSx for ONTAP の `/vol1` をマウント。`fs_read` で 31 バイトのファイルを読み取る | Kiro CLI が本文を一致して返した | Kiro IDE の Remote SSH 画面操作、SMB、書き込み |
 
 ---
 
