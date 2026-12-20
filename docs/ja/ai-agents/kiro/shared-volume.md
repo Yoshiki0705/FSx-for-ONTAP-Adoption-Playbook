@@ -13,7 +13,7 @@
 | Shared Kiro Crew の仕組み、S3 Access Points で読める AWS サービス、Snapshot・FlexClone・SnapMirror の性質 | 公式資料に出典あり（本ページ末尾）。各節に出典を付けています |
 | Kiro IDE／CLI／Crew から S3 Access Points の MCP ツールでファイルを取得、Remote SSH ホストでの NFS マウント | 2026-12-19 に、このリポジトリで実行して確認。範囲は [検証結果](README.md#検証結果と対象外の範囲) |
 | **同じボリュームを個人の Kiro と Shared Kiro Crew のホストが同時にマウントして開発する運用** | **この構成のまま通して動かしてはいません。** 構成要素ごとの確認と公式資料からの設計です |
-| Amazon Quick から FSx for ONTAP を読む経路 | 公式ブログの記述まで。このリポジトリでは再現していません（[Amazon Quick のページ](../quick/README.md)） |
+| Amazon Quick から FSx for ONTAP を読む経路 | このリポジトリで実測済み（2026-08-07、`ap-northeast-1`、1 回。[実測記録](../../workshop-studio/eda-s3-access-points-90min/measured-timings.md)） |
 
 ## 構成
 
@@ -49,8 +49,8 @@ Kiro Crew 自体の状態（メモリ、スキル、セッション）の保存�
 | 個人とチームで同じファイルを使う | 個人の Kiro と Shared Kiro Crew が同じパスを見る。個人の端末と Crew のホストで別々にリポジトリや資料の複製を持たない | NFS／SMB のマウントは公式資料。Remote SSH ホストでの NFS はこのリポジトリで確認（2026-12-19） |
 | S3 API でも同じファイルを読める | NFS／SMB で書いたファイルを、S3 Access Points の `GetObject` で読める。逆に S3 API で書いたファイルを NFS／SMB で読める | 公式資料（[Accessing your data via Amazon S3 access points](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/accessing-data-via-s3-access-points.html)）。MCP 経由の取得はこのリポジトリで確認（Kiro IDE／CLI／Crew、74 バイトで本文一致） |
 | コピーなしで複数の AWS サービスに使う | Bedrock Knowledge Bases、Athena、Lambda、Glue、EMR Serverless、CloudFront、Transfer Family が、バケットへコピーせずに同じデータを使う。更新の同期ジョブを元データの側に持たない | 公式資料（[Using access points with AWS services](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/using-access-points-with-aws-services.html)）。従来型の Knowledge Base への取り込みはこのリポジトリで確認（2026-12-04、1 回） |
-| 元データの更新が S3 API の読み取りに直接出る | S3 Access Points は元のファイルを読むので、読み取りは常に今のボリュームの内容になる | 公式資料の記述（データはファイルシステムに残る）。更新直後の反映時間は測っていません |
-| 開発用の複製を短時間で作れる | FlexClone は、データのコピーをせずに作るので、作成が短時間で、ファイルシステムの性能への影響も小さいと AWS のブログが述べている。Kiro に触らせる実験用の複製を、本番の正本と分けて作れる | 公式資料（[AWS Storage Blog: FlexClone](https://aws.amazon.com/blogs/storage/run-containerized-applications-efficiently-using-amazon-fsx-for-netapp-ontap-and-amazon-eks/)）。このリポジトリでの作成時間は測っていません |
+| 元データの更新が S3 API の読み取りに直接出る | S3 Access Points は元のファイルを読むので、読み取りは常に今のボリュームの内容になる | 公式資料の記述（データはファイルシステムに残る）。S3 API で書いた新しいファイルを NFS で読めるまで p50 1.5〜8.0 ms（2026-11-30、各 30 回）。NFSv3 の新しいディレクトリで約 28 秒、UNIX ボリュームの SMB の上書きで 120 秒見えない例外がある（[実測記録](../../domains/data-utilization/notes/s3-access-points-write-read-over-nfs-versions.md)）。NFS で書いて S3 API で読む向きは遅延なしで見えた（[実測記録](../../workshop-studio/eda-s3-access-points-90min/measured-timings.md)） |
+| 開発用の複製を短時間で作れる | FlexClone は、データのコピーをせずに作るので、作成が短時間で、ファイルシステムの性能への影響も小さいと AWS のブログが述べている。Kiro に触らせる実験用の複製を、本番の正本と分けて作れる | 公式資料（[AWS Storage Blog: FlexClone](https://aws.amazon.com/blogs/storage/run-containerized-applications-efficiently-using-amazon-fsx-for-netapp-ontap-and-amazon-eks/)）。コンソールで作ったクローンは API に即座に現れ、S3 Access Points につながるまで約 93 秒（2026-11-22、1 回の観測）。ONTAP 側で作ると数百〜千数百秒以上（[実測記録](../../domains/data-utilization/notes/a-console-clone-attaches-s3-access-points-in-minutes.md)） |
 | 誤削除と誤編集からの復旧 | ボリュームの Snapshot から戻せる。AI エージェントが書き込んだファイルも同じ範囲で保護される | 公式資料（[Protecting your data](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/protecting-data.html)） |
 | 別の場所への複製 | SnapMirror で別のファイルシステムやリージョンへボリュームを複製できる。Kiro や AI サービスの設定とは独立 | 公式資料（[Replicating your data using NetApp SnapMirror](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/scheduled-replication.html)） |
 | 認可を 2 段階で絞れる | S3 Access Points は、IAM のポリシーと、Access Point に紐づくファイルシステムユーザーの 2 段階で認可する。NFS／SMB 側の ACL とは別に、AI サービス向けの読み取り範囲を絞れる | 公式資料。FSx for ONTAP の Access Point ポリシーでエージェントの ID を条件にした許可と拒否は、このリポジトリで確認（2026-12-04、1 回） |
@@ -61,7 +61,7 @@ Kiro Crew 自体の状態（メモリ、スキル、セッション）の保存�
 |---|---|---|
 | Kiro IDE／CLI／Crew | NFS／SMB のマウント、または S3 Access Points を呼ぶ MCP サーバー | このリポジトリで確認（[検証結果](README.md#検証結果と対象外の範囲)）。Kiro Web／Mobile は対象外 |
 | Amazon Bedrock Knowledge Bases | S3 Access Points のエイリアスをデータソースに指定 | 従来型の Knowledge Base は取り込みと `Retrieve` を確認（2026-12-04、`us-east-1`）。**Managed Knowledge Base の S3 コネクタは同じエイリアスで `FAILED`**。詳細は [記録](../../domains/data-utilization/notes/agent-access-routes-after-reinvent-2026.md) |
-| Amazon Quick | S3 integration から S3 Access Points を指定 | 公式ブログの記述まで。[Amazon Quick のページ](../quick/README.md) |
+| Amazon Quick | S3 integration から S3 Access Points を指定。Quick 側のアカウント設定で Amazon S3 へのアクセスを有効にしておく（IAM やアクセスポイントのポリシーでは代わりにならない。[記録](../../workshop-studio/eda-s3-access-points-90min/facilitation-risks.md)） | 1,954 ファイルで、作成 API は 16.4 秒で `ACTIVE`、画面上の同期完了は 11.5〜14.1 分、同期後の質問は 54 秒以内に回答。件数が集計 CSV と一致（2026-08-07、`ap-northeast-1`、1 回。[実測記録](../../workshop-studio/eda-s3-access-points-90min/measured-timings.md)）。AD 参加の SVM と、ファイル ACL を絞った Access Point は確認していない |
 | Athena、Glue、Lambda、EMR Serverless | S3 Access Points のエイリアスを S3 の場所として指定 | 公式チュートリアルの記述。Athena は Glue のテーブル経由で確認（2026-12-04） |
 | AWS Context、Lake Formation、S3 Access Grants | 利用者単位の認可を使う経路 | Access Grants は Access Point を場所に登録できず、Lake Formation の払い出す認証情報でも Access Point を読めませんでした（2026-12-04） |
 
@@ -82,7 +82,7 @@ AWS のブログと公式資料が「コピーせずに」と書いているの�
 
 | 注意 | 理由と対処 |
 |---|---|
-| 同じファイルの同時更新 | NFS／SMB のロックの範囲と、Kiro が同じファイルを書き換える動作は、この構成では測っていません。Git のリポジトリを置く場合は、作業ツリーを人ごと・エージェントごとに分け、統合は Git のブランチで行う設計を先に決めてください |
+| 同じファイルの同時更新 | NTFS ボリュームの SMB と NFS の間のロックは測っています（[実測記録](../../domains/multiprotocol-identity/notes/cross-protocol-access-to-one-ntfs-volume.md)）。NFS クライアント同士のロックの範囲と、Kiro が同じファイルを書き換える動作は、この構成では測っていません。Git のリポジトリを置く場合は、作業ツリーを人ごと・エージェントごとに分け、統合は Git のブランチで行う設計を先に決めてください |
 | Shared Kiro Crew の権限 | 全メンバーが同じ OS アカウントで動くので、ボリューム上の同じ UNIX／NTFS 権限になります。個人ごとの ACL が要る資料は、Shared Kiro Crew のホストにマウントしない設計が安全です |
 | AI エージェントの書き込み | Snapshot の間隔より短い時間の変更は戻せません。エージェントが書く領域は、読み取り専用の正本とは別のボリュームや FlexClone に分ける案があります |
 | 不可逆な保護機能 | SnapLock、Snapshot の保持期間ロックなどは、保持期間を明示した人の指示がない限り有効にしません。[AGENTS.md の方針](../../../../AGENTS.md) に従います |
@@ -92,11 +92,11 @@ AWS のブログと公式資料が「コピーせずに」と書いているの�
 | 項目 | 理由の分類 |
 |---|---|
 | 個人の Kiro と Shared Kiro Crew のホストが同じボリュームを同時にマウントして開発する通し | 予算と時間。構成要素ごとの確認は済み |
-| 同時書き込み時のロックと Git の動作 | 技術的に別の検証が必要（クライアントの OS、NFS バージョン、Kiro の書き込み方式に依存） |
+| NFS クライアント同士のロックと、同じボリュームに置いた Git の動作 | 技術的に別の検証が必要（クライアントの OS、NFS バージョン、Kiro の書き込み方式に依存） |
 | `~/.kiro/crew` を FSx for ONTAP 上に置く運用 | 公式資料に記述がなく、未検証 |
 | Kiro Web／Mobile からの直接マウント | 技術的に不可（FSx for ONTAP を直接マウントする API が確認できない。[記録](../../domains/data-utilization/notes/agent-access-routes-after-reinvent-2026.md)） |
-| Amazon Quick の S3 integration で FSx for ONTAP の Access Point を指定した結果 | 時間。公式ブログの記述まで |
-| FlexClone の作成時間、Snapshot からの復旧時間 | 範囲外。この設計の判断に数値は要らず、AWS の公式資料の記述を引くにとどめる |
+| Amazon Quick で、AD 参加の SVM と、ファイル ACL を絞った Access Point を指定した結果 | 時間の都合 |
+| Snapshot からの復旧時間 | 範囲外。この設計の判断に数値は要らず、AWS の公式資料の記述を引くにとどめる |
 
 ## 関連ドキュメント
 

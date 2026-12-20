@@ -6,7 +6,7 @@
 
 ---
 
-Amazon Quick から Amazon FSx for NetApp ONTAP 上のファイルを、コピーを作らずデータソースとして扱う経路を扱います。**連携パターンと前提条件は AWS 公式ブログで確認済みですが、著者環境での再現は未実施です。** どの記述がどちらかは、各節で明示します。
+Amazon Quick から Amazon FSx for NetApp ONTAP 上のファイルを、コピーを作らずデータソースとして扱う経路を扱います。**連携パターンと前提条件は AWS 公式ブログで確認済みです**。このリポジトリでは、S3 Access Points（1,954 ファイル）を Quick のナレッジベースにして、同期の待ち時間（11.5〜14.1 分）と回答の正しさを 1 回確認しています（2026-08-07、`ap-northeast-1`。[実測記録](../../workshop-studio/eda-s3-access-points-90min/measured-timings.md)）。前提として、Quick 側のアカウント設定で Amazon S3 へのアクセスを有効にします（[記録](../../workshop-studio/eda-s3-access-points-90min/facilitation-risks.md)）。どの記述がどちらかは、各節で明示します。
 
 ---
 
@@ -16,7 +16,7 @@ Amazon Quick から Amazon FSx for NetApp ONTAP 上のファイルを、コピ�
 |---|---|
 | Quick × FSx for ONTAP の連携経路、前提条件、構成手順の骨格 | AWS 公式ブログに出典（本ページ末尾）。`documented` 相当 |
 | 権限が単一 ID で平坦化されること | このリポジトリの [既存ノート](../../domains/data-utilization/notes/reaching-data-without-copies.md) の実測・出典に依拠 |
-| 所要時間の短縮幅、回答精度、実際の使用感 | **未検証。** 著者が Quick を FSx for ONTAP 環境で動かして得た結果ではありません |
+| 所要時間の短縮幅、実際の使用感 | **未検証。** 回答の正しさと同期の待ち時間は上の実測記録にあるが、業務での短縮幅は測っていません |
 
 「レポート作成が数時間から数分になる」といった効果は**ブログの主張として引用**し、断定しません。導入判断の前に、対象データと権限要件で自環境で確かめてください。
 
