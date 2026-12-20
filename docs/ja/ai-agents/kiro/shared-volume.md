@@ -83,7 +83,7 @@ AWS のブログと公式資料が「コピーせずに」と書いているの�
 | 注意 | 理由と対処 |
 |---|---|
 | 同じファイルの同時更新 | 2 台の NFSv4.1 クライアントで測りました（2026-12-20、`ap-northeast-1`、[実測記録](../../domains/data-utilization/notes/two-nfs-clients-sharing-one-volume.md)）。ロックは他方を `EAGAIN` で止め、解放後に待っていた側が取得するまで約 16 秒かかりました。`O_APPEND` の同時追記では片方の書き込みが残りませんでした。一時ファイルに書いて `rename` する置き換えは、壊れた中身を読ませませんでした |
-| 新しいファイルが他のクライアントに見えるまで | 既定のマウントでは約 29〜59 秒かかりました（3 回）。`lookupcache=none` では即時、`actimeo=1` では約 1 秒でした（各 1 回）。Kiro Crew が作ったファイルを、個人の端末が名前を指定して開くまでに、この待ちが入ります。[実測記録](../../domains/data-utilization/notes/two-nfs-clients-sharing-one-volume.md) |
+| 新しいファイルが他のクライアントに見えるまで | 既定のマウントでは約 29〜59 秒かかりました（3 回）。`lookupcache=none` では即時でした（1 回）。Kiro Crew が作ったファイルを、個人の端末が名前を指定して開くまでに、この待ちが入ります。[実測記録](../../domains/data-utilization/notes/two-nfs-clients-sharing-one-volume.md) |
 | Git のリポジトリを置く場合 | 別々の作業ツリーでは 30 回ずつの同時 commit がすべて成功しました。同じ作業ツリーを 2 台から使うと、半数以上の commit が `index.lock` などで失敗しました。作業ツリーを人ごと・エージェントごとに分け、統合は Git のブランチで行います。[実測記録](../../domains/data-utilization/notes/two-nfs-clients-sharing-one-volume.md) |
 | Kiro Crew のデータディレクトリ（`KIROCREW_HOME`） | Kiro Crew 0.16.1 の Gateway を、ボリューム上のディレクトリで起動できました（1 ホスト、サインインなし）。`tasks.db` はネットワークのファイルシステムを検出して WAL を使わない設定になり、ほかの SQLite（`memory.db`、`knowledge.db`）は WAL のままでした。SQLite は WAL をネットワークのファイルシステムで使えないと説明しています。Gateway は 1 台のホストの 1 つだけにします。[実測記録](../../domains/data-utilization/notes/two-nfs-clients-sharing-one-volume.md) |
 | Shared Kiro Crew の権限 | 全メンバーが同じ OS アカウントで動くので、ボリューム上の同じ UNIX／NTFS 権限になります。個人ごとの ACL が要る資料は、Shared Kiro Crew のホストにマウントしない設計が安全です |
