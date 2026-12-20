@@ -482,7 +482,7 @@ LABELS: dict[str, dict[str, str]] = {
         "ja": "データ保護<br>Snapshot / FlexClone<br>SnapMirror",
         "en": "Data protection<br>Snapshot / FlexClone<br>SnapMirror",
     },
-    "kiro_quick": {"ja": "Amazon Quick", "en": "Amazon Quick"},
+    "kiro_quick": {"ja": "AWS Quick", "en": "AWS Quick"},
     "kiro_other_services": {
         "ja": "Athena / Glue<br>Lambda<br>EMR Serverless",
         "en": "Athena / Glue<br>Lambda<br>EMR Serverless",

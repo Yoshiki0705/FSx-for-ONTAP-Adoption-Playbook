@@ -16,7 +16,7 @@ lang: ja
 
 ## 結論
 
-Kiro、Amazon Quick、Amazon Bedrock Knowledge Bases、Amazon Bedrock AgentCore、Claude Desktop などの AI サービスから FSx for ONTAP のデータを選ぶときは、製品名より先に次の 4 つを決めます。
+Kiro、AWS Quick、Amazon Bedrock Knowledge Bases、Amazon Bedrock AgentCore、Claude Desktop などの AI サービスから FSx for ONTAP のデータを選ぶときは、製品名より先に次の 4 つを決めます。
 
 1. **エージェントがどこで動くか** — ローカル／VPC 内ホスト、cloud sandbox、マネージドサービスの runtime
 2. **どのアクセス方式が要るか** — NFS／SMB のファイル、S3 Access Points、ONTAP REST API、RAG の索引
@@ -102,7 +102,7 @@ graph TD
 | Kiro CLI | ローカル、リモートホスト、cloud session。ファイル、MCP、`/knowledge` | ローカル／リモートホストの NFS／SMB、MCP／SDK、ローカル knowledge | `/knowledge` の保存先と更新、headless 実行の承認 | [Kiro シリーズ](../../ai-agents/kiro/README.md) |
 | Kiro Web／Kiro Mobile | cloud sandbox。local／remote MCP、AWS CLI／SDK、IAM ロール | MCP／SDK 経由の S3 Access Points、ONTAP REST | VPC connection の Enterprise／us-east-1 条件、ネットワークモード、IAM ロール | [Kiro シリーズ](../../ai-agents/kiro/README.md) |
 | Kiro Crew | ローカル／remote Gateway。local／remote MCP、ローカル Knowledge、Bedrock Knowledge Base source | Gateway ホストの NFS／SMB、MCP／SDK、Knowledge Library | Gateway の配置、SSH tunnel、推論経路、Knowledge と会話・監査ログの保存先 | [Kiro シリーズ](../../ai-agents/kiro/README.md) |
-| Amazon Quick | Quick の S3 integration | S3 Access Points をナレッジベースに取り込み | 取り込み層と利用者層の document-level ACL、派生ナレッジベースの管理 | [Amazon Quick](../../ai-agents/quick/README.md) |
+| AWS Quick | Quick の S3 integration | S3 Access Points をナレッジベースに取り込み | 取り込み層と利用者層の document-level ACL、派生ナレッジベースの管理 | [AWS Quick](../../ai-agents/quick/README.md) |
 | Amazon Bedrock Knowledge Bases | Knowledge Base のデータソースと `Retrieve` API | S3 Access Points を同期し、ベクトルストアを検索 | Knowledge Base の種類、NetworkOrigin、ingestion role、索引側の認可 | [Bedrock Knowledge Bases](../../ai-agents/bedrock-knowledge-base/README.md) |
 | Amazon Bedrock AgentCore | Runtime、Gateway、Lambda などの独自ツール | Runtime／Lambda から S3 Access Points を SDK で読む、MCP gateway | Runtime の networkMode、S3 Access Points の NetworkOrigin、エージェント ID | [検証記録](../../domains/data-utilization/notes/agent-access-routes-after-reinvent-2026.md) |
 | Amazon Bedrock Agents | Agent の action group、Knowledge Base 関連付け、Lambda などの実行面 | Knowledge Base 経由、または Lambda／ツールから S3 Access Points を読む | Knowledge Base の種類、Lambda の VPC／IAM、action group の認可 | 個別ページを追加するときに公式資料と実行記録を登録 |

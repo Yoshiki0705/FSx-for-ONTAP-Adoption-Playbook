@@ -1,4 +1,4 @@
-# Amazon Quick を FSx for ONTAP のデータソースにする
+# AWS Quick を FSx for ONTAP のデータソースにする
 
 > ファイルを使う AI アシスタント・レポート生成。FSx for ONTAP は **S3 Access Points 経由のデータソース**として読ませる（RAG・生成 AI 全般に広げる版は [Bedrock Knowledge Base](../bedrock-knowledge-base/README.md)）。
 
@@ -6,7 +6,7 @@
 
 ---
 
-Amazon Quick から Amazon FSx for NetApp ONTAP 上のファイルを、コピーを作らずデータソースとして扱う経路を扱います。**連携パターンと前提条件は AWS 公式ブログで確認済みです**。このリポジトリでは、S3 Access Points（1,954 ファイル）を Quick のナレッジベースにして、同期の待ち時間（11.5〜14.1 分）と回答の正しさを 1 回確認しています（2026-08-07、`ap-northeast-1`。[実測記録](../../workshop-studio/eda-s3-access-points-90min/measured-timings.md)）。前提として、Quick 側のアカウント設定で Amazon S3 へのアクセスを有効にします（[記録](../../workshop-studio/eda-s3-access-points-90min/facilitation-risks.md)）。どの記述がどちらかは、各節で明示します。
+AWS Quick から Amazon FSx for NetApp ONTAP 上のファイルを、コピーを作らずデータソースとして扱う経路を扱います。**連携パターンと前提条件は AWS 公式ブログで確認済みです**。このリポジトリでは（測定時の名称は Amazon Quick で、2026-11-09 に AWS Quick へ改称されました）、S3 Access Points（1,954 ファイル）を Quick のナレッジベースにして、同期の待ち時間（11.5〜14.1 分）と回答の正しさを 1 回確認しています（2026-08-07、`ap-northeast-1`。[実測記録](../../workshop-studio/eda-s3-access-points-90min/measured-timings.md)）。前提として、Quick 側のアカウント設定で Amazon S3 へのアクセスを有効にします（[記録](../../workshop-studio/eda-s3-access-points-90min/facilitation-risks.md)）。どの記述がどちらかは、各節で明示します。
 
 ---
 
@@ -22,9 +22,9 @@ Amazon Quick から Amazon FSx for NetApp ONTAP 上のファイルを、コピ�
 
 ---
 
-## Amazon Quick とは（documented）
+## AWS Quick とは（documented）
 
-Amazon Quick は、AI アシスタント / エージェント型のデジタルワークスペースです。ブラウザ版に加え、ローカルファイルアクセス・バックグラウンド処理・個人ナレッジグラフを持つデスクトップアプリ（Amazon Quick Desktop）があります。
+AWS Quick は、AI アシスタント / エージェント型のデジタルワークスペースです。ブラウザ版に加え、ローカルファイルアクセス・バックグラウンド処理・個人ナレッジグラフを持つデスクトップアプリ（AWS Quick Desktop）があります。
 
 このページで扱うのは、**FSx for ONTAP 上のファイルを移動せずに Quick のナレッジベース（knowledge base）へ取り込み、レポートや分析に使う**経路です。ブログでは、週次レポート作成のワークフローを Quick Desktop の skill（再利用可能な指示のまとまり）として組む例が示されています。
 
@@ -37,7 +37,7 @@ Amazon Quick は、AI アシスタント / エージェント型のデジタル�
 ```mermaid
 graph LR
     A["FSx for ONTAP ボリューム<br/>承認済みフォルダのみ"] --> B["S3 Access Points<br/>対象フォルダに read を限定"]
-    B --> C["Amazon Quick<br/>S3 integration"]
+    B --> C["AWS Quick<br/>S3 integration"]
     C --> D["ナレッジベース<br/>knowledge base"]
     D --> E["Quick Desktop の skill<br/>引用付きレポート生成"]
 ```
@@ -50,7 +50,7 @@ graph LR
 |---|---|
 | FSx for ONTAP の ONTAP バージョン | 9.17.1 以降 |
 | S3 Access Points とボリュームの位置 | **同一 AWS リージョン・同一 AWS アカウント所有**。ボリュームはマウント済みでジャンクションパスを持つ |
-| Amazon Quick | Enterprise サブスクリプション（S3 integration・ナレッジベース・スペースを作成する権限） |
+| AWS Quick | Enterprise サブスクリプション（S3 integration・ナレッジベース・スペースを作成する権限） |
 | IAM | Quick が使うロールに、対象プレフィックスへの最小権限 read（`s3:ListBucket` / `s3:GetObject`） |
 
 **S3 Access Points とボリュームが同一リージョン・同一アカウントである制約は、AP を作る側の制約です。** この前提と S3 との差分は [FSx for ONTAP S3 AP は「S3 として使える」わけではない](../../domains/data-utilization/notes/s3-access-point-constraints.md) にあります。

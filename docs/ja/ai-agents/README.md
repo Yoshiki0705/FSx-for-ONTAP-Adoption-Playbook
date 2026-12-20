@@ -33,7 +33,7 @@ AWS のマネージド AI エージェント、Kiro などの開発・個人向�
 |---|---|---|---|---|
 | AWS Ops Agent（旧称 AWS DevOps Agent） | 本番運用のインシデントを調査・予防する | **監視対象**（CloudWatch メトリクス経由。ONTAP REST は MCP を自作） | GA | [AWS Ops Agent（旧称 AWS DevOps Agent）を FSx for ONTAP 運用に使う](devops-agent/README.md) |
 | AWS FinOps Agent | コストの異常を調査し、最適化の余地を示す | **コスト対象**（Cost Explorer などの課金データ経由） | Public Preview | [AWS FinOps Agent を FSx for ONTAP のコスト運用に使う](finops-agent/README.md) |
-| Amazon Quick | ファイルを使う AI アシスタント・レポートを生成する | **データソース**（S3 Access Points 経由でナレッジベース化） | GA | [Amazon Quick を FSx for ONTAP のデータソースにする](quick/README.md) |
+| AWS Quick | ファイルを使う AI アシスタント・レポートを生成する | **データソース**（S3 Access Points 経由でナレッジベース化） | GA | [AWS Quick を FSx for ONTAP のデータソースにする](quick/README.md) |
 | Amazon Bedrock Knowledge Base | RAG・生成 AI にナレッジを供給する | **データソース**（S3 Access Points 経由。実装で検証済み） | GA | [Bedrock Knowledge Base のデータソースに FSx for ONTAP を使う](bedrock-knowledge-base/README.md) |
 | AWS Continuum for penetration testing（旧称 AWS Security Agent） | アプリのセキュリティを検証する（Continuum の一部） | **アプリ経由**（FSx for ONTAP を使うアプリのコードのみ。管理面は見ない） | 機能ごとに異なる（2026-11-04 確認、2026-12-01 の告知を追記）。侵入テスト: GA / コード脆弱性: GA（2026-10-22〜） / 継続的な侵入テストと脅威モデリング: GA（2026-12-01 告知、15 リージョン） / コードスキャンと設計レビュー: 2026-11-04 時点で Preview、2026-12-01 の告知には記載なし | [AWS Continuum for penetration testing（旧称 AWS Security Agent）はアプリを検証し、FSx for ONTAP の設定は検証しない](security-agent/README.md) |
 | AWS Transform | コード・ワークロードを移行・変換する | **移行先**（移行先ストレージに FSx for ONTAP を選択可） | GA | [移行の項へ](#aws-transform-の既存ページへの集約) |
@@ -70,7 +70,7 @@ AI Modernization Flow（AIMF）は、既存の 5 類型のどれにもきれい�
 |---|---|---|
 | **本番稼働中で、インシデント対応を速くしたい** | [AWS Ops Agent（旧称 AWS DevOps Agent）](devops-agent/README.md) | インシデント検知・原因分析・予防が用途。CloudWatch アラームを起点に動く |
 | **コストの異常を追い、最適化したい** | [AWS FinOps Agent](finops-agent/README.md) | コストの継続監視と異常調査が用途 |
-| **FSx for ONTAP 上のファイルをレポート・分析に使いたい** | [Amazon Quick](quick/README.md) | S3 Access Points 経由でファイルをナレッジベース化できる |
+| **FSx for ONTAP 上のファイルをレポート・分析に使いたい** | [AWS Quick](quick/README.md) | S3 Access Points 経由でファイルをナレッジベース化できる |
 | **FSx for ONTAP 上のファイルを RAG・生成 AI のナレッジにしたい** | [Amazon Bedrock Knowledge Bases](bedrock-knowledge-base/README.md) | S3 Access Points 経由でデータソースにできる。実装で検証済み |
 | **Kiro IDE／CLI／Web／Crew からファイルや RAG を使いたい** | [Kiro シリーズ](kiro/README.md) | 実行場所ごとに、ファイルマウント、MCP、ローカル Knowledge、Bedrock Knowledge Base を選ぶ |
 | **VMware / サーバーを移行し、移行先を FSx for ONTAP にしたい** | [移行ドキュメント](#aws-transform-の既存ページへの集約) | 移行の知見は既存ページにある |

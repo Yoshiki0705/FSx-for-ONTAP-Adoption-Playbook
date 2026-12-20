@@ -68,6 +68,23 @@ CloudTrail には、同じ秒の前後で 2 つの呼び出しが残ります。
 
 **`CloneConfiguration` は、[2026-11-23 の告知](https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-fsx-for-netapp-ontap-additional-resources/)で公開されました。** botocore 1.44.10 と AWS CLI v2 2.42.2 から、`CreateVolume` の `OntapConfiguration` に `CloneConfiguration`（`ParentVolumeId` と、任意で `SnapshotId`）を指定できます。CloudFormation の `AWS::FSx::Volume` にもあります。ユーザーガイドの [ボリュームの作成](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/creating-volumes.html) と [ボリュームのクローン](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-volumes.html#volume-clones) は、クローンは親と同じ SVM に作られ、クローンがある間は親を削除できないと書いています（2026-11-24 に閲覧）。告知の前に署名付きリクエストで直接送ったときは、`JunctionPath` が必須でした（2026-11-22）。
 
+### API で繰り返した測定（2026-12-20）
+
+コンソールの 1 回の観測（約 93 秒）がばらつきの範囲に入るかと、S3 Access Points を別に付けた場合の時間を、SDK（boto3 1.45.5）の `CreateVolume`（`CloneConfiguration` あり）と `CreateAndAttachS3AccessPoint` で測りました。`ap-northeast-1`、`SINGLE_AZ_1`、128 MBps、親ボリュームは UNIX スタイル、使用量は約 1 GiB です。アクセスポイントは、ファイルシステムユーザーが UNIX の `root`、ネットワークの起点が Internet です。1 秒ごとに状態を確かめ、3 回ずつ順番に測りました。時間は、起点にした API の呼び出しからの秒数です。
+
+| 経路 | 起点 | ボリュームが `CREATED` | アクセスポイントが `AVAILABLE` | 使える（`HeadObject` が成功）まで |
+|---|---|---|---|---|
+| クローンを作り、1 秒後にアクセスポイントを付ける（コンソールと同じ順序） | `CreateVolume` | 55.3、49.2、48.1 秒 | 69.6、62.3、70.9 秒 | `AVAILABLE` の 3.0、2.8、0.4 秒後 |
+| クローンが `CREATED` になってから付ける | アタッチの呼び出し | 49.7、48.8、43.7 秒（`CreateVolume` から） | 20.9、19.7、26.4 秒 | `AVAILABLE` の 0.5、1.6、1.9 秒後 |
+| クローンではない通常のボリュームを作り、`CREATED` になってから付ける（対照） | アタッチの呼び出し | 49.5、48.2、44.5 秒（`CreateVolume` から） | 17.7、21.7、15.4 秒 | （対象ファイルが無いので測っていない） |
+
+- アクセスポイントを同時に付けた場合、`AVAILABLE` までの合計は 62.3〜70.9 秒でした。アクセスポイントは、ボリュームが `CREATED` になるまで `CREATING` のままで、`CREATED` から `AVAILABLE` まで 13.1〜22.8 秒でした
+- `CREATED` になってから付けた場合、クローンの合計は 68.5〜70.6 秒でした（ボリューム 43.7〜49.7 秒と、アタッチ 19.7〜26.4 秒）
+- ボリュームを作る時間は、クローンが 43.7〜55.3 秒、通常のボリュームが 44.5〜49.5 秒で、差が見えませんでした。**ボリュームの作成の約 45〜55 秒は、クローンかどうかに関係がありません**
+- アクセスポイントの追加は、同時でも別でも 13〜26 秒でした。別に付けたからといって、同時に付けるより極端に遅くはなりません。合計は、同時が 62.3〜70.9 秒、別が 68.5〜70.6 秒でした
+- コンソールの 1 回の観測（93 秒、ボリュームの `CREATED` は 61 秒）は、この 3 回より遅い値でした
+- 削除は、アクセスポイントが 16.9〜21.0 秒、ボリュームが 49.4〜73.9 秒でした
+
 ### この観測の範囲
 
 | 項目 | 条件 |
