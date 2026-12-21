@@ -100,6 +100,8 @@ advanced
 | FSx for ONTAP → ANF | `documented`（FSx for ONTAP の名指しあり） | 構成手順のページが、Cache の Origin としてオンプレミスの ONTAP、Cloud Volumes ONTAP、Amazon FSx for NetApp を挙げています（概要のページはオンプレミスと Cloud Volumes ONTAP だけを挙げています）。Cache は 2026-05 に GA です。Origin 側の ONTAP は 9.15.1 以降が条件で、Cache ボリュームは REST API でしかサポートされていません |
 | ANF → FSx for ONTAP | 記載なし | 下の出典のページには、ANF を Origin にできるとも、できないとも書かれていません。ANF は Cache 側としてだけ説明されています |
 
+**ANF の入口（Object REST API、キャッシュボリューム、Blob access points）と FSx for ONTAP の対応する機能は、[別のノート](azure-netapp-files-entrances-and-fsx-ontap-equivalents.md)にまとめています。** 2026-12-22 に読んだ What's new には、ANF のボリュームを Origin にして外部の ONTAP に FlexCache を置く cache origin volumes が preview として載っていますが、FSx for ONTAP を Cache にできるかは書かれていません。上の表の「記載なし」の行は、2026-11-03 に読んだページの記載です。
+
 **表の `documented` は、相手クラウドのドキュメントがそう書いているという意味で、FSx for ONTAP で動くことを示すものではありません。** 4 構成はどれも、AWS のドキュメントが挙げる対応構成の外にあります。ANF → FSx for ONTAP の「記載なし」は、非対応という意味でもありません。
 
 **このリポジトリ（Hub）自体には、実機で再現した記録はありません。** FSx for ONTAP を Origin、Google Cloud NetApp Volumes（ONTAP モード）を Cache とする向きの実機の情報は、出所が別の 2 つがあります。
@@ -158,6 +160,7 @@ advanced
 
 - [Domain — データ活用](../README.md) — このモジュールのハブ
 - [コピーを増やさずにデータへ届く](reaching-data-without-copies.md) — SnapMirror / FlexCache / FlexClone の機構・権限・制約
+- [Azure NetApp Files の 3 つの入口と FSx for ONTAP の対応する機能](azure-netapp-files-entrances-and-fsx-ontap-equivalents.md) — ANF のオブジェクト、キャッシュ、Blob の入口との対応
 - [SnapMirror の宛先は break せずに S3 API で読める](serving-a-replication-destination-over-s3.md) — 複製先を読み取りで分析に使う
 - [AI・HPC ワークロードのデータ層に FSx for ONTAP を経由させるかを決める](../../../reference/decision-trees/ai-workload-data-layer.md) — クロスクラウドの分岐を含む決定木
 - [課金は「確保した量」と「使った量」に分かれる](../../cost/notes/provisioned-versus-consumed.md) — コピーと転送料のコスト構造
