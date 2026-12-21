@@ -45,7 +45,7 @@ import re
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from xml.sax.saxutils import quoteattr
 
@@ -1953,6 +1953,34 @@ LABELS.update(
         },
     }
 )
+# --- cover image labels (crosscloud-flexcache-cover) ---
+LABELS.update(
+    {
+        "cv_title": {
+            "ja": "Amazon FSx for NetApp ONTAP と<br>Google Cloud NetApp Volumes を<br>FlexCache でつなぐ",
+            "en": "FlexCache between<br>Amazon FSx for NetApp ONTAP<br>and Google Cloud NetApp Volumes",
+        },
+        "cv_subtitle": {
+            "ja": "設計の考慮事項、TIPS、測定結果",
+            "en": "Design notes, tips, and measured latency",
+        },
+        "cv_gcp": {"ja": "Google Cloud", "en": "Google Cloud"},
+        "cv_fsx": {
+            "ja": "Amazon FSx for NetApp ONTAP",
+            "en": "Amazon FSx for NetApp ONTAP",
+        },
+        "cv_gcnv": {
+            "ja": "Google Cloud NetApp Volumes",
+            "en": "Google Cloud NetApp Volumes",
+        },
+        "cv_origin": {"ja": "Origin", "en": "Origin"},
+        "cv_cache": {"ja": "Cache", "en": "Cache"},
+        "cv_edge": {
+            "ja": "<b>FlexCache</b><br>HA VPN",
+            "en": "<b>FlexCache</b><br>HA VPN",
+        },
+    }
+)
 CJK = re.compile(r"[\u3000-\u30ff\u4e00-\u9fff]")
 
 
@@ -2015,6 +2043,22 @@ class Note:
     y: int
     width: int
     height: int
+
+
+@dataclass(frozen=True)
+class Text:
+    """Free text with no shape around it: a cover's title and subtitle. `size` is the source
+    fontSize; `muted` takes the secondary ink instead of the primary one."""
+
+    cid: str
+    label: str
+    x: int
+    y: int
+    width: int
+    height: int
+    size: int
+    bold: bool = False
+    muted: bool = False
 
 
 @dataclass(frozen=True)
@@ -2103,6 +2147,17 @@ class Diagram:
     # for general resource icons and these have none (a storage resource icon, or a Google Cloud
     # mark), so the plate stands in for it. Empty for every earlier figure, so theirs are unchanged.
     dark_plate: tuple[str, ...] = ()
+    # Free text (title, subtitle) for a cover image.
+    texts: tuple[Text, ...] = ()
+    # A cover is exported at exactly twice its page size, so it carries no export border and a
+    # backdrop rectangle the size of the page, which makes the crop the page and nothing else.
+    border: int = 12
+    backdrop: bool = False
+    # (body, group) font sizes replacing FONT_BODY / FONT_GROUP, for a canvas that is shown at a
+    # fixed 1000 px (a cover) rather than scaled into an 880 px column.
+    fonts: tuple[int, int] | None = None
+    # Dark-theme background for a diagram that should not take the AWS navy of the palette.
+    dark_background: str = ""
 
     def filename(self, lang: str, theme: str) -> str:
         parts = [self.name]
@@ -4430,6 +4485,56 @@ def _cc_overview() -> Diagram:
     )
 
 
+def _cc_cover() -> Diagram:
+    """The cover of the cross-cloud FlexCache article: a 1000 x 420 page exported at 2x, so the PNG
+    is 2000 x 840. dev.to crops it to 1000 x 420 and Hatena resizes it to 1200 x 504; a social card
+    crops the sides, so everything sits at least 100 px from the left and right edges.
+    The title is at the left, the Origin to Cache relationship at the right. The relationship is
+    drawn between the two cloud frames, not between the icons, because an icon's name sits under it
+    and an arrow from the icon would run through the name.
+    """
+    ax, fw = 590, 310  # left edge and width of both cloud frames
+    cx = ax + fw // 2  # icon column
+    ay, gy, fh = 28, 240, 154
+    return Diagram(
+        dark_plate=_CC_DARK_PLATE,
+        name="crosscloud-flexcache-cover",
+        diagram_id="crosscloud-flexcache-cover",
+        width=1000,
+        height=420,
+        border=0,
+        backdrop=True,
+        fonts=(20, 20),
+        dark_background="#111111",
+        groups=(Group("aws", "aws_cloud", ax, ay, fw, fh),),
+        frames=(Frame("gcp", "cv_gcp", ax, gy, fw, fh, kind="cloud", indent=34),),
+        boxes=(
+            Box("tag_origin", "cv_origin", ax + fw - 86, ay + 6, 76, 28),
+            Box("tag_cache", "cv_cache", ax + fw - 86, gy + 6, 76, 28),
+        ),
+        texts=(
+            Text("title", "cv_title", 100, 134, 470, 130, 26, bold=True),
+            Text("subtitle", "cv_subtitle", 100, 250, 470, 30, 18, muted=True),
+        ),
+        nodes=(
+            Node("fsx", "fsx_ontap", "cv_fsx", cx - 40, ay + 38),
+            Node("gcnv", "gcp_storage", "cv_gcnv", cx - 40, gy + 38),
+        ),
+        edges=(
+            Edge(
+                "flex",
+                "aws",
+                "gcp",
+                "cv_edge",
+                exit_at=(0.5, 1.0),
+                entry_at=(0.5, 0.0),
+                label_at=0.0,
+                label_offset=(70, 0),
+            ),
+        ),
+    )
+
+
 def _cc_rebuild_order() -> Diagram:
     """What has to exist before what. An arrow runs from a prerequisite to the thing built on it.
     The cluster peer and the SVM peer are two boxes: the second is created after the first.
@@ -4800,6 +4905,7 @@ DIAGRAMS = (
     _ems_notification_paths(),
     _ems_notification_unreachable(),
     _cc_overview(),
+    _cc_cover(),
     _cc_rebuild_order(),
     _cc_peering_layers(),
     _cc_data_paths(),
@@ -4933,6 +5039,8 @@ def render(
     diagram: Diagram, lang: str, theme: str, uris: dict[tuple[str, str], str]
 ) -> str:
     p = PALETTES[theme]
+    if theme == "dark" and diagram.dark_background:
+        p = replace(p, background=diagram.dark_background)
     suffix = "".join(
         part
         for part in (
@@ -4959,9 +5067,20 @@ def render(
         '        <mxCell id="1" parent="0" />',
     ]
 
+    def fit(style: str) -> str:
+        if diagram.fonts is None:
+            return style
+        sizes = {str(FONT_BODY): diagram.fonts[0], str(FONT_GROUP): diagram.fonts[1]}
+        return re.sub(
+            r"fontSize=(\d+);",
+            lambda m: f"fontSize={sizes.get(m.group(1), m.group(1))};",
+            style,
+        )
+
     def vertex(
         cid: str, value: str, style: str, x: int, y: int, w: int, h: int
     ) -> None:
+        style = fit(style)
         lines.append(
             f"        <mxCell id={quoteattr(cid)} value={quoteattr(value)} "
             f'style={quoteattr(style)} vertex="1" parent="1">'
@@ -4977,11 +5096,21 @@ def render(
     # help, because the line was painted after it. Nothing is lost by the swap: no edge in these
     # figures is routed through a filled box, and an edge crossing a frame border is two thin
     # lines of one colour meeting either way.
+    if diagram.backdrop:
+        vertex(
+            "backdrop",
+            "",
+            f"rounded=0;fillColor={p.background};strokeColor=none;",
+            0,
+            0,
+            diagram.width,
+            diagram.height,
+        )
     for edge in diagram.edges:
         value = label(edge.label, lang) if edge.label else ""
         lines.append(
             f"        <mxCell id={quoteattr(edge.cid)} value={quoteattr(value)} "
-            f'style={quoteattr(edge.style(p.ink, p.background))} edge="1" '
+            f'style={quoteattr(fit(edge.style(p.ink, p.background)))} edge="1" '
             f"source={quoteattr(edge.source)} "
             f'target={quoteattr(edge.target)} parent="1">'
         )
@@ -5030,6 +5159,19 @@ def render(
             note.y,
             note.width,
             note.height,
+        )
+    for text in diagram.texts:
+        vertex(
+            text.cid,
+            label(text.label, lang),
+            "text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;"
+            f"verticalAlign=top;spacing=0;fontSize={text.size};"
+            f"fontStyle={1 if text.bold else 0};"
+            f"fontColor={p.frame_stroke if text.muted else p.ink};",
+            text.x,
+            text.y,
+            text.width,
+            text.height,
         )
     for node in diagram.nodes:
         size = ICON_SIZE[node.icon]
@@ -5152,7 +5294,7 @@ def export(diagram: Diagram, lang: str, theme: str) -> None:
                 str(DRAWIO_CLI),
                 "--export",
                 "--border",
-                "12",
+                str(diagram.border),
                 *extra,
                 "--output",
                 str(target),
@@ -5163,6 +5305,20 @@ def export(diagram: Diagram, lang: str, theme: str) -> None:
         )
         if target.suffix == ".svg":
             stabilize_svg(target)
+        elif diagram.backdrop:
+            # draw.io pads a page-sized export by one pixel on each side; a cover has to be exactly
+            # twice its page, so trim the PNG back to that.
+            subprocess.run(
+                [
+                    "sips",
+                    "--cropToHeightWidth",
+                    str(diagram.height * 2),
+                    str(diagram.width * 2),
+                    str(target),
+                ],
+                check=True,
+                capture_output=True,
+            )
         print(f"  exported  {target.relative_to(ROOT)}")
 
 
