@@ -786,6 +786,8 @@ LDAP サーバーは 2 台目（Ubuntu 24.04、OpenLDAP 2.6.10、`olcLogLevel st
 > **Layer 2 で絞る設計は、AP を作る前に決めておく必要があります。** 用途ごとに AP を分けるのが実際の
 > 運用になります。
 
+ファイルシステムユーザーが `pcuser`（UID 65534）のアクセスポイントで、モード 1777 のディレクトリにある `root` 所有のファイル（モード 644）を `put-object` で上書きすると `AccessDenied` で、ファイルは元のままでした。モード 777 のディレクトリでは同じ上書きが成功し、inode が変わって、所有者が 65534:65534 になりました。モード 1777 でも、UID 65534 所有のファイルの上書きと新規作成は成功し、対照の `root` のアクセスポイントでの同じ上書きも成功しました。上書きが成功すると inode が変わるので、アクセスポイントの上書きはファイルの置き換えです。UNIX のスティッキービットは、所有者でないユーザーによる削除と名前の変更を止めるので、この拒否はその規則と合います（ONTAP の実装は読んでいません。各 1 回の測定で、ap-northeast-1 の第 1 世代 `SINGLE_AZ_1`、UNIX セキュリティスタイルのボリューム。[記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-12-06-unmeasured-items-recheck.md)）。
+
 #### 非 root の ID 固定による、ポリシー無しでの書き込み停止
 
 **AP ポリシーを付けずに、ID だけで読み取り専用になります。** root 所有・`755` のボリューム（others は `r-x`）に、非 root の UNIX ユーザー `nobody`（uid 65535）を固定した AP をポリシー無しで作り、同一の呼び出し元で測りました。

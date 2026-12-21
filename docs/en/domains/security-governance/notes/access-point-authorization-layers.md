@@ -792,6 +792,8 @@ Owners were read with ONTAP REST `file-security/permissions` (3 `PutObject` file
 > **A design that narrows in Layer 2 has to be settled before the access point is created**, which
 > in practice means one access point per use case.
 
+With an access point whose file-system user is `pcuser` (UID 65534), overwriting a `root`-owned file (mode 644) in a mode-1777 directory with `put-object` returned `AccessDenied`, and the file stayed as it was. In a mode-777 directory the same overwrite succeeded, the inode changed, and the owner became 65534:65534. Even in a mode-1777 directory, overwriting and creating a file owned by UID 65534 succeeded, and so did the same overwrite through a `root` access point (the control). Because the inode changes when an overwrite succeeds, an overwrite through an access point replaces the file. The UNIX sticky bit stops a user who does not own a file from deleting or renaming it, and this refusal is consistent with that rule (the ONTAP implementation was not read; one measurement each, ap-northeast-1, first-generation `SINGLE_AZ_1`, UNIX security-style volume; [record](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-12-06-unmeasured-items-recheck.md)).
+
 #### Binding a non-root identity stops writes with no policy at all
 
 **An access point becomes read-only through its identity alone, with no policy attached.** On a root-owned `755` volume (others get `r-x`), an access point was created with the non-root UNIX user `nobody` (uid 65535) and no policy, then measured from the same caller.
