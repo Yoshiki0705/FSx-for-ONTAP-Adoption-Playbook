@@ -138,8 +138,8 @@ FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-0
 FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-06-unmeasured-items-recheck.md	retraction	VPC の外のサービスを使うアクセスポイントには、この拒否を付けられません。
 FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-06-unmeasured-items-recheck.md	retraction	スティッキービットがあると、ファイルの所有者でない
 FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-06-unmeasured-items-recheck.md	retraction	バケットのマウント（対照）とアクセスポイントのマウントで、20 項目
-FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-21-cross-cloud-copy-and-incomplete-upload-cleanup.md	retraction	指定した時間より前に始まったアップロードを一覧し、
 FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-21-cross-cloud-copy-and-incomplete-upload-cleanup.md	retraction	データは Cloud Storage からクライアントを通ってアクセスポイントへ送られ、S3 のバケットは経由していません。
+FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-21-cross-cloud-copy-and-incomplete-upload-cleanup.md	retraction	指定した時間より前に始まったアップロードを一覧し、
 FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	docs/server-side-copy.md	reread	5 GB を超えるオブジェクトは未対応と書く
 FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	docs/agent/evidence-ledger.json	retraction	AWS HealthOmics provides no documented mechanism to mount
 FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	docs/agent/evidence-ledger.json	retraction	AWS HealthOmics run inputs and outputs must be Amazon S3 URIs

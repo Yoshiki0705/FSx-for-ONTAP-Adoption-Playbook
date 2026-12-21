@@ -29,6 +29,7 @@ NAS 上のデータを、コピーを増やさずに分析・AI・アプリケ�
 | **作られた S3 Access Point を使いたい（利用者）** | [利用者向けの手引き](notes/s3ap-copy-env-user-guide.md) | **すべてのリクエストは 1 つのファイルシステムユーザーとして判定されます。** 読み書きできる範囲はボリュームの権限で決まります |
 | **S3 Access Points で受け入れたファイルを NFS か SMB で読みたい（プロトコルの版を選びたい）** | [S3 Access Points で書いたファイルを NFS と SMB で読むまで、プロトコルの版とクライアントのキャッシュでどれだけ違うか](notes/s3-access-points-write-read-over-nfs-versions.md) | **新しいファイルは NFS でも SMB でも数 ms で読めました。** NFSv3 の既定のマウントでは新しいディレクトリの最初の 1 件が約 28 秒遅れ、UNIX ボリュームを Linux の既定のオプションで SMB マウントすると、10 ms ごとに開き直す読み方では上書きが 120 秒以内に見えませんでした |
 | **クロスクラウド / クロスリージョンで分析したい** | [クロスクラウド分析でコピーを増やさない](notes/cross-cloud-analytics-without-extra-copies.md) | 書き込みはローカルに寄せ、クロスな依存は読み取り側に。**他クラウド ONTAP との FlexCache は、公式ドキュメントに記載はあるが実機の公開記録がない** |
+| **Azure NetApp Files の入口（オブジェクト、キャッシュ、Blob）と、FSx for ONTAP で対応する機能を知りたい** | [Azure NetApp Files の 3 つの入口と FSx for ONTAP の対応する機能](notes/azure-netapp-files-entrances-and-fsx-ontap-equivalents.md) | **FSx for ONTAP の側で近い機能は S3 Access Points と FlexCache です。** ANF では何も測っておらず、測定値があるのは FSx for ONTAP の側だけです |
 | **VPC 外で動くエージェントに、どの経路でデータを読ませるか** | [VPC 外のエージェントからデータへ届く経路](notes/agent-access-routes-after-reinvent-2026.md) | **FSx for ONTAP は直接マウントできず、S3 Access Points で読みます。** エージェント ID による絞り込みは効き、Lake Formation と S3 Access Grants は Access Point を対象にできません |
 
 ---
@@ -55,6 +56,7 @@ NAS 上のデータを、コピーを増やさずに分析・AI・アプリケ�
 | 16 | S3 Access Points で書いたファイルを NFS と SMB で読むまで、プロトコルの版とクライアントのキャッシュでどれだけ違うか | [S3 Access Points で書いたファイルを NFS と SMB で読むまで](notes/s3-access-points-write-read-over-nfs-versions.md) |
 | 17 | アクセス頻度の低いファイルを S3 Glacier 系へ移してボリュームから取り除く流れは、どの業界の用途に合い、どの AWS サービスや製品とつながるか | [S3 Glacier 系へ移して取り除く用途と連携先](notes/archive-use-cases-and-integrations.md) |
 | 18 | VPC 外で動くエージェントは、FSx for ONTAP のデータへどの経路で届くか（2026-12 のアップデート後） | [VPC 外のエージェントからデータへ届く経路](notes/agent-access-routes-after-reinvent-2026.md) |
+| 19 | Azure NetApp Files が同じファイルデータに用意する入口は何で、FSx for ONTAP のどの機能が近いか | [Azure NetApp Files の 3 つの入口と FSx for ONTAP の対応する機能](notes/azure-netapp-files-entrances-and-fsx-ontap-equivalents.md) |
 
 ---
 
