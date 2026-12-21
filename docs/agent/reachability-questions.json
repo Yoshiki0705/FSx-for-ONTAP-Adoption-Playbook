@@ -769,6 +769,26 @@
         {"path": "docs/ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md"}
       ],
       "rationale": "The note records that file permissions are not carried into the index, that synced data is readable by every principal holding bedrock:Retrieve, and that the metadata filter is a caller-side condition, not enforcement."
+    },
+    {
+      "id": "wl-anf-entrances-and-fsx-ontap-equivalents",
+      "question": "Azure NetApp Files exposes the same file data through an object REST API, cache volumes and Blob access points. Which FSx for ONTAP features are similar, and what was measured?",
+      "keywords": [
+        {
+          "en": ["Azure NetApp Files", "ANF"],
+          "ja": ["Azure NetApp Files", "ANF"]
+        },
+        {
+          "en": ["object REST API", "cache volume", "Blob access points", "OneLake"],
+          "ja": ["Object REST API", "キャッシュボリューム", "Blob access points", "OneLake"]
+        }
+      ],
+      "category": "workload",
+      "scope": "hub",
+      "targets": [
+        {"path": "docs/ja/domains/data-utilization/notes/azure-netapp-files-entrances-and-fsx-ontap-equivalents.md"}
+      ],
+      "rationale": "The note sets the three Azure NetApp Files entrances beside S3 Access Points and FlexCache, states that Blob access points have no counterpart in this repository, and records that nothing was measured on Azure NetApp Files."
     }
   ]
 }
