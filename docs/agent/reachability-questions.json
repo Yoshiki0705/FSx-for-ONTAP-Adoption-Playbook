@@ -789,6 +789,22 @@
         {"path": "docs/ja/domains/data-utilization/notes/azure-netapp-files-entrances-and-fsx-ontap-equivalents.md"}
       ],
       "rationale": "The note sets the three Azure NetApp Files entrances beside S3 Access Points and FlexCache, states that Blob access points have no counterpart in this repository, and records that nothing was measured on Azure NetApp Files."
+    },
+    {
+      "id": "wl-backup-copy-cost-crossover",
+      "question": "At what data size does a cross-Region backup copy cost more per month than keeping a destination file system running, and how long does restoring 10 TB take?",
+      "keywords": [
+        {
+          "en": ["backup copy", "cross-Region", "cost", "crossover", "break-even", "4.8 TB", "restore time"],
+          "ja": ["バックアップコピー", "逆転点", "月額", "リストア時間", "リストア所要時間"]
+        }
+      ],
+      "category": "workload",
+      "scope": "hub",
+      "targets": [
+        {"path": "docs/ja/domains/data-protection/notes/cross-region-backup-copy-cost-model-and-recovery-details.md"}
+      ],
+      "rationale": "The note records the arithmetic behind the crossover (about 4.8 TB, Single-AZ first generation, dated unit prices) and the restore-time estimate from the published rates, and says that neither is a measurement or a billed amount."
     }
   ]
 }

@@ -191,6 +191,7 @@ S3-Burst-on-ONTAP-Files	docs/ja/multi-cloud-connectivity.md	retraction	この表
 S3-Burst-on-ONTAP-Files	docs/ja/performance-expectations.md	retraction	記録の側が正で、ここは索引
 S3-Burst-on-ONTAP-Files	docs/ja/poc-checklist.md	retraction	測ったあとに合否を決めると、出た数値が合格になる。
 S3-Burst-on-ONTAP-Files	docs/ja/reference/comparison/finops-performance-test-patterns.md	retraction	実際の請求ではない
+S3-Burst-on-ONTAP-Files	docs/ja/reference/comparison/finops-s3-vs-s3ap.md	retraction	S3 Files 読み取り (取り込み後の読み出しとメタデータ)
 S3-Burst-on-ONTAP-Files	docs/ja/reference/comparison/finops-s3-vs-s3ap.md	retraction	テストベンチは構成を変えられない物理機器で、AWS 外にある。マウントヘルパーを入れられない
 S3-Burst-on-ONTAP-Files	docs/ja/reference/comparison/finops-s3-vs-s3ap.md	retraction	片方にあって他方にない項目が、そのまま設計上の制約になる。
 S3-Burst-on-ONTAP-Files	docs/ja/reference/decision-trees/choosing-this-architecture.md	retraction	S3 Access Point のみでよい。ファンアウトは不要
@@ -305,6 +306,7 @@ S3-Burst-on-ONTAP-Files	docs/ja/verification/s3files-measured.md	retraction	削�
 S3-Burst-on-ONTAP-Files	docs/ja/verification/s3files-throughput-measured.md	retraction	8 台で 8.01 倍、1 台あたりは 785〜802 MB/s でほぼ一定
 S3-Burst-on-ONTAP-Files	docs/ja/verification/s3files-throughput-measured.md	retraction	S-3 の clean な warm/cold 比較は未完了とする。
 S3-Burst-on-ONTAP-Files	docs/ja/verification/s3files-throughput-measured.md	retraction	プロセスが 1 コアを使い切っている
+S3-Burst-on-ONTAP-Files	docs/ja/verification/s3files-throughput-measured.md	retraction	共有エポックで同時起動
 S3-Burst-on-ONTAP-Files	docs/ja/verification/s3files-vs-flexcache.md	retraction	8 ストリームで約 450 MB/s に達し、16 では伸びません
 S3-Burst-on-ONTAP-Files	docs/ja/verification/s3files-vs-flexcache.md	retraction	warm と cold の差は存在しませんでした
 S3-Burst-on-ONTAP-Files	docs/ja/verification/s3files-vs-flexcache.md	retraction	ゼロブロックをディスクに行かずに返します

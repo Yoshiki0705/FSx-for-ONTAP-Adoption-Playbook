@@ -43,6 +43,7 @@ Snapshot、SnapMirror、SnapLock、バックアップ、ランサムウェア対
 | 14 | オンプレミスの ONTAP や既存の FSx for ONTAP 利用者は、SnapMirror・スナップショット・クローンをどの場面で使い分けるか | [3 つの出発点と 6 組のパラメーター](notes/snapmirror-snapshot-clone-use-cases-and-ontap-parameters.md) |
 | 15 | AWS Backup の論理エアギャップボールトを隔離方式として選ぶとき、何が不可逆で何を先に決めるか | [4 つの隔離方式の置き場所と制約](notes/aws-backup-air-gapped-vault-as-isolation-option.md#4-つの隔離方式の置き場所と制約) |
 | 16 | 新しく作ったボリュームの ARP/AI は既定で有効か | [新規ボリュームの ARP/AI は既定で無効だった](notes/new-volumes-start-with-arp-disabled-on-first-generation.md) |
+| 17 | バックアップコピーは、どの規模で常時起動の宛先より高くなるか。10 TB のリストアは何時間かかるか | [バックアップコピーの月額は約 4.8 TB で常時起動の宛先より高くなる](notes/cross-region-backup-copy-cost-model-and-recovery-details.md) |
 | 17 | アクセス頻度の低いファイルを S3 Glacier 系へ移して取り除いたとき、Snapshot、SnapMirror の宛先、バックアップに何が残り、どう戻すか | [S3 Glacier 系へ移して取り除く用途と連携先](../data-utilization/notes/archive-use-cases-and-integrations.md) |
 | 18 | ARP/AI の検知だけをメールなどで通知できるか。検知をどう試すか | [ARP/AI の検知は callhome.arw.activity.seen で通知する](notes/arp-detection-is-notified-by-callhome-arw-activity-seen.md)。通知が到達する範囲は [EMS 通知は優先サブネットの外へ直接は出ない](../observability/notes/ems-notifications-stay-in-the-preferred-subnet.md) |
 
