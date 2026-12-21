@@ -96,6 +96,48 @@ Google Cloud NetApp Volumes から複製している SnapMirrored の関係は�
 | クローンへの S3 Access Points のアタッチ | 記載なし | コンソールのクローン作成画面から、S3 Access Points をアタッチできた（2026-11-22、[詳細](../../data-utilization/notes/a-console-clone-attaches-s3-access-points-in-minutes.md)） |
 | ユーザーガイドのドキュメント履歴 | この機能の項目はまだない（最新の項目は 2026-11-06） | — |
 
+### 告知の前の公開情報の確認と、画面が呼んだ 15 操作
+
+この節は、2026-11-23 の告知の前に行った確認の記録です。確認日は 2026-11-22（日本時間の 22:58〜23:45）で、2026-11-23 の 11:30 ごろに、What's New、ドキュメント履歴、API リファレンス、botocore、サービス認可リファレンスを取り直しました。変わっていたのはサービス認可リファレンスだけでした。値の出所は、公開済みのブログ記事（コンソールの SnapMirror とスナップショットポリシーを扱う記事。2026-11-24 に追記）の記述です。このノートの区分は変えていません。2026-11-24 時点の根拠は、上の各節にあります。
+
+| 確認先 | 2026-11-22 の結果 |
+|---|---|
+| What's New の最新 100 件 | FSx for ONTAP の項目は第 3 世代の告知の 1 件だけ。これらの画面には触れていない |
+| AWS Storage Blog の最新 20 件と AWS News Blog | これらの画面に触れた記事なし |
+| ユーザーガイドのドキュメント履歴 | 該当する項目なし。第 3 世代の項目もまだない |
+| ユーザーガイドのスナップショットのページ | カスタムのスナップショットポリシーは ONTAP の CLI か REST API で作る、という記述のまま |
+| Amazon FSx API リファレンスの操作一覧 | 45 操作。画面が呼ぶ 15 の操作はない |
+| 公開 SDK（botocore 1.44.9、当日の最新版） | 15 の操作はなく、`CreateVolume` にもクローンの指定がない |
+| サービス認可リファレンス（Amazon FSx） | 2026-11-22 には 15 の操作に対応する IAM アクションの記載なし。2026-11-23 の再確認では 20 の IAM アクションが載っていた。画面が呼ぶ 15 操作と、更新の 5 操作（`UpdateClusterPeer`、`UpdateStorageVirtualMachinePeer`、`UpdateSnapmirrorPolicy`、`UpdateSnapmirrorRelationship`、`UpdateSnapshotPolicy`）。リソースタイプ `cluster-peer`、`svm-peer`、`snapmirror-policy`、`snapmirror-relationship`、`snapshot-policy` の ARN の形式もある |
+| AWS CloudFormation のレジストリ（`aws cloudformation list-types`、us-east-1 と ap-northeast-1） | 5 つの型が公開の型として登録されていた。`AWS::FSx::ClusterPeer`、`AWS::FSx::StorageVirtualMachinePeer`、`AWS::FSx::SnapmirrorPolicy`、`AWS::FSx::SnapmirrorRelationship` は 2026-11-06、`AWS::FSx::SnapshotPolicy` は 2026-10-30 の登録。型の定義は、作成に `fsx:CreateClusterPeer` などの IAM アクションを求める。`AWS::FSx::Volume` の定義には `CloneConfiguration` がある |
+| CloudFormation テンプレートリファレンス | 5 つの型のページはなく、URL を開くと入門ページへ転送された。`AWS::FSx::Volume` のページに `CloneConfiguration` はない（2026-11-23 に更新された） |
+| AWS Cloud Control API（`aws cloudcontrol list-resources` と `get-resource`、ap-northeast-1） | 5 つの型とも読み取れた。件数はコンソールの一覧と一致し、SnapMirror 関係は `State`、`Healthy`、`LagTimeInMinutes` を返した |
+| AWS CDK と、Terraform の AWS Cloud Control プロバイダーの変更履歴 | 5 つの型の記載なし |
+| 私のアカウントの CloudTrail | 画面の操作に対応するイベントが `fsx.amazonaws.com` から記録されている |
+
+型の定義は公開の場所にあり、`aws fsx` の CLI では呼べなくても、`aws cloudcontrol` で型の名前を指定すれば読めました。文書のない型だったので、項目の意味、制約、作成と削除の挙動は、JSON スキーマから読み取るしかない状態でした。Cloud Control API からの作成と削除は試していません。
+
+画面が呼んだ操作は、CloudTrail の `fsx.amazonaws.com` のイベントで確認しました。一覧画面を開くと読み取りのイベントが残り、コンソールから作成した操作の名前も同じく確認できました。削除は、検証用に作ったものだけです。
+
+| 対象 | 読み取り（一覧画面） | 作成（コンソールが呼んだ） | 削除（検証用に作ったものだけ） |
+|---|---|---|---|
+| スナップショットポリシー | `DescribeSnapshotPolicies` | `CreateSnapshotPolicy` | `DeleteSnapshotPolicy` |
+| SnapMirror ポリシー | `DescribeSnapmirrorPolicies` | `CreateSnapmirrorPolicy` | `DeleteSnapmirrorPolicy` |
+| SnapMirror 関係 | `DescribeSnapmirrorRelationships` | `CreateSnapmirrorRelationship` | `DeleteSnapmirrorRelationship` |
+| クラスターピア | `DescribeClusterPeers` | `CreateClusterPeer` | `DeleteClusterPeer` |
+| SVM ピア | `DescribeStorageVirtualMachinePeers` | `CreateStorageVirtualMachinePeer` | `DeleteStorageVirtualMachinePeer` |
+
+- 読み取り 5、作成 5、削除 5 の 15 操作で、2026-11-22 には、どれも `aws fsx` の公開 SDK のモデルにありませんでした。CloudFormation の型の定義が作成に求める IAM アクションの名前（`fsx:CreateClusterPeer` など）は、この操作名と一致します。2026-11-23 には、サービス認可リファレンスにも同じ名前のアクションが載っていました
+- 検証のため、読み取りと削除の操作を、署名付きのリクエストで直接呼びました。どちらも HTTP 200 が返りました。削除は応答の確認だけで、直後に一覧から消えたかの読み戻しはしていません。この呼び方は勧めません
+- 2026-11-24 時点では、この 15 の操作に更新の 5 操作を加えた 20 の操作が公開されています（[追加された API 操作](#追加された-api-操作)）
+
+2026-11-22 に、この確認から書いた判断は次のとおりです。いずれも、2026-11-23 の告知で前提がなくなりました。
+
+- 告知も記載もなく、正式に公開された機能として扱える根拠は、確認日の時点ではありませんでした（例外はサービス認可リファレンス）。利用の可否と今後の扱いは、AWS の発表を待つ必要があると考えました
+- 段階的な展開か、プレビューか、一部のアカウントに限ったものかは分かりませんでした。画面を見たのは、私のアカウントの東京と us-east-1 だけです
+- 未公開の操作は、本番の環境に送らない。名前も入力項目も、予告なく変わる可能性がありました。作成と削除の確認は、検証用に作った使い捨ての第 3 世代のファイルシステムだけで行いました
+- 本番の手順や自動化には組み込まず、ONTAP の CLI・REST API を使う設計を続けるのが安全だと考えました
+
 ### 設計への影響
 
 | これまでの前提 | 2026-11-23 以降 |
