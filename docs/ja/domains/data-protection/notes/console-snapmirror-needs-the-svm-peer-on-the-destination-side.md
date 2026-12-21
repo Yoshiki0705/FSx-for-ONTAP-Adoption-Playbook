@@ -89,6 +89,8 @@ SVM ピアの一覧では、両側に 1 件ずつ表示されます。
 
 ![SVM ピアの一覧。ピア SVM 名、状態、アプリケーションが並ぶ](../../../../_assets/images/aws-console-fsx-ja-svm-peers.png)
 
+ONTAP の CLI で同じ SVM ピアを作る手順は、NetApp の [Create an intercluster SVM peer relationship](https://docs.netapp.com/us-en/ontap/peering/create-intercluster-svm-peer-relationship-93-later-task.html) にあります。
+
 ### SnapMirror ポリシーとスナップショットポリシー
 
 どちらもファイルシステムまたは SVM のスコープで作ります。
@@ -105,13 +107,22 @@ SVM ピアの一覧では、両側に 1 件ずつ表示されます。
 
 ![スナップショットの一覧。ポリシーのプレフィックスを持つスナップショットと、SnapMirror が作ったスナップショットが並ぶ](../../../../_assets/images/aws-console-fsx-ja-snapshots.png)
 
+スナップショットポリシーの注意点は次の 2 つです。公開済みのブログ記事（2026-11-24 に追記）が書いていた内容です。
+
+- ここで取れるのは、ボリューム単位のスナップショットです。仮想マシンやアプリケーションの整合性までは保証しません
+- 数日でローテーションするスナップショットを、データの版の保存に使うと消えます。保持の用途を先に決めます
+
+保持数とボリュームの容量の関係、使用中のポリシーの削除や保持期間の変更の挙動は、確かめていません。
+
 ### SnapMirror 関係の作成
 
 宛先のファイルシステムと DP ボリュームを選び、ソースを指定します。ソースが同じアカウントとリージョンなら、ファイルシステムとボリュームをリストから選びます。ソースが外部なら、ソースパスを `SVM 名:ボリューム名` の形で入れます。ポリシー、転送スケジュール、スロットルは任意です。
 
 SnapMirror ポリシーを選ばずに作った関係のポリシーは `Asynchronous` でした。画面の説明は「デフォルトは MirrorAndVault です」と書いていて、食い違います。
 
-作成から約 25 秒で状態が `SnapMirrored`、転送の状態が `success` になりました（空の 1 GiB ボリューム。作成時に ONTAP が取ったスナップショットを使った最初の転送）。作成した SnapMirror ポリシーを指定した関係も、同じ秒数で `SnapMirrored` になりました。
+作成から約 25 秒で状態が `SnapMirrored`、転送の状態が `success` になりました（空の 1 GiB ボリューム。作成時に ONTAP が取ったスナップショットを使った最初の転送）。作成した SnapMirror ポリシーを指定した関係も、同じ秒数で `SnapMirrored` になりました。これは接続の確認で、災害復旧の設計を裏づける値ではありません。同じ VPC、同じリージョン、データのないボリュームでの 1 回の値で、遅延の監視、フェイルオーバー、再同期は試していません。
+
+ユーザーガイドの SnapMirror のページ（2026-11-22 に読んだ）は、FSx for ONTAP の SnapMirror はボリューム単位で、SVM 単位の災害復旧（SVMDR）と同期型はサポートされない、と書いています。2026-11-23 の更新で、このページが変わった可能性があり、再確認していません。
 
 ![SnapMirror 関係の一覧。状態、正常性、ラグタイムが並ぶ](../../../../_assets/images/aws-console-fsx-ja-snapmirror-relationships.png)
 
