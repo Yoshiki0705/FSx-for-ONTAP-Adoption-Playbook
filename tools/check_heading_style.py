@@ -94,7 +94,7 @@ def markdown_files(base: Path) -> list[Path]:
     return sorted(
         path
         for path in base.rglob("*.md")
-        if not any(part in IGNORED_DIRS for part in path.parts)
+        if not any(part in IGNORED_DIRS for part in path.relative_to(base).parts)
     )
 
 

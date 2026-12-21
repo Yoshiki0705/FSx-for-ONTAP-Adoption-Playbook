@@ -670,7 +670,7 @@ def iter_files(root: Path):
         path
         for path in sorted(root.rglob("*"))
         if path.is_file()
-        and not any(part in SKIP_DIRS for part in path.parts)
+        and not any(part in SKIP_DIRS for part in path.relative_to(root).parts)
         and path.suffix.lower() in SCAN_SUFFIXES
     ]
     ignored = _git_ignored(root, candidates)
