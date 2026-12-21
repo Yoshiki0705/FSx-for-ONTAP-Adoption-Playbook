@@ -19,6 +19,7 @@ translated — `ONTAP`, `SnapMirror`, and similar stay in the original form.
 | SVM (Storage Virtual Machine) | データアクセスの論理単位。プロトコル設定、AD 参加、ボリュームを持つ / The logical unit of data access; owns protocol configuration, AD membership, and volumes |
 | Volume | データを格納する論理単位。セキュリティスタイルを持つ / The logical container for data; carries a security style |
 | LIF (Logical Interface) | IP を持つ論理ネットワークインターフェース。管理用とデータ用がある / A logical network interface with an IP; management and data variants exist |
+| Junction path | ボリュームを SVM の名前空間のどこにつなぐかを示すパス（例 `/dr_restored`）。NFS でマウントするパスになる / The path that attaches a volume to the SVM namespace (for example `/dr_restored`); it is the path an NFS client mounts ([NetApp](https://docs.netapp.com/us-en/ontap-cli/volume-clone-create.html)) |
 | Aggregate | 物理ディスクをまとめた領域。ボリュームの配置先 / A pool of physical storage where volumes are placed |
 | Security style | ボリュームの権限評価方式（`UNIX` / `NTFS` / `MIXED`）。**権限の種類**を決めるもので、アクセス可能なプロトコルを制限するものではない / How permissions are evaluated on a volume; determines the **type** of permissions used, not which protocols may access it |
 | HA ペア / HA pair | ファイルサーバーのアクティブ・スタンバイ構成の 1 組。**各 HA ペアが 1 つの aggregate を持つ**ため、性能と容量の共有単位でもある / An active-standby pair of file servers. **Each HA pair has one aggregate**, which makes it the unit across which performance and capacity are shared ([AWS](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/HA-pairs.html)) |
@@ -38,6 +39,7 @@ translated — `ONTAP`, `SnapMirror`, and similar stay in the original form.
 | SnapMirror | ボリュームをブロックレベルで複製する仕組み。DR と移行の両方に使う / Block-level volume replication, used for both DR and migration |
 | SnapLock | 書き込み後変更不可（WORM）を強制する機能。**有効化は不可逆** / Enforces write-once-read-many. **Enablement is irreversible** |
 | FlexClone | Snapshot から書き込み可能なコピーを瞬時に作る機能。初期容量消費なし / Creates a writable copy from a Snapshot instantly, with no initial capacity consumption |
+| CopyBackup | FSx for ONTAP のボリュームバックアップを、別のリージョンへコピーする FSx for ONTAP の API（`fsx:CopyBackup`）。手動で実行し、スケジュールの仕組みを持たず、同一アカウント内に限られる。AWS Backup のコピールールとは別の機構 / The FSx for ONTAP API (`fsx:CopyBackup`) that copies a volume backup to another Region. It is run manually, has no scheduler, and stays within one account. It is a separate mechanism from an AWS Backup copy rule ([AWS](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/copy-backups.html)) |
 | FabricPool | アクセス頻度の低いブロックを低コスト層へ自動移動する階層化機能 / Automatic tiering of infrequently accessed blocks to a lower-cost tier |
 | XDP (extended data protection) | SnapMirror の関係種別。**ONTAP のバージョンに依存しない**ため、移行やバージョン差のある複製で前提になる / A SnapMirror relationship type that is **independent of the ONTAP version**, which is why it is the premise for migration and for replication across version differences ([NetApp](https://docs.netapp.com/us-en/ontap/snaplock/mirror-worm-files-task.html)) |
 | 共通 Snapshot / Common snapshot | 複製元と複製先の双方に存在する Snapshot。**差分転送はこれを基点にするため、失うと初期同期からやり直しになる** / A snapshot present on both source and destination. **Incremental transfer starts from it, so losing it forces a fresh baseline sync** ([NetApp](https://docs.netapp.com/us-en/ontap-cli/snapmirror-resync.html)) |

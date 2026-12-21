@@ -648,6 +648,7 @@ graph TD
 - [データ保護方式の比較](../../../reference/comparison/data-protection-methods.md) — 方式の選定と、[レプリケーションとコピーの違い](../../../reference/comparison/data-protection-methods.md#レプリケーションとコピーは別の操作)を 4 方式の表の中で見る場合
 - [直近のアップデートと設計への影響](../../../reference/recent-updates.md) — このアップデートの位置づけ
 - [課金は「確保した量」と「使った量」に分かれる](../../cost/notes/provisioned-versus-consumed.md) — バックアップの課金特性
+- [バックアップコピーの月額は約 4.8 TB で常時起動の宛先より高くなる](cross-region-backup-copy-cost-model-and-recovery-details.md) — このノートが載せない単価の算術と、復旧の全コマンド
 - [知見の分類ポリシー](../../../evidence-policy.md)
 
 ---
