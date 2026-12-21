@@ -21,7 +21,7 @@ lang: ja
 
 ![AWS マネジメントコンソールは Amazon FSx API で送信元の FSx for ONTAP を操作し、送信元から宛先へ SnapMirror がつながる。管理用の Amazon EC2 は ONTAP CLI / REST API で宛先を操作する。右の欄に、コンソールの画面、2026-11-23 に公開された経路、自動化の経路を書いている](../../../../_assets/images/fsx-console-snapmirror-planes.svg)
 
-図の内容は本文の表と同じです（[暗い背景の版](../../../../_assets/images/fsx-console-snapmirror-planes-dark.svg)）。
+図の「SVM ピア（両側に作る）」は 2026-11-22 のコンソールの観測で、2026-12-21 の確認で片側から作れることが分かりました（図は再生成していません。[詳細](console-snapmirror-needs-the-svm-peer-on-the-destination-side.md#2026-12-21-の確認と確認していないこと)）。図のそれ以外の内容は本文の表と同じです（[暗い背景の版](../../../../_assets/images/fsx-console-snapmirror-planes-dark.svg)）。
 
 ## このノートで学べること
 
@@ -90,7 +90,7 @@ Google Cloud NetApp Volumes から複製している SnapMirrored の関係は�
 
 | 項目 | ドキュメントの記載（2026-11-24） | 実機で確かめたこと |
 |---|---|---|
-| SVM ピアを作る側 | ユーザーガイドは「片側から作る」と書く。クラスターピアがすべての SVM を許可していれば、作成した時点で使える | コンソールで送信元側だけに作ると、宛先側の関係の作成画面が「デスティネーション SVM には、ソース SVM との SVM ピアがありません」と表示した（2026-11-22、[詳細](console-snapmirror-needs-the-svm-peer-on-the-destination-side.md)）。ユーザーガイドのスクリプト例のコメントは、宛先の SVM から作るとしている |
+| SVM ピアを作る側 | ユーザーガイドは「片側から作る」と書く。クラスターピアがすべての SVM を許可していれば、作成した時点で使える | コンソールで送信元側だけに作ると、宛先側の関係の作成画面が「デスティネーション SVM には、ソース SVM との SVM ピアがありません」と表示した（2026-11-22、[詳細](console-snapmirror-needs-the-svm-peer-on-the-destination-side.md)）。ユーザーガイドのスクリプト例のコメントは、宛先の SVM から作るとしている。2026-12-21 に API で、同じファイルシステム内の 2 つの SVM の間に片側から作ると、もう一方は 114 秒から約 6 分後に自動で現れた（4 回、クラスターピアなし、コンソールは未確認。[条件](console-snapmirror-needs-the-svm-peer-on-the-destination-side.md#2026-12-21-の確認と確認していないこと)） |
 | クラスターピアのパスフレーズ | Secrets Manager のシークレットで渡す。ユーザーガイドの CLI の手順はカスタマー管理の KMS キーを使う。API リファレンスは `PassphraseSecretArn` を必須、CloudFormation のリファレンスは必須ではないと書いており、食い違う | カスタマー管理の KMS キーで暗号化したシークレットで作成できた。既定の AWS 管理キー（`aws/secretsmanager`）のシークレットでは、作成が `PassphraseSecretArn is not accessible` で断られた（2026-11-22、[詳細](console-snapmirror-needs-the-svm-peer-on-the-destination-side.md#パスフレーズのシークレットに必要なカスタマー管理の-kms-キー)） |
 | SVM ピアのアプリケーション | `SNAPMIRROR`、`FILE_COPY`、`LUN_COPY`、`FLEXCACHE` を選べる。別のクラスターとのピアで File copy と LUN copy を使えないという記載はない | Google Cloud NetApp Volumes とのピアに File copy と LUN copy を指定すると、ONTAP がエラー 9895996 で拒否し、ピアは `Failed` になった（2026-11-23、[詳細](../../../playbooks/03-migrate/notes/lun-copy-and-file-copy-stay-inside-one-file-system.md)） |
 | クローンへの S3 Access Points のアタッチ | 記載なし | コンソールのクローン作成画面から、S3 Access Points をアタッチできた（2026-11-22、[詳細](../../data-utilization/notes/a-console-clone-attaches-s3-access-points-in-minutes.md)） |

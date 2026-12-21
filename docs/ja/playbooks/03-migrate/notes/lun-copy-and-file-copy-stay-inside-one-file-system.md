@@ -296,5 +296,5 @@ AWS 規範ガイダンスの[アプリケーションモビリティ](https://do
 ## 関連ドキュメント
 
 - [移行方式の選択](../../../reference/decision-trees/migration-method.md)
-- [コンソールの SnapMirror は、SVM ピアを宛先側から作らないと関係を作れない](../../../domains/data-protection/notes/console-snapmirror-needs-the-svm-peer-on-the-destination-side.md)
+- [コンソールの SnapMirror は、宛先側に SVM ピアがないと関係を作れない](../../../domains/data-protection/notes/console-snapmirror-needs-the-svm-peer-on-the-destination-side.md)
 - [LUN の中身はファイルプロトコルに現れるか](../../../domains/block-storage/notes/lun-contents-do-not-reach-file-protocols.md)

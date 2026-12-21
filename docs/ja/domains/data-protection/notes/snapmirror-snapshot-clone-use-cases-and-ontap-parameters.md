@@ -128,4 +128,4 @@ FSx for ONTAP では、これらを ONTAP の CLI や REST API で扱う場面�
 
 ## Read next
 
-[コンソールの SnapMirror は、SVM ピアを宛先側から作らないと関係を作れない](console-snapmirror-needs-the-svm-peer-on-the-destination-side.md)
+[コンソールの SnapMirror は、宛先側に SVM ピアがないと関係を作れない](console-snapmirror-needs-the-svm-peer-on-the-destination-side.md)
