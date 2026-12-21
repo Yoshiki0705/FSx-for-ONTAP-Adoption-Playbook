@@ -1,0 +1,26 @@
+# llms.txt entries longer than the line budget, with their length in characters. Generated - do not hand-edit.
+#
+# Regenerate with: python3 tools/check_llms_length.py --write
+# The set is shrink-only. A new long entry, or a listed one that grows, fails the gate. A listed
+# entry that shrinks also fails, so the record is ratcheted down and the surplus cannot be used to
+# let the entry grow back.
+#
+# Format: <length>\t<key>, sorted by key. The key is the first link target on the line.
+1120	docs/en/domains/block-storage/quickstart.md
+1360	docs/en/domains/cost/notes/archiving-and-tiering-are-ordered-not-alternatives.md
+1261	docs/en/domains/data-protection/notes/third-party-backup-reaches-it-by-another-route.md
+2009	docs/en/domains/security-governance/notes/access-point-authorization-layers.md
+1522	docs/en/domains/security-governance/notes/access-point-authorization-layers.md#owner-acl-and-audit-for-files-created-by-ingest-copyobject
+1422	docs/en/domains/security-governance/notes/admin-plane-protection-depends-on-several-controls.md
+1903	docs/en/domains/security-governance/notes/vscan-scope-is-bounded-before-the-vendor.md
+1344	docs/en/reference/isv-solution-map.md
+1362	docs/en/reference/performance-evidence-map.md
+1026	docs/ja/domains/data-protection/notes/snaplock-and-layered-ransomware-readiness.md
+1156	docs/ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md
+1098	docs/ja/domains/multiprotocol-identity/notes/nfs-side-view-does-not-explain-ntfs-denials.md
+1396	docs/ja/domains/performance/notes/a-single-connection-measures-the-client.md
+3181	docs/ja/reference/comparison/
+2222	docs/ja/reference/decision-trees/
+1567	https://github.com/Yoshiki0705/FSx-for-ONTAP-Observability-integrations/blob/main/terraform/fsxn-monitoring-dashboard/README.md
+1201	https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/reference/tr-integration/scope-ledger.md
+1091	https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/llms.txt
