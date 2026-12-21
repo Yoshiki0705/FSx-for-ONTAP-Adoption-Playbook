@@ -5,7 +5,7 @@ PY ?= python3
 # directories, so an undeclared target sharing one of those names makes make print
 # "up to date" and skip the recipe entirely — a gate that reports success without
 # running. scripts/tests/test_makefile_phony.py fails when a target is missing.
-.PHONY: sweep-probes entry-points allow-budget workflow-observability supply-chain-copy supply-chain-copy-external help lint i18n-status i18n-check switcher-check ja-markers switcher-write audit links links-external anchors pr-verify hooks all \
+.PHONY: sweep-probes entry-points allow-budget llms-length workflow-observability supply-chain-copy supply-chain-copy-external help lint i18n-status i18n-check switcher-check ja-markers switcher-write audit links links-external anchors pr-verify hooks all \
         frontmatter markdown headings python powershell format-python new-note stats drift test secrets clean \
         diagrams diagrams-check diagram-fonts diagram-flow cfn shell cross-repo cross-repo-external \
         source-freshness source-freshness-external \
@@ -327,6 +327,9 @@ allow-budget: ## Check that the set of audit allow markers has not grown
 	@$(PY) tools/check_allow_budget.py --selftest >/dev/null
 	@$(PY) tools/check_allow_budget.py
 
+llms-length: ## Check that llms.txt entries stay within the line budget and listed long entries have not grown
+	@$(PY) tools/check_llms_length.py --selftest
+	@$(PY) tools/check_llms_length.py
 pr-verify: ## Confirm CI passed for the commit a PR will merge (PR=<number>)
 	@test -n "$(PR)" || { echo "usage: make pr-verify PR=<number>" >&2; exit 2; }
 	@$(PY) scripts/verify_pr_checks.py $(PR)
@@ -341,7 +344,7 @@ links-external: ## Check internal + external links (network required)
 gate: ## Run `all` and assert it did not change the git index (what the hooks run)
 	@scripts/run_gate.sh /tmp/gate.log
 
-all: sweep-probes lint entry-points i18n-check switcher-check ja-markers audit allow-budget workflow-observability supply-chain-copy secrets links cross-repo source-freshness reachability reachability-signposted inbound-probes anchors knowledge-quality-status diagram-fonts diagram-flow drift test ## Run every check (commit gate)
+all: sweep-probes lint entry-points i18n-check switcher-check ja-markers audit allow-budget llms-length workflow-observability supply-chain-copy secrets links cross-repo source-freshness reachability reachability-signposted inbound-probes anchors knowledge-quality-status diagram-fonts diagram-flow drift test ## Run every check (commit gate)
 	@echo "All checks passed."
 
 # In `all`, unlike `diagrams-check`: this reads the committed .drawio and .svg only, so it needs
