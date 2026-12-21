@@ -96,6 +96,21 @@ S3 Files と FSx for ONTAP の S3 Access Points は、どちらも同じデー�
 
 > **区分**: 時間と属性は、下の環境で 2026-11-25 に測った値です。S3 Files の機能、メタデータのキー、エクスポートの待ちの記載は AWS のドキュメントに基づきます（2026-11-25 に閲覧）。性能の測定ではなく、本番の値を保証するものではありません。
 
+### 3 つの構成の月額の費目の割合と、請求件数の仮定
+
+> **区分**: この節の割合と金額は、料金表の単価 × 数量の計算値で、測定値でも請求額でもありません。出典は、著者が 2026-12-06 に公開した記事「[NFS・SMB と S3 API で使うファイルの正本をどこに置くか](https://hakobiya.hatenablog.com/entry/fsxn-s3files-s3ap-copy-source-of-truth)」の記述です。東京リージョンの単価は 2026-11-25 に AWS Price List API で取得した値です。割合を費目から再計算した記録は、このリポジトリにありません。費目ごとの内訳は、[S3-Burst-on-ONTAP-Files](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files) の費用の比較（`finops-s3-vs-s3ap.md`）の「正本の位置で分けた 3 つのパターン」にあります。
+
+3 つの構成は、保存量が論理 20 TiB（20,480 GiB）、オブジェクトの大きさが 64 KiB と 4 MiB の 2 通り、読み書きの条件が 5 通り（保存量に対する割合と、1 か月に読む回数）の、10 通りで計算されています。正本をボリュームに置く構成は、第 1 世代の `SINGLE_AZ_1`、スループット容量 128 MBps、SSD に 10,322 GiB（使用率は約 83%）です。正本をバケットに置く構成は、64 KiB のオブジェクトの全量が S3 Files の高性能ストレージ（ファイルシステム側に持つ低遅延の保管領域）に載り、4 MiB のオブジェクトは載らない、という仮定です。この仮定は S3 Files の既定の同期設定（128 KiB 未満のファイルのデータを取り込む）に基づくもので、実際に載る割合は測っていません。
+
+| 構成 | 条件 | 月額に占める割合 |
+|---|---|---|
+| 正本をボリュームに置く | 10 通りすべて | SSD の費用が 70〜87%。SSD の月額は $1,548 で、どの行も同じ |
+| 正本をボリュームに置く | 64 KiB、全量を毎月書き換える 2 通り | Access Point への `PutObject` のリクエストが 16〜17% |
+| 正本をバケットに置く | 64 KiB | S3 Files の高性能ストレージが 61〜93% |
+| 正本をバケットに置く | 4 MiB | S3 の保管が 91〜100%（オブジェクトが高性能ストレージに載らないため） |
+
+計算では、容量プールからの `GetObject` 1 回を、請求される容量プールの読み取りのリクエスト 1 件として数えました。4 MiB のオブジェクトを容量プールから `GetObject` で 1 回読むと、CloudWatch の操作数（`CapacityPoolReadOperations`）は 34.67〜36.73 回でした（2026-10-20、S3-Burst-on-ONTAP-Files の測定）。請求の件数が操作数に従うなら、1 回が約 35 件として請求されます。その場合、正本をボリュームに置く構成の 4 MiB、保存量の 10% を月 10 回読む条件で、読み取りのリクエストの費目は月 $0.58 から約 $20 になります。月額 $1,782 に対しては約 1% です。`GetObject` 1 回あたりの請求の件数は測っていません（理由: 予算と時間）。
+
 ## 検証環境
 
 | 項目 | 値 |
@@ -119,6 +134,30 @@ S3 Files と FSx for ONTAP の S3 Access Points は、どちらも同じデー�
 | 1 | `aws s3api copy-object --bucket <S3 Files のバケット> --key check/a.bin --copy-source <Access Point のエイリアス>/check/a.bin` の後、S3 Files のマウントで `stat` と `sha256sum` を繰り返す | 写したファイルが読めるまでの時間と、所有者とモードの既定値 |
 | 2 | 同じコピーに `--metadata-directive REPLACE --metadata file-owner=<uid>,file-group=<gid>,file-permissions=0100640` を付ける | S3 Files 側の所有者とモードが指定どおりになるか |
 | 3 | S3 Files のマウントでファイルを書き、`aws s3api get-object` が成功するまでの時間を測る。その後、Access Point へ `copy-object` し、ボリュームを NFS で `stat` する | エクスポートの待ちと、ボリューム側の所有者 |
+
+### 確認手順のコマンド
+
+次のコマンドは、上の表の手順を実行できる形にした例です。この測定に使ったスクリプトそのものではありません。読む側の EC2 に、FSx for ONTAP のボリュームを `/mnt/fsx` へ、S3 Files のファイルシステムを `/mnt/s3files` へマウントしておきます。
+
+手順 1 と 2 は、先にボリュームの Access Point へ書いたファイルを、バケットへコピーします。約 1〜1.5 秒で見え、`0:0 644`（`root:root`、モード `0644`）が返れば、S3 Files の既定値で、コピー元の所有者とモードは引き継がれていません。
+
+```bash
+head -c 64 /dev/urandom > a.bin
+aws s3api put-object --bucket <Access Point のエイリアス> --key check/a.bin --body a.bin
+aws s3api copy-object --bucket <S3 Files のバケット> --key check/a.bin \
+  --copy-source <Access Point のエイリアス>/check/a.bin
+until stat /mnt/s3files/check/a.bin >/dev/null 2>&1; do sleep 0.5; done
+stat -c '%u:%g %a' /mnt/s3files/check/a.bin
+```
+
+手順 3 は、S3 Files のマウントでファイルを書き、バケットで `head-object` が成功するまでの時間を測ります。2026-11-25 の測定では p50 が約 64 秒でした。
+
+```bash
+echo test > /mnt/s3files/check/b.bin
+start=$(date +%s.%N)
+until aws s3api head-object --bucket <S3 Files のバケット> --key check/b.bin >/dev/null 2>&1; do sleep 1; done
+echo "$(date +%s.%N) - $start" | bc
+```
 
 適用手順の全体像は [本番に取り入れる前の確認](../../../evidence-policy.md#本番に取り入れる前の確認) を参照してください。
 

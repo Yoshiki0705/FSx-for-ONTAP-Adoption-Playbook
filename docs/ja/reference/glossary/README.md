@@ -52,6 +52,10 @@ translated — `ONTAP`, `SnapMirror`, and similar stay in the original form.
 | FlexCache | 別の場所に読み取りキャッシュボリュームを置く機能 / A read cache volume placed at a different location |
 | FSx for ONTAP S3 AP | ボリュームへの S3 API アクセスを提供する Access Point / An access point providing S3 API access to a volume |
 | Export policy | NFS クライアントのアクセス制御ルール / Access control rules for NFS clients |
+| Access Point のファイルシステムユーザー / Access point file system user | Access Point の設定項目の 1 つで、Access Point を通るすべての要求を、ボリューム側で認可するときに使うユーザー。作成時に UNIX か Windows のユーザーを 1 つ指定する。S3 API で書いたファイルの所有者は、このユーザーになる / A setting of an access point: the single user, UNIX or Windows, under which every request through the access point is authorized on the volume side. The owner of a file written over the S3 API is this user ([AWS](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/create-access-points.html)) |
+| UNIX ボリューム / NTFS ボリューム / UNIX and NTFS volumes | ファイルの権限を UNIX のモード（所有者、グループ、その他）で判定するボリュームと、Windows の ACL で判定するボリューム。ボリュームのセキュリティスタイルで決まる / A volume whose file permissions are decided by UNIX mode bits, and one decided by Windows ACLs. Set by the volume's security style |
+| cifs | Linux カーネルに入っている SMB クライアント / The SMB client in the Linux kernel |
+| 既定のマウント / Default mount | キャッシュの期間を決めるオプションを指定しないマウント。NFS では `actimeo` を、cifs では `closetimeo` を指定しない / A mount without the options that set cache durations: no `actimeo` for NFS and no `closetimeo` for cifs |
 | Name mapping | SMB・Kerberos・UNIX の各 ID を相互に対応付ける設定。NFS クライアントから来ても SMB クライアントから来ても適切な権限を得るために使われる / Configuration mapping SMB, Kerberos, and UNIX identities to one another, so that correct access is obtained whether the request arrives from an NFS or an SMB client ([NetApp](https://docs.netapp.com/us-en/ontap/nfs-admin/how-name-mappings-used-concept.html)) |
 | FPolicy | ファイル操作イベントを外部に通知する仕組み。監視できるのは NFS / SMB のみで、S3 Access Point 経由の操作は対象外 / A mechanism for notifying external systems of file operation events. It can watch NFS and SMB only; operations through an S3 access point are outside its scope |
 
@@ -100,6 +104,8 @@ translated — `ONTAP`, `SnapMirror`, and similar stay in the original form.
 | 用語 / Term | 定義 / Definition |
 |---|---|
 | スループット容量 / Throughput capacity | 各ファイルサーバーがネットワーク経由でデータを供給できる水準。**キャッシュ用メモリと NVMe 容量、ディスク I/O 性能も同時に決まり、追加プロビジョニングした場合の SSD IOPS の上限もこの値が規定する** / The level at which each file server can serve data over the network. **It also fixes cache memory and NVMe capacity and disk I/O performance, and it caps the SSD IOPS achievable even when additional IOPS are provisioned** ([AWS](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/performance.html)) |
+| 見える / 読める（書き込みの測定）/ Visible and readable (write-then-read measurements) | 「見える」は、`stat` が成功すること。「読める」は、読んだ中身の SHA-256 が、書いた内容の SHA-256 と一致すること / "Visible" means `stat` succeeds. "Readable" means the SHA-256 of what was read equals that of what was written |
+| p50 / p90 / max | 測った値を小さい順に並べたときの、50% と 90% の位置の値と、最大値。p50 は中央値 / The values at the 50th and 90th positions when measurements are sorted ascending, and the maximum. p50 is the median |
 | ベースライン / バースト / Baseline and burst | 性能仕様は水準ごとにベースライン値とバースト値の 2 段で定義される。**バーストは継続的に使える値ではない** / Performance specifications are defined as a baseline and a burst figure per level. **Burst is not a level that can be sustained** ([AWS](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/performance.html)) |
 | SSD 層 / SSD tier | 利用者がプロビジョニングする高性能層。データセットのうち活動中の部分に充てる / The user-provisioned, high-performance tier, intended for the active portion of the data set ([AWS](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-storage-capacity.html)) |
 | 容量プール層 / Capacity pool tier | 自動で拡張する弾力的な層。アクセス頻度の低いデータ向けにコスト最適化されている / A fully elastic tier that scales automatically, cost-optimized for infrequently accessed data ([AWS](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-storage-capacity.html)) |
