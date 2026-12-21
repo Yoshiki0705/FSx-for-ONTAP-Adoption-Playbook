@@ -973,6 +973,8 @@ Measured on 2026-12-09 (UTC) in ap-northeast-1, ONTAP 9.19.1P4D3, on a UNIX volu
 
 In this section, "ingest" means the same call (`CopyObject`) as the ingest process (S3 to the volume) of [archive-verify-delete](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete), an implementation in the separate repository FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns. Most measurements here called `aws s3api copy-object` directly. archive-verify-delete itself was run only for the last measurement in "Ingesting objects that carry POSIX metadata" and for "Ingest that waits for a restore, and the approval validity".
 
+The name archive-verify-delete is a historical one, taken from the steps of the archive process (copy, check, remove). The ingest process removes nothing. The `delete` function of the archive process does not select ingest items.
+
 **Scope.** The only ingest path measured is `aws s3api copy-object` from a general purpose bucket in the same account to an access point alias.
 
 | Item | Workgroup SVM | AD-joined SVM |
@@ -1015,6 +1017,7 @@ The parent directory's DACL was set explicitly with inheritance stopped, and `Co
 - **The inherited ACEs read independently through the ONTAP REST API.** `files+sub_folders+this_folder` on directories, `this_folder` on files, `inherited=True`, matching the Windows view (AD-joined measurement)
 - **One measurement error occurred.** In the workgroup check, reads by the user who should have been denied succeeded 6/6. The Windows client still held a connection to the same server IP address under other credentials, and the denied user's connection took it over (or the connection failed). The connection result had been discarded, so the error was not read. After deleting all connections and measuring again, 7/7 were denied. When checking two users from one Windows client, use different server names (DNS name and IP address) and print the result of each connection
 - **The directory's `Admin` was not treated as a storage administrator of the SVM.** In a parent whose ACL did not include `Admin` (a member of `AWS Delegated Administrators`, not Domain Admins), listing and reading failed and `icacls` was denied. Reading the parent's ACL alone worked, as the owner
+- **A workgroup local user could not be added to an ACL, and what NetApp documents.** `icacls` and `Set-Acl` from a Windows client could not add the user, while `DirectoryInfo.SetAccessControl`, which passes the SID directly, wrote the DACL. NetApp's technical report says that a CIFS server in workgroup mode supports only NTLM authentication and does not support Kerberos authentication ([NAS file system local accounts (CIFS workgroup)](https://docs.netapp.com/us-en/ontap-technical-reports/ontap-security-hardening/nas-local-accounts.html), read again on 2026-12-21). The same page has no procedure for adding a local user to an ACL. Whether NTLM-only is the cause of the `icacls` and `Set-Acl` failure was not checked
 
 #### ONTAP audit and CloudTrail: who records what
 
@@ -1265,10 +1268,30 @@ In the ONTAP audit (2,271 events), the ingest 4656 and 4663 events were `Source=
 - **Judgment**: the failure is as documented. Two roles need the permission (the role of the function that reads for hashing and verification, and the role of the state machine that calls the copy). What cannot be said: whether the role of the AWS Fargate task that handles objects over 5 GiB needs it too (reason: out of scope; Fargate is a different configuration)
 - **Next step**: if the source is SSE-KMS, add `kms:Decrypt` on that key to both `IngestFunctionRole` and `IngestStateMachineRole` before approving
 
+#### A source bucket with versioning enabled
+
+**The ingest `CopyObject` carries no `versionId`, so from a bucket with versioning enabled the object copied is the current version of the source.** This is what the specification says. This Hub did not measure ingest from a versioned bucket.
+
+- **What the specification says**: when versioning is enabled on the source bucket, the `x-amz-copy-source` header by default identifies the current version of the object. To copy another version, add `versionId`. Without it, S3 copies the latest version of the source object ([CopyObject API reference](https://docs.aws.amazon.com/AmazonS3/latest/API/API_CopyObject.html), checked 2026-12-09, read again on 2026-12-21 with no change)
+- **What the implementation does**: the ingest article (published 2026-12-13) says that the ingest of archive-verify-delete passes the ETag from the listing in `CopySourceIfMatch`, so the copy fails if the source changes after the listing. It also says that `CopySource` carries no `versionId`, so the version copied is the current one at listing time
+
+#### Objects per minute in the 1,000-object ingests
+
+**Converting the time of each ingest of 1,000 objects of 1 KiB to objects per minute gives 26.5 at `MapConcurrency` 1, 98.8 at 4 (3.7 times as many as at 1), and 99.7 at 4 on an NTFS volume.** The per-minute figures are calculated as 1,000 divided by the time in minutes, not measured. The times are the values written in the ingest article (published 2026-12-13); all 1,000 objects were `INGEST_VERIFIED` in each, one run each. This Hub did not repeat them.
+
+| Volume | `MapConcurrency` | Measured on | Time | Objects per minute (calculated) |
+|---|---|---|---|---|
+| UNIX | 1 | 2026-12-08 | 37 min 46 s | 26.5 |
+| UNIX | 4 | 2026-12-08 | 10 min 7 s | 98.8 |
+| NTFS | 4 | 2026-12-09 | 10 min 2 s | 99.7 |
+
+The NTFS row is a volume on a workgroup CIFS server and is the same measurement as the last item of "Ingest that waits for a restore, and the approval validity". The volume type differs from the two UNIX rows.
+
 #### Not measured
 
 | Item | Reason category |
 |---|---|
+| The price of ingest (the efficiency viewpoint). The measurements in this section checked time, permissions and audit, not price | Out of scope |
 | Resetting the owner from NFS on an NTFS volume after ingest | Out of scope (the write path is the NFS root, and its effect on an NTFS owner is a separate question) |
 | Files over 5 GiB and the Fargate path | Out of scope (unrelated to this measurement) |
 | `CopyObject` of objects of 1 MiB or more (1,000 objects were measured once on NTFS, at 1 KiB each) | Out of scope (only 21-byte and 1 KiB objects) |
