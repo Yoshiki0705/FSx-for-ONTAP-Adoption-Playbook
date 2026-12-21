@@ -82,7 +82,7 @@ This is the class of problem discovered after the migration has been judged comp
 
 #### Do not decide point 1 from a service name
 
-Judge by whether an S3-compatible API exists, **not by the service name.** Similar names can belong to different services — Google Cloud Storage is among the DataSync sources; Google Drive is not.
+Judge by whether an S3-compatible API exists, **not by the service name.** Similar names can belong to different services — Google Cloud Storage is among the DataSync sources; Google Drive is not. If the source has an rclone backend, rclone could write to an access point directly. With rclone 1.76.0, `rclone copy` copied 7 files (637 bytes) from a public Google Cloud Storage bucket to an access point without passing through an S3 bucket, and the md5 computed over NFS matched the md5 Cloud Storage returned for all 7 files (one measurement; a large number of files, large files and sources that need authentication were not measured; [record](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-12-21-cross-cloud-copy-and-incomplete-upload-cleanup.md)).
 
 DataSync source coverage and Bedrock connector coverage **move in the direction of additions.** Before settling an approach on the basis of a statement that something is unsupported, pull the documentation again as of that day.
 

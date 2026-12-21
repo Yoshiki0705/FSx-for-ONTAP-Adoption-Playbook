@@ -62,9 +62,12 @@
 | Kubernetes ノード / CI ランナー | — | — | — | **対象外。** 端末ではなくワークロードです。判断は [コンテナから FSx for ONTAP をデータストアにできるか](../../reference/decision-trees/container-datastore-selection.md)、実装は [FSx-for-ONTAP-Container-Datastore-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-Container-Datastore-Patterns) を参照 |
 
 > **オブジェクト側の補足**: この表の「オブジェクト」列は **FSx for ONTAP S3 Access Points** を指します。
-> マウント系の手段（rclone、Mountpoint for Amazon S3）は端末からの選択肢として挙がりますが、
-> **Mountpoint は Linux のみで、既存ファイルの更新もディレクトリ削除もできません。**
-> どちらもこのモジュールでは未検証で、要望受付中です。
+> マウント系の手段（rclone、Mountpoint for Amazon S3）は端末からの選択肢として挙がります。
+> rclone 1.76.0 は、[2026-11-24 の記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-11-24-client-tools-stage3.md)ほかで、アクセスポイントに対して動かしてあります。
+> Mountpoint は **Linux のみ**です。1.25.0 で、バケットのマウント（対照）とアクセスポイントのマウントの 20 項目の成否が一致しました（[2026-12-06 の記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-12-06-unmeasured-items-recheck.md)、各 1 回）。
+> 既定のフラグでは、上書き、名前の変更、追記、削除ができません。
+> `--allow-overwrite --allow-delete` を付けると、既存ファイル全体の上書きとファイルの削除ができ、名前の変更と追記はできません。
+> 同じフラグでの `mkdir` は、バケットでもアクセスポイントでも失敗しました（原因は確かめていません）。ディレクトリの削除は測っていません。
 
 ---
 

@@ -106,7 +106,7 @@ NetApp の TR-4814（ONTAP の S3 の推奨事項をまとめた Technical Repor
 |---|---|
 | 条件付き書き込み（conditional writes） | `If-None-Match` / `If-Match` による楽観的排他が使えません。「同じキーが既にあれば書かない」「読んだときの版のままなら書く」を S3 の側で表現できないので、上書き競合の防止を、アプリケーション側かファイル側のロックに移す必要があります |
 | Object Versioning（`ListObjectVersions` も非対応） | 世代管理を S3 の機能で持てません。版が要るなら ONTAP の Snapshot 側で設計します |
-| Object Lifecycle | 経過日数による移行・削除の自動化ができません。階層化は FabricPool 側の仕組みで、ライフサイクルルールとは別の設定です |
+| Object Lifecycle | 経過日数による移行・削除の自動化ができません。階層化は FabricPool 側の仕組みで、ライフサイクルルールとは別の設定です。`AbortIncompleteMultipartUpload` のルールも使えないので、完了していないアップロードは、クライアントが `ListMultipartUploads` と `AbortMultipartUpload` で中止するまで残ります。完了させないアップロード 2 つを、この 2 操作だけを使うスクリプトで中止すると、一覧は 0 件になりました（1 回の測定。中止のあとに領域がいつ戻るかは測っていません。[記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-12-21-cross-cloud-copy-and-incomplete-upload-cleanup.md)） |
 | Object Lock（`PutObjectRetention` / `PutObjectLegalHold` も非対応） | WORM をこの経路では表現できません。必要なら SnapLock で、これは不可逆なので保持期間を名指しした承認が要ります（[不可逆な操作の承認は作業の承認とは別に取る](../../security-governance/notes/irreversible-operations-need-separate-approval.md)） |
 
 他に非対応なのは、ACL（`bucket-owner-full-control` 以外）、Object Annotations、Requester Pays、Static Website Hosting、MFA delete、`RestoreObject`、そしてバケット設定の読み取り系（`GetBucketAcl` / `GetBucketCors` / `GetBucketPolicy` / `GetBucketNotificationConfiguration`）です。`GetBucketNotificationConfiguration` が非対応であることは、イベント通知が無いことと同じ側の事実です。
@@ -472,7 +472,7 @@ AWS Transfer Family から FSx for ONTAP の S3 Access Points を使うときの
 | 制約 | ガイドの節 | 設計への影響 |
 |---|---|---|
 | rename と append を含む一部のファイル操作が非対応 | Overview の Important | 一時名でアップロードして rename するクライアント、追記でログを送る運用は成立しません |
-| ネットワーク起点が VPC の Access Point は、Transfer Family からの要求を拒否する（要求は VPC ではなく Transfer Family の基盤から来る） | Creating an S3 access point for FSx for ONTAP の Note | インターネット起点の Access Point を使います。ガイドによれば、通信は AWS のバックボーンの中にとどまります。`NetworkOrigin` は作成後に変えられないので、設計時に決めます |
+| ネットワーク起点が VPC の Access Point は、Transfer Family からの要求を拒否する（要求は VPC ではなく Transfer Family の基盤から来る） | Creating an S3 access point for FSx for ONTAP の Note | インターネット起点の Access Point を使います。ガイドによれば、通信は AWS のバックボーンの中にとどまります。`NetworkOrigin` は作成後に変えられないので、設計時に決めます。インターネット起点の Access Point に `aws:SourceVpc` の拒否を付けると、Transfer Family も拒否されます（要求が VPC から来ないため）。ガイドの例と同じ形のポリシーで、SFTP からの 1 MiB と 5.5 GiB のアップロードはどちらも `Permission denied` になり、同じポリシーで VPC 内の EC2 からの書き込み、一覧、取得は成功し、ポリシーを外すとアップロードは成功しました（各 1 回の測定、[記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-12-06-unmeasured-items-recheck.md)） |
 | 一時名でのアップロード、一時ファイルでの再開、rename を使う atomic なアップロード、追記モードを、クライアント側で無効にする。WinSCP は、一時名のアップロードを無効にしないとアップロードが失敗する | Configuring file transfer clients | クライアントの既定設定では失敗する経路です。利用者への案内に設定手順を含めます |
 | ホームディレクトリの対応づけには Access Point のエイリアスだけが使える。ARN と仮想ホスト形式の URI は使えない（IAM ポリシーの Resource には ARN を書く） | 「Using S3 access point aliases」、Creating an IAM role | エイリアスと ARN の置き場所が違います |
 | ONTAP 9.17.1 以降。ファイルシステムと Access Point は、同じリージョンと同じアカウント | Prerequisites | 本ノート冒頭の前提と同じです |
@@ -489,7 +489,9 @@ AWS Transfer Family から FSx for ONTAP の S3 Access Points を使うときの
 | rename、一時名でアップロードしてからの rename、追記（`reput`） | `Operation unsupported` で失敗。一時名でのアップロードでは、一時名のファイルがボリュームに残る |
 | VPC 起点の Access Point の一覧とアップロード | `Permission denied` |
 
-**測っていないこと**（記録が挙げる空白です）: 5 GiB 以上のアップロード、FTP と FTPS、AD の認証、OpenSSH 以外のクライアント（WinSCP を含む）、サービスの裏で S3 API が返したエラー（CloudTrail は読んでいません）、並列の転送と性能。ガイドの記述と同じ結果でしたが、1 回の実測なので、**採用を決める前に自環境の実際のクライアントで 1 度試してください。**
+2026-12-06（日本時間）の記録に、5 GiB を超えるアップロードの 1 回の測定があります。インターネット起点のアクセスポイントに対応づけた SFTP で、5,905,580,032 バイト（5.5 GiB）の `put` が成功しました（130 秒、NFS で SHA-256 が一致、[記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-12-06-unmeasured-items-recheck.md)）。
+
+**測っていないこと**（記録が挙げる空白です）: FTP と FTPS、AD の認証、OpenSSH 以外のクライアント（WinSCP を含む）、サービスの裏で S3 API が返したエラー（CloudTrail は読んでいません）、並列の転送と性能。ガイドの記述と同じ結果でしたが、1 回の実測なので、**採用を決める前に自環境の実際のクライアントで 1 度試してください。**
 
 ---
 
