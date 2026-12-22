@@ -131,7 +131,13 @@ FSx-for-ONTAP-Observability-integrations	llms.txt	retraction	this repository is 
 FSx-for-ONTAP-Observability-integrations	terraform/fsxn-monitoring-dashboard/README.ja.md	retraction	作成、変更のない plan、タグの値の変更、すべてのタグの削除、削除（destroy）がすべて成功しました。
 FSx-for-ONTAP-Observability-integrations	terraform/fsxn-monitoring-dashboard/README.md	retraction	Create, a plan with no changes, a tag value change, removal of all tags, and destroy all succeeded.
 FSx-for-ONTAP-Observability-integrations	terraform/fsxn-monitoring-dashboard/examples/basic/iam-policy.json	retraction	alarm:fsxn-monitoring-*
+FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-11-24-client-tools-stage3.md	retraction	A header you provided implies functionality that is not implemented
 FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-11-24-client-tools-stage3.md	retraction	を付けて送り、
+FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-11-27-client-tools-additional.md	retraction	InvalidArgument: FSX_ONTAP is not allowed
+FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-11-30-client-tools-followup.md	retraction	Dst hash empty - aborting Src hash check
+FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-11-30-client-tools-followup.md	retraction	copy source is larger than the maximum allowable size
+FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-11-30-client-tools-followup.md	retraction	は 768 回成功していた
+FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-11-30-client-tools-followup.md	retraction	アグリゲートの使用量は 8.5 分間では下がりませんでした
 FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-05-transfer-family-and-awscli-2-43-2.md	retraction	ネットワーク起点が VPC のアクセスポイントは、Transfer Family のユーザーからは一覧もアップロードも
 FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-05-transfer-family-and-awscli-2-43-2.md	retraction	リネーム、一時名のアップロードからのリネーム、追記は
 FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-06-unmeasured-items-recheck.md	retraction	5 GiB を超えるアップロードを、5.5 GiB で 1 回確かめました。
