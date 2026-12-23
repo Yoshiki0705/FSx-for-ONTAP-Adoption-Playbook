@@ -105,7 +105,7 @@ ID なしのランタイムが拒否された理由は、ポリシーの拒否�
 | 同じ実行ロールを使う複数のエージェントのうち、特定のエージェントだけに読ませる | Access Point のポリシーに `aws:OriginIdentity/*` の条件を書く | 4 番目の結果 |
 | FSx for ONTAP 上の表を AWS Context から問い合わせる | Glue のテーブルにして、IAM の権限で読ませる | 2 番目の結果 |
 | 利用者単位の認可（Lake Formation、S3 Access Grants、trusted identity propagation）が要る | 対象のデータを S3 バケットへ写す（S3 Access Points のサーバー側コピーなど）か、ONTAP 側の権限で分ける | 3 番目の結果 |
-| FSx for ONTAP の文書を AWS Context に入れる | 文書を S3 バケットへ写し、Managed Knowledge Base 経由でつなぐ | 2 番目の結果（Managed Knowledge Base のコネクタはエイリアスを読めない） |
+| FSx for ONTAP の文書を AWS Context に入れる | custom connector で文書を送る（コピーなし）。コピーしてよいなら、S3 バケットへ写して S3 コネクタでつなぐ | 2 番目の結果（S3 コネクタはエイリアスを読めない）と、表の下の説明 |
 
 文書を S3 バケットへ写さずに AWS Context へ入れる経路として、custom connector があります。ACL の扱いとあわせて [FSx for ONTAP の文書を、コピーせずに AWS Context へ入れられるか？](aws-context-paths-from-fsx-for-ontap.md) に書きました。
 
