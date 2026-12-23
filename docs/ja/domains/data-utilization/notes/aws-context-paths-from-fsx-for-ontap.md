@@ -173,6 +173,55 @@ flowchart TD
 > **注意**: 上記はこの構成での実測です。サービスの一般的な上限や、他のリージョン、
 > 大量のデータでの挙動を示すものではありません。各項目は 1 回の実行です。
 
+### コンソールでの確認手順
+
+[検証環境](../../../../../examples/aws-context/README.md) を `deploy.sh` で作ったあと、AWS マネジメントコンソールで次の順に見ると、作られたものと答えの出どころを確かめられます。画面は 2026-12-24（日本時間）に `us-east-1` で撮ったもので、コンソールの表示言語は日本語です。アカウント ID、ARN、リソース ID、アクセスポイントのエイリアス、ユーザー名は、撮影前に置き換えています（`123456789012`、`arn:aws:…`、`XXXXXXXXXX`、`<access-point-alias>`、`<user>`）。
+
+| 手順 | コンソールの場所 | 確かめること |
+|---|---|---|
+| 1 | AWS Context → 概要 | リージョンが AWS Context の提供リージョン（ここでは US East (N. Virginia)）になっていること |
+| 2 | AWS Context → エージェントコンテキスト | `ctxverify-tables`、`ctxverify-docs-s3`、`ctxverify-docs-custom`、`ctxverify-docs-customacl` の 4 つがアクティブであること |
+| 3 | AWS Context → 接続 | Glue の接続 2 つと、ナレッジベースの接続 3 つがあること。custom connector の接続は「同期したことがない」と表示されます。文書を同期ではなく `IngestKnowledgeBaseDocuments` で送るためです |
+| 4 | 接続 → `ctxverify-glue-fsx` | ソースタイプが Glue Data Catalog で、データベースが `ctxverify_fsx` であること。このデータベースのテーブルの場所が、アクセスポイントのエイリアスです |
+| 5 | エージェントコンテキスト → `ctxverify-docs-custom` | エンティティのグラフに、送った 3 文書（`returns-policy`、`shipping-policy`、`escalation-runbook`）と、そこから取り出された関係が表示されること |
+| 6 | 同じ画面の「コンテキストとチャット」 | 「未使用の商品は何日以内なら返品できますか？」と聞くと、配達から 45 日以内と答え、ソースに `returns-policy` が付くこと |
+| 7 | Amazon Bedrock → ナレッジベース → `ctxverify-kb-s3` → `s3-fsx-alias` | S3 コネクタにアクセスポイントのエイリアスを渡したデータソースが、検証に失敗して同期できないこと |
+| 8 | Amazon Bedrock → ナレッジベース → `ctxverify-kb-custom` | custom connector のデータソース `custom-fsx` が利用可能で、データソースタイプがカスタムであること |
+
+手順 7 のデータソースは、`verify.sh` の検査 3 と同じ設定を CLI で作ったものです。検査 3 は確認のあとでこのデータソースを消すので、コンソールで見るには、同じ設定で作り直してから開きます。
+
+手順 1 の画面:
+
+![AWS Context の概要の画面。左のメニューに概要、エージェントコンテキスト、接続、オントロジー、キュレーションポリシーがある](../../../../_assets/images/aws-console-context-1-overview.png)
+
+手順 2 の画面:
+
+![エージェントコンテキストの一覧。ctxverify で始まる 4 つがアクティブ](../../../../_assets/images/aws-console-context-2-agent-contexts.png)
+
+手順 3 の画面:
+
+![接続の一覧。Glue の接続 2 つと、Amazon S3 とカスタムのナレッジベースの接続 3 つ。カスタムの接続は同期したことがないと表示される](../../../../_assets/images/aws-console-context-3-connections.png)
+
+手順 4 の画面:
+
+![Glue の接続の詳細。ソースタイプは Glue Data Catalog、データベースは ctxverify_fsx](../../../../_assets/images/aws-console-context-4-glue-connection.png)
+
+手順 5 の画面:
+
+![エージェントコンテキスト ctxverify-docs-custom のエンティティのグラフ。returns-policy、shipping-policy、escalation-runbook の文書と、取り出されたサービスや役割の関係](../../../../_assets/images/aws-console-context-5-agent-context-detail.png)
+
+手順 6 の画面:
+
+![コンテキストとチャットの画面。未使用の商品の返品期限を聞くと、配達から 45 日以内と答える](../../../../_assets/images/aws-console-context-6-chat-answer.png)
+
+手順 7 の画面:
+
+![Amazon Bedrock のデータソース s3-fsx-alias の画面。検証に失敗し、ナレッジベースのロールがアクセスポイントのエイリアスへのアクセスを拒否されたと表示される](../../../../_assets/images/aws-console-context-7-s3-connector-failed.png)
+
+手順 8 の画面:
+
+![Amazon Bedrock のナレッジベース ctxverify-kb-custom の画面。データソース custom-fsx が利用可能で、タイプはカスタム](../../../../_assets/images/aws-console-context-8-kb-custom-connector.png)
+
 ---
 
 ### 参照した一次情報
