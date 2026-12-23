@@ -136,6 +136,10 @@ ap-northeast-1 に FSx for ONTAP があり、その上のデータを使いた�
 | 文書で、ボリューム上で更新される | custom connector で送る | コピーを増やさず、送る内容と ACL を自分で決めたい | 取り込みと再送の仕組みを自作する。ACL のメールアドレスの対応表を保守する |
 | 文書で、コピーしてよい | 汎用バケットへコピーし、S3 コネクタを使う | 同期をサービスに任せたい | コピーの権限、保持、削除を別に管理する。ACL は ACL ファイルで渡す |
 
+![構成図。Amazon FSx for NetApp ONTAP のボリュームを Amazon S3 Access Points で公開する。文書は、自分で用意した送信処理がアクセスポイント越しに読み、文書本文と ACL を Amazon Bedrock Managed Knowledge Base へ送り、AWS Context に接続する。表形式のデータは、アクセスポイントを場所にした AWS Glue Data Catalog のテーブルを AWS Context に接続する。S3 コネクタにアクセスポイントのエイリアスを渡すと、データソースは FAILED になる](../../../../_assets/images/aws-context-fsxn-paths.svg)
+
+図の流れは、上の表の 3 行と同じです（[暗い背景の版](../../../../_assets/images/aws-context-fsxn-paths-dark.svg)、[English](../../../../_assets/images/aws-context-fsxn-paths-en.svg)）。
+
 ```mermaid
 flowchart TD
     A[FSx for ONTAP のデータを<br/>AWS Context で使いたい] --> R{AWS Context のある<br/>リージョンか}

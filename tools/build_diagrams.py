@@ -174,6 +174,10 @@ ICONS = {
         "Resource-Icons_{d}/Res_Storage/"
         "Res_Amazon-Simple-Storage-Service_General-Access-Points_48.svg"
     ),
+    "bedrock": (
+        "Architecture-Service-Icons_{d}/Arch_Artificial-Intelligence/64/Arch_Amazon-Bedrock_64.svg"
+    ),
+    "glue": "Architecture-Service-Icons_{d}/Arch_Analytics/64/Arch_AWS-Glue_64.svg",
     "transit_gateway": (
         "Architecture-Service-Icons_{d}/Arch_Networking-Content-Delivery/64/"
         "Arch_AWS-Transit-Gateway_64.svg"
@@ -250,6 +254,8 @@ ICON_SIZE = {
     "ebs_volume": 48,
     "ebs_volume_gp3": 48,
     "ebs_snapshot": 48,
+    "bedrock": 80,
+    "glue": 80,
     "transit_gateway": 80,
     "direct_connect": 80,
     "servers": 48,
@@ -4875,6 +4881,117 @@ def _cc_smb_read_methods() -> Diagram:
     )
 
 
+LABELS.update(
+    {
+        "acx_cloud": {"ja": "AWS Cloud（us-east-1）", "en": "AWS Cloud (us-east-1)"},
+        "acx_fsx_edge": {"ja": "ボリュームを公開", "en": "Exposes the volume"},
+        "acx_send": {
+            "ja": "送信処理（自分で用意）<br>文書本文と ACL を送る",
+            "en": "Sender (you build it)<br>Sends body and ACL",
+        },
+        "acx_read_edge": {"ja": "ファイルを読む", "en": "Reads files"},
+        "acx_kb": {
+            "ja": "Amazon Bedrock<br>Managed Knowledge Base",
+            "en": "Amazon Bedrock<br>Managed Knowledge Base",
+        },
+        "acx_glue": {
+            "ja": "AWS Glue<br>Data Catalog のテーブル",
+            "en": "AWS Glue<br>Data Catalog table",
+        },
+        "acx_table_edge": {"ja": "場所に指定", "en": "As location"},
+        "acx_context": {"ja": "AWS Context", "en": "AWS Context"},
+        "acx_connect_edge": {"ja": "接続", "en": "Connection"},
+        "acx_s3conn": {
+            "ja": "S3 コネクタ<br>データソースが FAILED になる",
+            "en": "S3 connector<br>Data source ends FAILED",
+        },
+        "acx_alias_edge": {"ja": "エイリアス", "en": "Alias"},
+        "acx_note": {
+            "ja": "ACL の識別子はメールアドレスで、ONTAP のファイル ACL は読まれない。同期はなく、再送するまで変更は反映されない。",
+            "en": "The ACL identifier is an email address; the ONTAP file ACL is not read. There is no sync: changes appear only after you resend.",
+        },
+    }
+)
+
+
+def _aws_context_paths() -> Diagram:
+    """Three ways an FSx for ONTAP volume can meet AWS Context, one of which does not work.
+
+    There is no AWS Context icon in the quarterly package yet, so it is a labelled box and not an
+    icon, rather than a borrowed mark.
+    """
+    return Diagram(
+        name="aws-context-fsxn-paths",
+        diagram_id="aws-context-fsxn-paths",
+        width=970,
+        height=640,
+        groups=(Group("aws_cloud", "acx_cloud", 10, 20, 950, 500),),
+        boxes=(
+            Box("sender", "acx_send", 380, 90, 210, 80),
+            Box("context", "acx_context", 830, 90, 110, 250),
+            Box("s3conn", "acx_s3conn", 460, 410, 230, 80),
+        ),
+        notes=(Note("note", "acx_note", 25, 540, 920, 70),),
+        nodes=(
+            Node("fsx", "fsx_ontap", "avd_fsx", 40, 90),
+            Node("ap", "s3_access_point", "avd_ap", 190, 106),
+            Node("kb", "bedrock", "acx_kb", 650, 90),
+            Node("glue", "glue", "acx_glue", 460, 250),
+        ),
+        edges=(
+            Edge("e_fsx", "fsx", "ap", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge(
+                "e_read",
+                "ap",
+                "sender",
+                "acx_read_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -22),
+            ),
+            Edge("e_send", "sender", "kb", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge(
+                "e_table",
+                "ap",
+                "glue",
+                "acx_table_edge",
+                exit_at=(1.0, 0.95),
+                entry_at=(0.0, 0.5),
+                label_at=0.75,
+                label_offset=(0, -22),
+            ),
+            Edge(
+                "e_alias",
+                "ap",
+                "s3conn",
+                "acx_alias_edge",
+                exit_at=(1.0, 0.95),
+                entry_at=(0.0, 0.5),
+                label_at=0.75,
+                label_offset=(0, -22),
+            ),
+            Edge(
+                "e_kb",
+                "kb",
+                "context",
+                "acx_connect_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.16),
+                label_offset=(0, -18),
+            ),
+            Edge(
+                "e_glue",
+                "glue",
+                "context",
+                "acx_connect_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.8),
+                label_offset=(0, -18),
+            ),
+        ),
+    )
+
+
 DIAGRAMS = (
     _backup_copy(),
     _qos_two_plane(),
@@ -4910,6 +5027,7 @@ DIAGRAMS = (
     _cc_peering_layers(),
     _cc_data_paths(),
     _cc_smb_read_methods(),
+    _aws_context_paths(),
 )
 
 
