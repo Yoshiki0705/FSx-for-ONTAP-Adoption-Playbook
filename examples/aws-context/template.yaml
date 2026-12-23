@@ -1,0 +1,588 @@
+AWSTemplateFormatVersion: "2010-09-09"
+# Smallest environment that answers one question: what does AWS Context do with data that lives on
+# an Amazon FSx for NetApp ONTAP volume?
+#
+# It builds the storage side and the two data paths into AWS Context:
+#
+#   * FSx for ONTAP file system, SVM, volume and an S3 Access Point (the thing under test).
+#   * A general purpose S3 bucket holding the same sample data (the control: it must work).
+#   * AWS Glue databases and crawlers, one over the S3 Access Point and one over the bucket
+#     (the structured path: AWS Context reads Glue Data Catalog tables).
+#   * Three Amazon Bedrock managed knowledge bases (the unstructured path: AWS Context reads
+#     documents only through a managed knowledge base). One takes the S3 connector over the bucket
+#     (the control). Two take the custom connector, which is how a source without a connector is
+#     fed: one with document ACLs off (does the path work) and one with them on (what happens to
+#     a caller whose identity matches no ACL entry).
+#   * The IAM roles AWS Context needs to ingest from and read those sources.
+#
+# What is deliberately NOT here:
+#
+#   * AWS Context itself. No AWS::Context::* resource type was found in the CloudFormation template
+#     reference on 2026-12-22, so the connections and the agent context are created by deploy.sh
+#     with `aws context`. That is the IaC boundary for this service today; if a resource type
+#     appears, move those calls here.
+#   * An Amazon EC2 client. Sample files are written through the S3 Access Point with PutObject, so
+#     nothing needs to reach the ONTAP management endpoint and no host has to be paid for.
+#   * The expected failures. The S3 connector pointed at an S3 Access Point alias is exercised by
+#     verify.sh, not declared here: a stack that expects one of its resources to fail would roll
+#     back and prove nothing.
+#
+# Reuse before create. The stack never creates a network: a new file system is placed in the VPC
+# and subnet you pass. With ExistingVolumeId set it creates no file system, SVM or volume either,
+# and only attaches the S3 Access Point to that volume. AWS Context is available in a
+# few Regions only (see README.md), and every source has to be in the same Region as the agent
+# context, so the volume must be in one of them.
+Description: >-
+  AWS Context verification environment for Amazon FSx for NetApp ONTAP: file system with an S3
+  Access Point, a control bucket, AWS Glue crawlers and Amazon Bedrock managed knowledge bases.
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label:
+          default: Naming
+        Parameters:
+          - NamePrefix
+      - Label:
+          default: Reuse an existing volume (leave empty to create everything)
+        Parameters:
+          - ExistingVolumeId
+          - AccessPointUserName
+      - Label:
+          default: Network for a new file system (required unless an existing volume is given)
+        Parameters:
+          - VpcId
+          - SubnetId
+      - Label:
+          default: New file system
+        Parameters:
+          - StorageCapacityGiB
+          - ThroughputCapacity
+          - AutomaticBackupRetentionDays
+Parameters:
+  NamePrefix:
+    Type: String
+    Default: ctxverify
+    AllowedPattern: "^[a-z][a-z0-9]{2,15}$"
+    Description: >-
+      Prefix for every name. Lower-case letters and digits only, because it is also used in AWS Glue
+      database names, which do not take hyphens. Teardown finds leftovers by this prefix.
+  ExistingVolumeId:
+    Type: String
+    Default: ""
+    AllowedPattern: "^(fsvol-[0-9a-f]{17})?$"
+    Description: >-
+      An existing volume to attach the S3 Access Point to (fsvol-...). Empty creates a new file
+      system, SVM and volume in VpcId and SubnetId. The volume needs a junction path, and the file system needs ONTAP
+      9.17.1 or later.
+  AccessPointUserName:
+    Type: String
+    Default: root
+    AllowedPattern: "^[a-zA-Z0-9_.-]{1,64}$"
+    Description: >-
+      UNIX user that every request through the S3 Access Point is authorized as. The access point
+      does not carry the caller's file permissions, so this user's access is the ceiling of what the
+      pipeline can read. root is for a disposable volume; use a narrower user on real data.
+  VpcId:
+    Type: String
+    Default: ""
+    AllowedPattern: "^(vpc-[0-9a-f]{8,17})?$"
+    Description: VPC for a new file system. Required unless ExistingVolumeId is set.
+  SubnetId:
+    Type: String
+    Default: ""
+    AllowedPattern: "^(subnet-[0-9a-f]{8,17})?$"
+    Description: Subnet in VpcId for a new file system. Required unless ExistingVolumeId is set.
+  StorageCapacityGiB:
+    Type: Number
+    Default: 1024
+    MinValue: 1024
+    MaxValue: 65536
+    Description: SSD capacity. 1024 GiB is the minimum and is billed as provisioned, not as used.
+  ThroughputCapacity:
+    Type: Number
+    Default: 128
+    AllowedValues: [128, 256, 512, 1024, 2048, 4096]
+    Description: Throughput in MBps. Billed as provisioned. 128 is the lowest tier.
+  AutomaticBackupRetentionDays:
+    Type: Number
+    Default: 0
+    MinValue: 0
+    MaxValue: 90
+    Description: 0 leaves no backup behind after teardown.
+Rules:
+  NetworkRequiredForNewFileSystem:
+    RuleCondition: !Equals [!Ref ExistingVolumeId, ""]
+    Assertions:
+      - Assert: !Not [!Equals [!Ref VpcId, ""]]
+        AssertDescription: VpcId is required unless ExistingVolumeId is set.
+      - Assert: !Not [!Equals [!Ref SubnetId, ""]]
+        AssertDescription: SubnetId is required unless ExistingVolumeId is set.
+Conditions:
+  CreateFileSystem: !Equals [!Ref ExistingVolumeId, ""]
+Resources:
+  # ---------------------------------------------------------------- File system
+  FsxSecurityGroup:
+    # cfn-lint W1030 suppressed on this resource only: VpcId is empty when ExistingVolumeId is given,
+    # because no file system is created then. The NetworkRequiredForNewFileSystem rule requires it
+    # whenever this resource is created.
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks: [W1030]
+    Type: AWS::EC2::SecurityGroup
+    Condition: CreateFileSystem
+    Properties:
+      GroupDescription: File system with no inbound rule. Nothing connects to it over NFS, SMB or the ONTAP API in this environment.
+      VpcId: !Ref VpcId
+      Tags:
+        - {Key: Name, Value: !Sub "${NamePrefix}-fsx"}
+        - {Key: Purpose, Value: aws-context-verify}
+  FileSystem:
+    Type: AWS::FSx::FileSystem
+    Condition: CreateFileSystem
+    Properties:
+      FileSystemType: ONTAP
+      StorageCapacity: !Ref StorageCapacityGiB
+      StorageType: SSD
+      SubnetIds: [!Ref SubnetId]
+      SecurityGroupIds: [!Ref FsxSecurityGroup]
+      OntapConfiguration:
+        DeploymentType: SINGLE_AZ_1
+        ThroughputCapacity: !Ref ThroughputCapacity
+        AutomaticBackupRetentionDays: !Ref AutomaticBackupRetentionDays
+      Tags:
+        - {Key: Name, Value: !Sub "${NamePrefix}-fs"}
+        - {Key: Purpose, Value: aws-context-verify}
+  Svm:
+    Type: AWS::FSx::StorageVirtualMachine
+    Condition: CreateFileSystem
+    Properties:
+      FileSystemId: !Ref FileSystem
+      Name: ctx_svm
+      RootVolumeSecurityStyle: UNIX
+  Volume:
+    Type: AWS::FSx::Volume
+    Condition: CreateFileSystem
+    Properties:
+      Name: ctx_vol
+      VolumeType: ONTAP
+      OntapConfiguration:
+        StorageVirtualMachineId: !Ref Svm
+        JunctionPath: /ctx_vol
+        SizeInMegabytes: "10240"
+        SecurityStyle: UNIX
+        StorageEfficiencyEnabled: "true"
+        SnapshotPolicy: none
+        TieringPolicy: {Name: NONE}
+  AccessPoint:
+    Type: AWS::FSx::S3AccessPointAttachment
+    Properties:
+      Name: !Sub "${NamePrefix}-ap"
+      Type: ONTAP
+      OntapConfiguration:
+        VolumeId: !If [CreateFileSystem, !Ref Volume, !Ref ExistingVolumeId]
+        FileSystemIdentity:
+          Type: UNIX
+          UnixUser: {Name: !Ref AccessPointUserName}
+  # ---------------------------------------------------------------- Control bucket
+  ControlBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ObjectOwnership: BucketOwnerEnforced}]
+      Tags:
+        - {Key: Name, Value: !Sub "${NamePrefix}-control"}
+        - {Key: Purpose, Value: aws-context-verify}
+  # ---------------------------------------------------------------- AWS Glue (structured path)
+  GlueDatabaseFsx:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: !Sub "${NamePrefix}_fsx"
+        Description: Tables whose data is read through the FSx for ONTAP S3 Access Point.
+  GlueDatabaseControl:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: !Sub "${NamePrefix}_ctl"
+        Description: Same tables, read from a general purpose bucket (the control).
+  GlueCrawlerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: glue.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSGlueServiceRole"
+      Policies:
+        - PolicyName: read-sample-data
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [s3:GetObject, s3:ListBucket]
+                Resource:
+                  - !GetAtt AccessPoint.S3AccessPoint.ResourceARN
+                  - !Join ["", [!GetAtt AccessPoint.S3AccessPoint.ResourceARN, "/object/*"]]
+                  - !GetAtt ControlBucket.Arn
+                  - !Sub "${ControlBucket.Arn}/*"
+  CrawlerFsx:
+    Type: AWS::Glue::Crawler
+    Properties:
+      Name: !Sub "${NamePrefix}-crawler-fsx"
+      Role: !GetAtt GlueCrawlerRole.Arn
+      DatabaseName: !Ref GlueDatabaseFsx
+      Targets:
+        S3Targets:
+          - Path: !Sub "s3://${AccessPoint.S3AccessPoint.Alias}/tables/orders/"
+  CrawlerControl:
+    Type: AWS::Glue::Crawler
+    Properties:
+      Name: !Sub "${NamePrefix}-crawler-ctl"
+      Role: !GetAtt GlueCrawlerRole.Arn
+      DatabaseName: !Ref GlueDatabaseControl
+      Targets:
+        S3Targets:
+          - Path: !Sub "s3://${ControlBucket}/tables/orders/"
+  # ---------------------------------------------------------------- Bedrock (unstructured path)
+  KbServiceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: bedrock.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: {"aws:SourceAccount": !Ref AWS::AccountId}
+      Policies:
+        - PolicyName: read-control-bucket-and-access-point
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [s3:GetObject, s3:ListBucket]
+                Resource:
+                  - !GetAtt ControlBucket.Arn
+                  - !Sub "${ControlBucket.Arn}/*"
+                Condition:
+                  StringEquals: {"aws:ResourceAccount": !Ref AWS::AccountId}
+              # The access point is granted so that verify.sh can point the S3 connector at it with
+              # the permission already in place: a refusal then comes from the connector, not from a
+              # missing grant on this role. It carries no aws:ResourceAccount condition, the same as
+              # the crawler's role, so that the condition cannot be the reason for a refusal.
+              - Effect: Allow
+                Action: [s3:GetObject, s3:ListBucket]
+                Resource:
+                  - !GetAtt AccessPoint.S3AccessPoint.ResourceARN
+                  - !Join ["", [!GetAtt AccessPoint.S3AccessPoint.ResourceARN, "/object/*"]]
+  KbS3:
+    Type: AWS::Bedrock::KnowledgeBase
+    Properties:
+      Name: !Sub "${NamePrefix}-kb-s3"
+      Description: Managed knowledge base with the S3 connector over the control bucket.
+      RoleArn: !GetAtt KbServiceRole.Arn
+      KnowledgeBaseConfiguration:
+        Type: MANAGED
+        ManagedKnowledgeBaseConfiguration:
+          EmbeddingModelType: MANAGED
+  KbS3DataSource:
+    Type: AWS::Bedrock::DataSource
+    Properties:
+      KnowledgeBaseId: !GetAtt KbS3.KnowledgeBaseId
+      Name: s3-control
+      DataDeletionPolicy: DELETE
+      DataSourceConfiguration:
+        Type: MANAGED_KNOWLEDGE_BASE_CONNECTOR
+        ManagedKnowledgeBaseConnectorConfiguration:
+          ConnectorParameters:
+            type: S3
+            version: "1"
+            connectionConfiguration:
+              bucketName: !Ref ControlBucket
+              bucketOwnerAccountId: !Ref AWS::AccountId
+            filterConfiguration:
+              inclusionPrefixes: [docs/]
+  KbCustom:
+    Type: AWS::Bedrock::KnowledgeBase
+    Properties:
+      Name: !Sub "${NamePrefix}-kb-custom"
+      Description: Managed knowledge base fed through the custom connector, ACLs off.
+      RoleArn: !GetAtt KbServiceRole.Arn
+      KnowledgeBaseConfiguration:
+        Type: MANAGED
+        ManagedKnowledgeBaseConfiguration:
+          EmbeddingModelType: MANAGED
+  KbCustomDataSource:
+    Type: AWS::Bedrock::DataSource
+    Properties:
+      KnowledgeBaseId: !GetAtt KbCustom.KnowledgeBaseId
+      Name: custom-fsx
+      DataDeletionPolicy: DELETE
+      DataSourceConfiguration:
+        Type: MANAGED_KNOWLEDGE_BASE_CONNECTOR
+        ManagedKnowledgeBaseConnectorConfiguration:
+          ConnectorParameters:
+            type: CUSTOM
+            version: "1"
+            aclEnabled: false
+  KbCustomAcl:
+    Type: AWS::Bedrock::KnowledgeBase
+    Properties:
+      Name: !Sub "${NamePrefix}-kb-customacl"
+      Description: Managed knowledge base fed through the custom connector, ACLs on.
+      RoleArn: !GetAtt KbServiceRole.Arn
+      KnowledgeBaseConfiguration:
+        Type: MANAGED
+        ManagedKnowledgeBaseConfiguration:
+          EmbeddingModelType: MANAGED
+  KbCustomAclDataSource:
+    Type: AWS::Bedrock::DataSource
+    Properties:
+      KnowledgeBaseId: !GetAtt KbCustomAcl.KnowledgeBaseId
+      Name: custom-fsx-acl
+      DataDeletionPolicy: DELETE
+      DataSourceConfiguration:
+        Type: MANAGED_KNOWLEDGE_BASE_CONNECTOR
+        ManagedKnowledgeBaseConnectorConfiguration:
+          ConnectorParameters:
+            type: CUSTOM
+            version: "1"
+            aclEnabled: true
+  # ---------------------------------------------------------------- Roles AWS Context assumes
+  # Two roles per source, never one: the ingestion role is assumed by the service that sends
+  # metadata to AWS Context, the data access role by AWS Context when an agent queries.
+  ContextGlueIngestionRole:
+    # cfn-lint W3037 suppressed on this resource only: the actions come from the AWS Context and Amazon Bedrock managed knowledge base user guides and are not in the linter's action list yet.
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks: [W3037]
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: glue.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: {"aws:SourceAccount": !Ref AWS::AccountId}
+              ArnLike:
+                "aws:SourceArn":
+                  - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog"
+                  - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog/*"
+      Policies:
+        - PolicyName: send-catalog-metadata
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: context:IngestAgentContext
+                Resource: "*"
+                Condition:
+                  ArnLike:
+                    "context:SourceArn":
+                      - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog"
+                      - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog/*"
+                      - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:connection/*"
+                  StringEquals: {"aws:ResourceAccount": !Ref AWS::AccountId}
+              - Effect: Allow
+                Action: glue:SendMetadata
+                Resource: !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog"
+  ContextGlueDataAccessRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: context.amazonaws.com}
+            Action: [sts:AssumeRole, "sts:SetContext"]
+            Condition:
+              StringEquals: {"aws:SourceAccount": !Ref AWS::AccountId}
+              ArnLike:
+                "aws:SourceArn": !Sub "arn:${AWS::Partition}:context:${AWS::Region}:${AWS::AccountId}:*"
+      Policies:
+        - PolicyName: read-glue-tables-and-data
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [glue:GetTable, glue:GetPartitions]
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog"
+                  - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:database/${NamePrefix}_fsx"
+                  - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:table/${NamePrefix}_fsx/*"
+                  - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:database/${NamePrefix}_ctl"
+                  - !Sub "arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:table/${NamePrefix}_ctl/*"
+              - Effect: Allow
+                Action: [s3:GetObject, s3:ListBucket]
+                Resource:
+                  - !GetAtt AccessPoint.S3AccessPoint.ResourceARN
+                  - !Join ["", [!GetAtt AccessPoint.S3AccessPoint.ResourceARN, "/object/*"]]
+                  - !GetAtt ControlBucket.Arn
+                  - !Sub "${ControlBucket.Arn}/*"
+              - Effect: Allow
+                Action: lakeformation:GetDataAccess
+                Resource: "*"
+  ContextKbIngestionRole:
+    # cfn-lint W3037 suppressed on this resource only: the actions come from the AWS Context and Amazon Bedrock managed knowledge base user guides and are not in the linter's action list yet.
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks: [W3037]
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: bedrock.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: {"aws:SourceAccount": !Ref AWS::AccountId}
+              ArnLike:
+                "aws:SourceArn":
+                  - !GetAtt KbS3.KnowledgeBaseArn
+                  - !GetAtt KbCustom.KnowledgeBaseArn
+                  - !GetAtt KbCustomAcl.KnowledgeBaseArn
+      Policies:
+        - PolicyName: send-knowledge-base-content
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: context:IngestAgentContext
+                Resource: "*"
+                Condition:
+                  ArnEquals:
+                    "context:SourceArn":
+                      - !GetAtt KbS3.KnowledgeBaseArn
+                      - !GetAtt KbCustom.KnowledgeBaseArn
+                      - !GetAtt KbCustomAcl.KnowledgeBaseArn
+              - Effect: Allow
+                Action: bedrock:SendKnowledgeBaseEntities
+                Resource:
+                  - !GetAtt KbS3.KnowledgeBaseArn
+                  - !GetAtt KbCustom.KnowledgeBaseArn
+                  - !GetAtt KbCustomAcl.KnowledgeBaseArn
+  ContextKbDataAccessRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: context.amazonaws.com}
+            Action: [sts:AssumeRole, "sts:SetContext"]
+            Condition:
+              StringEquals: {"aws:SourceAccount": !Ref AWS::AccountId}
+              ArnLike:
+                "aws:SourceArn": !Sub "arn:${AWS::Partition}:context:${AWS::Region}:${AWS::AccountId}:*"
+      Policies:
+        - PolicyName: read-knowledge-bases
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [bedrock:Retrieve, bedrock:GetDocumentContent, bedrock:GetKnowledgeBase]
+                Resource:
+                  - !GetAtt KbS3.KnowledgeBaseArn
+                  - !GetAtt KbCustom.KnowledgeBaseArn
+                  - !GetAtt KbCustomAcl.KnowledgeBaseArn
+  # ---------------------------------------------------------------- Role the checks run as
+  # AWS Context refuses a sign-in that uses the legacy experience of trusted identity propagation
+  # (IAM Identity Center) when it queries a Glue table. Running the queries as a role that a
+  # session assumes avoids that, and it is also the narrowest set of AWS Context permissions the
+  # checks need.
+  VerifierRole:
+    # cfn-lint W3037 suppressed on this resource only: the context: actions come from the AWS Context
+    # API reference and are not in the linter's action list yet.
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks: [W3037]
+    Type: AWS::IAM::Role
+    Properties:
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: query-agent-contexts
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - context:ExecuteSql
+                  - context:AgenticRetrieve
+                  - context:SearchAgentContext
+                  - context:GetAgentContext
+                  - context:GetConnection
+                Resource: "*"
+Outputs:
+  Region:
+    Value: !Ref AWS::Region
+  AccessPointName:
+    Value: !Sub "${NamePrefix}-ap"
+  AccessPointAlias:
+    Value: !GetAtt AccessPoint.S3AccessPoint.Alias
+  AccessPointArn:
+    Value: !GetAtt AccessPoint.S3AccessPoint.ResourceARN
+  ControlBucketName:
+    Value: !Ref ControlBucket
+  GlueDatabaseFsx:
+    Value: !Ref GlueDatabaseFsx
+  GlueDatabaseControl:
+    Value: !Ref GlueDatabaseControl
+  CrawlerFsx:
+    Value: !Ref CrawlerFsx
+  CrawlerControl:
+    Value: !Ref CrawlerControl
+  KnowledgeBaseS3Id:
+    Value: !GetAtt KbS3.KnowledgeBaseId
+  KnowledgeBaseS3Arn:
+    Value: !GetAtt KbS3.KnowledgeBaseArn
+  KnowledgeBaseS3DataSourceId:
+    Value: !GetAtt KbS3DataSource.DataSourceId
+  KnowledgeBaseCustomId:
+    Value: !GetAtt KbCustom.KnowledgeBaseId
+  KnowledgeBaseCustomArn:
+    Value: !GetAtt KbCustom.KnowledgeBaseArn
+  KnowledgeBaseCustomDataSourceId:
+    Value: !GetAtt KbCustomDataSource.DataSourceId
+  KnowledgeBaseCustomAclId:
+    Value: !GetAtt KbCustomAcl.KnowledgeBaseId
+  KnowledgeBaseCustomAclArn:
+    Value: !GetAtt KbCustomAcl.KnowledgeBaseArn
+  KnowledgeBaseCustomAclDataSourceId:
+    Value: !GetAtt KbCustomAclDataSource.DataSourceId
+  VerifierRoleArn:
+    Value: !GetAtt VerifierRole.Arn
+  ContextGlueIngestionRoleArn:
+    Value: !GetAtt ContextGlueIngestionRole.Arn
+  ContextGlueDataAccessRoleArn:
+    Value: !GetAtt ContextGlueDataAccessRole.Arn
+  ContextKbIngestionRoleArn:
+    Value: !GetAtt ContextKbIngestionRole.Arn
+  ContextKbDataAccessRoleArn:
+    Value: !GetAtt ContextKbDataAccessRole.Arn

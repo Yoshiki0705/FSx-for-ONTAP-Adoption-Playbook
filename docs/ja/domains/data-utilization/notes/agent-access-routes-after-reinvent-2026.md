@@ -107,6 +107,8 @@ ID なしのランタイムが拒否された理由は、ポリシーの拒否�
 | 利用者単位の認可（Lake Formation、S3 Access Grants、trusted identity propagation）が要る | 対象のデータを S3 バケットへ写す（S3 Access Points のサーバー側コピーなど）か、ONTAP 側の権限で分ける | 3 番目の結果 |
 | FSx for ONTAP の文書を AWS Context に入れる | 文書を S3 バケットへ写し、Managed Knowledge Base 経由でつなぐ | 2 番目の結果（Managed Knowledge Base のコネクタはエイリアスを読めない） |
 
+文書を S3 バケットへ写さずに AWS Context へ入れる経路として、custom connector があります。ACL の扱いとあわせて [FSx for ONTAP の文書を、コピーせずに AWS Context へ入れられるか？](aws-context-paths-from-fsx-for-ontap.md) に書きました。
+
 S3 バケットへ写す場合の属性と待ち時間は、[S3 Files と FSx for ONTAP のサーバー側コピー](s3-files-and-access-points-bridged-by-copy.md) にあります。S3 Access Points の一般的な制約は [S3 Access Points の制約](s3-access-point-constraints.md) にあります。
 
 どの経路が優れているかではなく、正本がどこにあり、エージェントがどこで動き、誰の単位で認可するかで選びます。
