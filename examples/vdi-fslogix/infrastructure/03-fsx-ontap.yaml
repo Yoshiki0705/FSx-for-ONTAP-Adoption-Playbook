@@ -1,0 +1,55 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  fsxval-03-fsx-ontap. Amazon FSx for NetApp ONTAP file system, first generation, Multi-AZ.
+  The SVM and volumes are in fsxval-03b-ontap-svm because they need the directory.
+
+Parameters:
+  Prefix:
+    Type: String
+    Default: fsxval
+    AllowedPattern: '^[a-z][a-z0-9-]{1,15}$'
+    Description: >-
+      Prefix for resource names, export names, secret names and the IAM path. Change it to run a
+      second copy of the environment in the same account and Region.
+  ThroughputCapacity:
+    Type: Number
+    Default: 256
+    AllowedValues: [128, 256, 512, 1024, 2048]
+    Description: MBps. Same value as the FSx for Windows file system during each phase.
+  StorageCapacity:
+    Type: Number
+    Default: 1024
+  EndpointIpAddressRange:
+    Type: String
+    Description: Inside the VPC CIDR, outside every subnet. Must not overlap 198.19.0.0/16.
+
+Resources:
+  FileSystem:
+    Type: AWS::FSx::FileSystem
+    Properties:
+      FileSystemType: ONTAP
+      StorageCapacity: !Ref StorageCapacity
+      StorageType: SSD
+      SubnetIds:
+        - { "Fn::ImportValue": !Sub "${Prefix}-PrivateSubnetAId" }
+        - { "Fn::ImportValue": !Sub "${Prefix}-PrivateSubnetCId" }
+      SecurityGroupIds:
+        - { "Fn::ImportValue": !Sub "${Prefix}-FsxSgId" }
+      OntapConfiguration:
+        DeploymentType: MULTI_AZ_1
+        ThroughputCapacity: !Ref ThroughputCapacity
+        PreferredSubnetId: { "Fn::ImportValue": !Sub "${Prefix}-PrivateSubnetAId" }
+        RouteTableIds:
+          - { "Fn::ImportValue": !Sub "${Prefix}-PrivateRouteTableId" }
+        EndpointIpAddressRange: !Ref EndpointIpAddressRange
+        FsxAdminPassword: !Sub "{{resolve:secretsmanager:${Prefix}/fsxadmin:SecretString:password}}"
+        AutomaticBackupRetentionDays: 0
+        DiskIopsConfiguration:
+          Mode: AUTOMATIC
+      Tags:
+        - { Key: Name, Value: !Sub "${Prefix}-ontap" }
+
+Outputs:
+  FileSystemId:
+    Value: !Ref FileSystem
+    Export: { Name: !Sub "${Prefix}-OntapFileSystemId" }

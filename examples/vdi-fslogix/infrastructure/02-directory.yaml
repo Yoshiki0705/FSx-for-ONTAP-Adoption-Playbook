@@ -1,0 +1,65 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  fsxval-02-directory. AWS Managed Microsoft AD (Standard) in the validation VPC, and the DHCP
+  options set that points the VPC at the directory's DNS servers.
+
+Parameters:
+  Prefix:
+    Type: String
+    Default: fsxval
+    AllowedPattern: '^[a-z][a-z0-9-]{1,15}$'
+    Description: >-
+      Prefix for resource names, export names, secret names and the IAM path. Change it to run a
+      second copy of the environment in the same account and Region.
+  DomainName:
+    Type: String
+    Default: corp.fsxval.local
+  ShortName:
+    Type: String
+    Default: FSXVAL
+
+Resources:
+  Directory:
+    Type: AWS::DirectoryService::MicrosoftAD
+    Properties:
+      Name: !Ref DomainName
+      ShortName: !Ref ShortName
+      Edition: Standard
+      Password: !Sub "{{resolve:secretsmanager:${Prefix}/directory-admin:SecretString:password}}"
+      EnableSso: false
+      VpcSettings:
+        VpcId: { "Fn::ImportValue": !Sub "${Prefix}-VpcId" }
+        SubnetIds:
+          - { "Fn::ImportValue": !Sub "${Prefix}-PrivateSubnetAId" }
+          - { "Fn::ImportValue": !Sub "${Prefix}-PrivateSubnetCId" }
+
+  DhcpOptions:
+    Type: AWS::EC2::DHCPOptions
+    Properties:
+      DomainName: !Ref DomainName
+      DomainNameServers: !GetAtt Directory.DnsIpAddresses
+      Tags:
+        - { Key: Name, Value: !Sub "${Prefix}-dhcp" }
+
+  DhcpAssociation:
+    Type: AWS::EC2::VPCDHCPOptionsAssociation
+    Properties:
+      VpcId: { "Fn::ImportValue": !Sub "${Prefix}-VpcId" }
+      DhcpOptionsId: !Ref DhcpOptions
+
+Outputs:
+  DirectoryId:
+    Value: !Ref Directory
+    Export: { Name: !Sub "${Prefix}-DirectoryId" }
+  DomainName:
+    Value: !Ref DomainName
+    Export: { Name: !Sub "${Prefix}-DomainName" }
+  ShortName:
+    Value: !Ref ShortName
+    Export: { Name: !Sub "${Prefix}-ShortName" }
+  DnsIp1:
+    Value: !Select [0, !GetAtt Directory.DnsIpAddresses]
+    Export: { Name: !Sub "${Prefix}-DnsIp1" }
+  DnsIp2:
+    Value: !Select [1, !GetAtt Directory.DnsIpAddresses]
+    Export: { Name: !Sub "${Prefix}-DnsIp2" }

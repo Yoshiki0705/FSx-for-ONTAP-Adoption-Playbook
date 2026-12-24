@@ -1,0 +1,368 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  fsxval-05-compute. Seven Windows Server 2025 instances: management host, two DFS namespace
+  servers, two session hosts and two load clients. Each one renames itself and joins the validation
+  domain at first boot (UserData), then installs the roles listed for it.
+
+Parameters:
+  Prefix:
+    Type: String
+    Default: fsxval
+    AllowedPattern: '^[a-z][a-z0-9-]{1,15}$'
+    Description: >-
+      Prefix for resource names, export names, secret names and the IAM path. Change it to run a
+      second copy of the environment in the same account and Region.
+  ImageId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-windows-latest/Windows_Server-2025-English-Full-Base
+  OrganizationalUnit:
+    Type: String
+    Default: OU=Computers,OU=FSXVAL,DC=corp,DC=fsxval,DC=local
+  SmallType:
+    Type: String
+    Default: t3.large
+  SessionHostType:
+    Type: String
+    Default: m6i.xlarge
+  LoadType:
+    Type: String
+    Default: m6in.2xlarge
+
+Resources:
+  Mgmt01:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref ImageId
+      InstanceType: !Ref SmallType
+      SubnetId: { "Fn::ImportValue": !Sub "${Prefix}-PrivateSubnetAId" }
+      SecurityGroupIds: [{ "Fn::ImportValue": !Sub "${Prefix}-MgmtSgId" }]
+      IamInstanceProfile: { "Fn::ImportValue": !Sub "${Prefix}-InstanceProfileName" }
+      MetadataOptions: { HttpTokens: required, HttpEndpoint: enabled }
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: { VolumeSize: 60, VolumeType: gp3, Encrypted: true, DeleteOnTermination: true }
+      UserData: !Base64
+        Fn::Sub:
+          - |
+            <powershell>
+            Start-Transcript -Path C:\${Prefix}-bootstrap.log -Append
+            $ErrorActionPreference = 'Continue'
+            try {
+              $secret = (Get-SECSecretValue -SecretId ${Prefix}/directory-admin -Region ${AWS::Region}).SecretString | ConvertFrom-Json
+              $cred = New-Object System.Management.Automation.PSCredential('FSXVAL\Admin', (ConvertTo-SecureString $secret.password -AsPlainText -Force))
+            } catch {
+              Write-Output ('secret error: ' + $_.Exception.Message)
+              Stop-Transcript
+              exit 1
+            }
+            $features = '${Features}'.Split(',') | Where-Object { $_ -ne '' }
+            if ($features.Count -gt 0) { Install-WindowsFeature -Name $features -IncludeManagementTools }
+            for ($i = 0; $i -lt 20; $i++) {
+              try {
+                Add-Computer -DomainName ${DomainName} -Credential $cred -NewName '${Hostname}' -OUPath '${Ou}' -Force -ErrorAction Stop
+                Write-Output 'joined'
+                break
+              } catch { Write-Output $_.Exception.Message; Start-Sleep -Seconds 30 }
+            }
+            Stop-Transcript
+            Restart-Computer -Force
+            </powershell>
+          - Hostname: mgmt01
+            Features: RSAT-AD-Tools,RSAT-DFS-Mgmt-Con,RSAT-DNS-Server,GPMC
+            DomainName: { "Fn::ImportValue": !Sub "${Prefix}-DomainName" }
+            Ou: !Ref OrganizationalUnit
+      Tags:
+        - { Key: Name, Value: !Sub "${Prefix}-mgmt01" }
+        - { Key: Role, Value: management }
+
+  Dfsn01:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref ImageId
+      InstanceType: !Ref SmallType
+      SubnetId: { "Fn::ImportValue": !Sub "${Prefix}-PrivateSubnetAId" }
+      SecurityGroupIds: [{ "Fn::ImportValue": !Sub "${Prefix}-ClientSgId" }]
+      IamInstanceProfile: { "Fn::ImportValue": !Sub "${Prefix}-InstanceProfileName" }
+      MetadataOptions: { HttpTokens: required, HttpEndpoint: enabled }
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: { VolumeSize: 60, VolumeType: gp3, Encrypted: true, DeleteOnTermination: true }
+      UserData: !Base64
+        Fn::Sub:
+          - |
+            <powershell>
+            Start-Transcript -Path C:\${Prefix}-bootstrap.log -Append
+            $ErrorActionPreference = 'Continue'
+            try {
+              $secret = (Get-SECSecretValue -SecretId ${Prefix}/directory-admin -Region ${AWS::Region}).SecretString | ConvertFrom-Json
+              $cred = New-Object System.Management.Automation.PSCredential('FSXVAL\Admin', (ConvertTo-SecureString $secret.password -AsPlainText -Force))
+            } catch {
+              Write-Output ('secret error: ' + $_.Exception.Message)
+              Stop-Transcript
+              exit 1
+            }
+            $features = '${Features}'.Split(',') | Where-Object { $_ -ne '' }
+            if ($features.Count -gt 0) { Install-WindowsFeature -Name $features -IncludeManagementTools }
+            for ($i = 0; $i -lt 20; $i++) {
+              try {
+                Add-Computer -DomainName ${DomainName} -Credential $cred -NewName '${Hostname}' -OUPath '${Ou}' -Force -ErrorAction Stop
+                Write-Output 'joined'
+                break
+              } catch { Write-Output $_.Exception.Message; Start-Sleep -Seconds 30 }
+            }
+            Stop-Transcript
+            Restart-Computer -Force
+            </powershell>
+          - Hostname: dfsn01
+            Features: FS-DFS-Namespace,RSAT-DFS-Mgmt-Con
+            DomainName: { "Fn::ImportValue": !Sub "${Prefix}-DomainName" }
+            Ou: !Ref OrganizationalUnit
+      Tags:
+        - { Key: Name, Value: !Sub "${Prefix}-dfsn01" }
+        - { Key: Role, Value: dfs-namespace }
+
+  Dfsn02:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref ImageId
+      InstanceType: !Ref SmallType
+      SubnetId: { "Fn::ImportValue": !Sub "${Prefix}-PrivateSubnetCId" }
+      SecurityGroupIds: [{ "Fn::ImportValue": !Sub "${Prefix}-ClientSgId" }]
+      IamInstanceProfile: { "Fn::ImportValue": !Sub "${Prefix}-InstanceProfileName" }
+      MetadataOptions: { HttpTokens: required, HttpEndpoint: enabled }
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: { VolumeSize: 60, VolumeType: gp3, Encrypted: true, DeleteOnTermination: true }
+      UserData: !Base64
+        Fn::Sub:
+          - |
+            <powershell>
+            Start-Transcript -Path C:\${Prefix}-bootstrap.log -Append
+            $ErrorActionPreference = 'Continue'
+            try {
+              $secret = (Get-SECSecretValue -SecretId ${Prefix}/directory-admin -Region ${AWS::Region}).SecretString | ConvertFrom-Json
+              $cred = New-Object System.Management.Automation.PSCredential('FSXVAL\Admin', (ConvertTo-SecureString $secret.password -AsPlainText -Force))
+            } catch {
+              Write-Output ('secret error: ' + $_.Exception.Message)
+              Stop-Transcript
+              exit 1
+            }
+            $features = '${Features}'.Split(',') | Where-Object { $_ -ne '' }
+            if ($features.Count -gt 0) { Install-WindowsFeature -Name $features -IncludeManagementTools }
+            for ($i = 0; $i -lt 20; $i++) {
+              try {
+                Add-Computer -DomainName ${DomainName} -Credential $cred -NewName '${Hostname}' -OUPath '${Ou}' -Force -ErrorAction Stop
+                Write-Output 'joined'
+                break
+              } catch { Write-Output $_.Exception.Message; Start-Sleep -Seconds 30 }
+            }
+            Stop-Transcript
+            Restart-Computer -Force
+            </powershell>
+          - Hostname: dfsn02
+            Features: FS-DFS-Namespace,RSAT-DFS-Mgmt-Con
+            DomainName: { "Fn::ImportValue": !Sub "${Prefix}-DomainName" }
+            Ou: !Ref OrganizationalUnit
+      Tags:
+        - { Key: Name, Value: !Sub "${Prefix}-dfsn02" }
+        - { Key: Role, Value: dfs-namespace }
+
+  Rdsh01:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref ImageId
+      InstanceType: !Ref SessionHostType
+      SubnetId: { "Fn::ImportValue": !Sub "${Prefix}-PrivateSubnetAId" }
+      SecurityGroupIds: [{ "Fn::ImportValue": !Sub "${Prefix}-ClientSgId" }]
+      IamInstanceProfile: { "Fn::ImportValue": !Sub "${Prefix}-InstanceProfileName" }
+      MetadataOptions: { HttpTokens: required, HttpEndpoint: enabled }
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: { VolumeSize: 60, VolumeType: gp3, Encrypted: true, DeleteOnTermination: true }
+      UserData: !Base64
+        Fn::Sub:
+          - |
+            <powershell>
+            Start-Transcript -Path C:\${Prefix}-bootstrap.log -Append
+            $ErrorActionPreference = 'Continue'
+            try {
+              $secret = (Get-SECSecretValue -SecretId ${Prefix}/directory-admin -Region ${AWS::Region}).SecretString | ConvertFrom-Json
+              $cred = New-Object System.Management.Automation.PSCredential('FSXVAL\Admin', (ConvertTo-SecureString $secret.password -AsPlainText -Force))
+            } catch {
+              Write-Output ('secret error: ' + $_.Exception.Message)
+              Stop-Transcript
+              exit 1
+            }
+            $features = '${Features}'.Split(',') | Where-Object { $_ -ne '' }
+            if ($features.Count -gt 0) { Install-WindowsFeature -Name $features -IncludeManagementTools }
+            for ($i = 0; $i -lt 20; $i++) {
+              try {
+                Add-Computer -DomainName ${DomainName} -Credential $cred -NewName '${Hostname}' -OUPath '${Ou}' -Force -ErrorAction Stop
+                Write-Output 'joined'
+                break
+              } catch { Write-Output $_.Exception.Message; Start-Sleep -Seconds 30 }
+            }
+            Stop-Transcript
+            Restart-Computer -Force
+            </powershell>
+          - Hostname: rdsh01
+            Features: ""
+            DomainName: { "Fn::ImportValue": !Sub "${Prefix}-DomainName" }
+            Ou: !Ref OrganizationalUnit
+      Tags:
+        - { Key: Name, Value: !Sub "${Prefix}-rdsh01" }
+        - { Key: Role, Value: session-host }
+
+  Rdsh02:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref ImageId
+      InstanceType: !Ref SessionHostType
+      SubnetId: { "Fn::ImportValue": !Sub "${Prefix}-PrivateSubnetAId" }
+      SecurityGroupIds: [{ "Fn::ImportValue": !Sub "${Prefix}-ClientSgId" }]
+      IamInstanceProfile: { "Fn::ImportValue": !Sub "${Prefix}-InstanceProfileName" }
+      MetadataOptions: { HttpTokens: required, HttpEndpoint: enabled }
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: { VolumeSize: 60, VolumeType: gp3, Encrypted: true, DeleteOnTermination: true }
+      UserData: !Base64
+        Fn::Sub:
+          - |
+            <powershell>
+            Start-Transcript -Path C:\${Prefix}-bootstrap.log -Append
+            $ErrorActionPreference = 'Continue'
+            try {
+              $secret = (Get-SECSecretValue -SecretId ${Prefix}/directory-admin -Region ${AWS::Region}).SecretString | ConvertFrom-Json
+              $cred = New-Object System.Management.Automation.PSCredential('FSXVAL\Admin', (ConvertTo-SecureString $secret.password -AsPlainText -Force))
+            } catch {
+              Write-Output ('secret error: ' + $_.Exception.Message)
+              Stop-Transcript
+              exit 1
+            }
+            $features = '${Features}'.Split(',') | Where-Object { $_ -ne '' }
+            if ($features.Count -gt 0) { Install-WindowsFeature -Name $features -IncludeManagementTools }
+            for ($i = 0; $i -lt 20; $i++) {
+              try {
+                Add-Computer -DomainName ${DomainName} -Credential $cred -NewName '${Hostname}' -OUPath '${Ou}' -Force -ErrorAction Stop
+                Write-Output 'joined'
+                break
+              } catch { Write-Output $_.Exception.Message; Start-Sleep -Seconds 30 }
+            }
+            Stop-Transcript
+            Restart-Computer -Force
+            </powershell>
+          - Hostname: rdsh02
+            Features: ""
+            DomainName: { "Fn::ImportValue": !Sub "${Prefix}-DomainName" }
+            Ou: !Ref OrganizationalUnit
+      Tags:
+        - { Key: Name, Value: !Sub "${Prefix}-rdsh02" }
+        - { Key: Role, Value: session-host }
+
+  Load01:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref ImageId
+      InstanceType: !Ref LoadType
+      SubnetId: { "Fn::ImportValue": !Sub "${Prefix}-PrivateSubnetAId" }
+      SecurityGroupIds: [{ "Fn::ImportValue": !Sub "${Prefix}-ClientSgId" }]
+      IamInstanceProfile: { "Fn::ImportValue": !Sub "${Prefix}-InstanceProfileName" }
+      MetadataOptions: { HttpTokens: required, HttpEndpoint: enabled }
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: { VolumeSize: 60, VolumeType: gp3, Encrypted: true, DeleteOnTermination: true }
+      UserData: !Base64
+        Fn::Sub:
+          - |
+            <powershell>
+            Start-Transcript -Path C:\${Prefix}-bootstrap.log -Append
+            $ErrorActionPreference = 'Continue'
+            try {
+              $secret = (Get-SECSecretValue -SecretId ${Prefix}/directory-admin -Region ${AWS::Region}).SecretString | ConvertFrom-Json
+              $cred = New-Object System.Management.Automation.PSCredential('FSXVAL\Admin', (ConvertTo-SecureString $secret.password -AsPlainText -Force))
+            } catch {
+              Write-Output ('secret error: ' + $_.Exception.Message)
+              Stop-Transcript
+              exit 1
+            }
+            $features = '${Features}'.Split(',') | Where-Object { $_ -ne '' }
+            if ($features.Count -gt 0) { Install-WindowsFeature -Name $features -IncludeManagementTools }
+            for ($i = 0; $i -lt 20; $i++) {
+              try {
+                Add-Computer -DomainName ${DomainName} -Credential $cred -NewName '${Hostname}' -OUPath '${Ou}' -Force -ErrorAction Stop
+                Write-Output 'joined'
+                break
+              } catch { Write-Output $_.Exception.Message; Start-Sleep -Seconds 30 }
+            }
+            Stop-Transcript
+            Restart-Computer -Force
+            </powershell>
+          - Hostname: load01
+            Features: ""
+            DomainName: { "Fn::ImportValue": !Sub "${Prefix}-DomainName" }
+            Ou: !Ref OrganizationalUnit
+      Tags:
+        - { Key: Name, Value: !Sub "${Prefix}-load01" }
+        - { Key: Role, Value: load-client }
+
+  Load02:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref ImageId
+      InstanceType: !Ref LoadType
+      SubnetId: { "Fn::ImportValue": !Sub "${Prefix}-PrivateSubnetAId" }
+      SecurityGroupIds: [{ "Fn::ImportValue": !Sub "${Prefix}-ClientSgId" }]
+      IamInstanceProfile: { "Fn::ImportValue": !Sub "${Prefix}-InstanceProfileName" }
+      MetadataOptions: { HttpTokens: required, HttpEndpoint: enabled }
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: { VolumeSize: 60, VolumeType: gp3, Encrypted: true, DeleteOnTermination: true }
+      UserData: !Base64
+        Fn::Sub:
+          - |
+            <powershell>
+            Start-Transcript -Path C:\${Prefix}-bootstrap.log -Append
+            $ErrorActionPreference = 'Continue'
+            try {
+              $secret = (Get-SECSecretValue -SecretId ${Prefix}/directory-admin -Region ${AWS::Region}).SecretString | ConvertFrom-Json
+              $cred = New-Object System.Management.Automation.PSCredential('FSXVAL\Admin', (ConvertTo-SecureString $secret.password -AsPlainText -Force))
+            } catch {
+              Write-Output ('secret error: ' + $_.Exception.Message)
+              Stop-Transcript
+              exit 1
+            }
+            $features = '${Features}'.Split(',') | Where-Object { $_ -ne '' }
+            if ($features.Count -gt 0) { Install-WindowsFeature -Name $features -IncludeManagementTools }
+            for ($i = 0; $i -lt 20; $i++) {
+              try {
+                Add-Computer -DomainName ${DomainName} -Credential $cred -NewName '${Hostname}' -OUPath '${Ou}' -Force -ErrorAction Stop
+                Write-Output 'joined'
+                break
+              } catch { Write-Output $_.Exception.Message; Start-Sleep -Seconds 30 }
+            }
+            Stop-Transcript
+            Restart-Computer -Force
+            </powershell>
+          - Hostname: load02
+            Features: ""
+            DomainName: { "Fn::ImportValue": !Sub "${Prefix}-DomainName" }
+            Ou: !Ref OrganizationalUnit
+      Tags:
+        - { Key: Name, Value: !Sub "${Prefix}-load02" }
+        - { Key: Role, Value: load-client }
+
+Outputs:
+  Mgmt01Id:
+    Value: !Ref Mgmt01
+  Dfsn01Id:
+    Value: !Ref Dfsn01
+  Dfsn02Id:
+    Value: !Ref Dfsn02
+  Rdsh01Id:
+    Value: !Ref Rdsh01
+  Rdsh02Id:
+    Value: !Ref Rdsh02
+  Load01Id:
+    Value: !Ref Load01
+  Load02Id:
+    Value: !Ref Load02

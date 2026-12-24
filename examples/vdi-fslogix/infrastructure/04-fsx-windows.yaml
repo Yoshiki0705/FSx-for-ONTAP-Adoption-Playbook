@@ -1,0 +1,48 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  fsxval-04-fsx-windows. Amazon FSx for Windows File Server, Multi-AZ, joined to the validation
+  AWS Managed Microsoft AD. Shares are created with the FSx for Windows remote management PowerShell, not here.
+
+Parameters:
+  Prefix:
+    Type: String
+    Default: fsxval
+    AllowedPattern: '^[a-z][a-z0-9-]{1,15}$'
+    Description: >-
+      Prefix for resource names, export names, secret names and the IAM path. Change it to run a
+      second copy of the environment in the same account and Region.
+  ThroughputCapacity:
+    Type: Number
+    Default: 256
+    AllowedValues: [8, 16, 32, 64, 128, 256, 512, 1024, 2048]
+    Description: MBps. Same value as the FSx for ONTAP file system during each phase.
+  StorageCapacity:
+    Type: Number
+    Default: 1024
+
+Resources:
+  FileSystem:
+    Type: AWS::FSx::FileSystem
+    Properties:
+      FileSystemType: WINDOWS
+      StorageCapacity: !Ref StorageCapacity
+      StorageType: SSD
+      SubnetIds:
+        - { "Fn::ImportValue": !Sub "${Prefix}-PrivateSubnetAId" }
+        - { "Fn::ImportValue": !Sub "${Prefix}-PrivateSubnetCId" }
+      SecurityGroupIds:
+        - { "Fn::ImportValue": !Sub "${Prefix}-FsxSgId" }
+      WindowsConfiguration:
+        ActiveDirectoryId: { "Fn::ImportValue": !Sub "${Prefix}-DirectoryId" }
+        DeploymentType: MULTI_AZ_1
+        PreferredSubnetId: { "Fn::ImportValue": !Sub "${Prefix}-PrivateSubnetAId" }
+        ThroughputCapacity: !Ref ThroughputCapacity
+        AutomaticBackupRetentionDays: 0
+        CopyTagsToBackups: false
+      Tags:
+        - { Key: Name, Value: !Sub "${Prefix}-windows" }
+
+Outputs:
+  FileSystemId:
+    Value: !Ref FileSystem
+    Export: { Name: !Sub "${Prefix}-WindowsFileSystemId" }
