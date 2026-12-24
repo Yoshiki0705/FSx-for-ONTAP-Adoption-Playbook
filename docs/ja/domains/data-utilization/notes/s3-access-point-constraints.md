@@ -106,8 +106,12 @@ NetApp の TR-4814（ONTAP の S3 の推奨事項をまとめた Technical Repor
 |---|---|
 | 条件付き書き込み（conditional writes） | `If-None-Match` / `If-Match` による楽観的排他が使えません。「同じキーが既にあれば書かない」「読んだときの版のままなら書く」を S3 の側で表現できないので、上書き競合の防止を、アプリケーション側かファイル側のロックに移す必要があります |
 | Object Versioning（`ListObjectVersions` も非対応） | 世代管理を S3 の機能で持てません。版が要るなら ONTAP の Snapshot 側で設計します |
-| Object Lifecycle | 経過日数による移行・削除の自動化ができません。階層化は FabricPool 側の仕組みで、ライフサイクルルールとは別の設定です |
+| Object Lifecycle | 経過日数による移行・削除の自動化ができません。階層化は FabricPool 側の仕組みで、ライフサイクルルールとは別の設定です。`AbortIncompleteMultipartUpload` のルールも使えないので、完了していないアップロードは、クライアントが `ListMultipartUploads` と `AbortMultipartUpload` で中止するまで残ります。完了させないアップロード 2 つを、この 2 操作だけを使うスクリプトで中止すると、一覧は 0 件になりました（1 回の測定。中止のあとに領域がいつ戻るかは測っていません。[記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-12-21-cross-cloud-copy-and-incomplete-upload-cleanup.md)） |
 | Object Lock（`PutObjectRetention` / `PutObjectLegalHold` も非対応） | WORM をこの経路では表現できません。必要なら SnapLock で、これは不可逆なので保持期間を名指しした承認が要ります（[不可逆な操作の承認は作業の承認とは別に取る](../../security-governance/notes/irreversible-operations-need-separate-approval.md)） |
+
+`aws s3 cp --no-overwrite` は、条件付き書き込みに依存するオプションです。AWS CLI は `PutObject` に `If-None-Match: *` を付けて送り、Access Point は `NotImplemented`（A header you provided implies functionality that is not implemented）を返してアップロードが失敗しました。同じコマンドは汎用バケットでは成功し、`--no-overwrite` を付けない `aws s3 cp` は Access Point でも成功しました。「キーが無いときだけ書く」を S3 の側で表現できないので、別の仕組みが要ります。[記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-11-24-client-tools-stage3.md)の条件は、2026-11-24（JST）、`ap-northeast-1`、第 1 世代 `SINGLE_AZ_1`、128 MBps、専用の UNIX スタイルのボリューム、VPC 起点の Access Point、EC2 c6in.xlarge（Amazon Linux 2023）、AWS CLI 2.38.0 です。ONTAP のバージョンは記録されていません。操作ごとに 1 回の測定です。
+
+完了していないマルチパートアップロードのパートは、ファイルシステムの使用量には現れ、ボリュームの使用量には現れません。[AWS の対応表](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/access-points-for-fsxn-object-api-support.html)がそう記載しており、次の 1 回の測定も同じでした。100 MiB の重ならないパート 20 個（2,000 MiB）を、完了させずに送ったところ、ボリュームの `space.used`（ONTAP REST）とボリュームの CloudWatch `StorageUsed` は変わりませんでした。アグリゲートの使用量（ONTAP REST）とファイルシステムの SSD の `StorageUsed`（CloudWatch）は、最後のパートから 1 分以内に約 1,984 MiB 増えました。`AbortMultipartUpload` の後、アグリゲートの使用量は 8.5 分間では下がりませんでした。それ以降の読み取りには別の書き込みが混ざったため、領域がいつ戻るかは測っていません。マルチパートアップロードを開いたままにする運用では、ボリュームの使用量だけでなく、ファイルシステムの使用量も監視してください。[記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-11-30-client-tools-followup.md)の条件は、2026-11-30（UTC）、`ap-northeast-1`、第 1 世代 `SINGLE_AZ_1`、128 MBps、20 GiB の UNIX スタイルのボリューム、ONTAP 9.19.1P4D1、EC2 t3.large（Amazon Linux 2023）、AWS CLI 2.38.0、s5cmd 2.3.0、rclone 1.76.0 です。操作ごとに 1 回の測定です。
 
 他に非対応なのは、ACL（`bucket-owner-full-control` 以外）、Object Annotations、Requester Pays、Static Website Hosting、MFA delete、`RestoreObject`、そしてバケット設定の読み取り系（`GetBucketAcl` / `GetBucketCors` / `GetBucketPolicy` / `GetBucketNotificationConfiguration`）です。`GetBucketNotificationConfiguration` が非対応であることは、イベント通知が無いことと同じ側の事実です。
 
@@ -121,6 +125,8 @@ ETag もチェックサムも、**Amazon S3 で使っていた形では使えま
 | チェックサム | アップロード時に指定すると転送中の検証には使われます。ただし値はボリュームに保存されず、応答にも返らず、ダウンロード時の検証には使われません |
 
 収集パイプラインが完全性を ETag の突き合わせやチェックサムの再検証で担保しているなら、そこは作り直しになります。「S3 に置いたから同じ検証ができる」とは読めません。
+
+`rclone check` は、中身を比べないまま `0 differences found` を返すことがあります。単一パートで Access Point に上げた 64 MiB のオブジェクトに `rclone check -vv` を実行すると、`Dst hash empty - aborting Src hash check` に続いて `OK - could not check hash` が出ました。終了時の集計は `0 differences found`、`1 hashes could not be checked`、`1 matching files` でした。Access Point が返した ETag は `<16 進数>-1` の形で、32 桁の MD5 ではなく、`md5chksum` のメタデータもありませんでした。rclone v1.76.0 のソース（`fs/operations/check.go`、`fs/operations/operations.go`、S3 バックエンドの `setMD5FromEtag`）では、大きさが一致し、どちらかのハッシュが空の組は「確認できなかった」に数えられ、一致として扱われます。ハッシュを読めないオブジェクトでは、`0 differences` を中身が等しい証拠にせず、ハッシュを返す別の方法で比べてください。複数パートで上げたオブジェクトに `rclone check --checksum` を実行した結果は、確かめていません。[記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-11-30-client-tools-followup.md)の条件は、上の完了していないマルチパートアップロードの記録と同じです。
 
 #### バケットと別の Access Point の間のサーバー側のコピー
 
@@ -147,6 +153,11 @@ ETag もチェックサムも、**Amazon S3 で使っていた形では使えま
 | 10 | 同じ 6 GiB を `aws s3 cp`（768 パートの `UploadPartCopy`）で、Access Point → バケット、バケット → Access Point、Access Point → 別の Access Point | 3 つとも成功。中身が一致 |
 
 ファイルの所有者、モード、更新時刻はコピー先に写りません。用途ごとの使い分け、属性と S3 Batch Operations の実測は、[S3 Access Points のサーバー側コピーは、どの用途で使い、どの用途で使わないか](s3-access-points-server-side-copy-use-cases.md)にあります。
+ストレージクラスなどを既定のまま送るクライアントツールは、上の制約に当たります。コピー先のストレージクラスは `FSX_ONTAP` だけなので、これ以外のクラスを指定したリクエストは `InvalidStorageClass` で失敗します。新しい制約ではありません。
+
+- rclone（v1.76.0）の `copyto` は、バケットから Access Point への `CopyObject` に `X-Amz-Storage-Class: STANDARD` を付けて送り、`InvalidStorageClass` で 3 回失敗しました。コピー先にオブジェクトは残りませんでした。`--s3-storage-class FSX_ONTAP` を付けると成功し、中身のハッシュが一致しました。同じ回に、`aws s3api copy-object` と `aws s3 cp`（`UploadPartCopy`）は、ストレージクラスのヘッダーを付けずに成功しました（256 MiB のオブジェクト、2026-11-24、EC2 c6in.xlarge、[記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-11-24-client-tools-stage3.md)。ONTAP のバージョンは記録されていません）
+- rclone の `copyto` を既定のまま Access Point からバケットへ実行すると、`InvalidArgument: FSX_ONTAP is not allowed` で失敗しました（2026-11-27、ONTAP 9.19.1P4、EC2 c6in.xlarge、1 回の測定、[記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-11-27-client-tools-additional.md)）
+- s5cmd の `cp` で 6 GiB のオブジェクトをバケットから Access Point へコピーすると、`CopyObject` が 1 回送られ（CloudTrail で確認）、コピー元が 5,368,709,120 バイトを超えるとして `InvalidRequest` で失敗しました。同じオブジェクトは、`aws s3 cp` と `rclone copyto --s3-storage-class FSX_ONTAP` ではコピーでき、ハッシュが一致しました（2026-11-30、[記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-11-30-client-tools-followup.md)）
 
 コピー先がボリュームのとき、コピー先の `HeadObject` は、ストレージクラス `FSX_ONTAP`、暗号化 `aws:fsx` を返しました。`CopyObject` では `x-amz-object-annotation-directive` ヘッダーが非対応です（ユーザーガイドの対応表）。
 
@@ -262,6 +273,7 @@ AP を付けたボリュームで ONTAP の機能が使えるかは、対照付�
 | ファイル単位クローンが何も作らない | `POST /api/storage/file/clone` は 202 とジョブ UUID を返しますが、その UUID が解決できません（`404 entry doesn't exist`、ジョブ一覧 166 件を検索しても該当なし）。ボリューム作成とボリュームクローンは同一セッションで 200 と `state=success` を返しており、権限の問題ではありません。成否は宛先ファイルを見て判定してください |
 
 1 行目のエラー文は、運用判断を誤らせます。507 と「ファイルシステムの容量上限」を読んだ担当者はファイルシステムの拡張を検討します。クォータを使うなら、この応答が何を意味するかを runbook に書いてください。
+`CompleteMultipartUpload` も、空き容量が足りないときに `InsufficientCapacity` や `ServiceUnavailable` で失敗することがあります。20 GiB のボリュームに 6 GiB のファイルが残った状態で、6 GiB のオブジェクトを Access Point へ送ると、768 回の `UploadPart` はすべて成功し、`CompleteMultipartUpload` は 1 回目が `ServiceUnavailable` を 3 回返して失敗し、2 回目が `InsufficientCapacity`（Maximum storage capacity of file system has been reached）で失敗しました。ファイルを消したあとは、同じコマンドが成功しました。消す前は失敗し、消した後は成功したので、空き容量の不足が原因だと考えています（空き容量だけを変える対照は取っていません）。観測は 1 回です（2026-11-30、[記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-11-30-client-tools-followup.md)）。
 
 2 行目は、このリポジトリが別の箇所で記録している形と同じで、拒否が成功の形で返り、値を読み直すまで分かりません（[分割の単位が決めているのは、後で決め直せない範囲](../../../playbooks/02-design/notes/the-split-decides-what-cannot-be-revisited.md#分けても独立にならない-2-つの経路)）。
 
@@ -472,7 +484,7 @@ AWS Transfer Family から FSx for ONTAP の S3 Access Points を使うときの
 | 制約 | ガイドの節 | 設計への影響 |
 |---|---|---|
 | rename と append を含む一部のファイル操作が非対応 | Overview の Important | 一時名でアップロードして rename するクライアント、追記でログを送る運用は成立しません |
-| ネットワーク起点が VPC の Access Point は、Transfer Family からの要求を拒否する（要求は VPC ではなく Transfer Family の基盤から来る） | Creating an S3 access point for FSx for ONTAP の Note | インターネット起点の Access Point を使います。ガイドによれば、通信は AWS のバックボーンの中にとどまります。`NetworkOrigin` は作成後に変えられないので、設計時に決めます |
+| ネットワーク起点が VPC の Access Point は、Transfer Family からの要求を拒否する（要求は VPC ではなく Transfer Family の基盤から来る） | Creating an S3 access point for FSx for ONTAP の Note | インターネット起点の Access Point を使います。ガイドによれば、通信は AWS のバックボーンの中にとどまります。`NetworkOrigin` は作成後に変えられないので、設計時に決めます。インターネット起点の Access Point に `aws:SourceVpc` の拒否を付けると、Transfer Family も拒否されます（要求が VPC から来ないため）。ガイドの例と同じ形のポリシーで、SFTP からの 1 MiB と 5.5 GiB のアップロードはどちらも `Permission denied` になり、同じポリシーで VPC 内の EC2 からの書き込み、一覧、取得は成功し、ポリシーを外すとアップロードは成功しました（各 1 回の測定、[記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-12-06-unmeasured-items-recheck.md)） |
 | 一時名でのアップロード、一時ファイルでの再開、rename を使う atomic なアップロード、追記モードを、クライアント側で無効にする。WinSCP は、一時名のアップロードを無効にしないとアップロードが失敗する | Configuring file transfer clients | クライアントの既定設定では失敗する経路です。利用者への案内に設定手順を含めます |
 | ホームディレクトリの対応づけには Access Point のエイリアスだけが使える。ARN と仮想ホスト形式の URI は使えない（IAM ポリシーの Resource には ARN を書く） | 「Using S3 access point aliases」、Creating an IAM role | エイリアスと ARN の置き場所が違います |
 | ONTAP 9.17.1 以降。ファイルシステムと Access Point は、同じリージョンと同じアカウント | Prerequisites | 本ノート冒頭の前提と同じです |
@@ -489,7 +501,9 @@ AWS Transfer Family から FSx for ONTAP の S3 Access Points を使うときの
 | rename、一時名でアップロードしてからの rename、追記（`reput`） | `Operation unsupported` で失敗。一時名でのアップロードでは、一時名のファイルがボリュームに残る |
 | VPC 起点の Access Point の一覧とアップロード | `Permission denied` |
 
-**測っていないこと**（記録が挙げる空白です）: 5 GiB 以上のアップロード、FTP と FTPS、AD の認証、OpenSSH 以外のクライアント（WinSCP を含む）、サービスの裏で S3 API が返したエラー（CloudTrail は読んでいません）、並列の転送と性能。ガイドの記述と同じ結果でしたが、1 回の実測なので、**採用を決める前に自環境の実際のクライアントで 1 度試してください。**
+2026-12-06（日本時間）の記録に、5 GiB を超えるアップロードの 1 回の測定があります。インターネット起点のアクセスポイントに対応づけた SFTP で、5,905,580,032 バイト（5.5 GiB）の `put` が成功しました（130 秒、NFS で SHA-256 が一致、[記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-12-06-unmeasured-items-recheck.md)）。
+
+**測っていないこと**（記録が挙げる空白です）: FTP と FTPS、AD の認証、OpenSSH 以外のクライアント（WinSCP を含む）、サービスの裏で S3 API が返したエラー（CloudTrail は読んでいません）、並列の転送と性能。ガイドの記述と同じ結果でしたが、1 回の実測なので、**採用を決める前に自環境の実際のクライアントで 1 度試してください。**
 
 ---
 

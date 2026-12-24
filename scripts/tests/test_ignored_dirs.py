@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -89,6 +90,35 @@ class IgnoredDirectories(unittest.TestCase):
             probe_dir.rmdir()
             if created:
                 (ROOT / ".venv").rmdir()
+
+
+class RootUnderAnIgnoredName(unittest.TestCase):
+    """The exclusion list applies below the scan root, not to the root's own path.
+
+    A checkout or a temporary directory under `~/.kiro/` has `.kiro` in its absolute path. Matching
+    the list against absolute paths skipped every file and the validators scanned nothing.
+    """
+
+    def test_walkers_ignore_the_roots_own_path(self) -> None:
+        import audit_public_output
+        import check_heading_style
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / ".kiro" / "repo"
+            (root / "docs").mkdir(parents=True)
+            (root / "docs" / "note.md").write_text("# note\n", encoding="utf-8")
+            skipped = root / ".venv"
+            skipped.mkdir()
+            (skipped / "vendored.md").write_text("# vendored\n", encoding="utf-8")
+
+            walkers = {
+                "iter_markdown": list(iter_markdown(root)),
+                "audit iter_files": list(audit_public_output.iter_files(root)),
+                "check_heading_style": check_heading_style.markdown_files(root),
+            }
+            for name, found in walkers.items():
+                names = sorted(p.name for p in found)
+                self.assertEqual(names, ["note.md"], f"{name} returned {names}")
 
 
 if __name__ == "__main__":

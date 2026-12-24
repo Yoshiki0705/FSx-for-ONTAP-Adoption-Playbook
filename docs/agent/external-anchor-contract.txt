@@ -17,6 +17,7 @@ docs/en/domains/security-governance/notes/access-point-authorization-layers.md#5
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#6-restrict-to-a-prefix
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#a-caller-who-signed-in-with-saml-20
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#a-condition-key-can-only-be-compared-when-it-is-present-on-the-request
+docs/en/domains/security-governance/notes/access-point-authorization-layers.md#a-source-bucket-with-versioning-enabled
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#access-point-parameters--everything-except-the-policy-is-fixed-at-creation
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#accessdenied-tells-you-which-layer-refused
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#aws-cli
@@ -49,6 +50,7 @@ docs/en/domains/security-governance/notes/access-point-authorization-layers.md#m
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#measuring-ldaps-and-starttls
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#narrowing-oidc-by-group-and-token-expiry
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#not-measured
+docs/en/domains/security-governance/notes/access-point-authorization-layers.md#objects-per-minute-in-the-1000-object-ingests
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#on-a-unix-security-style-volume-enabling-auditing-records-nothing
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#ontap-audit-and-cloudtrail-who-records-what
 docs/en/domains/security-governance/notes/access-point-authorization-layers.md#owner-acl-and-audit-for-files-created-by-ingest-copyobject
@@ -113,6 +115,7 @@ docs/ja/domains/performance/notes/what-you-cannot-read-from-cloudwatch.md#結論
 docs/ja/domains/performance/notes/what-you-cannot-read-from-cloudwatch.md#自環境での確認手順
 docs/ja/domains/performance/notes/what-you-cannot-read-from-cloudwatch.md#関連ドキュメント
 docs/ja/domains/performance/notes/where-throughput-is-determined-and-shared.md
+docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#1000-件の取り込みの毎分の件数
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#accessdenied-のメッセージによる層の切り分け
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#ad-のドメインユーザー名を-unix-の-access-point-のユーザーにした測定
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#ap-側のパラメータ--policy-以外は作成時に確定
@@ -153,6 +156,7 @@ docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#�
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#よくある誤解
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#クロスアカウントデータアクセスの成立
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#ドメインコントローラーに届かないときの-invalidbucketstate
+docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#バージョニングを有効にした取り込み元のバケット
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#リクエストに載っているときに限られる条件キーの比較
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#判断フロー
 docs/ja/domains/security-governance/notes/access-point-authorization-layers.md#前提レベル

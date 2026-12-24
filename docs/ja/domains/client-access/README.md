@@ -35,6 +35,9 @@
 | 6 | 端末から S3 Access Points に届くには何が要るか | [端末から S3 Access Points に届く条件](notes/what-an-endpoint-needs-to-reach-s3-access-points.md) |
 | 7 | ブラウザで見せる経路にはどの選択肢があるか | [エンドユーザーがデータに届く経路は 4 つある](../../playbooks/02-design/notes/how-end-users-reach-the-data.md) |
 | 8 | iPhone のファイル App で DFS の名前空間のフォルダーを開けるか | [iPhone のファイル App は DFS のフォルダーをたどれない](notes/ios-files-app-and-dfs-namespaces.md) |
+| 9 | DFS の名前空間をやめて、SVM の共有を別名の直接のパスで使うにはどうするか | [DFS の名前空間から FSx for ONTAP の共有への直接パスへ移す手順](notes/leaving-dfs-for-direct-share-paths.md) |
+| 10 | DFS-R で FSx for ONTAP や FSx for Windows の共有を複製できるか | [DFS-R のレプリケーショングループには FSx for ONTAP の SVM も FSx for Windows の Multi-AZ も追加できなかった](notes/dfs-replication-cannot-include-fsx-file-systems.md) |
+| 11 | FSLogix のコンテナーを継続的可用性（CA）の共有に置くと、切断と切り替えでプロファイルはどうなるか | [CA の共有に置いた FSLogix のコンテナーは 30 秒の切断と切り替えで I/O エラーにならなかった](notes/fslogix-containers-on-continuously-available-shares.md) |
 
 ---
 
@@ -61,9 +64,12 @@
 | Kubernetes ノード / CI ランナー | — | — | — | **対象外。** 端末ではなくワークロードです。判断は [コンテナから FSx for ONTAP をデータストアにできるか](../../reference/decision-trees/container-datastore-selection.md)、実装は [FSx-for-ONTAP-Container-Datastore-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-Container-Datastore-Patterns) を参照 |
 
 > **オブジェクト側の補足**: この表の「オブジェクト」列は **FSx for ONTAP S3 Access Points** を指します。
-> マウント系の手段（rclone、Mountpoint for Amazon S3）は端末からの選択肢として挙がりますが、
-> **Mountpoint は Linux のみで、既存ファイルの更新もディレクトリ削除もできません。**
-> どちらもこのモジュールでは未検証で、要望受付中です。
+> マウント系の手段（rclone、Mountpoint for Amazon S3）は端末からの選択肢として挙がります。
+> rclone 1.76.0 は、[2026-11-24 の記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-11-24-client-tools-stage3.md)ほかで、アクセスポイントに対して動かしてあります。
+> Mountpoint は **Linux のみ**です。1.25.0 で、バケットのマウント（対照）とアクセスポイントのマウントの 20 項目の成否が一致しました（[2026-12-06 の記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-12-06-unmeasured-items-recheck.md)、各 1 回）。
+> 既定のフラグでは、上書き、名前の変更、追記、削除ができません。
+> `--allow-overwrite --allow-delete` を付けると、既存ファイル全体の上書きとファイルの削除ができ、名前の変更と追記はできません。
+> 同じフラグでの `mkdir` は、バケットでもアクセスポイントでも失敗しました（原因は確かめていません）。ディレクトリの削除は測っていません。
 
 ---
 

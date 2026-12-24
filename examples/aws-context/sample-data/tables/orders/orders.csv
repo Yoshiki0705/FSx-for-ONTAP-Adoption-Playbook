@@ -1,0 +1,13 @@
+order_id,order_date,region,product,quantity,amount_usd
+1001,2026-11-03,east,widget,4,120.00
+1002,2026-11-03,west,widget,2,60.00
+1003,2026-11-04,east,gadget,1,85.50
+1004,2026-11-05,north,widget,6,180.00
+1005,2026-11-05,west,gadget,3,256.50
+1006,2026-11-06,east,widget,2,60.00
+1007,2026-11-07,north,gadget,2,171.00
+1008,2026-11-08,west,widget,5,150.00
+1009,2026-11-08,east,gadget,4,342.00
+1010,2026-11-09,north,widget,1,30.00
+1011,2026-11-10,west,gadget,1,85.50
+1012,2026-11-10,east,widget,3,90.00

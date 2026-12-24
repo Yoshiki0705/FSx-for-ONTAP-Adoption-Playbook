@@ -82,7 +82,7 @@ intermediate
 
 #### 1 でサービス名から即断しないこと
 
-サービス名ではなく、**S3 互換 API の有無で判断してください。** 名前が似ていても別サービスのことがあります（例: Google Cloud Storage は DataSync のソースに含まれますが、Google Drive は含まれません）。
+サービス名ではなく、**S3 互換 API の有無で判断してください。** 名前が似ていても別サービスのことがあります（例: Google Cloud Storage は DataSync のソースに含まれますが、Google Drive は含まれません）。rclone のバックエンドがある移行元なら、rclone でアクセスポイントへ直接書けました。rclone 1.76.0 の `rclone copy` で、Google Cloud Storage の公開バケットの 7 ファイル（637 バイト）を、S3 のバケットを経由せずにコピーでき、NFS で求めた md5 は Cloud Storage が返す md5 と 7 ファイルすべて一致しました（1 回の測定。件数の多い移行、大きなファイル、認証の要る移行元は測っていません。[記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-12-21-cross-cloud-copy-and-incomplete-upload-cleanup.md)）。
 
 DataSync のソース対応と Bedrock のコネクタ対応は**追加される側に動きます。** 「未対応」と書かれた記述を根拠に方針を決める前に、その時点のドキュメントを引き直してください。
 

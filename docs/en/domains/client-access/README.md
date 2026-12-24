@@ -38,6 +38,7 @@ below is a table of contents; this is the entry point.
 | 6 | What an endpoint needs to reach S3 Access Points | [What an endpoint needs to reach S3 Access Points (日本語)](../../../ja/domains/client-access/notes/what-an-endpoint-needs-to-reach-s3-access-points.md) |
 | 7 | Which routes exist for showing data in a browser | [Four routes reach end users (日本語)](../../../ja/playbooks/02-design/notes/how-end-users-reach-the-data.md) |
 | 8 | Can the iPhone Files app open a DFS namespace folder | [The iPhone Files app cannot follow DFS folders](notes/ios-files-app-and-dfs-namespaces.md) |
+| 9 | How do you stop using a DFS namespace and reach an SVM share through an alias path | [Moving from a DFS namespace to direct share paths on FSx for ONTAP](notes/leaving-dfs-for-direct-share-paths.md) |
 
 Notes are written in Japanese, marked (日本語) above, unless an English version is linked. The English tree carries the module hubs.
 
@@ -66,9 +67,12 @@ with the `client-access` domain selected. **A row moves when a request arrives.*
 | Kubernetes node / CI runner | — | — | — | **Out of scope.** A workload, not an endpoint. For the decision, see [Whether a container can use FSx for ONTAP as a datastore](../../reference/decision-trees/container-datastore-selection.md); for the implementation, [FSx-for-ONTAP-Container-Datastore-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-Container-Datastore-Patterns) |
 
 > **On the object column**: it means **FSx for ONTAP S3 Access Points**. Mount-style options
-> (rclone, Mountpoint for Amazon S3) come up as endpoint choices, but **Mountpoint is Linux only and
-> can neither update an existing file nor delete a directory.** Both are unverified here and
-> accepting requests.
+> (rclone, Mountpoint for Amazon S3) come up as endpoint choices.
+> rclone 1.76.0 was run against access points in the [2026-11-24 record](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-11-24-client-tools-stage3.md) and others.
+> Mountpoint is **Linux only**. With 1.25.0, the outcome of 20 items matched between a bucket mount (the control) and an access point mount ([2026-12-06 record](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-12-06-unmeasured-items-recheck.md), one run each).
+> With the default flags, overwriting, renaming, appending and deleting fail.
+> With `--allow-overwrite --allow-delete`, overwriting a whole existing file and deleting a file succeed, while renaming and appending still fail.
+> `mkdir` with the same flags failed on both the bucket and the access point (the cause was not checked). Deleting a directory was not measured.
 
 ---
 

@@ -250,6 +250,52 @@ NFSv3 の既定のマウントで 27.9 秒かかった型は、SMB では出ま�
 | 7 | 同じキーへ `c-new.bin` を `put-object` で上書きし、`sha256sum /mnt/smb/check/c.bin` を 10 ms ごとに、`c-new.bin` のハッシュと一致するまで、120 秒を上限に繰り返す | 既定のマウントで上書きが見えるか（この測定では 120 秒たっても見えなかった） |
 | 8 | 手順 6 から繰り返す。1 回目は `-o closetimeo=0` を足したマウントを別のマウントポイント（`/mnt/smb-c0`）に付け、手順 6 と 7 の `/mnt/smb` を `/mnt/smb-c0` に替える。2 回目は既定のマウントのまま確認の間隔を 2 秒にする | 見えるようになるか（この測定では、どちらも読めた） |
 
+### 確認手順のコマンド
+
+次のコマンドは、上の表の手順を実行できる形にした例です。この測定に使ったスクリプトそのものではありません。読む側の EC2 に、FSx for ONTAP のボリュームを NFS で `/mnt/fsx` へマウントしておきます。手順 1〜3（NFS）は次のとおりです。最後の行で、マウントの版と属性キャッシュの設定を確かめます。
+
+```bash
+head -c 64 /dev/urandom > a.bin
+aws s3api put-object --bucket <Access Point のエイリアス> --key new-dir/a.bin --body a.bin
+start=$(date +%s.%N)
+until stat /mnt/fsx/new-dir/a.bin >/dev/null 2>&1; do sleep 0.01; done
+echo "$(date +%s.%N) - $start" | bc
+grep /mnt/fsx /proc/mounts
+```
+
+手順 5〜8（SMB の上書き）では、新しい中身のハッシュが読めるまで、指定した間隔でファイルを開き直す関数 `poll` を使います。関数は 120 秒で打ち切り、打ち切ったときは `exit=124` を表示します。
+
+```bash
+head -c 64 /dev/urandom > c-old.bin   # 上書き前の中身
+head -c 64 /dev/urandom > c-new.bin   # 上書き後の中身
+poll() {   # poll <ファイル> <期待する sha256> <間隔（秒）>
+  start=$(date +%s.%N)
+  timeout 120 bash -c 'until [ "$(sha256sum "$0" 2>/dev/null | cut -d" " -f1)" = "$1" ]; do sleep "$2"; done' "$1" "$2" "$3"
+  echo "exit=$? elapsed=$(echo "$(date +%s.%N) - $start" | bc)"
+}
+```
+
+既定のマウントで、上書き前のファイルを一度読み、同じキーを上書きしてから、10 ms ごとに開き直します（手順 5〜7）。
+
+```bash
+sudo mkdir -p /mnt/smb /mnt/smb-c0
+sudo mount -t cifs //<SMB サーバー>/<共有名> /mnt/smb -o credentials=/root/smb.cred,vers=3.1.1,cache=strict
+grep /mnt/smb /proc/mounts                       # closetimeo=1 になっていることを確かめる
+aws s3api put-object --bucket <Access Point のエイリアス> --key check/c.bin --body c-old.bin
+until stat /mnt/smb/check/c.bin >/dev/null 2>&1; do sleep 0.01; done
+sha256sum /mnt/smb/check/c.bin >/dev/null        # 上書き前のファイルを SMB で一度読む
+aws s3api put-object --bucket <Access Point のエイリアス> --key check/c.bin --body c-new.bin
+poll /mnt/smb/check/c.bin "$(sha256sum < c-new.bin | cut -d' ' -f1)" 0.01
+```
+
+手順 8 の 1 回目は、`closetimeo=0` を付けたマウントを `/mnt/smb-c0` に作り、上のコマンドの `/mnt/smb` を `/mnt/smb-c0` に替えます。開き直す間隔は 0.01 秒のままです。2 回目は、既定のマウントのまま `poll` の間隔を 2 秒にします。どちらも `c-old.bin` の `put-object` からやり直します。
+
+```bash
+sudo mount -t cifs //<SMB サーバー>/<共有名> /mnt/smb-c0 -o credentials=/root/smb.cred,vers=3.1.1,cache=strict,closetimeo=0
+```
+
+既定のマウントと 0.01 秒の間隔の組み合わせだけが `exit=124` になり、残りの 2 通りで新しい中身を読めれば、この測定と同じ現象です。
+
 適用手順の全体像は [本番に取り入れる前の確認](../../../evidence-policy.md#本番に取り入れる前の確認) を参照してください。
 
 ## よくある誤解

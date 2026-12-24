@@ -17,6 +17,7 @@ No. Connecting directly to the share works.
 <!-- lang-switcher:start -->
 🌐 [日本語](../../../../ja/domains/client-access/notes/ios-files-app-and-dfs-namespaces.md) | [English](ios-files-app-and-dfs-namespaces.md) | [🏠 Repository home](../../../README.md)
 <!-- lang-switcher:end -->
+
 ## What you will learn
 
 - That the iPhone Files app cannot open the target of a DFS folder, confirmed down to the server-side record showing it never asks for a referral (the lookup of where a folder points). A direct share connection works, and so does the presigned URL route that only FSx for ONTAP offers
@@ -135,7 +136,7 @@ A presigned URL write-back returns 403 in the same situation, so the failure is 
 |---|---|---|
 | Guide users to connect to the share directly | Reading and editing from the office or over a VPN | The device cannot use what DFS gives (folder moves that do not appear in the path). Works with FSx for Windows File Server and FSx for ONTAP alike |
 | S3 Access Points and presigned URLs (including a portal with authentication) | No VPN, mostly reading | FSx for ONTAP only. No lock, so documents are overwritten. A device policy may stop the save step from working |
-| Unify file server names behind a DNS alias | DFS features (spreading across servers) are not used | Needs Kerberos service name setup. Not tried in this measurement |
+| Unify file server names behind a DNS alias | DFS features (spreading across servers) are not used | Needs Kerberos service name setup. Moving to an alias on FSx for ONTAP was measured in [another note](leaving-dfs-for-direct-share-paths.md) |
 
 ---
 
@@ -179,5 +180,7 @@ following the DFS referral
 This command only reads the counter. It changes neither the namespace nor any share.
 
 ## Read next
+
+[Moving from a DFS namespace to direct share paths on FSx for ONTAP](leaving-dfs-for-direct-share-paths.md)
 
 [What an endpoint needs to reach S3 Access Points (日本語)](../../../../ja/domains/client-access/notes/what-an-endpoint-needs-to-reach-s3-access-points.md)

@@ -51,9 +51,7 @@ A virtual environment is not required. Without one, install the pin globally and
 pipx uninstall ruff && pipx install "ruff==$(sed -n 's/^ruff==//p' requirements-dev.txt)"
 ```
 
-`pip install --user` is refused outright on a Homebrew Python (PEP 668), and plain `pip` is often
-not on `PATH` at all — so the older instruction was a dead end on the machine it was written on.
-That mattered once the gate stopped accepting a mismatch.
+`pip install --user` is refused on a Homebrew Python (PEP 668), and plain `pip` is often not on `PATH`.
 
 **Install all three. Every gate now fails when its tool is missing, rather than skipping.** Three
 of them used to degrade quietly — `make markdown` printed "skipping", `make audit` printed
@@ -383,7 +381,8 @@ This file is read every turn, so material for one kind of work lives in tracked,
 | [`docs/agent/localization.md`](docs/agent/localization.md) | adding, translating, or restructuring a document under `docs/<lang>/` |
 | [`docs/agent/architecture-diagrams.md`](docs/agent/architecture-diagrams.md) | creating, editing, exporting, or sizing a diagram |
 | [`docs/agent/visual-design.md`](docs/agent/visual-design.md) | colours or web screens (日本語) |
-| [`docs/agent/pitfalls.md`](docs/agent/pitfalls.md) | a gate fails and the cause is not obvious, or before finalizing a change |
+| [`docs/agent/pitfalls.md`](docs/agent/pitfalls.md) | a gate fails and the cause is not obvious |
+| [`docs/agent/verification.md`](docs/agent/verification.md) | before reporting a change as done: which check exercises it |
 | [`docs/agent/domain-knowledge.md`](docs/agent/domain-knowledge.md) | writing a technical claim about AD integration, S3 Access Points, or documented constraints |
 | [`docs/agent/support-reply-handling.md`](docs/agent/support-reply-handling.md) | a claim would otherwise be sourced to what a vendor's support desk said |
 | [`docs/agent/documentation-design.md`](docs/agent/documentation-design.md) | creating or restructuring a README, a module hub, or a technical reference document |

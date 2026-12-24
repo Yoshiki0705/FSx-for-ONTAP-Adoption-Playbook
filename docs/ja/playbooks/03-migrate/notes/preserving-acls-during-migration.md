@@ -140,6 +140,8 @@ graph TD
 - [容量が余っていても書けなくなる](../../01-assess/notes/counting-bytes-is-not-counting-files.md#後で戻せない判断から逆算する棚卸し項目) — ACL が読めるかの確認は棚卸しの項目です
 - [セキュリティスタイルが権限評価のモデルを決める](../../../domains/multiprotocol-identity/notes/security-style-and-permission-evaluation.md) — 移行先での権限評価の前提
 - [本番投入前レビュー](../../04-build/checklists/pre-production-review.md) — 移行後の ACL サンプル検証を項目に含めています
+- [rsync、robocopy、DataSync で FSx for ONTAP へコピーしたとき、何が保たれるか](robocopy-rsync-datasync-into-fsx-for-ontap.md) — このノートの robocopy の記述を、実機で確かめた結果（`/COPYALL /B` と SVM の `Backup Operators` の組み合わせ）
+- [FSx for Windows から FSx for ONTAP へ SMB でコピーすると、何が保たれるか](datasync-and-robocopy-keep-ntfs-metadata-into-fsx-for-ontap.md) — DataSync の `SecurityDescriptorCopyFlags` の 3 つの値と robocopy `/COPYALL /B` を、1,101 件で比べた実測
 - [知見の分類ポリシー](../../../evidence-policy.md)
 
 [🏠 リポジトリトップ](../../../../../README.md) | [Playbook 03 — 移行](../README.md)

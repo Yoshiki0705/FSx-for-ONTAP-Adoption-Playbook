@@ -786,6 +786,8 @@ LDAP サーバーは 2 台目（Ubuntu 24.04、OpenLDAP 2.6.10、`olcLogLevel st
 > **Layer 2 で絞る設計は、AP を作る前に決めておく必要があります。** 用途ごとに AP を分けるのが実際の
 > 運用になります。
 
+ファイルシステムユーザーが `pcuser`（UID 65534）のアクセスポイントで、モード 1777 のディレクトリにある `root` 所有のファイル（モード 644）を `put-object` で上書きすると `AccessDenied` で、ファイルは元のままでした。モード 777 のディレクトリでは同じ上書きが成功し、inode が変わって、所有者が 65534:65534 になりました。モード 1777 でも、UID 65534 所有のファイルの上書きと新規作成は成功し、対照の `root` のアクセスポイントでの同じ上書きも成功しました。上書きが成功すると inode が変わるので、アクセスポイントの上書きはファイルの置き換えです。UNIX のスティッキービットは、所有者でないユーザーによる削除と名前の変更を止めるので、この拒否はその規則と合います（ONTAP の実装は読んでいません。各 1 回の測定で、ap-northeast-1 の第 1 世代 `SINGLE_AZ_1`、UNIX セキュリティスタイルのボリューム。[記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-12-06-unmeasured-items-recheck.md)）。
+
 #### 非 root の ID 固定による、ポリシー無しでの書き込み停止
 
 **AP ポリシーを付けずに、ID だけで読み取り専用になります。** root 所有・`755` のボリューム（others は `r-x`）に、非 root の UNIX ユーザー `nobody`（uid 65535）を固定した AP をポリシー無しで作り、同一の呼び出し元で測りました。
@@ -961,6 +963,8 @@ IAM の側で表現する必要がある。
 
 この節の「取り込み」は、別のリポジトリ FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns にある [archive-verify-delete](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete) の、S3 バケットのオブジェクトをボリュームへコピーする取り込み処理と同じ呼び出し（`CopyObject`）です。この節の測定の大半は、`aws s3api copy-object` を直接呼んだもので、archive-verify-delete を通したのは、「POSIX メタデータ付きオブジェクトの取り込み」の節の最後の 1 回と、「復元待ちの取り込みと承認の有効期間」、「取り込みのステートマシンを AD 参加の SVM に通した測定」、「継承を切った NTFS の親への 1,000 件の取り込み」、「SSE-KMS のバケットからの取り込み」の各節の測定です。
 
+archive-verify-delete という名前は、アーカイブ処理の手順（コピー、確認、取り除き）から付けた歴史的な名前で、取り込み処理では何も取り除きません。アーカイブ処理の `delete` 関数は、取り込みの項目を選びません。
+
 **測定した範囲。** 取り込みの経路は、同じアカウントの汎用バケットから Access Point のエイリアスへ `CopyObject` でコピーする 1 通りだけです。次の表の測定は `aws s3api copy-object` で呼んでいます。
 
 | 項目 | ワークグループの SVM | AD 参加の SVM |
@@ -1003,6 +1007,7 @@ IAM の側で表現する必要がある。
 - **ONTAP REST で独立に読んだ継承された ACE。** ディレクトリは `files+sub_folders+this_folder`、ファイルは `this_folder`、`inherited=True` で、Windows の表示と一致しました（AD 参加の測定）
 - **測定の誤りが 1 件ありました。** ワークグループの確認で、許可していないユーザーの読み取りが 6/6 成功しました。直前に同じサーバーの IP アドレスへ別の資格情報で接続したままで、その接続を引き継いだ（または接続が失敗した）ためと考えています（接続の結果を捨てていたので、エラーは読んでいません）。接続を全部消して測り直すと 7/7 拒否でした。1 台の Windows クライアントから 2 人を同時に確かめるときは、サーバー名（DNS 名と IP アドレス）を分け、接続の成否を表示します
 - **ドメインの `Admin` は、SVM のストレージ管理者の扱いになりませんでした。** ディレクトリの `Admin`（`AWS Delegated Administrators` の所属で、Domain Admins ではない）を ACL に入れなかった親では、一覧も読み取りもできず、`icacls` も拒否されました。親の ACL の読み取りだけは所有者として通りました
+- **ワークグループのローカルユーザーを ACL に足せなかったことと、NetApp の記述。** Windows クライアントの `icacls` と `Set-Acl` では足せず、SID を直接渡す `DirectoryInfo.SetAccessControl` で DACL を書けました。NetApp の技術資料は、ワークグループの CIFS サーバーが NTLM 認証だけに対応し、Kerberos 認証に対応しないと書いています（[NAS file system local accounts (CIFS workgroup)](https://docs.netapp.com/us-en/ontap-technical-reports/ontap-security-hardening/nas-local-accounts.html)、2026-12-21 に読み直し）。同じページに、ローカルユーザーを ACL に足す手順の記述はありません。NTLM だけであることが `icacls` と `Set-Acl` の失敗の原因かは、確かめていません
 
 #### ONTAP の監査と CloudTrail の役割分担
 
@@ -1254,10 +1259,30 @@ ONTAP の監査（2,271 件）では、取り込みの 4656 と 4663 は `Source
 - **判断**: 失敗は仕様どおりです。権限が要るロールは 2 つ（ハッシュと検証を読む関数のロール、コピーを呼ぶステートマシンのロール）です。分からないこと。5 GiB を超えるオブジェクトを扱う AWS Fargate のタスクのロールにも要るか（理由: 範囲外。Fargate は別の構成です）
 - **次の一手**: 取り込み元が SSE-KMS なら、`IngestFunctionRole` と `IngestStateMachineRole` の両方に、そのキーへの `kms:Decrypt` を足してから承認します
 
+#### バージョニングを有効にした取り込み元のバケット
+
+**取り込みの `CopyObject` は `versionId` を付けないので、バージョニングを有効にしたバケットから取り込むと、対象になるのはコピー元の現行版です。** 仕様の記述で、この Hub では、バージョニングを有効にしたバケットからの取り込みを測っていません。
+
+- **仕様の記述**: コピー元のバケットのバージョニングが有効なとき、`x-amz-copy-source` ヘッダーは、既定ではオブジェクトの現行版を指します。別の版をコピーするには、`versionId` を付けます。付けなければ、コピー元の最新版がコピーされます（[CopyObject の API リファレンス](https://docs.aws.amazon.com/AmazonS3/latest/API/API_CopyObject.html)、2026-12-09 に確認、2026-12-21 に読み直して変更なし）
+- **実装の記述**: 取り込みの記事（2026-12-13 公開）は、archive-verify-delete の取り込みが、一覧で得た ETag を `CopySourceIfMatch` に渡すと書いています。コピー元が一覧のあとに変わると、コピーは失敗します。記事は、`CopySource` に `versionId` は付けないので、コピーされるのは一覧のときの現行版だと書いています
+
+#### 1,000 件の取り込みの毎分の件数
+
+**1 KiB のオブジェクト 1,000 件の取り込みを、所要から毎分の件数に直すと、`MapConcurrency` 1 で 26.5 件、4 で 98.8 件（1 の 3.7 倍）、NTFS ボリュームの 4 で 99.7 件でした。** 毎分の件数は、1,000 を所要の分で割った計算値で、測定値ではありません。所要は取り込みの記事（2026-12-13 公開）が書いた値で、どれも全 1,000 件が `INGEST_VERIFIED` でした。各 1 回で、この Hub での再測定ではありません。
+
+| ボリューム | `MapConcurrency` | 測定日 | 所要 | 毎分の件数（計算値） |
+|---|---|---|---|---|
+| UNIX | 1 | 2026-12-08 | 37 分 46 秒 | 26.5 |
+| UNIX | 4 | 2026-12-08 | 10 分 7 秒 | 98.8 |
+| NTFS | 4 | 2026-12-09 | 10 分 2 秒 | 99.7 |
+
+NTFS の行は、ワークグループの CIFS サーバーのボリュームで、「復元待ちの取り込みと承認の有効期間」の節の最後の項目と同じ測定です。UNIX の 2 行とは、ボリュームの種類が違います。
+
 #### 測っていないこと
 
 | 項目 | 理由の分類 |
 |---|---|
+| 取り込みの料金（効率の観点）。この節の測定は、所要時間、権限、監査の確認で、料金は測っていない | 範囲外 |
 | NTFS ボリュームで、取り込んだあとに NFS から所有者を付け直したときの挙動 | 範囲外（書き込みの経路が NFS の root で、NTFS の所有者に及ぼす影響は別の問い） |
 | 5 GiB を超えるファイルと Fargate の経路 | 範囲外（この測定の問いと無関係） |
 | 1 MiB 以上のオブジェクトの `CopyObject`（1,000 件規模は NTFS で 1 KiB のオブジェクトを 1 回測った） | 範囲外（21 バイトと 1 KiB のオブジェクトだけ） |

@@ -132,10 +132,21 @@ FSx-for-ONTAP-Observability-integrations	llms.txt	retraction	this repository is 
 FSx-for-ONTAP-Observability-integrations	terraform/fsxn-monitoring-dashboard/README.ja.md	retraction	作成、変更のない plan、タグの値の変更、すべてのタグの削除、削除（destroy）がすべて成功しました。
 FSx-for-ONTAP-Observability-integrations	terraform/fsxn-monitoring-dashboard/README.md	retraction	Create, a plan with no changes, a tag value change, removal of all tags, and destroy all succeeded.
 FSx-for-ONTAP-Observability-integrations	terraform/fsxn-monitoring-dashboard/examples/basic/iam-policy.json	retraction	alarm:fsxn-monitoring-*
+FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-11-24-client-tools-stage3.md	retraction	A header you provided implies functionality that is not implemented
 FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-11-24-client-tools-stage3.md	retraction	を付けて送り、
-FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-05-transfer-family-and-awscli-2-43-2.md	retraction	Transfer Family で 5 GiB 以上のアップロードをしたときの動作。
+FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-11-27-client-tools-additional.md	retraction	InvalidArgument: FSX_ONTAP is not allowed
+FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-11-30-client-tools-followup.md	retraction	Dst hash empty - aborting Src hash check
+FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-11-30-client-tools-followup.md	retraction	copy source is larger than the maximum allowable size
+FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-11-30-client-tools-followup.md	retraction	は 768 回成功していた
+FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-11-30-client-tools-followup.md	retraction	アグリゲートの使用量は 8.5 分間では下がりませんでした
 FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-05-transfer-family-and-awscli-2-43-2.md	retraction	ネットワーク起点が VPC のアクセスポイントは、Transfer Family のユーザーからは一覧もアップロードも
 FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-05-transfer-family-and-awscli-2-43-2.md	retraction	リネーム、一時名のアップロードからのリネーム、追記は
+FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-06-unmeasured-items-recheck.md	retraction	5 GiB を超えるアップロードを、5.5 GiB で 1 回確かめました。
+FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-06-unmeasured-items-recheck.md	retraction	VPC の外のサービスを使うアクセスポイントには、この拒否を付けられません。
+FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-06-unmeasured-items-recheck.md	retraction	スティッキービットがあると、ファイルの所有者でない
+FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-06-unmeasured-items-recheck.md	retraction	バケットのマウント（対照）とアクセスポイントのマウントで、20 項目
+FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-21-cross-cloud-copy-and-incomplete-upload-cleanup.md	retraction	データは Cloud Storage からクライアントを通ってアクセスポイントへ送られ、S3 のバケットは経由していません。
+FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-21-cross-cloud-copy-and-incomplete-upload-cleanup.md	retraction	指定した時間より前に始まったアップロードを一覧し、
 FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	docs/server-side-copy.md	reread	5 GB を超えるオブジェクトは未対応と書く
 FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	patterns/mcp/claude-desktop/README.md	retraction	設定ファイルの場所と書式だけを公式ドキュメントで確認しています
 FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	docs/agent/evidence-ledger.json	retraction	AWS HealthOmics provides no documented mechanism to mount
@@ -177,7 +188,10 @@ ONTAP-Edge-to-Cloud-AI	docs/ja/agentic-ai-on-aws.md	retraction	真実の源は A
 ONTAP-Edge-to-Cloud-AI	docs/ja/iot-greengrass-flexcache-integration.md	retraction	write-back モードではデータはまずエッジ側キャッシュの安定ストレージにコミットされる
 S3-Burst-on-ONTAP-Files	docs/en/multi-cloud-connectivity.md	retraction	This table is not maintained by hand.
 S3-Burst-on-ONTAP-Files	docs/en/reference/limits/s3ap-interoperability.md	retraction	The sha256 of a 256 MiB file matched the parent
+S3-Burst-on-ONTAP-Files	docs/en/verification/flexcache-gcnv-data-path.md	retraction	A write to the Google Cloud NetApp Volumes Origin became readable on the FSx for ONTAP Cache at p50 49.5 ms
+S3-Burst-on-ONTAP-Files	docs/en/verification/flexcache-gcnv-data-path.md	retraction	One cold read on the Cache is 9 RPCs
 S3-Burst-on-ONTAP-Files	docs/en/verification/flexcache-gcnv-data-path.md	retraction	The extra spread of about one second is not a delay in
+S3-Burst-on-ONTAP-Files	docs/en/verification/flexcache-gcnv-data-path.md	retraction	client-side latency (the delay incurred on the client side) until the next request was p50 1,003 ms
 S3-Burst-on-ONTAP-Files	docs/ja/architecture.md	retraction	すべての HiL 環境がこうだという主張ではない。
 S3-Burst-on-ONTAP-Files	docs/ja/deployment/onprem-terraform.md	retraction	クラスタピアと SVM ピアが先に必要です。
 S3-Burst-on-ONTAP-Files	docs/ja/design-first-decisions.md	retraction	取り消せない。**保持期間を明示した指示がない限り有効化しない**
@@ -185,6 +199,7 @@ S3-Burst-on-ONTAP-Files	docs/ja/multi-cloud-connectivity.md	retraction	この表
 S3-Burst-on-ONTAP-Files	docs/ja/performance-expectations.md	retraction	記録の側が正で、ここは索引
 S3-Burst-on-ONTAP-Files	docs/ja/poc-checklist.md	retraction	測ったあとに合否を決めると、出た数値が合格になる。
 S3-Burst-on-ONTAP-Files	docs/ja/reference/comparison/finops-performance-test-patterns.md	retraction	実際の請求ではない
+S3-Burst-on-ONTAP-Files	docs/ja/reference/comparison/finops-s3-vs-s3ap.md	retraction	S3 Files 読み取り (取り込み後の読み出しとメタデータ)
 S3-Burst-on-ONTAP-Files	docs/ja/reference/comparison/finops-s3-vs-s3ap.md	retraction	テストベンチは構成を変えられない物理機器で、AWS 外にある。マウントヘルパーを入れられない
 S3-Burst-on-ONTAP-Files	docs/ja/reference/comparison/finops-s3-vs-s3ap.md	retraction	片方にあって他方にない項目が、そのまま設計上の制約になる。
 S3-Burst-on-ONTAP-Files	docs/ja/reference/decision-trees/choosing-this-architecture.md	retraction	S3 Access Point のみでよい。ファンアウトは不要
@@ -220,8 +235,8 @@ S3-Burst-on-ONTAP-Files	docs/ja/support-matrix.md	retraction	の行を、S3 Acce
 S3-Burst-on-ONTAP-Files	docs/ja/verification-status.md	retraction	3 回一致しないため上限値ではない
 S3-Burst-on-ONTAP-Files	docs/ja/verification-status.md	retraction	6.1.186-228.374 / 6.12.103-127.188 / 6.18.48-107.148
 S3-Burst-on-ONTAP-Files	docs/ja/verification-status.md	retraction	ANA は 2 つのコントローラを 1 デバイスに統合し、逐次読みを 23% 上げた
-S3-Burst-on-ONTAP-Files	docs/ja/verification-status.md	retraction	GCNV は条件つきで documented（2026-09-20）。ANF は未確認
-S3-Burst-on-ONTAP-Files	docs/ja/verification-status.md	retraction	HA VPN 経由のクラスタ / SVM ピアリング確立・GCNV 側 Cache ボリューム作成・GCE からの NFS 読み取りまでを他プロジェクトで一度観測した
+S3-Burst-on-ONTAP-Files	docs/ja/verification-status.md	retraction	Google Cloud NetApp Volumes は条件つきで documented（2026-09-20）。ANF は未確認
+S3-Burst-on-ONTAP-Files	docs/ja/verification-status.md	retraction	HA VPN 経由のクラスタ / SVM ピアリング確立・Google Cloud NetApp Volumes 側 Cache ボリューム作成・GCE からの NFS 読み取りまでを他プロジェクトで一度観測した
 S3-Burst-on-ONTAP-Files	docs/ja/verification-status.md	retraction	これは既定値での上限で、ファイルシステムの上限ではない
 S3-Burst-on-ONTAP-Files	docs/ja/verification-status.md	retraction	シークレットの値と実際のパスワードが一致しなかった
 S3-Burst-on-ONTAP-Files	docs/ja/verification-status.md	retraction	公開ドキュメントに記載を見つけられていない。「できない」ではない
@@ -233,7 +248,10 @@ S3-Burst-on-ONTAP-Files	docs/ja/verification/block-protocol-matrix-plan.md	retra
 S3-Burst-on-ONTAP-Files	docs/ja/verification/cross-protocol-directions.md	retraction	4 方向の反映速度を同一条件で比較し
 S3-Burst-on-ONTAP-Files	docs/ja/verification/cross-protocol-directions.md	retraction	持続接続では SMB と NFS は同等です
 S3-Burst-on-ONTAP-Files	docs/ja/verification/cross-protocol-directions.md	retraction	正しい値は今回の p50 44 ms です
+S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-gcnv-data-path.md	retraction	Cache のコールドな読み取り 1 回は 9 RPC
+S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-gcnv-data-path.md	retraction	Google Cloud NetApp Volumes の Origin への書き込みが FSx for ONTAP の Cache で読めるまで p50 49.5 ms
 S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-gcnv-data-path.md	retraction	Origin への書き込みが Cache で、NFS と SMB のどちらでも数十 ms で見えました
+S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-gcnv-data-path.md	retraction	client-side latency）は p50 1,003 ms だった
 S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-gcnv-data-path.md	retraction	約 1 秒に広がる分は、Cache での見え方の遅れではなく
 S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-s3ap-visibility.md	retraction	Origin への往復が不要になります
 S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-s3ap-visibility.md	retraction	代表値として引くなら 8 ms です
@@ -296,6 +314,7 @@ S3-Burst-on-ONTAP-Files	docs/ja/verification/s3files-measured.md	retraction	削�
 S3-Burst-on-ONTAP-Files	docs/ja/verification/s3files-throughput-measured.md	retraction	8 台で 8.01 倍、1 台あたりは 785〜802 MB/s でほぼ一定
 S3-Burst-on-ONTAP-Files	docs/ja/verification/s3files-throughput-measured.md	retraction	S-3 の clean な warm/cold 比較は未完了とする。
 S3-Burst-on-ONTAP-Files	docs/ja/verification/s3files-throughput-measured.md	retraction	プロセスが 1 コアを使い切っている
+S3-Burst-on-ONTAP-Files	docs/ja/verification/s3files-throughput-measured.md	retraction	共有エポックで同時起動
 S3-Burst-on-ONTAP-Files	docs/ja/verification/s3files-vs-flexcache.md	retraction	8 ストリームで約 450 MB/s に達し、16 では伸びません
 S3-Burst-on-ONTAP-Files	docs/ja/verification/s3files-vs-flexcache.md	retraction	warm と cold の差は存在しませんでした
 S3-Burst-on-ONTAP-Files	docs/ja/verification/s3files-vs-flexcache.md	retraction	ゼロブロックをディスクに行かずに返します

@@ -275,7 +275,7 @@ Stop immediately on any of the following.
 
 ## Related documents
 
-- [Open items for GCP and FSx for ONTAP peering and replication](../../en/reference/gcp-to-fsx-ontap-peering-and-replication-open-items.md) — the open items for the GCNV management-plane interface when applying this procedure with GCNV as the Cache side
+- [Open items for GCP and FSx for ONTAP peering and replication](../../en/reference/gcp-to-fsx-ontap-peering-and-replication-open-items.md) — the open items for the Google Cloud NetApp Volumes management-plane interface when applying this procedure with Google Cloud NetApp Volumes as the Cache side
 - [GCP / FSx for ONTAP read-only preflight and sample validation](../../en/reference/gcp-to-fsx-ontap-preflight-and-sample-validation.md)
 - [Evidence policy](../../en/evidence-policy.md)
 - [AWS: Creating a FlexCache](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/create-flexcache.html)

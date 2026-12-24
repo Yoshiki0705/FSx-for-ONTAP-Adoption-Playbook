@@ -281,6 +281,42 @@ And write down the count you decided, and why, in your design document. Writing 
 
 Selective LUN Map was enabled by default. The verification environment's LUN map listed the owning node and its HA partner (2 nodes) as reporting nodes. In a 1-HA-pair configuration this is all the nodes. In a configuration with multiple HA pairs, this works as a mechanism restraining path count.
 
+#### The three block-performance articles by reader, and derived response times
+
+The three blog articles published on 2026-09-30 (session and queue counts, checking that multipath works, and what moves the numbers) are one set that divides the block-protocol measurements by reader. There is no reading order. To fit a length budget, the third article dropped the reader table, the derived response times and a note about read size from its original version. This note records them.
+
+| Article | Subject | Intended reader | Links |
+|---|---|---|---|
+| A | Session and queue counts | People about to mount | [Hatena](https://hakobiya.hatenablog.com/entry/fsxn-block-sessions-and-queues), [dev.to](https://dev.to/aws-builders/moving-on-premises-block-storage-to-aws-the-divide-by-625-mbps-sizing-approach-comes-out-wrong-31pc) |
+| B | Checking that multipath is usable | People who followed the procedure and got stuck | [Hatena](https://hakobiya.hatenablog.com/entry/fsxn-block-multipath-on-al2023), [dev.to](https://dev.to/aws-builders/amazon-fsx-for-netapp-ontap-nvmetcp-assumes-rhel-93-why-multipathing-fails-on-amazon-linux-2023-1afl) |
+| C | What moves the numbers | People who measure or quote numbers | [Hatena](https://hakobiya.hatenablog.com/entry/fsxn-block-what-moves-the-numbers), [dev.to](https://dev.to/aws-builders/why-amazon-fsx-for-netapp-ontap-block-performance-differed-by-about-2x-on-the-same-specified-35pi) |
+
+The division by reader is how the original article's table describes it. No other document in this repository has the same classification.
+
+##### Derived response times (not measured)
+
+The original article did not keep response times for three 1 MiB sequential-read throughputs. It did not save the values in VDBENCH's output, and the environment has been torn down. The runs used 512 threads and `iorate=max` (unthrottled). Under those conditions the response time is the identity `512 ÷ IOPS`. The cited results record a check of that identity: 216.6 ms derived against 216.588 ms measured (512 threads, 2,363.91 MB/s).
+
+| Measured value in the original article (1 MiB sequential read) | Condition | Derived response time |
+|---|---|---|
+| 1,288.87 MB/s | The first of three environments built with the same procedure, template and negotiated result (queue 4) | About 397 ms |
+| 3,407.60 MB/s | The second of three runs within one connection, on the third environment | About 150 ms |
+| 546.02 MB/s | After a 300-second run of 4 KiB random writes on a device that had not degraded | About 937 ms |
+
+The derivation: each read is 1 MiB, so the IOPS has the same numeric value as the MB/s figure (MB/s treated as MiB/s), and the response time is `512 ÷ 1,288.87 ≈ 0.397 s`, for example. The conversion to IOPS is a step this note computed from the formula in the original article. **All three response times are derived values.** The only measured response times are the three rows with 512, 1,024 and 2,048 threads (216.588, 433.283 and 860.258 ms).
+
+##### Read size and workload
+
+The original article added a caution about the size of one disk read (the value the cited results call `d_io`). In a 1 MiB sequential-read interval it is 88 KiB or 11.7 KiB, and in a 4 KiB random-read interval it is 4 to 5 KiB. When comparing, align the size of one read on the client side. If you do not, the difference in placement and the difference in workload are mixed.
+
+- 88 KiB and 11.7 KiB are recorded in the cited results (the change from 87 to 89 KiB to 11.7 KiB).
+- 4 to 5 KiB is **a statement in the 2026-09-30 article. No record is kept**, so it is not treated as a measured value.
+
+##### Records used, and what this note leaves out
+
+- The description of the original article's figure (one client each connected to two file systems built with the same specified values, measuring under the same conditions) is not copied here, because the figure is not in this repository.
+- The statements above are transcribed from the [measurement results in S3-Burst-on-ONTAP-Files](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/verification/perf-matrix-results.md) and from the article itself. They include no remeasurement in this repository.
+
 ---
 
 ### Non-idempotent connection procedure

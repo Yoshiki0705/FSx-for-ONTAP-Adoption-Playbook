@@ -1,0 +1,13 @@
+{
+  "returns-policy": [
+    {"name": "alice@example.com", "type": "USER", "access": "ALLOW"},
+    {"name": "bob@example.com", "type": "USER", "access": "DENY"}
+  ],
+  "shipping-policy": [
+    {"name": "alice@example.com", "type": "USER", "access": "ALLOW"},
+    {"name": "bob@example.com", "type": "USER", "access": "ALLOW"}
+  ],
+  "escalation-runbook": [
+    {"name": "alice@example.com", "type": "USER", "access": "ALLOW"}
+  ]
+}

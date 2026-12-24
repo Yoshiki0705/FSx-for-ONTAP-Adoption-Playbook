@@ -113,6 +113,8 @@ jobs:
       - name: Check the allow-marker budget has not grown
         run: make allow-budget
 
+      - name: Check llms.txt entry length
+        run: make llms-length
       - name: Check internal links
         run: make links
 

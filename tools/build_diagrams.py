@@ -45,7 +45,7 @@ import re
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from xml.sax.saxutils import quoteattr
 
@@ -189,6 +189,7 @@ ICONS = {
         "Resource-Icons_{d}/Res_Storage/"
         "Res_Amazon-Simple-Storage-Service_General-Access-Points_48.svg"
     ),
+    "glue": "Architecture-Service-Icons_{d}/Arch_Analytics/64/Arch_AWS-Glue_64.svg",
     "transit_gateway": (
         "Architecture-Service-Icons_{d}/Arch_Networking-Content-Delivery/64/"
         "Arch_AWS-Transit-Gateway_64.svg"
@@ -269,6 +270,7 @@ ICON_SIZE = {
     "ebs_volume": 48,
     "ebs_volume_gp3": 48,
     "ebs_snapshot": 48,
+    "glue": 80,
     "transit_gateway": 80,
     "direct_connect": 80,
     "servers": 48,
@@ -415,6 +417,9 @@ def nested_frame_style(kind: str, p: Palette, indent: int) -> str:
         "cloud": (p.cloud_stroke, 1, ""),
         "cluster": (p.cluster_stroke, 3, ""),
         "gcnv": (p.gcnv_stroke, 3, ""),
+        # An on-premises ONTAP cluster has no cloud-vendor colour, so it takes the neutral frame
+        # grey at the cluster's line weight.
+        "onprem": (p.frame_stroke, 3, ""),
         "svm": (p.svm_stroke, 2, "dashed=1;dashPattern=2 4;"),
     }[kind]
     return (
@@ -1399,24 +1404,24 @@ LABELS: dict[str, dict[str, str]] = {
         "en": "Open: do not run unverified provider operations",
     },
     "direction_forward": {
-        "ja": "SnapMirror: FSx for ONTAP → GCNV",
-        "en": "SnapMirror: FSx for ONTAP → GCNV",
+        "ja": "SnapMirror: FSx for ONTAP → Google Cloud NetApp Volumes",
+        "en": "SnapMirror: FSx for ONTAP → Google Cloud NetApp Volumes",
     },
     "direction_overview": {
         "ja": "SnapMirror / Reverse Resync / FlexCache<br>方向別の図を参照",
         "en": "SnapMirror / Reverse Resync / FlexCache<br>see direction figures",
     },
     "direction_reverse": {
-        "ja": "Reverse Resync: GCNV → FSx for ONTAP",
-        "en": "Reverse Resync: GCNV → FSx for ONTAP",
+        "ja": "Reverse Resync: Google Cloud NetApp Volumes → FSx for ONTAP",
+        "en": "Reverse Resync: Google Cloud NetApp Volumes → FSx for ONTAP",
     },
     "direction_flex_forward": {
-        "ja": "FlexCache: FSx for ONTAP origin → GCNV cache",
-        "en": "FlexCache: FSx for ONTAP origin → GCNV cache",
+        "ja": "FlexCache: FSx for ONTAP origin → Google Cloud NetApp Volumes cache",
+        "en": "FlexCache: FSx for ONTAP origin → Google Cloud NetApp Volumes cache",
     },
     "direction_flex_reverse": {
-        "ja": "FlexCache: GCNV origin → FSx for ONTAP cache",
-        "en": "FlexCache: GCNV origin → FSx for ONTAP cache",
+        "ja": "FlexCache: Google Cloud NetApp Volumes origin → FSx for ONTAP cache",
+        "en": "FlexCache: Google Cloud NetApp Volumes origin → FSx for ONTAP cache",
     },
     "direction_open": {
         "ja": "Open: creation interface / post-state 未検証",
@@ -1525,28 +1530,8 @@ LABELS: dict[str, dict[str, str]] = {
         ),
     },
     # --- ai-hpc-cross-cloud-mobility ------------------------------------------------------------
-    # Reuses the GCNV/FSx mobility framing of the gcp-fsx figures, lifted to the cross-cloud
+    # Reuses the Google Cloud NetApp Volumes/FSx mobility framing of the gcp-fsx figures, lifted to the cross-cloud
     # analytics context: write path local, cross-cloud dependency on the read side.
-    "onprem_ontap_origin": {
-        "ja": "オンプレミスの NetApp ONTAP<br>（Origin）",
-        "en": "On-premises NetApp ONTAP<br>(Origin)",
-    },
-    "onprem_ontap_source": {
-        "ja": "オンプレミスの NetApp ONTAP<br>（SnapMirror 元）",
-        "en": "On-premises NetApp ONTAP<br>(SnapMirror source)",
-    },
-    "fsx_cache_read": {
-        "ja": "Amazon FSx for NetApp ONTAP<br>（Cache。NFS / SMB で読む）",
-        "en": "Amazon FSx for NetApp ONTAP<br>(Cache, read over NFS / SMB)",
-    },
-    "fsx_dest_read": {
-        "ja": "Amazon FSx for NetApp ONTAP<br>（SnapMirror の宛先）",
-        "en": "Amazon FSx for NetApp ONTAP<br>(SnapMirror destination)",
-    },
-    "s3_access_point_analytics": {
-        "ja": "Amazon S3 Access Points<br>（分析基盤が S3 API で読む）",
-        "en": "Amazon S3 Access Points<br>(analytics reads over the S3 API)",
-    },
     "flexcache_fetch": {
         "ja": "FlexCache<br>（必要分を取得）",
         "en": "FlexCache<br>(fetch on demand)",
@@ -1557,35 +1542,56 @@ LABELS: dict[str, dict[str, str]] = {
     },
     "serve_s3": {
         "ja": "break せず<br>S3 API で読む",
-        "en": "read over S3 API,<br>no break",
+        "en": "S3 API read,<br>no break",
     },
     "flexcache_row_frame": {
-        "ja": "読み取りを近づける: FlexCache（Cache に S3 Access Points は付けられない）",
-        "en": "Bring reads closer: FlexCache (no S3 Access Point on a Cache)",
+        "ja": "読み取りを近づける: FlexCache（Cache に S3 Access Points は付けられない）※1 ※2",
+        "en": "Bring reads closer: FlexCache (no S3 Access Point on a Cache) *1 *2",
     },
     "snapmirror_row_frame": {
-        "ja": "S3 API で読ませる: SnapMirror の宛先に S3 Access Points",
-        "en": "Serve over S3: S3 Access Point on a SnapMirror destination",
+        "ja": "S3 API で読ませる: SnapMirror の宛先に S3 Access Points ※1",
+        "en": "Serve over S3: S3 Access Point on a SnapMirror destination *1",
     },
     "crosscloud_frame": {
-        "ja": "他クラウドの ONTAP サービスとの FlexCache",
-        "en": "FlexCache with a non-AWS ONTAP service",
+        "ja": "他クラウドの ONTAP サービスとの FlexCache ※3",
+        "en": "FlexCache with a non-AWS ONTAP service *3",
     },
-    "fsx_origin_crosscloud": {
-        "ja": "Amazon FSx for NetApp ONTAP<br>（Origin）",
-        "en": "Amazon FSx for NetApp ONTAP<br>(Origin)",
+    "mob_onprem_cluster": {
+        "ja": "NetApp ONTAP<br>（クラスタ）",
+        "en": "NetApp ONTAP<br>(cluster)",
     },
-    "gcnv_cache": {
-        "ja": "Google Cloud NetApp Volumes<br>（ONTAP モード、Cache）",
-        "en": "Google Cloud NetApp Volumes<br>(ONTAP mode, Cache)",
+    "mob_fsx_title": {
+        "ja": "Amazon FSx for<br>NetApp ONTAP",
+        "en": "Amazon FSx for<br>NetApp ONTAP",
     },
-    "flexcache_gcnv_once": {
-        "ja": "FlexCache<br>（VPN 経由、実機 1 回）",
-        "en": "FlexCache<br>(over VPN, tested once)",
+    "mob_vol_src": {
+        "ja": "ボリューム<br>（SnapMirror 元）",
+        "en": "Volume<br>(SnapMirror source)",
+    },
+    "mob_vol_dst": {
+        "ja": "ボリューム<br>（SnapMirror の宛先）",
+        "en": "Volume<br>(SnapMirror destination)",
+    },
+    "mob_vol_cache_files": {
+        "ja": "ボリューム（Cache）<br>NFS / SMB で読む",
+        "en": "Volume (Cache)<br>read over NFS / SMB",
+    },
+    "mob_vol_cache_nfs": {
+        "ja": "ボリューム（Cache）<br>NFS で読む",
+        "en": "Volume (Cache)<br>read over NFS",
+    },
+    "mob_ap": {"ja": "Amazon S3<br>Access Points", "en": "Amazon S3<br>Access Points"},
+    "mob_flex_a": {
+        "ja": "FlexCache（VPN 経由）<br>実機で 3 日、各 1 回",
+        "en": "FlexCache (over VPN)<br>real system, 3 days, once each",
+    },
+    "mob_flex_b": {
+        "ja": "FlexCache（VPN 経由、NFS）<br>実機で 1 回",
+        "en": "FlexCache (over VPN, NFS)<br>real system, once",
     },
     "crosscloud_open": {
-        "ja": "線を引いていない向き（GCNV を Origin、Azure NetApp Files との FlexCache）は、公式ドキュメントに記載あり、実機の公開記録なし",
-        "en": "Not drawn (GCNV as Origin, FlexCache with Azure NetApp Files): documented by the vendors, no published test record",
+        "ja": "線を引かない向き: Azure NetApp Files との FlexCache（実機の公開記録なし）",
+        "en": "Not drawn (FlexCache with Azure NetApp Files): documented by the vendors, no published test record",
     },
     "mobility_notes": {
         "ja": (
@@ -1594,9 +1600,10 @@ LABELS: dict[str, dict[str, str]] = {
             "書き込み経路にクロスクラウド依存を入れると、取り込みが相手の API に結合する。<br>"
             "※2 FlexCache の Cache は S3 Access Points を付けられない<br>"
             "S3 API で読ませるなら SnapMirror の宛先を使う。<br>"
-            "※3 他クラウドとの線は、実機で 1 回測った向きだけ<br>"
-            "FSx for ONTAP を Origin、GCNV を Cache とする向きを、HA VPN 経由で 1 回測った。"
-            "ほかの向きは公式ドキュメントに記載はあるが、実機の公開記録がなく、線を引いていない。"
+            "※3 他クラウドとの線は、実機で測った向きだけ<br>"
+            "どちらも HA VPN 経由。FSx for ONTAP を Origin、Google Cloud NetApp Volumes を Cache とする向きは 3 日、各 1 回。"
+            "<br>Google Cloud NetApp Volumes を Origin、FSx for ONTAP を Cache とする向きは NFS で 1 回。<br>"
+            "Azure NetApp Files との FlexCache は公式ドキュメントに記載はあるが、実機の公開記録がなく、線を引いていない。<br>"
             "ネットワーク到達性と FlexCache の成立は別の問い。"
         ),
         "en": (
@@ -1605,10 +1612,12 @@ LABELS: dict[str, dict[str, str]] = {
             "A write path that crosses clouds couples ingest to the remote API.<br>"
             "*2 A FlexCache Cache cannot take an S3 Access Point<br>"
             "To serve over the S3 API, use a SnapMirror destination.<br>"
-            "*3 A line to a non-AWS service only where it was tested once<br>"
-            "FSx for ONTAP as Origin and GCNV as Cache was tested once over HA VPN. "
-            "The other directions are documented by the vendors with no published test record, "
-            "so no line is drawn. Reachability is not a working FlexCache."
+            "*3 A line to a non-AWS service only where it was tested<br>"
+            "Both over HA VPN. FSx for ONTAP as Origin and Google Cloud NetApp Volumes as Cache: 3 days, once each. "
+            "Google Cloud NetApp Volumes as Origin and FSx for ONTAP as Cache: once, over NFS.<br>"
+            "FlexCache with Azure NetApp Files is documented by the vendors with no published test record, "
+            "so no line is drawn.<br>"
+            "Reachability is not a working FlexCache."
         ),
     },
     # --- third-generation file systems (fsx-third-generation-overview) ---
@@ -1805,7 +1814,7 @@ LABELS: dict[str, dict[str, str]] = {
 # out removed a duplicate rather than a fact. Removing the mechanism as well as the content is the
 # point — a `Note` shape left in place is an invitation to put the next wall of text into a picture.
 
-# --- cross-cloud FlexCache figures (FSx for ONTAP Origin, GCNV Cache over HA VPN) ---------------
+# --- cross-cloud FlexCache figures (FSx for ONTAP Origin, Google Cloud NetApp Volumes Cache over HA VPN) ---------------
 # Five figures for the post on FlexCache between FSx for ONTAP and Google Cloud NetApp Volumes.
 # ONTAP resources are drawn the way the AWS documentation draws them: a cluster frame (the file
 # system, or the storage pool on the other cloud) holding a dotted SVM frame, which holds the
@@ -1970,12 +1979,12 @@ LABELS.update(
         "cc_dep_notes": {
             "ja": (
                 "<b>補足</b><br>"
-                "※1 カスタム アドバタイズの前は、AWS 側が GCNV の範囲を学べない<br>"
+                "※1 カスタム アドバタイズの前は、AWS 側が Google Cloud NetApp Volumes の範囲を学べない<br>"
                 "この図は Google Cloud 側の前提と、ピアリングの依存だけを描く"
             ),
             "en": (
                 "<b>Notes</b><br>"
-                "*1 Before the custom advertisement, the AWS side cannot learn the GCNV range<br>"
+                "*1 Before the custom advertisement, the AWS side cannot learn the Google Cloud NetApp Volumes range<br>"
                 "The figure shows only the Google Cloud prerequisites and the peering dependencies"
             ),
         },
@@ -2116,7 +2125,7 @@ LABELS.update(
                 "/proc/fs/cifs/Stats の CREATE は +10 回（1 秒に 1 回）<br>"
                 "機構: upstream Linux v6.1 の fs/cifs/dir.c の cifs_d_revalidate。<br>"
                 "VM のカーネルは Debian 6.1.0-58 で、差分は未確認<br>"
-                "測定日と ONTAP: 左の 3 つの方法は 2026-12-18（FSx for ONTAP 9.19.1P4D3、GCNV 9.19.1P5）、<br>"
+                "測定日と ONTAP: 左の 3 つの方法は 2026-12-18（FSx for ONTAP 9.19.1P4D3、Google Cloud NetApp Volumes 9.19.1P5）、<br>"
                 "「書き終えてから読み始める」は 2026-12-17（FSx for ONTAP 9.18.1P6）"
             ),
             "en": (
@@ -2125,9 +2134,37 @@ LABELS.update(
                 "and the CREATE count in /proc/fs/cifs/Stats rose by only 10 (once per second)<br>"
                 "Mechanism: cifs_d_revalidate in fs/cifs/dir.c of upstream Linux v6.1.<br>"
                 "The VM runs Debian 6.1.0-58; the difference from that source is unchecked<br>"
-                "Dates and ONTAP: the first three methods on 2026-12-18 (FSx for ONTAP 9.19.1P4D3, GCNV 9.19.1P5);<br>"
+                "Dates and ONTAP: the first three methods on 2026-12-18 (FSx for ONTAP 9.19.1P4D3, Google Cloud NetApp Volumes 9.19.1P5);<br>"
                 "start reading after the write on 2026-12-17 (FSx for ONTAP 9.18.1P6)"
             ),
+        },
+    }
+)
+# --- cover image labels (crosscloud-flexcache-cover) ---
+LABELS.update(
+    {
+        "cv_title": {
+            "ja": "Amazon FSx for NetApp ONTAP と<br>Google Cloud NetApp Volumes を<br>FlexCache でつなぐ",
+            "en": "FlexCache between<br>Amazon FSx for NetApp ONTAP<br>and Google Cloud NetApp Volumes",
+        },
+        "cv_subtitle": {
+            "ja": "設計の考慮事項、TIPS、測定結果",
+            "en": "Design notes, tips, and measured latency",
+        },
+        "cv_gcp": {"ja": "Google Cloud", "en": "Google Cloud"},
+        "cv_fsx": {
+            "ja": "Amazon FSx for NetApp ONTAP",
+            "en": "Amazon FSx for NetApp ONTAP",
+        },
+        "cv_gcnv": {
+            "ja": "Google Cloud NetApp Volumes",
+            "en": "Google Cloud NetApp Volumes",
+        },
+        "cv_origin": {"ja": "Origin", "en": "Origin"},
+        "cv_cache": {"ja": "Cache", "en": "Cache"},
+        "cv_edge": {
+            "ja": "<b>FlexCache</b><br>HA VPN",
+            "en": "<b>FlexCache</b><br>HA VPN",
         },
     }
 )
@@ -2193,6 +2230,22 @@ class Note:
     y: int
     width: int
     height: int
+
+
+@dataclass(frozen=True)
+class Text:
+    """Free text with no shape around it: a cover's title and subtitle. `size` is the source
+    fontSize; `muted` takes the secondary ink instead of the primary one."""
+
+    cid: str
+    label: str
+    x: int
+    y: int
+    width: int
+    height: int
+    size: int
+    bold: bool = False
+    muted: bool = False
 
 
 @dataclass(frozen=True)
@@ -2281,6 +2334,17 @@ class Diagram:
     # for general resource icons and these have none (a storage resource icon, or a Google Cloud
     # mark), so the plate stands in for it. Empty for every earlier figure, so theirs are unchanged.
     dark_plate: tuple[str, ...] = ()
+    # Free text (title, subtitle) for a cover image.
+    texts: tuple[Text, ...] = ()
+    # A cover is exported at exactly twice its page size, so it carries no export border and a
+    # backdrop rectangle the size of the page, which makes the crop the page and nothing else.
+    border: int = 12
+    backdrop: bool = False
+    # (body, group) font sizes replacing FONT_BODY / FONT_GROUP, for a canvas that is shown at a
+    # fixed 1000 px (a cover) rather than scaled into an 880 px column.
+    fonts: tuple[int, int] | None = None
+    # Dark-theme background for a diagram that should not take the AWS navy of the palette.
+    dark_background: str = ""
 
     def filename(self, lang: str, theme: str) -> str:
         parts = [self.name]
@@ -2808,81 +2872,139 @@ def _genomics_data_layers() -> Diagram:
     )
 
 
+def _mob_side(
+    pid: str,
+    cloud: str,
+    cluster: str,
+    x: int,
+    y: int,
+    vol_label: str,
+    *,
+    width: int = 290,
+) -> tuple[tuple[Group, ...], tuple[Frame, ...], tuple[Node, ...]]:
+    """One ONTAP system drawn the way the cross-cloud figures draw it: cloud or site, then the
+    cluster, then the SVM, then the volume the FlexCache or SnapMirror line lands on.
+    `cloud` is aws, onprem or gcp; `cluster` is fsx, onprem or gcnv. `x` and `y` are the cloud
+    frame's top left. The cluster badge straddles the cluster frame's top left corner, below the
+    cloud's own title. LIFs are left out: this figure is about which volume talks to which, and the
+    peering figures draw the LIFs.
+    """
+    height = 295
+    cy = y + 60
+    if cloud == "aws":
+        groups = (Group(f"{pid}_cloud", "aws_cloud", x, y, width, height),)
+        frames: tuple[Frame, ...] = ()
+    elif cloud == "onprem":
+        groups = (
+            Group(
+                f"{pid}_cloud",
+                "ems_onprem",
+                x,
+                y,
+                width,
+                height,
+                gr_icon="group_corporate_data_center",
+            ),
+        )
+        frames = ()
+    else:
+        groups = ()
+        frames = (
+            Frame(f"{pid}_cloud", "cc_gcp_frame", x, y, width, height, kind="cloud"),
+        )
+    title, kind, badge, badge_dy, indent = {
+        "fsx": ("mob_fsx_title", "cluster", "fsx_ontap", 22, 100),
+        "gcnv": ("cc_gcnv_title", "gcnv", "gcp_storage", 22, 100),
+        "onprem": ("mob_onprem_cluster", "onprem", "servers", 20, 70),
+    }[cluster]
+    cluster_w = 260  # the cloud may be wider (S3 Access Points sits beside the cluster)
+    svm_w = cluster_w - 30
+    frames += (
+        Frame(
+            f"{pid}_cluster",
+            title,
+            x + 15,
+            cy,
+            cluster_w,
+            223,
+            kind=kind,
+            indent=indent,
+        ),
+        Frame(f"{pid}_svm", "cc_svm", x + 30, cy + 76, svm_w, 135, kind="svm"),
+    )
+    nodes = (
+        Node(f"{pid}_badge", badge, "", x + 25, cy - badge_dy),
+        Node(f"{pid}_vol", "disk", vol_label, x + 30 + (svm_w - 48) // 2, cy + 112),
+    )
+    return groups, frames, nodes
+
+
+def _mob_edge(cid: str, source: str, target: str, label: str, dx: int = 0) -> Edge:
+    """A straight run between two volumes on one horizontal, label above the line."""
+    return Edge(
+        cid,
+        source,
+        target,
+        label,
+        exit_at=(1.0, 0.5),
+        entry_at=(0.0, 0.5),
+        label_offset=(dx, -28),
+    )
+
+
 def _crosscloud_mobility() -> Diagram:
     """Cross-cloud data mobility: write path local, cross dependency on the read side.
-
     Two rows, both drawn only from what is documented. Top: on-premises ONTAP as Origin, FSx for
     ONTAP as Cache (FlexCache); the Cache is read over NFS / SMB and an S3 Access Point cannot be
-    attached to it, so no S3 edge leaves it. Bottom: on-premises ONTAP replicated by SnapMirror to
+    attached to it, so no S3 edge leaves it. Middle: on-premises ONTAP replicated by SnapMirror to
     FSx for ONTAP, whose destination volume can be read over the S3 API through an S3 Access
     Point without a break.
-
-    A non-AWS ONTAP service gets one edge: FSx for ONTAP as Origin and Google Cloud NetApp
-    Volumes as Cache, which a Spoke measured once over HA VPN. The edge style is the preset arrow
-    like every other edge (a different dash would be a second meaning carried by line style), so
-    the label and note 3 say "tested once". The other directions are documented by the vendors
-    with no test record, so they get no line.
+    A non-AWS ONTAP service gets one edge per measured direction, each drawn between the two
+    volumes: FSx for ONTAP as Origin and Google Cloud NetApp Volumes as Cache (three days, once
+    each), and Google Cloud NetApp Volumes as Origin with FSx for ONTAP as Cache (once, over NFS), both over HA VPN. The
+    second sits on its own row with the clouds swapped, because every edge in a figure advances
+    rightwards. The edge style is the preset arrow like every other edge (a different dash would be
+    a second meaning carried by line style), so the label and note 3 carry "once". The other
+    directions are documented by the vendors with no test record, so they get no line.
     """
+    lx, rx = 45, 625
+    r1, r2, r3 = 30, 415, 800
+    parts = (
+        _mob_side("o1", "onprem", "onprem", lx, r1 + 45, "cc_vol_origin"),
+        _mob_side("a1", "aws", "fsx", rx, r1 + 45, "mob_vol_cache_files"),
+        _mob_side("o2", "onprem", "onprem", lx, r2 + 45, "mob_vol_src"),
+        _mob_side("a2", "aws", "fsx", 435, r2 + 45, "mob_vol_dst", width=480),
+        _mob_side("a3", "aws", "fsx", lx, r3 + 45, "cc_vol_origin"),
+        _mob_side("g3", "gcp", "gcnv", rx, r3 + 45, "cc_vol_cache"),
+        _mob_side("g4", "gcp", "gcnv", lx, r3 + 360, "cc_vol_origin"),
+        _mob_side("a4", "aws", "fsx", rx, r3 + 360, "mob_vol_cache_nfs"),
+    )
+    groups = tuple(g for p in parts for g in p[0])
+    side_frames = tuple(f for p in parts for f in p[1])
+    nodes = tuple(n for p in parts for n in p[2])
+    ap_y = r2 + 45 + 60 + 112
     return Diagram(
+        dark_plate=_CC_DARK_PLATE,
         name="ai-hpc-cross-cloud-mobility",
         diagram_id="ai-hpc-cross-cloud-mobility",
         width=960,
-        height=1060,
+        height=1865,
+        groups=groups,
         frames=(
-            Frame("fc_row", "flexcache_row_frame", 30, 30, 900, 230),
-            Frame("sm_row", "snapmirror_row_frame", 30, 290, 900, 230),
-            Frame("crosscloud", "crosscloud_frame", 30, 550, 900, 280),
+            Frame("fc_row", "flexcache_row_frame", 30, r1, 900, 355),
+            Frame("sm_row", "snapmirror_row_frame", 30, r2, 900, 355),
+            Frame("crosscloud", "crosscloud_frame", 30, r3, 900, 754),
+            *side_frames,
         ),
-        boxes=(
-            Box("onprem_fc", "onprem_ontap_origin", 60, 100, 200, 80),
-            Box("onprem_sm", "onprem_ontap_source", 60, 360, 200, 80),
-            Box("gcnv", "gcnv_cache", 560, 610, 300, 80),
-            Box("open", "crosscloud_open", 60, 750, 840, 64),
-        ),
-        notes=(Note("notes", "mobility_notes", 30, 860, 900, 170),),
-        nodes=(
-            Node("fsx_cache", "fsx_ontap", "fsx_cache_read", 420, 100),
-            Node("fsx_dest", "fsx_ontap", "fsx_dest_read", 420, 360),
-            Node("ap", "s3_access_point", "s3_access_point_analytics", 700, 376),
-            Node("fsx_origin", "fsx_ontap", "fsx_origin_crosscloud", 130, 610),
-        ),
+        boxes=(Box("open", "crosscloud_open", 60, r3 + 675, 840, 64),),
+        notes=(Note("notes", "mobility_notes", 30, 1584, 900, 250),),
+        nodes=(*nodes, Node("ap", "s3_access_point", "mob_ap", 830, ap_y)),
         edges=(
-            Edge(
-                "e1",
-                "onprem_fc",
-                "fsx_cache",
-                "flexcache_fetch",
-                exit_at=(1.0, 0.5),
-                entry_at=(0.0, 0.5),
-                label_offset=(0, -28),
-            ),
-            Edge(
-                "e2",
-                "onprem_sm",
-                "fsx_dest",
-                "snapmirror_replicate",
-                exit_at=(1.0, 0.5),
-                entry_at=(0.0, 0.5),
-                label_offset=(0, -28),
-            ),
-            Edge(
-                "e3",
-                "fsx_dest",
-                "ap",
-                "serve_s3",
-                exit_at=(1.0, 0.5),
-                entry_at=(0.0, 0.5),
-                label_offset=(0, -28),
-            ),
-            Edge(
-                "e4",
-                "fsx_origin",
-                "gcnv",
-                "flexcache_gcnv_once",
-                exit_at=(1.0, 0.5),
-                entry_at=(0.0, 0.5),
-                label_offset=(0, -28),
-            ),
+            _mob_edge("e1", "o1_vol", "a1_vol", "flexcache_fetch"),
+            _mob_edge("e2", "o2_vol", "a2_vol", "snapmirror_replicate"),
+            _mob_edge("e3", "a2_vol", "ap", "serve_s3", dx=53),
+            _mob_edge("e4", "a3_vol", "g3_vol", "mob_flex_a"),
+            _mob_edge("e5", "g4_vol", "a4_vol", "mob_flex_b"),
         ),
     )
 
@@ -4654,6 +4776,56 @@ def _cc_overview() -> Diagram:
     )
 
 
+def _cc_cover() -> Diagram:
+    """The cover of the cross-cloud FlexCache article: a 1000 x 420 page exported at 2x, so the PNG
+    is 2000 x 840. dev.to crops it to 1000 x 420 and Hatena resizes it to 1200 x 504; a social card
+    crops the sides, so everything sits at least 100 px from the left and right edges.
+    The title is at the left, the Origin to Cache relationship at the right. The relationship is
+    drawn between the two cloud frames, not between the icons, because an icon's name sits under it
+    and an arrow from the icon would run through the name.
+    """
+    ax, fw = 590, 310  # left edge and width of both cloud frames
+    cx = ax + fw // 2  # icon column
+    ay, gy, fh = 28, 246, 162
+    return Diagram(
+        dark_plate=_CC_DARK_PLATE,
+        name="crosscloud-flexcache-cover",
+        diagram_id="crosscloud-flexcache-cover",
+        width=1000,
+        height=420,
+        border=0,
+        backdrop=True,
+        fonts=(20, 20),
+        dark_background="#111111",
+        groups=(Group("aws", "aws_cloud", ax, ay, fw, fh),),
+        frames=(Frame("gcp", "cv_gcp", ax, gy, fw, fh, kind="cloud", indent=34),),
+        boxes=(
+            Box("tag_origin", "cv_origin", ax + fw - 86, ay + 6, 76, 28),
+            Box("tag_cache", "cv_cache", ax + fw - 86, gy + 6, 76, 28),
+        ),
+        texts=(
+            Text("title", "cv_title", 100, 134, 470, 130, 26, bold=True),
+            Text("subtitle", "cv_subtitle", 100, 272, 470, 30, 18, muted=True),
+        ),
+        nodes=(
+            Node("fsx", "fsx_ontap", "cv_fsx", cx - 40, ay + 46),
+            Node("gcnv", "gcp_storage", "cv_gcnv", cx - 40, gy + 46),
+        ),
+        edges=(
+            Edge(
+                "flex",
+                "aws",
+                "gcp",
+                "cv_edge",
+                exit_at=(0.5, 1.0),
+                entry_at=(0.5, 0.0),
+                label_at=0.0,
+                label_offset=(70, 0),
+            ),
+        ),
+    )
+
+
 def _cc_rebuild_order() -> Diagram:
     """What has to exist before what. An arrow runs from a prerequisite to the thing built on it.
     The cluster peer and the SVM peer are two boxes: the second is created after the first.
@@ -4901,7 +5073,7 @@ def _cc_smb_read_methods() -> Diagram:
         name="crosscloud-flexcache-smb-read-methods",
         diagram_id="crosscloud-flexcache-smb-read-methods",
         width=960,
-        height=1420,
+        height=1435,
         groups=(Group("aws", "aws_cloud", 30, 30, 900, 345),),
         frames=(
             Frame("gcp", "cc_gcp_frame", 30, 435, 900, 345, kind="cloud"),
@@ -4938,8 +5110,8 @@ def _cc_smb_read_methods() -> Diagram:
             Box("m4", "cc_s_m4", 690, 885, 205, 180),
         ),
         notes=(
-            Note("supp", "cc_s_supp", 30, 1110, 900, 155),
-            Note("legend", "cc_legend_smb", 30, 1290, 900, 105),
+            Note("supp", "cc_s_supp", 30, 1110, 900, 180),
+            Note("legend", "cc_legend_smb", 30, 1305, 900, 105),
         ),
         nodes=(
             Node("aws_badge", "fsx_ontap", "", 340, 70),
@@ -5429,6 +5601,117 @@ def _kiro_rag_sync_and_query() -> Diagram:
     )
 
 
+LABELS.update(
+    {
+        "acx_cloud": {"ja": "AWS Cloud（us-east-1）", "en": "AWS Cloud (us-east-1)"},
+        "acx_fsx_edge": {"ja": "ボリュームを公開", "en": "Exposes the volume"},
+        "acx_send": {
+            "ja": "送信処理（自分で用意）<br>文書本文と ACL を送る",
+            "en": "Sender (you build it)<br>Sends body and ACL",
+        },
+        "acx_read_edge": {"ja": "ファイルを読む", "en": "Reads files"},
+        "acx_kb": {
+            "ja": "Amazon Bedrock<br>Managed Knowledge Base",
+            "en": "Amazon Bedrock<br>Managed Knowledge Base",
+        },
+        "acx_glue": {
+            "ja": "AWS Glue<br>Data Catalog のテーブル",
+            "en": "AWS Glue<br>Data Catalog table",
+        },
+        "acx_table_edge": {"ja": "場所に指定", "en": "As location"},
+        "acx_context": {"ja": "AWS Context", "en": "AWS Context"},
+        "acx_connect_edge": {"ja": "接続", "en": "Connection"},
+        "acx_s3conn": {
+            "ja": "S3 コネクタ<br>データソースが FAILED になる",
+            "en": "S3 connector<br>Data source ends FAILED",
+        },
+        "acx_alias_edge": {"ja": "エイリアス", "en": "Alias"},
+        "acx_note": {
+            "ja": "ACL の識別子はメールアドレスで、ONTAP のファイル ACL は読まれない。同期はなく、再送するまで変更は反映されない。",
+            "en": "The ACL identifier is an email address; the ONTAP file ACL is not read. There is no sync: changes appear only after you resend.",
+        },
+    }
+)
+
+
+def _aws_context_paths() -> Diagram:
+    """Three ways an FSx for ONTAP volume can meet AWS Context, one of which does not work.
+
+    There is no AWS Context icon in the quarterly package yet, so it is a labelled box and not an
+    icon, rather than a borrowed mark.
+    """
+    return Diagram(
+        name="aws-context-fsxn-paths",
+        diagram_id="aws-context-fsxn-paths",
+        width=970,
+        height=640,
+        groups=(Group("aws_cloud", "acx_cloud", 10, 20, 950, 500),),
+        boxes=(
+            Box("sender", "acx_send", 380, 90, 210, 80),
+            Box("context", "acx_context", 830, 90, 110, 250),
+            Box("s3conn", "acx_s3conn", 460, 410, 230, 80),
+        ),
+        notes=(Note("note", "acx_note", 25, 540, 920, 70),),
+        nodes=(
+            Node("fsx", "fsx_ontap", "avd_fsx", 40, 90),
+            Node("ap", "s3_access_point", "avd_ap", 190, 106),
+            Node("kb", "bedrock", "acx_kb", 650, 90),
+            Node("glue", "glue", "acx_glue", 460, 250),
+        ),
+        edges=(
+            Edge("e_fsx", "fsx", "ap", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge(
+                "e_read",
+                "ap",
+                "sender",
+                "acx_read_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -22),
+            ),
+            Edge("e_send", "sender", "kb", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge(
+                "e_table",
+                "ap",
+                "glue",
+                "acx_table_edge",
+                exit_at=(1.0, 0.95),
+                entry_at=(0.0, 0.5),
+                label_at=0.75,
+                label_offset=(0, -22),
+            ),
+            Edge(
+                "e_alias",
+                "ap",
+                "s3conn",
+                "acx_alias_edge",
+                exit_at=(1.0, 0.95),
+                entry_at=(0.0, 0.5),
+                label_at=0.75,
+                label_offset=(0, -22),
+            ),
+            Edge(
+                "e_kb",
+                "kb",
+                "context",
+                "acx_connect_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.16),
+                label_offset=(0, -18),
+            ),
+            Edge(
+                "e_glue",
+                "glue",
+                "context",
+                "acx_connect_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.8),
+                label_offset=(0, -18),
+            ),
+        ),
+    )
+
+
 DIAGRAMS = (
     _backup_copy(),
     _qos_two_plane(),
@@ -5459,6 +5742,7 @@ DIAGRAMS = (
     _ems_notification_paths(),
     _ems_notification_unreachable(),
     _cc_overview(),
+    _cc_cover(),
     _cc_rebuild_order(),
     _cc_peering_layers(),
     _cc_data_paths(),
@@ -5468,6 +5752,7 @@ DIAGRAMS = (
     _kiro_remote_ssh_private_paths(),
     _kiro_cloud_session_vpc(),
     _kiro_rag_sync_and_query(),
+    _aws_context_paths(),
 )
 
 
@@ -5597,6 +5882,8 @@ def render(
     diagram: Diagram, lang: str, theme: str, uris: dict[tuple[str, str], str]
 ) -> str:
     p = PALETTES[theme]
+    if theme == "dark" and diagram.dark_background:
+        p = replace(p, background=diagram.dark_background)
     suffix = "".join(
         part
         for part in (
@@ -5623,9 +5910,20 @@ def render(
         '        <mxCell id="1" parent="0" />',
     ]
 
+    def fit(style: str) -> str:
+        if diagram.fonts is None:
+            return style
+        sizes = {str(FONT_BODY): diagram.fonts[0], str(FONT_GROUP): diagram.fonts[1]}
+        return re.sub(
+            r"fontSize=(\d+);",
+            lambda m: f"fontSize={sizes.get(m.group(1), m.group(1))};",
+            style,
+        )
+
     def vertex(
         cid: str, value: str, style: str, x: int, y: int, w: int, h: int
     ) -> None:
+        style = fit(style)
         lines.append(
             f"        <mxCell id={quoteattr(cid)} value={quoteattr(value)} "
             f'style={quoteattr(style)} vertex="1" parent="1">'
@@ -5641,11 +5939,21 @@ def render(
     # help, because the line was painted after it. Nothing is lost by the swap: no edge in these
     # figures is routed through a filled box, and an edge crossing a frame border is two thin
     # lines of one colour meeting either way.
+    if diagram.backdrop:
+        vertex(
+            "backdrop",
+            "",
+            f"rounded=0;fillColor={p.background};strokeColor=none;",
+            0,
+            0,
+            diagram.width,
+            diagram.height,
+        )
     for edge in diagram.edges:
         value = label(edge.label, lang) if edge.label else ""
         lines.append(
             f"        <mxCell id={quoteattr(edge.cid)} value={quoteattr(value)} "
-            f'style={quoteattr(edge.style(p.ink, p.background))} edge="1" '
+            f'style={quoteattr(fit(edge.style(p.ink, p.background)))} edge="1" '
             f"source={quoteattr(edge.source)} "
             f'target={quoteattr(edge.target)} parent="1">'
         )
@@ -5694,6 +6002,19 @@ def render(
             note.y,
             note.width,
             note.height,
+        )
+    for text in diagram.texts:
+        vertex(
+            text.cid,
+            label(text.label, lang),
+            "text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;"
+            f"verticalAlign=top;spacing=0;fontSize={text.size};"
+            f"fontStyle={1 if text.bold else 0};"
+            f"fontColor={p.frame_stroke if text.muted else p.ink};",
+            text.x,
+            text.y,
+            text.width,
+            text.height,
         )
     for node in diagram.nodes:
         size = ICON_SIZE[node.icon]
@@ -5825,7 +6146,7 @@ def export(diagram: Diagram, lang: str, theme: str) -> None:
                 str(DRAWIO_CLI),
                 "--export",
                 "--border",
-                "12",
+                str(diagram.border),
                 *extra,
                 "--output",
                 str(target),
@@ -5836,6 +6157,20 @@ def export(diagram: Diagram, lang: str, theme: str) -> None:
         )
         if target.suffix == ".svg":
             stabilize_svg(target)
+        elif diagram.backdrop:
+            # draw.io pads a page-sized export by one pixel on each side; a cover has to be exactly
+            # twice its page, so trim the PNG back to that.
+            subprocess.run(
+                [
+                    "sips",
+                    "--cropToHeightWidth",
+                    str(diagram.height * 2),
+                    str(diagram.width * 2),
+                    str(target),
+                ],
+                check=True,
+                capture_output=True,
+            )
         print(f"  exported  {target.relative_to(ROOT)}")
 
 

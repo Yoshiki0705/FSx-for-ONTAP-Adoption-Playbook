@@ -1303,6 +1303,8 @@ def artifact(
     extra_members: dict[str, str] | None = None,
     *,
     artifact_id: int | None = None,
+    workflow_run: dict[str, Any] | None = None,
+    found: list[dict[str, Any]] | None = None,
 ) -> None:
     findings = {
         "schema_version": 1,
@@ -1311,7 +1313,7 @@ def artifact(
         "layer": "B",
         "generated_at": "2026-01-01T00:00:00Z",
         "tool": {"name": "trivy", "version": "1.2.3"},
-        "findings": [],
+        "findings": found or [],
     }
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
@@ -1323,7 +1325,7 @@ def artifact(
         "name": f"sbom-{SHA}",
         "expired": False,
         "archive_download_url": f"https://api.github.com/repos/{TARGET}/actions/artifacts/5/zip",
-        "workflow_run": {"head_branch": "main"},
+        "workflow_run": workflow_run or {"head_branch": "main"},
     }
     if artifact_id is not None:
         item["id"] = artifact_id
@@ -3134,6 +3136,151 @@ class SkippedPaths(unittest.TestCase):
         self.assertEqual(sorted(outcome.extra.skipped_paths), [TARGET])
 
 
+class InputsRecord(unittest.TestCase):
+    """The extra record keeps what each stage was given, so a missing Issue can be traced to the stage that lost it."""
+
+    SBOM = spdx_doc([("lodash", "4.17.20", "pkg:npm/lodash@4.17.20")])
+
+    def inputs(self, net: FakeNet) -> dict[str, Any]:
+        body = extra_json(net)["inputs"]
+        self.assertEqual(body["list_limit"], aggregator.INPUTS_LIST_LIMIT)
+        return body["repos"][TARGET]
+
+    def numbered(self, number: int, **kwargs: Any) -> dict[str, Any]:
+        return {**alert(**kwargs), "number": number}
+
+    def test_an_alert_that_matches_no_component_is_recorded_with_its_number_and_reason(
+        self,
+    ) -> None:
+        net = world()
+        net.on(
+            "GET",
+            rf"/repos/{TARGET}/dependabot/alerts",
+            ok([self.numbered(12, name="ws"), self.numbered(3)]),
+        )
+        execute(net, policy_text([TARGET]))
+        alerts = self.inputs(net)["alerts"]
+        self.assertEqual(
+            (alerts["count"], alerts["linked"], alerts["unlinked"]), (2, 1, 1)
+        )
+        by_number = {a["number"]: a for a in alerts["items"]}
+        self.assertEqual([a["number"] for a in alerts["items"]], [3, 12])
+        self.assertTrue(by_number[3]["linked"])
+        self.assertIsNone(by_number[3]["reason"])
+        ws = by_number[12]
+        self.assertFalse(ws["linked"])
+        self.assertEqual(ws["state"], "open")
+        self.assertEqual(ws["vuln_id"], "CVE-2021-0001")
+        self.assertEqual(ws["purl"], "pkg:npm/ws")
+        self.assertIn("no component of the SBOM", ws["reason"])
+
+    def test_an_alert_that_became_a_finding_below_the_threshold_names_the_finding(
+        self,
+    ) -> None:
+        net = world()
+        net.on(
+            "GET",
+            rf"/repos/{TARGET}/dependabot/alerts",
+            ok([self.numbered(7, severity="low", cve="CVE-2021-0007")]),
+        )
+        execute(net, policy_text([TARGET]))
+        data = self.inputs(net)
+        self.assertEqual(
+            [(a["number"], a["vuln_id"]) for a in data["alerts"]["items"]],
+            [(7, "CVE-2021-0007")],
+        )
+        counts = data["findings"]
+        self.assertEqual(
+            (counts["layer_a"], counts["layer_b"], counts["after_dedupe"]), (1, 0, 1)
+        )
+        below = counts["below_threshold"]
+        self.assertEqual((below["count"], below["omitted"]), (1, 0))
+        self.assertEqual(
+            below["items"], [{"vuln_id": "CVE-2021-0007", "severity": "LOW"}]
+        )
+
+    def test_a_finding_only_layer_b_has_is_recorded_with_the_artifact_and_run(
+        self,
+    ) -> None:
+        net = world()
+        found = [
+            {
+                "vuln_id": "CVE-2026-1111",
+                "purl": "pkg:npm/lodash@4.17.20",
+                "cvss_severity": "HIGH",
+            }
+        ]
+        artifact(
+            net,
+            self.SBOM,
+            artifact_id=555,
+            workflow_run={"head_branch": "main", "id": 777, "head_sha": SHA},
+            found=found,
+        )
+        execute(net, policy_text([TARGET]))
+        data = self.inputs(net)
+        self.assertEqual(data["alerts"]["count"], 0)
+        self.assertEqual(
+            data["layer_b"],
+            {"artifact_id": 555, "workflow_run_id": 777, "head_sha": SHA},
+        )
+        counts = data["findings"]
+        self.assertEqual(
+            (counts["layer_a"], counts["layer_b"], counts["after_dedupe"]), (0, 1, 1)
+        )
+        self.assertEqual(counts["below_threshold"]["count"], 0)
+
+    def test_a_layer_b_that_was_not_read_is_none_not_an_empty_record(self) -> None:
+        net = world()
+        execute(net, policy_text([TARGET]))
+        self.assertIsNone(self.inputs(net)["layer_b"])
+
+    def test_alerts_that_could_not_be_listed_are_not_recorded_as_none_found(
+        self,
+    ) -> None:
+        net = world()
+        net.on("GET", rf"/repos/{TARGET}/dependabot/alerts", ok({"message": "no"}, 403))
+        execute(net, policy_text([TARGET]))
+        self.assertIsNone(self.inputs(net)["alerts"])
+
+    def test_a_long_list_is_cut_but_every_count_stays_whole(self) -> None:
+        limit = aggregator.INPUTS_LIST_LIMIT
+        total = limit + 5
+        net = world()
+        net.on(
+            "GET",
+            rf"/repos/{TARGET}/dependabot/alerts",
+            ok([self.numbered(n) for n in range(1, total + 1)]),
+        )
+        execute(net, policy_text([TARGET]))
+        alerts = self.inputs(net)["alerts"]
+        self.assertEqual(alerts["count"], total)
+        self.assertEqual(alerts["omitted"], 5)
+        self.assertEqual(len(alerts["items"]), limit)
+        self.assertEqual(
+            alerts["items"][0]["number"], 1
+        )  # numeric order, not "10" < "2"
+        self.assertEqual(alerts["items"][-1]["number"], limit)
+
+    def test_nothing_secret_is_written(self) -> None:
+        net = world()
+        net.on(
+            "GET",
+            rf"/repos/{TARGET}/dependabot/alerts",
+            ok([self.numbered(12, name="ws")]),
+        )
+        execute(net, policy_text([TARGET]))
+        text = base64.b64decode(extra_put(net).body["content"]).decode()
+        for token in (SPOKE_TOKEN, HUB_TOKEN):
+            self.assertNotIn(token, text)
+
+    def test_an_extra_record_written_before_this_field_reads_it_as_not_recorded(
+        self,
+    ) -> None:
+        old = json.dumps({"schema_version": 2, "run_id": "1-1", "sbom": {}})
+        self.assertIsNone(aggregator.parse_extra(old)["inputs"])
+
+
 def extra_put(net: FakeNet) -> Call:
     puts = net.to("PUT", "/contents/runs-extra/")
     assert len(puts) == 1, f"{len(puts)} writes to runs-extra"
@@ -3174,6 +3321,7 @@ class ExtraRecord(unittest.TestCase):
                 "detector_signals",
                 "detection_excluded_unknown_origin",
                 "sbom",
+                "inputs",
             ],
         )
         self.assertEqual(data["schema_version"], 2)

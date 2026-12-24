@@ -1,0 +1,147 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  fsxval-03b-ontap-svm. SVM joined to the validation directory and the NTFS volumes used by the
+  tests. CIFS shares cannot be created by CloudFormation; scripts/ creates them through the ONTAP REST API.
+
+Parameters:
+  Prefix:
+    Type: String
+    Default: fsxval
+    AllowedPattern: '^[a-z][a-z0-9-]{1,15}$'
+    Description: >-
+      Prefix for resource names, export names, secret names and the IAM path. Change it to run a
+      second copy of the environment in the same account and Region.
+  SvmName:
+    Type: String
+    Default: svmval01
+  SvmNetBiosName:
+    Type: String
+    Default: SVMVAL01
+    Description: Must differ from the domain short name.
+  OrganizationalUnit:
+    Type: String
+    Default: OU=Computers,OU=FSXVAL,DC=corp,DC=fsxval,DC=local
+
+Resources:
+  Svm:
+    Type: AWS::FSx::StorageVirtualMachine
+    Properties:
+      FileSystemId: { "Fn::ImportValue": !Sub "${Prefix}-OntapFileSystemId" }
+      Name: !Ref SvmName
+      RootVolumeSecurityStyle: NTFS
+      ActiveDirectoryConfiguration:
+        NetBiosName: !Ref SvmNetBiosName
+        SelfManagedActiveDirectoryConfiguration:
+          DomainName: { "Fn::ImportValue": !Sub "${Prefix}-DomainName" }
+          DnsIps:
+            - { "Fn::ImportValue": !Sub "${Prefix}-DnsIp1" }
+            - { "Fn::ImportValue": !Sub "${Prefix}-DnsIp2" }
+          UserName: Admin
+          Password: !Sub "{{resolve:secretsmanager:${Prefix}/directory-admin:SecretString:password}}"
+          OrganizationalUnitDistinguishedName: !Ref OrganizationalUnit
+          FileSystemAdministratorsGroup: Domain Admins
+      Tags:
+        - { Key: Name, Value: !Sub "${Prefix}-svm" }
+
+  VolProfiles:
+    Type: AWS::FSx::Volume
+    Properties:
+      Name: v_prof
+      VolumeType: ONTAP
+      OntapConfiguration:
+        StorageVirtualMachineId: !Ref Svm
+        JunctionPath: /v_prof
+        SizeInMegabytes: 204800
+        SecurityStyle: NTFS
+        StorageEfficiencyEnabled: true
+        SnapshotPolicy: none
+        TieringPolicy: { Name: NONE }
+      Tags:
+        - { Key: Name, Value: v_prof }
+
+  VolProfilesCa:
+    Type: AWS::FSx::Volume
+    Properties:
+      Name: v_prof_ca
+      VolumeType: ONTAP
+      OntapConfiguration:
+        StorageVirtualMachineId: !Ref Svm
+        JunctionPath: /v_prof_ca
+        SizeInMegabytes: 102400
+        SecurityStyle: NTFS
+        StorageEfficiencyEnabled: true
+        SnapshotPolicy: none
+        TieringPolicy: { Name: NONE }
+      Tags:
+        - { Key: Name, Value: v_prof_ca }
+
+  VolOdfc:
+    Type: AWS::FSx::Volume
+    Properties:
+      Name: v_odfc
+      VolumeType: ONTAP
+      OntapConfiguration:
+        StorageVirtualMachineId: !Ref Svm
+        JunctionPath: /v_odfc
+        SizeInMegabytes: 51200
+        SecurityStyle: NTFS
+        StorageEfficiencyEnabled: true
+        SnapshotPolicy: none
+        TieringPolicy: { Name: NONE }
+      Tags:
+        - { Key: Name, Value: v_odfc }
+
+  VolHome1:
+    Type: AWS::FSx::Volume
+    Properties:
+      Name: v_home1
+      VolumeType: ONTAP
+      OntapConfiguration:
+        StorageVirtualMachineId: !Ref Svm
+        JunctionPath: /v_home1
+        SizeInMegabytes: 51200
+        SecurityStyle: NTFS
+        StorageEfficiencyEnabled: true
+        SnapshotPolicy: none
+        TieringPolicy: { Name: NONE }
+      Tags:
+        - { Key: Name, Value: v_home1 }
+
+  VolHome2:
+    Type: AWS::FSx::Volume
+    Properties:
+      Name: v_home2
+      VolumeType: ONTAP
+      OntapConfiguration:
+        StorageVirtualMachineId: !Ref Svm
+        JunctionPath: /v_home2
+        SizeInMegabytes: 51200
+        SecurityStyle: NTFS
+        StorageEfficiencyEnabled: true
+        SnapshotPolicy: none
+        TieringPolicy: { Name: NONE }
+      Tags:
+        - { Key: Name, Value: v_home2 }
+
+  # Performance volume: storage efficiency is off so that DiskSpd's random data and the compression
+  # of the other service do not mask the result (architecture principle P5).
+  VolPerf:
+    Type: AWS::FSx::Volume
+    Properties:
+      Name: v_perf
+      VolumeType: ONTAP
+      OntapConfiguration:
+        StorageVirtualMachineId: !Ref Svm
+        JunctionPath: /v_perf
+        SizeInMegabytes: 307200
+        SecurityStyle: NTFS
+        StorageEfficiencyEnabled: false
+        SnapshotPolicy: none
+        TieringPolicy: { Name: NONE }
+      Tags:
+        - { Key: Name, Value: v_perf }
+
+Outputs:
+  SvmId:
+    Value: !Ref Svm
+    Export: { Name: !Sub "${Prefix}-SvmId" }
