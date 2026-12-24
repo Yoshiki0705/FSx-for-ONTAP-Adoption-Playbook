@@ -189,3 +189,5 @@ Kerberos で接続できていれば、klist に cifs/<別名> のチケット�
 ## Read next
 
 [iPhone のファイル App は DFS のフォルダーをたどれない](ios-files-app-and-dfs-namespaces.md)
+
+[DFS-R のレプリケーショングループには FSx for ONTAP の SVM も FSx for Windows の Multi-AZ も追加できなかった](dfs-replication-cannot-include-fsx-file-systems.md)
