@@ -40,6 +40,8 @@
 | 13 | FlexCache で読めるのに書けないとき、どこを見るか。無認証ピアはなぜ解除できないか | [FlexCache で「読めるのに書けない」ときに最初に見るところ](notes/flexcache-origin-permissions-and-peering-constraints.md) |
 | 14 | 第 3 世代はどのリージョンで作れて、上限はいくつか。公式の記載と実機は一致するか | [第 3 世代は確認した 7 リージョンのうち米国の 3 リージョンだけで作れた](notes/third-generation-file-systems-and-where-the-sources-disagree.md) |
 | 15 | broadcast domain の MTU は変更できるか。世代と ONTAP の版で結果は変わるか | [第 1 世代では broadcast domain の MTU を REST と CLI のどちらでも変更できた](notes/broadcast-domain-mtu-can-be-changed-on-first-generation.md) |
+| 16 | SMB の暗号化と署名を有効にすると性能はどれだけ下がるか。既定値はサービスでどう違うか | [SMB の暗号化と署名の有無による差はこの負荷で ±7% 以内だった](notes/smb-encryption-and-signing-cost-in-this-test.md) |
+| 17 | 1 つのファイルへの I/O を測るとき、何が値を変えるか | [1 つのファイルへの I/O の値はファイルの数と直前の書き込みのキャッシュの扱いで変わる](notes/single-file-io-depends-on-file-count-and-prior-caching.md) |
 
 ---
 

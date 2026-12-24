@@ -36,6 +36,15 @@ Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）と Amazon FSx for Windows 
 
 実行ログは、アカウントのリソース ID を含むため公開していません。
 
+結果のうち、設計の判断に使えるものは次のノートにまとめています。
+
+| ノート | 内容 |
+|---|---|
+| [DFS-R の複製と FSx for ONTAP・FSx for Windows](../../docs/ja/domains/client-access/notes/dfs-replication-cannot-include-fsx-file-systems.md) | DFS-R のレプリケーショングループに FSx for ONTAP の SVM と FSx for Windows の Multi-AZ を追加できなかったこと |
+| [CA の共有に置く FSLogix のコンテナー](../../docs/ja/domains/client-access/notes/fslogix-containers-on-continuously-available-shares.md) | 30 秒の切断とファイルサーバーの切り替えでの、プロファイルの I/O |
+| [SMB の暗号化と署名の費用](../../docs/ja/domains/performance/notes/smb-encryption-and-signing-cost-in-this-test.md) | 暗号化と署名の有無による性能の差と、両サービスの既定値 |
+| [1 つのファイルへの I/O の測り方](../../docs/ja/domains/performance/notes/single-file-io-depends-on-file-count-and-prior-caching.md) | ファイルの数と直前の書き込みのキャッシュが値を変える条件 |
+
 ## 作られるもの
 
 新しい VPC の中に、AWS Managed Microsoft AD、FSx for ONTAP（第 1 世代 Multi-AZ）、FSx for Windows（Multi-AZ）、Windows Server 2025 の EC2 を 7 台（管理用 1、DFS 名前空間用 2、セッションホスト 2、負荷生成 2）を作ります。既存の VPC、ディレクトリ、ファイルシステムには触れません。構成図と各設定の理由は[検証アーキテクチャ](docs/architecture.md)にあります。
