@@ -4,14 +4,15 @@ Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）と Amazon FSx for Windows 
 
 対象の読者は、FSLogix、Citrix、Omnissa Horizon、Amazon WorkSpaces などで VDI を運用している、または導入を検討していて、プロファイルの保存先を自分のアカウントで試したい人です。AWS のコンソールと AWS CLI を使ったことがあれば足ります。
 
-このディレクトリは、解説記事で使った環境の構築と測定の手順です。記事は、ここを「検証の記録」として参照します。
+このディレクトリは、解説記事で使った環境の構築と測定の手順と、その結果の記録です。記事は、ここを「検証の記録」として参照します。
 
 ## 確かめた範囲
 
 - 東京リージョン（ap-northeast-1）で、2026 年 12 月 12 日に構築し、`post-deploy.sh` の全手順を流して、すべて成功しました（ONTAP 9.19.1P4D3、FSx for ONTAP は第 1 世代 Multi-AZ）
 - `deploy.sh` を稼働中の 01〜04 のスタックに 2 回流し、1 回目は `Prefix` タグの追加（全リソースがその場で更新、置き換えなし）、2 回目は変更なしを確かめました
 - 測定は、操作ごとに 1 回です。回数と条件は、各スクリプトの出力と記録で確かめてください
-- まだ実行していないもの: 05 のスタックの変更セット、新しい `PREFIX` での最初からの構築と削除、別のリージョンでの構築
+- 2026 年 12 月 14 日に、元の環境を `teardown.sh` で削除し、別の `PREFIX` で最初から作り直しました。`deploy.sh`（約 74 分）、`post-deploy.sh`（約 5 分）、管理用ホストから両方の SMB サーバーへのファイルの作成・読み取り・削除、`teardown.sh`（約 36 分、終了コード 0）が通りました。この作り直しでは、RDS SAL の購読は作っていません（AWS Marketplace の画面の操作が要るため）
+- まだ実行していないもの: 05 のスタックの変更セット、別のリージョンでの構築
 - このリポジトリに置くときに、次の 3 点を変えました。環境を作り直しての再実行はしていません。確かめたのは、bash と PowerShell の構文の解析と、静的検査（shellcheck、cfn-lint、PSScriptAnalyzer）です。
   - 資格情報から SecureString を作る呼び出しを、`scripts/lib/secure-string.ps1` の関数にまとめた（呼び出す API は同じ）
   - `run-as-user.ps1` と `f10-vhdx-check.ps1` に、静的検査への対応を入れた（理由つきの抑止属性と、使っていない代入の削除）
@@ -19,6 +20,21 @@ Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）と Amazon FSx for Windows 
 
 コマンドは、このディレクトリ（`examples/vdi-fslogix/`）を起点にした相対パスで書いています。
 詳細と所要時間は[構築の手順](docs/getting-started.md)にあります。
+
+## 結果の記録
+
+| 文書 | 内容 |
+|---|---|
+| [最終報告](docs/final-report.md) | DFS 名前空間、FSLogix、障害時の挙動、性能、移行、費用の結果の要約。実施しなかった試験とその理由 |
+| [テストマトリクス](docs/test-matrix.md) | 試験ごとの目的、操作、合格条件、実測結果、判定 |
+| [性能試験の結果](docs/performance-results.md) | DiskSpd の負荷を ABBA の順に 3 回ずつかけた結果、上限に達したところ、SMB の暗号化と署名の影響 |
+| [課題の整理](docs/findings.md) | 文書の不足や食い違い、構築と試験で見つけた挙動（F-001〜F-029） |
+| [サポート範囲の整理](docs/supportability-matrix.md) | AWS、Microsoft、NetApp の公式ドキュメントが FSLogix、CA 共有、DFS、SMB について述べていること（2026-12-12 に読んだ範囲） |
+| [テスト計画](docs/test-plan.md) | 試験の範囲、順序、実行規則、原因の切り分け、障害注入の方針 |
+| [費用見積もり](docs/cost-estimate.md) | 7 日間の見積もりと、タグ別の実際の費用 |
+| [利用イメージ](docs/adoption-scenarios.md) | VDI 製品ごとに、何をファイルサーバーに置き、この結果がどこまで当てはまるか |
+
+実行ログは、アカウントのリソース ID を含むため公開していません。
 
 ## 作られるもの
 
@@ -54,7 +70,7 @@ Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）と Amazon FSx for Windows 
 | `config/` | `env.example`（設定値のひな形） |
 | `infrastructure/` | CloudFormation のテンプレート 6 本（01 ネットワーク、02 ディレクトリ、03 FSx for ONTAP、03b SVM とボリューム、04 FSx for Windows、05 計算資源）と[説明](infrastructure/README.md) |
 | `scripts/` | 構築、構築後の設定、試験、削除のスクリプト。`lib/` は共通の関数、`remote/` はインスタンスの上で実行する PowerShell |
-| `docs/` | 構築の手順、アーキテクチャ、前提条件、RDS SAL の設定手順 |
+| `docs/` | 構築の手順、アーキテクチャ、前提条件、RDS SAL の設定手順と、上の結果の記録 |
 
 ## 費用の目安
 
