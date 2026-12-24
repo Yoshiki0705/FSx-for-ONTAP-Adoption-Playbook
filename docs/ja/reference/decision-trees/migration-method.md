@@ -112,7 +112,7 @@ graph TD
 | 方式 | 向いている状況 | トレードオフ / 考慮事項 |
 |---|---|---|
 | **SnapMirror** | 移行元が ONTAP。Snapshot 履歴や効率化設定を引き継ぎたい。停止時間を最小化したい | 移行元が ONTAP でないと使えない。ネットワーク経路とバージョン互換の確認が必要。初期同期に時間がかかる |
-| **AWS DataSync** | ONTAP 以外からの移行。差分同期を繰り返して停止時間を詰めたい。マネージドに任せたい | ファイル単位の転送のため小ファイル大量だと効率が落ちる。ACL 保持は設定と権限次第。Snapshot 履歴は引き継げない。NFS のロケーションは v3 だけ作成できた（[実測](../../playbooks/03-migrate/notes/robocopy-rsync-datasync-into-fsx-for-ontap.md)） |
+| **AWS DataSync** | ONTAP 以外からの移行。差分同期を繰り返して停止時間を詰めたい。マネージドに任せたい | ファイル単位の転送のため小ファイル大量だと効率が落ちる。ACL 保持は設定と権限次第。Snapshot 履歴は引き継げない。NFS のロケーションは v3 だけ作成できた（[実測](../../playbooks/03-migrate/notes/robocopy-rsync-datasync-into-fsx-for-ontap.md)）。SMB では `OWNER_DACL_SACL` で SACL まで保たれ、SMB の版を `SMB3` に固定すると失敗した（[実測](../../playbooks/03-migrate/notes/datasync-and-robocopy-keep-ntfs-metadata-into-fsx-for-ontap.md)） |
 | **robocopy（Windows）** | SMB で NTFS ACL を確実に保持したい。移行元が Windows ファイルサーバー | ホスト側のリソースと運用が必要。読めない ACL を扱うには `/B`（バックアップモード）と特権が必要。`/COPYALL` は、実行アカウントを SVM の `BUILTIN\Backup Operators` に加え、`/B` も付けないと成功せず、特権がないときは何もコピーせず終了コード 0 になった（[実測](../../playbooks/03-migrate/notes/robocopy-rsync-datasync-into-fsx-for-ontap.md)） |
 | **ホスト側コピー（rsync / tar）** | 停止時間を長く取れる。構成が単純。少量データ | 権限・属性の保持が方式依存。`-a` はハードリンクを保たず、`-A` `-X` は NFS v4.1 のコピー先で設定できず終了コード 23 になった（[実測](../../playbooks/03-migrate/notes/robocopy-rsync-datasync-into-fsx-for-ontap.md)）。大容量では現実的な時間に収まらないことがある |
 

@@ -21,8 +21,7 @@ lang: ja
 
 ## このノートが答えないこと
 
-- DataSync の SMB タスク。AD のドメインユーザーの認証情報を用意しなかったので、実行していません
-- NTFS の監査用 ACL（SACL）の保持。コピー元に SACL を付けていません
+- DataSync の SMB タスクと、NTFS の監査用 ACL（SACL）の保持。このノートの環境では実行していません。別の環境での実測は[別のノート](datasync-and-robocopy-keep-ntfs-metadata-into-fsx-for-ontap.md)にあります
 - NFS v4.2 でマウントしたときの拡張属性。rsync の実測は NFS v4.1 でした
 - 転送の速度と所要時間。小さなデータで 1 回ずつ実行しただけで、測っていません
 - XCP、Komprise など、ライセンスが要るツール。[LUN copy と file copy のノート](lun-copy-and-file-copy-stay-inside-one-file-system.md)の `documented` の比較が、現在の記載です
