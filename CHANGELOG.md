@@ -3273,6 +3273,7 @@ version needs to know what changed. **Record demotions of an `evidence` tier her
 
 ### Changed
 
+- **No `llms.txt` entry is longer than 1,000 characters, and the long-entry baseline is empty.** The 18 entries over the budget (the longest 3,181 characters) were cut to summaries; the detail they dropped is in the linked notes, which were not changed. Terms the signposted reachability check needs stayed in the entries (TR-4572, TR-4598, SMB Multichannel and CA shares, Amazon Cognito and `webIdFederationData`). The file went from 82,852 to 69,850 bytes, still over the 64,000-byte budget, which is a warning.
 - **The availability timeline in the file-protocol resource map now covers 2026-09 to 2026-11.** It adds the Oracle announcement of OCI NetApp Storage Service (announced, not available, GA planned within 12 months, no Region published) and the general availability of AWS Interconnect – multicloud with Microsoft Azure (us-east-1, ap-southeast-2, eu-central-1). The 2026-08 row said a preview should not be a design premise; it now says that row was a preview and points to the GA row. Region pairs are not written into the Hub; the route table points to the AWS page and to the Spoke table that is checked against it.
 
 - **Two of the three unmeasured SMB items were measured upstream, and one of the two does not reduce
