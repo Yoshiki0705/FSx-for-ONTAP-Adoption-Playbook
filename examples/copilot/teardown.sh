@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Remove everything deploy.sh created, then check that nothing is left.
-# The stack removes the knowledge base, the vector index, the S3 Access Point and the volume
+# The gateway stack (gateway-template.yaml, named <stack>-gateway) goes first. The stack removes the knowledge base, the vector index, the S3 Access Point and the volume
 # through the Amazon FSx API. Objects written through the access point are removed first, because a
 # volume that still holds them is not what the stack should be asked to delete.
 #
@@ -40,6 +40,10 @@ if ALIAS="$(stack_output AccessPointAlias 2>/dev/null)" && [ -n "$ALIAS" ] && [ 
   log "removing objects under the access point"
   awsx s3 rm "s3://$ALIAS/" --recursive --only-show-errors || log "nothing to remove, or the access point is gone"
 fi
+# The gateway stack first: it reads the knowledge base id from the other stack. A missing stack is fine.
+log "deleting stack $STACK-gateway"
+awsx cloudformation delete-stack --stack-name "$STACK-gateway"
+awsx cloudformation wait stack-delete-complete --stack-name "$STACK-gateway"
 log "deleting stack $STACK"
 awsx cloudformation delete-stack --stack-name "$STACK"
 awsx cloudformation wait stack-delete-complete --stack-name "$STACK"
