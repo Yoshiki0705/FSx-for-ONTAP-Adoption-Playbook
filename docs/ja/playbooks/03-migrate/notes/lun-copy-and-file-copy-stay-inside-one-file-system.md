@@ -25,8 +25,8 @@ LUN copy と file copy は、同じファイルシステムの中で、LUN ま�
 - スループットと、大きな LUN・多数のファイルでの所要時間（試したのは 1 GiB の LUN と 8 MiB のファイル 1 つ）
 - ファイルシステムをまたぐコピーを別の経路（REST の `copy.source.peer` など）で通せるか（クラスター間ピアに許可を設定できないことは確かめた）
 - NTFS ACL と UNIX の所有者・権限が引き継がれるか（試したファイルは既定の権限のままで、差が出ない条件だった）
-- AWS DataSync と SnapMirror の実測（このノートの比較は各ドキュメントの記載に基づく）
-- robocopy、rsync、NetApp XCP、サードパーティの移行製品、ブロック単位のツールの動作（どれも試していない。比較は公式ページの記載に基づく。実機での確認は [Issue #427](https://github.com/Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook/issues/427) で管理）
+- SnapMirror の実測と、AWS DataSync の SMB の実測（このノートの比較は各ドキュメントの記載に基づく。DataSync の NFS は[実測ノート](robocopy-rsync-datasync-into-fsx-for-ontap.md)にあります）
+- NetApp XCP、サードパーティの移行製品、ブロック単位のツールの動作（どれも試していない。比較は公式ページの記載に基づく。実機での確認は [Issue #427](https://github.com/Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook/issues/427) で管理）。robocopy と rsync、DataSync（NFS）は[実測ノート](robocopy-rsync-datasync-into-fsx-for-ontap.md)で試しました
 
 ## 前提レベル
 
@@ -162,7 +162,7 @@ ONTAP の機能にも、次のトレードオフがあります。
 
 ### 汎用のコピーツール・移行ツールとの違い
 
-> **区分**: `documented`。各ツールの公式ページ（製品ドキュメント、マニュアル、AWS Marketplace の掲載ページ、AWS 規範ガイダンス）を 2026-11-23 に読んだ内容です。サードパーティ製品はどれも試していません。AWS 規範ガイダンスの各ツールのページは、パートナーが記入し AWS が検証していないものだと、ページ自身に書かれています。
+> **区分**: `documented`。各ツールの公式ページ（製品ドキュメント、マニュアル、AWS Marketplace の掲載ページ、AWS 規範ガイダンス）を 2026-11-23 に読んだ内容です。サードパーティ製品はどれも試していません（robocopy、rsync、DataSync の NFS は[実測ノート](robocopy-rsync-datasync-into-fsx-for-ontap.md)にあります）。AWS 規範ガイダンスの各ツールのページは、パートナーが記入し AWS が検証していないものだと、ページ自身に書かれています。
 
 ONTAP の機能（LUN copy、file copy、SnapMirror、FlexClone）は、ストレージの中でデータを動かします。ホストや専用のエージェントで動くツールは、データをクライアント経由で読んで書きます。この違いから、次の 4 点が分かれます。
 
