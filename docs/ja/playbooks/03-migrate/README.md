@@ -33,6 +33,7 @@
 | 8 | コンテナ / モダナイズ後の環境へ移す経路が複数あるとき、どう仕分けるか | [コンテナ / モダナイゼーションへの移行経路は 3 つに分かれる](notes/migration-paths-to-containers.md) |
 | 9 | 同じファイルシステム内で LUN やファイルを別の SVM へコピーするとき、LUN copy・file copy と AWS DataSync などをどう使い分けるか | [LUN copy と file copy は同じファイルシステム内の SVM 間コピーで、SnapMirror の機能ではない](notes/lun-copy-and-file-copy-stay-inside-one-file-system.md) |
 | 10 | rsync、robocopy、DataSync でコピーしたとき、何が保たれ、どの終了コードで失敗が見えなくなるか | [rsync、robocopy、DataSync で FSx for ONTAP へコピーしたとき、何が保たれるか](notes/robocopy-rsync-datasync-into-fsx-for-ontap.md) |
+| 11 | FSx for Windows から SMB でコピーするとき、DataSync と robocopy は所有者・DACL・SACL をどこまで保つか | [FSx for Windows から FSx for ONTAP へ SMB でコピーすると、何が保たれるか](notes/datasync-and-robocopy-keep-ntfs-metadata-into-fsx-for-ontap.md) |
 
 ---
 
