@@ -74,7 +74,10 @@ Since schema version 2 it also carries ``detector_signals`` (five outputs of the
 each with a count, the targets up to ``SIGNAL_LIST_LIMIT`` and the number left out: ``build_detector_signals``),
 ``detection_excluded_unknown_origin`` (Issues left out of the detection actual because their origin is unknown,
 summed over the repositories of the run record's ``response_metrics``) and ``sbom`` (a summary of the SBOM that
-was read per repository). A field that an older extra record never had reads as ``None`` through ``parse_extra``;
+was read per repository). Since the same version it also carries ``inputs`` (per repository: the Dependabot alert
+numbers layer A received and whether each was tied to a component, the artifact and workflow run layer B was read
+from, the Findings each layer gave, and the ``(vuln_id, severity)`` of those below the opening threshold: lists are
+cut at ``INPUTS_LIST_LIMIT`` with the counts whole; ``build_inputs``). A field that an older extra record never had reads as ``None`` through ``parse_extra``;
 ``None`` means "not recorded" and is not 0. It is not under ``runs/``, which the watchdog and ``recent_outcomes``
 read as run records, and it is not part of the chain: no ``prev_record_sha256``, tip tag or seal covers it. It is
 created, never overwritten. A failure to write it is a warning and changes neither the run record nor the exit
@@ -191,6 +194,8 @@ LABEL_SPECS = {
 RUNS_BRANCH = "supply-chain-runs"
 EXTRA_DIR = "runs-extra"
 EXTRA_SCHEMA_VERSION = 2
+# At most this many entries are listed in each list of the extra record's ``inputs``; the counts are whole.
+INPUTS_LIST_LIMIT = 200
 OBSERVATION_FILE_NAME = "supply-chain-observation.json"
 RECENT_OUTCOMES = max(run_record.FAILURE_STREAK_THRESHOLD, 3)
 PR_SEARCH_CAP = 60
@@ -616,6 +621,36 @@ class SbomRead:
     summary: dict[str, Any]
 
 
+@dataclass(frozen=True)
+class AlertRead:
+    """One Dependabot alert as layer A received it, and whether it was tied to a component of the SBOM.
+
+    Attributes:
+        number: The alert number, ``None`` when the answer had no integer ``number``.
+        state: The alert ``state`` as received (the request asks for ``open``), ``None`` when it was not text.
+        vuln_id: The identifier the Finding carries: the CVE, else the GHSA.
+        purl: The purl of the first component the alert was turned into.
+        linked: ``True`` when a component of the SBOM has the alert's ecosystem and package name.
+        reason: Why it was not linked; ``None`` when it was.
+    """
+
+    number: int | None
+    state: str | None
+    vuln_id: str
+    purl: str
+    linked: bool
+    reason: str | None
+
+
+@dataclass(frozen=True)
+class LayerBRead:
+    """The workflow artifact layer B was read from: its ID, the run that built it, and the commit that run built."""
+
+    artifact_id: int | None
+    workflow_run_id: int | None
+    head_sha: str | None
+
+
 @dataclass
 class RepoFetch:
     """What one repository yielded this run."""
@@ -639,6 +674,10 @@ class RepoFetch:
     sbom_b: SbomRead | None = None
     # Things worth a line in the job log that do not fail the run.
     warnings: list[str] = field(default_factory=list)
+    # The alerts layer A received. ``None``: they were not obtained (an empty list is a statement: no alert).
+    alerts_read: list[AlertRead] | None = None
+    # The artifact layer B was read from. Set only when the whole of layer B succeeded, like ``sbom_b``.
+    layer_b_read: LayerBRead | None = None
 
     def fail(self, layer: models.Layer, reason: str) -> None:
         self.failures.append(
@@ -736,7 +775,10 @@ def _normalize_name(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
-def _purl_for_alert(repo: RepoFetch, ecosystem: str, name: str) -> list[Component]:
+def _purl_for_alert(
+    repo: RepoFetch, ecosystem: str, name: str
+) -> tuple[list[Component], bool]:
+    """The components an alert is about, and whether they came from the SBOM (``True``) or were made from the name."""
     purl_type = PURL_TYPES.get(ecosystem.lower(), "generic")
     matches = [
         c
@@ -745,12 +787,12 @@ def _purl_for_alert(repo: RepoFetch, ecosystem: str, name: str) -> list[Componen
         and _normalize_name(c.name) == _normalize_name(name)
     ]
     if matches:
-        return sorted(matches, key=lambda c: c.purl)
+        return sorted(matches, key=lambda c: c.purl), True
     return [
         normalized.component_from_purl(
             f"pkg:{purl_type}/{urllib.parse.quote(name, safe='/@:')}"
         )
-    ]
+    ], False
 
 
 def _advisory_type(raw: object) -> models.AdvisoryType | None:
@@ -787,9 +829,15 @@ def _cvss_source(advisory: Mapping[str, Any]) -> str | None:
 
 
 def findings_from_alerts(
-    repo: RepoFetch, alerts: Iterable[Mapping[str, Any]], now: datetime
+    repo: RepoFetch,
+    alerts: Iterable[Mapping[str, Any]],
+    now: datetime,
+    read: list[AlertRead] | None = None,
 ) -> list[Finding]:
     """Convert open Dependabot alerts to Findings (layer A). The CVE is the representative id.
+
+    When ``read`` is given, one ``AlertRead`` per alert is appended to it, so the caller can record which alerts
+    were received and which of them no component of the SBOM matched.
 
     Aliases are the GHSA identifier of a record that has a CVE, and nothing else.
     """
@@ -809,7 +857,26 @@ def findings_from_alerts(
             if advisory_type == "malware"
             else normalized.normalize_severity(advisory.get("severity"))
         )
-        for component in _purl_for_alert(repo, package["ecosystem"], package["name"]):
+        components, linked = _purl_for_alert(
+            repo, package["ecosystem"], package["name"]
+        )
+        if read is not None:
+            number, state = alert.get("number"), alert.get("state")
+            read.append(
+                AlertRead(
+                    number
+                    if isinstance(number, int) and not isinstance(number, bool)
+                    else None,
+                    state if isinstance(state, str) else None,
+                    cve or ghsa,
+                    components[0].purl,
+                    linked,
+                    None
+                    if linked
+                    else "no component of the SBOM has this ecosystem and package name",
+                )
+            )
+        for component in components:
             out.append(
                 Finding(
                     repo=repo.repo,
@@ -914,7 +981,9 @@ def fetch_repo(api: GitHubApi, repo: Repo, now: datetime) -> RepoFetch:
         )
     try:  # layer A: Dependabot alerts, which supply the findings
         alerts = list(api.pages(f"/repos/{name}/dependabot/alerts", {"state": "open"}))
-        result.findings.extend(findings_from_alerts(result, alerts, now))
+        alerts_read: list[AlertRead] = []
+        result.findings.extend(findings_from_alerts(result, alerts, now, alerts_read))
+        result.alerts_read = alerts_read
         result.layer_ok["A"] = True
     except (HttpError, TransportError, KeyError, ValueError) as exc:
         result.fail("A", f"dependabot alerts: {exc}")
@@ -957,6 +1026,19 @@ def fetch_repo(api: GitHubApi, repo: Repo, now: datetime) -> RepoFetch:
             result.warnings.append(f"{name}: skipped_paths not recorded: {note}")
         facts = _generation_facts(members)
         artifact_id = artifact.get("id")
+        run_info = artifact.get("workflow_run") or {}
+        run_id_b, run_head = run_info.get("id"), run_info.get("head_sha")
+        result.layer_b_read = LayerBRead(
+            artifact_id
+            if isinstance(artifact_id, int) and not isinstance(artifact_id, bool)
+            else None,
+            run_id_b
+            if isinstance(run_id_b, int) and not isinstance(run_id_b, bool)
+            else None,
+            run_head
+            if isinstance(run_head, str) and HEX40.fullmatch(run_head)
+            else None,
+        )
         result.sbom_b = SbomRead(
             "B",
             hashlib.sha256(sbom_bytes).hexdigest(),
@@ -2572,6 +2654,94 @@ def _signal_block(items: list[dict[str, Any]], limit: int) -> dict[str, Any]:
     }
 
 
+def _list_block(
+    items: list[dict[str, Any]], limit: int, extra: Mapping[str, int] | None = None
+) -> dict[str, Any]:
+    """``count`` (all of them), ``omitted`` (the ones not listed) and ``items`` (the first ``limit``, in the order given)."""
+    return {
+        "count": len(items),
+        **(extra or {}),
+        "omitted": max(0, len(items) - limit),
+        "items": items[:limit],
+    }
+
+
+def build_inputs(
+    fetches: Sequence[RepoFetch],
+    fetch_ok: frozenset[Repo],
+    entries: Sequence[run_record.FindingEntry],
+    limit: int = INPUTS_LIST_LIMIT,
+) -> dict[str, Any]:
+    """What each stage was given, per repository, so a missing Issue can be traced to the stage that lost it.
+
+    * ``scanned``: the repository is in the run record's ``repositories.scanned``.
+    * ``alerts``: the Dependabot alerts layer A received (number, state, identifier, purl, whether a component of
+      the SBOM matched, and why not). ``None`` when they were not obtained, which is not "no alert".
+    * ``layer_b``: the artifact layer B was read from and the workflow run that built it; ``None`` when layer B was
+      not read.
+    * ``findings``: how many Findings each layer gave (``layer_a``, ``layer_b``), how many remain after the
+      de-duplication of the whole run (``after_dedupe``, which includes the Findings the feeds added), and the
+      ``(vuln_id, severity)`` of those that did not meet the opening threshold.
+
+    Every count is whole; each list holds at most ``limit`` entries and ``omitted`` counts the rest. The alerts
+    are in the order of their number. Public identifiers only: no token, no name of a person.
+    """
+    repos: dict[str, Any] = {}
+    for fetch in sorted(fetches, key=lambda f: _repo_text(f.repo).lower()):
+        name = _repo_text(fetch.repo)
+        alerts: dict[str, Any] | None = None
+        if fetch.alerts_read is not None:
+            ordered = sorted(
+                fetch.alerts_read,
+                key=lambda a: (a.number is None, a.number or 0, a.vuln_id),
+            )
+            alerts = _list_block(
+                [
+                    {
+                        "number": a.number,
+                        "state": a.state,
+                        "vuln_id": a.vuln_id,
+                        "purl": a.purl,
+                        "linked": a.linked,
+                        "reason": a.reason,
+                    }
+                    for a in ordered
+                ],
+                limit,
+                {
+                    "linked": sum(a.linked for a in ordered),
+                    "unlinked": sum(not a.linked for a in ordered),
+                },
+            )
+        mine = [e for e in entries if e.repo == name]
+        layer_b = fetch.layer_b_read
+        repos[name] = {
+            "scanned": fetch.repo in fetch_ok,
+            "alerts": alerts,
+            "layer_b": None
+            if layer_b is None
+            else {
+                "artifact_id": layer_b.artifact_id,
+                "workflow_run_id": layer_b.workflow_run_id,
+                "head_sha": layer_b.head_sha,
+            },
+            "findings": {
+                "layer_a": sum(f.layer == "A" for f in fetch.findings),
+                "layer_b": sum(f.layer == "B" for f in fetch.findings),
+                "after_dedupe": len(mine),
+                "below_threshold": _list_block(
+                    [
+                        {"vuln_id": e.vuln_id, "severity": e.cvss_severity}
+                        for e in mine
+                        if not e.meets_threshold
+                    ],
+                    limit,
+                ),
+            },
+        }
+    return {"list_limit": limit, "repos": repos}
+
+
 def build_detector_signals(
     plan: models.Plan, limit: int = SIGNAL_LIST_LIMIT
 ) -> dict[str, Any]:
@@ -2659,6 +2829,7 @@ class ExtraData:
             ``origin_unknown_excluded``); ``None`` is "not recorded".
         sbom: ``owner/name`` -> the summary of the SBOM that was read (``_sbom_summary``); a repository whose
             SBOM was not read has no entry.
+        inputs: What each stage was given (``build_inputs``); ``None`` is "not recorded".
     """
 
     skipped_paths: dict[str, list[str]]
@@ -2667,6 +2838,7 @@ class ExtraData:
     detector_signals: dict[str, Any] | None = None
     detection_excluded_unknown_origin: int | None = None
     sbom: dict[str, dict[str, Any]] = field(default_factory=dict)
+    inputs: dict[str, Any] | None = None
 
 
 def extra_record_path(record_path: str) -> str:
@@ -2688,6 +2860,7 @@ def render_extra(
         "detector_signals": extra.detector_signals,
         "detection_excluded_unknown_origin": extra.detection_excluded_unknown_origin,
         "sbom": extra.sbom,
+        "inputs": extra.inputs,
     }
     return json.dumps(body, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
 
@@ -2696,6 +2869,7 @@ _EXTRA_FIELDS_SINCE_V2 = (
     "detector_signals",
     "detection_excluded_unknown_origin",
     "sbom",
+    "inputs",
 )
 
 
@@ -3720,6 +3894,7 @@ def run(
             for f in sorted(fetch_ok_repos, key=lambda f: _repo_text(f.repo).lower())
             if (read := f.sbom_read()) is not None
         },
+        inputs=build_inputs(fetches, fetch_ok, finding_entries),
     )
     return _finish(cfg, record, reasons, spoke, hub, now_fn, labels_done, extra)
 
