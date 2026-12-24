@@ -3,6 +3,8 @@
 > Extracted from `AGENTS.md` so it is not loaded on every turn. Read this when a gate fails and the cause is not obvious, or before finalizing a change.
 >
 > `AGENTS.md` remains authoritative on any disagreement.
+>
+> Before reporting a change as done, see [verification.md](verification.md) for the check that exercises each kind of change.
 
 | Pitfall | Solution |
 |---|---|
