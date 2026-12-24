@@ -51,12 +51,19 @@ class AgainstTheTree(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_a_grown_entry_fails(self) -> None:
+    def test_a_lengthened_entry_fails(self) -> None:
+        # Works whether or not the baseline lists anything: an entry pushed past the budget is
+        # `over` when unlisted, and a listed one pushed past its record is `grown`.
         text = gate.TARGET.read_text(encoding="utf-8")
         recorded = gate.parse_baseline(gate.BASELINE.read_text(encoding="utf-8"))
-        key = next(iter(recorded))
-        grown = {**gate.measure(text), key: recorded[key] + 1}
-        self.assertEqual([f[0] for f in gate.compare(recorded, grown)], ["grown"])
+        lines = text.split("\n")
+        index = next(i for i, line in enumerate(lines) if line.startswith("- ["))
+        key = gate.entry_key(lines[index])
+        target = max(gate.LINE_BUDGET, recorded.get(key, 0)) + 1
+        lines[index] = lines[index].ljust(target, "x")
+        findings = gate.compare(recorded, gate.measure("\n".join(lines)))
+        want = "grown" if key in recorded else "over"
+        self.assertEqual([(f[0], f[1]) for f in findings], [(want, key)])
 
 
 if __name__ == "__main__":
