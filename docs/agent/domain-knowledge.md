@@ -6,7 +6,35 @@
 
 These are established findings from sibling repositories. Do not re-derive them; cite and link instead.
 
+## Read the AWS Quotas and Performance pages first
+
+Before you write a spec, limit or performance figure for Amazon FSx for NetApp ONTAP, or report one as
+"unverified" or "not documented", read these two AWS pages in full. A Playbook note or an earlier record is
+not a substitute for them.
+
+| Page | Why it comes first |
+|---|---|
+| [Quotas](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/limits.html) | The limits on file systems, volumes, snapshots, SVMs and S3 Access Points. The limits that change only when S3 Access Points are used are sub-items of the "Maximum number of volumes" row |
+| [Performance](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/performance.html) | The network and disk baselines and bursts for each throughput capacity, and how they differ by generation and Region |
+
+1. Read both pages in full, not a search snippet.
+2. If the `.html` body comes back nearly empty, fetch the same URL ending in `.md` instead. On 2026-12-25
+   `performance.html` returned 108 bytes and the `.md` returned about 28 KB.
+3. Write the date you read the pages into the document you are writing.
+4. When asked about a condition, check the wording of the matching row on the page before answering.
+5. If the pages do not state a condition, write "the page does not state it" with the date you read it.
+
+Check a spec claim or a measurement against the AWS User Guide, API Reference, AWS Blog and What's New, and
+keep the date you read them.
+
+Example of the miss (2026-12-25): the condition under which using S3 Access Points lowers the volume limit
+was reported as "unverified", based only on a Playbook constraints note. The Quotas page was not opened.
+Its "Maximum number of volumes" row gives the values for file systems that use S3 Access Points: 491 for
+1 HA pair, 975 for 2 HA pairs, 903 for 12 HA pairs (read 2026-12-25, Quotas page).
+
 ## Before you write "unverified"
+
+Before any of these checks, read the AWS pages in the section above.
 
 Three checks come first, in this order, and all are cheap. A label such as `hypothesis`, `未確認`, or
 "not measured" is a statement that you looked and the answer was not there.
