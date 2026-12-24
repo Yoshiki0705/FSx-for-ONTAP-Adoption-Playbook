@@ -8,7 +8,7 @@
 #   sbom.spdx.json            SPDX 2.3, with the commit SHA, the creation time (UTC, seconds) and the tool
 #   findings.normalized.json  the scan of that SBOM, in the shape tools/supply_chain/normalized.py reads
 #   generation.json           purls, directness, author, format name and version, generation stage,
-#                             skipped_paths
+#                             skipped_paths, include_dev_deps
 #   image-sboms/*.spdx.json   one per container image, when `image-ref` is given
 #   lambda-inventory.json     Lambda functions found in CloudFormation / SAM / CDK templates, when any exist
 # A commit with no components still gets an SBOM: `generation.json` says `component_count: 0` and the
@@ -21,6 +21,13 @@
 # and the template inventory). The container-image SBOMs are not filtered, because `skip-paths` names
 # paths of the working tree, not paths inside the image. `trivy sbom` and `grype sbom:` read only what the
 # SBOM lists, so they need no exclusion of their own.
+#
+# Development dependencies. Trivy leaves npm, Yarn and Gradle development dependencies out of the report
+# unless `--include-dev-deps` is given (https://trivy.dev/latest/docs/references/configuration/cli/trivy_filesystem/).
+# The `include-dev-deps` input (default false, so a caller that does not pass it gets what it got before)
+# adds the flag to `trivy fs` and records `include_dev_deps` in `generation.json`. The SBOM does not mark which
+# component is a development dependency; the field says only whether they were asked for. The input applies
+# to the working tree, not to the container-image SBOMs, and the `syft-grype` series rejects it.
 #
 # What it does NOT do, on purpose:
 #   * It does not attach the SBOM to the container image, attach it to a release, or attest it. The
@@ -64,6 +71,11 @@ on:
         type: string
         required: false
         default: ''
+      include-dev-deps:
+        description: Include development dependencies (`trivy fs --include-dev-deps`) in the working-tree SBOM and the scan. Trivy leaves them out by default. Only the `trivy` scanner series supports it
+        type: boolean
+        required: false
+        default: false
     outputs:
       sbom-artifact-name:
         description: Name of the uploaded artifact, sbom-<commit-sha>
@@ -99,6 +111,7 @@ jobs:
           IMAGE_REF: ${{ inputs.image-ref }}
           RETENTION_DAYS: ${{ inputs.retention-days }}
           SKIP_PATHS: ${{ inputs.skip-paths }}
+          INCLUDE_DEV_DEPS: ${{ inputs.include-dev-deps }}
         run: |
           case "$RETENTION_DAYS" in
             ''|*[!0-9]*)
@@ -126,6 +139,17 @@ jobs:
               ;;
           esac
 
+          case "$INCLUDE_DEV_DEPS" in
+            true|false) ;;
+            *)
+              echo "::error::include-dev-deps must be true or false"
+              exit 1
+              ;;
+          esac
+          if [ "$INCLUDE_DEV_DEPS" = "true" ] && [ "$SCANNER_SERIES" != "trivy" ]; then
+            echo "::error::include-dev-deps is supported only by the trivy scanner series"
+            exit 1
+          fi
           # skip-paths: one repository-relative directory or glob per line. Each accepted line is written,
           # without a leading ./ or a trailing /, to skip-paths.txt; later steps read only that file.
           skip_file="$RUNNER_TEMP/skip-paths.txt"
@@ -191,7 +215,7 @@ jobs:
               sc.py stamp <sbom.spdx.json>                       add the commit SHA, check created / tool / commit
               sc.py findings trivy|grype <raw.json> <out.json> <tool-name> <tool-version> [<more raw.json> ...]
               sc.py inventory <root> <out.json> [<skip-paths.txt>]   Lambda functions in CloudFormation / SAM / CDK templates
-              sc.py generation <sbom.spdx.json> <out.json> <series> <image-count> [<skip-paths.txt>]
+              sc.py generation <sbom.spdx.json> <out.json> <series> <image-count> [<skip-paths.txt> [true|false]]
           """
 
           import fnmatch
@@ -396,7 +420,7 @@ jobs:
               print(f"{out_path}: {templates} template(s), {len(functions)} function(s)")
 
 
-          def generation(sbom_path, out_path, series, image_count, skip_paths_file=None):
+          def generation(sbom_path, out_path, series, image_count, skip_paths_file=None, include_dev_deps="false"):
               doc = json.load(open(sbom_path, encoding="utf-8"))
               packages = [p for p in doc.get("packages", []) if purl_of(p)]
               info = doc["creationInfo"]
@@ -418,6 +442,7 @@ jobs:
                   "purls": sorted(purl_of(p) for p in packages),
                   "image_sbom_count": int(image_count),
                   "skipped_paths": read_skip_paths(skip_paths_file),
+                  "include_dev_deps": include_dev_deps == "true",
               }
               json.dump(out, open(out_path, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
               print(f"{out_path}: component_count={out['component_count']}")
@@ -475,6 +500,7 @@ jobs:
           COMMIT_SHA: ${{ github.sha }}
           REPO: ${{ github.repository }}
           HAS_IMAGE: ${{ inputs.image-ref != '' }}
+          INCLUDE_DEV_DEPS: ${{ inputs.include-dev-deps }}
         run: |
           out="$RUNNER_TEMP/out"
           raw="$RUNNER_TEMP/raw"
@@ -492,10 +518,16 @@ jobs:
               skip_args+=(--exclude "./$skip_entry" --exclude "./$skip_entry/**")
             fi
           done < "$skip_file"
+          # Development dependencies apply to the working-tree SBOM only, like the exclusions: a container
+          # image holds what was installed in it, and `trivy image` is not given the flag.
+          dev_args=()
+          if [ "$INCLUDE_DEV_DEPS" = "true" ]; then
+            dev_args+=(--include-dev-deps)
+          fi
           if [ "$SCANNER_SERIES" = "trivy" ]; then
             # SPDX 2.3 is Trivy's JSON SPDX output. --exit-code 0 is explicit: a finding is not a failure
             # of this workflow, it is the data; an error of the scan itself still fails the step.
-            trivy fs --quiet --format spdx-json --output "$out/sbom.spdx.json" ${skip_args[@]+"${skip_args[@]}"} .
+            trivy fs --quiet --format spdx-json --output "$out/sbom.spdx.json" ${skip_args[@]+"${skip_args[@]}"} ${dev_args[@]+"${dev_args[@]}"} .
             python3 "$sc" stamp "$out/sbom.spdx.json"
             trivy sbom --quiet --format json --exit-code 0 --output "$raw/source.json" "$out/sbom.spdx.json"
             raws=("$raw/source.json")
@@ -520,7 +552,7 @@ jobs:
             fi
             python3 "$sc" findings grype "${raws[0]}" "$out/findings.normalized.json" syft+grype "${SYFT_VERSION}+${GRYPE_VERSION}" "${raws[@]:1}"
           fi
-          python3 "$sc" generation "$out/sbom.spdx.json" "$out/generation.json" "$SCANNER_SERIES" "$(find "$out/image-sboms" -name '*.spdx.json' | wc -l | tr -d ' ')" "$skip_file"
+          python3 "$sc" generation "$out/sbom.spdx.json" "$out/generation.json" "$SCANNER_SERIES" "$(find "$out/image-sboms" -name '*.spdx.json' | wc -l | tr -d ' ')" "$skip_file" "$INCLUDE_DEV_DEPS"
           python3 "$sc" inventory . "$out/lambda-inventory.json" "$skip_file"
           {
             echo "### sbom-generate"
@@ -528,6 +560,7 @@ jobs:
             echo "- scanner series: $SCANNER_SERIES"
             echo "- components: $(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["component_count"])' "$out/generation.json")"
             echo "- findings: $(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["findings"]))' "$out/findings.normalized.json")"
+            echo "- development dependencies included: $INCLUDE_DEV_DEPS"
             echo "- skipped paths: $(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["skipped_paths"]))' "$out/generation.json")"
           } >> "$GITHUB_STEP_SUMMARY"
 

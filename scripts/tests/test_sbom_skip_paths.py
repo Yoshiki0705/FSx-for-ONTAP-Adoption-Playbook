@@ -57,15 +57,21 @@ class SkipPathsCheck(unittest.TestCase):
         self.script = self.temp / "check.sh"
         self.script.write_text(check_inputs_script(), encoding="utf-8")
 
-    def run_check(self, value: str) -> subprocess.CompletedProcess[str]:
+    def run_check(
+        self,
+        value: str,
+        include_dev_deps: str = "false",
+        scanner_series: str = "trivy",
+    ) -> subprocess.CompletedProcess[str]:
         env = {
             "PATH": os.environ["PATH"],
             "RUNNER_TEMP": str(self.temp),
             "RETENTION_DAYS": "90",
             "IMAGE_BUILD_COMMAND": "",
             "IMAGE_REF": "",
-            "SCANNER_SERIES": "trivy",
+            "SCANNER_SERIES": scanner_series,
             "SKIP_PATHS": value,
+            "INCLUDE_DEV_DEPS": include_dev_deps,
         }
         return subprocess.run(
             ["bash", "-e", str(self.script)],
@@ -86,6 +92,20 @@ class SkipPathsCheck(unittest.TestCase):
         self.assertEqual(result.returncode, 1, f"{value!r} was accepted")
         self.assertIn("::error::skip-paths", result.stdout)
         return result
+
+    def test_include_dev_deps_accepts_only_true_or_false(self) -> None:
+        for value in ("true", "false"):
+            self.assertEqual(self.run_check("", value).returncode, 0, value)
+        for value in ("", "yes", "1", "True"):
+            result = self.run_check("", value)
+            self.assertNotEqual(result.returncode, 0, value)
+            self.assertIn("::error::include-dev-deps", result.stdout)
+
+    def test_include_dev_deps_is_rejected_for_the_syft_grype_series(self) -> None:
+        result = self.run_check("", "true", "syft-grype")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("only by the trivy scanner series", result.stdout)
+        self.assertEqual(self.run_check("", "false", "syft-grype").returncode, 0)
 
     def test_empty_value_writes_an_empty_file(self) -> None:
         self.assertEqual(self.accepted(""), [])
@@ -189,6 +209,25 @@ class SkipPathsRecord(unittest.TestCase):
         self.assertEqual(
             json.loads(out.read_text(encoding="utf-8"))["skipped_paths"], []
         )
+
+    def test_generation_records_whether_dev_dependencies_were_asked_for(self) -> None:
+        sbom, out = self.write_sbom(), self.temp / "generation.json"
+        skip = self.temp / "skip-paths.txt"
+        skip.write_text("", encoding="utf-8")
+        self.sc_run("generation", str(sbom), str(out), "trivy", "0")
+        self.assertIs(
+            json.loads(out.read_text(encoding="utf-8"))["include_dev_deps"], False
+        )
+        for arg, expected in (("true", True), ("false", False)):
+            self.sc_run("generation", str(sbom), str(out), "trivy", "0", str(skip), arg)
+            doc = json.loads(out.read_text(encoding="utf-8"))
+            self.assertIs(doc["include_dev_deps"], expected, arg)
+
+    def test_workflow_passes_the_flag_only_when_asked(self) -> None:
+        text = WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("INCLUDE_DEV_DEPS: ${{ inputs.include-dev-deps }}", text)
+        self.assertIn('if [ "$INCLUDE_DEV_DEPS" = "true" ]; then', text)
+        self.assertIn('${dev_args[@]+"${dev_args[@]}"} .', text)
 
     def test_generation_records_paths_in_order_without_duplicates(self) -> None:
         sbom, out = self.write_sbom(), self.temp / "generation.json"
