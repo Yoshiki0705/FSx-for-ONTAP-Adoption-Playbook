@@ -141,6 +141,18 @@ ICONS = {
         "Architecture-Service-Icons_{d}/Arch_Artificial-Intelligence/64/"
         "Arch_Amazon-Bedrock-AgentCore_64.svg"
     ),
+    "bedrock": (
+        "Architecture-Service-Icons_{d}/Arch_Artificial-Intelligence/64/"
+        "Arch_Amazon-Bedrock_64.svg"
+    ),
+    "privatelink": (
+        "Architecture-Service-Icons_{d}/Arch_Networking-Content-Delivery/64/"
+        "Arch_AWS-PrivateLink_64.svg"
+    ),
+    "vpc_endpoints": (
+        "Resource-Icons_{d}/Res_Networking-Content-Delivery/"
+        "Res_Amazon-VPC_Endpoints_48.svg"
+    ),
     # S3 Files ships as a storage resource icon only, with no Light/Dark variant (like S3 Tables).
     "s3_files": "Resource-Icons_{d}/Res_Storage/Res_Amazon-Simple-Storage-Service_S3-Files_48.svg",
     "step_functions": (
@@ -170,12 +182,12 @@ ICONS = {
         "Architecture-Service-Icons_{d}/Arch_Security-Identity/64/"
         "Arch_AWS-Secrets-Manager_64.svg"
     ),
+    "quick": (
+        "Architecture-Service-Icons_{d}/Arch_Business-Applications/64/Arch_Amazon-Quick_64.svg"
+    ),
     "s3_access_point": (
         "Resource-Icons_{d}/Res_Storage/"
         "Res_Amazon-Simple-Storage-Service_General-Access-Points_48.svg"
-    ),
-    "bedrock": (
-        "Architecture-Service-Icons_{d}/Arch_Artificial-Intelligence/64/Arch_Amazon-Bedrock_64.svg"
     ),
     "glue": "Architecture-Service-Icons_{d}/Arch_Analytics/64/Arch_AWS-Glue_64.svg",
     "transit_gateway": (
@@ -242,7 +254,11 @@ ICON_SIZE = {
     "s3": 80,
     "s3_tables": 48,
     "agentcore": 80,
+    "bedrock": 80,
+    "privatelink": 80,
+    "vpc_endpoints": 48,
     "secrets_manager": 80,
+    "quick": 80,
     "s3_access_point": 48,
     "s3_files": 48,
     "step_functions": 80,
@@ -254,7 +270,6 @@ ICON_SIZE = {
     "ebs_volume": 48,
     "ebs_volume_gp3": 48,
     "ebs_snapshot": 48,
-    "bedrock": 80,
     "glue": 80,
     "transit_gateway": 80,
     "direct_connect": 80,
@@ -453,6 +468,172 @@ def edge_style(ink: str, background: str) -> str:
 # titles, resource descriptions, the footnote — is localized.
 LABELS: dict[str, dict[str, str]] = {
     "aws_cloud": {"ja": "AWS Cloud", "en": "AWS Cloud"},
+    # --- Kiro-series FSx for ONTAP connectivity figures ---
+    # --- Kiro series sharing one FSx for ONTAP volume (kiro-shared-volume-source-of-truth) ---
+    "kiro_team": {
+        "ja": "メンバー<br>(Crew アプリ)",
+        "en": "Teammates<br>(Crew app)",
+    },
+    "kiro_shared_crew": {
+        "ja": "Shared Kiro Crew<br>(1 台のホスト)",
+        "en": "Shared Kiro Crew<br>(one host)",
+    },
+    "kiro_ide_cli": {
+        "ja": "Kiro IDE / Kiro CLI<br>(個人の環境)",
+        "en": "Kiro IDE / Kiro CLI<br>(individual)",
+    },
+    "kiro_ssot_frame": {"ja": "唯一の正本", "en": "Source of truth"},
+    "kiro_protect": {
+        "ja": "データ保護<br>Snapshot / FlexClone<br>SnapMirror",
+        "en": "Data protection<br>Snapshot / FlexClone<br>SnapMirror",
+    },
+    "kiro_quick": {"ja": "AWS Quick", "en": "AWS Quick"},
+    "kiro_other_services": {
+        "ja": "Athena / Glue<br>Lambda<br>EMR Serverless",
+        "en": "Athena / Glue<br>Lambda<br>EMR Serverless",
+    },
+    "kiro_notes_ssot": {
+        "ja": (
+            "<b>補足</b><br><br>"
+            "<b>※1 正本</b><br>ファイルは FSx for ONTAP に置いたまま<br>NFS / SMB と S3 API の両方で読み書き<br><br>"
+            "<b>※2 派生データ</b><br>Knowledge Base の索引、Quick のナレッジベース、<br>Kiro の Knowledge 索引は別の場所に作られる。<br>権限と保持は別に設計<br><br>"
+            "<b>※3 同時書き込み</b><br>同じファイルを同時に更新する運用は<br>ロックとバージョン管理を別に設計"
+        ),
+        "en": (
+            "<b>Notes</b><br><br>"
+            "<b>*1 Source</b><br>Files stay on FSx for ONTAP and are read<br>and written over NFS / SMB and the S3 API<br><br>"
+            "<b>*2 Derived data</b><br>Knowledge Base indexes, Quick knowledge bases,<br>and Kiro Knowledge indexes live elsewhere.<br>Design their permissions and retention separately<br><br>"
+            "<b>*3 Concurrent writes</b><br>Updating one file at the same time needs<br>locking and version control designed separately"
+        ),
+    },
+    "kiro_user": {"ja": "利用者", "en": "User"},
+    "kiro_local_clients": {
+        "ja": "Kiro IDE / Kiro CLI<br>Kiro for VS Code",
+        "en": "Kiro IDE / Kiro CLI<br>Kiro for VS Code",
+    },
+    "kiro_web_box": {
+        "ja": "Kiro Web / Kiro Mobile<br>cloud session",
+        "en": "Kiro Web / Kiro Mobile<br>cloud session",
+    },
+    "kiro_crew": {"ja": "Kiro Crew<br>Gateway", "en": "Kiro Crew<br>Gateway"},
+    "kiro_mcp": {
+        "ja": "MCP サーバー<br>stdio / Streamable HTTP",
+        "en": "MCP server<br>stdio / Streamable HTTP",
+    },
+    "kiro_mount": {"ja": "NFS / SMB<br>マウント", "en": "NFS / SMB<br>mount"},
+    "kiro_local_knowledge": {
+        "ja": "ローカル Knowledge<br>Kiro CLI / Kiro Crew",
+        "en": "Local Knowledge<br>Kiro CLI / Kiro Crew",
+    },
+    "kiro_fsx": {
+        "ja": "Amazon FSx for<br>NetApp ONTAP",
+        "en": "Amazon FSx for<br>NetApp ONTAP",
+    },
+    "kiro_s3ap": {"ja": "S3 Access Points", "en": "S3 Access Points"},
+    "kiro_ontap_api": {"ja": "ONTAP REST API", "en": "ONTAP REST API"},
+    "kiro_bedrock": {
+        "ja": "Amazon Bedrock<br>(Knowledge Bases)",
+        "en": "Amazon Bedrock<br>(Knowledge Bases)",
+    },
+    "kiro_vector": {
+        "ja": "Amazon S3<br>(vector store)",
+        "en": "Amazon S3<br>(vector store)",
+    },
+    "kiro_file_tools": {"ja": "ファイルツール", "en": "File tools"},
+    "kiro_powers_note": {
+        "ja": "Kiro Powers: MCP サーバー / Skills / 有効化コンテキストの配布",
+        "en": "Kiro Powers: distribute MCP servers, Skills, and activation context",
+    },
+    "kiro_mcp_call": {"ja": "MCP", "en": "MCP"},
+    "kiro_nfs_smb": {"ja": "NFS / SMB", "en": "NFS / SMB"},
+    "kiro_s3_api": {"ja": "S3 API", "en": "S3 API"},
+    "kiro_ontap_rest": {"ja": "ONTAP REST", "en": "ONTAP REST"},
+    "kiro_sync": {"ja": "同期", "en": "Sync"},
+    "kiro_retrieve": {"ja": "Retrieve", "en": "Retrieve"},
+    "kiro_local_index": {"ja": "ローカル索引", "en": "Local index"},
+    "kiro_folder": {"ja": "マウント済みフォルダ", "en": "Mounted folder"},
+    "kiro_ec2": {
+        "ja": "Amazon EC2<br>(Kiro Remote SSH host)",
+        "en": "Amazon EC2<br>(Kiro Remote SSH host)",
+    },
+    "kiro_privatelink": {
+        "ja": "AWS PrivateLink<br>(Kiro API)",
+        "en": "AWS PrivateLink<br>(Kiro API)",
+    },
+    "kiro_api_call": {"ja": "Kiro API", "en": "Kiro API"},
+    "kiro_bedrock_privatelink": {
+        "ja": "Amazon Bedrock<br>(PrivateLink)",
+        "en": "Amazon Bedrock<br>(PrivateLink)",
+    },
+    "kiro_bedrock_runtime": {
+        "ja": "Bedrock Runtime<br>(PrivateLink)",
+        "en": "Bedrock Runtime<br>(PrivateLink)",
+    },
+    "kiro_vpc": {"ja": "VPC", "en": "VPC"},
+    "kiro_private_subnet": {"ja": "プライベートサブネット", "en": "Private subnet"},
+    "kiro_vpc_endpoint": {
+        "ja": "Amazon VPC<br>Endpoint (S3 Gateway)",
+        "en": "Amazon VPC<br>Endpoint (S3 Gateway)",
+    },
+    "kiro_ssh": {"ja": "SSH / SSM ProxyCommand", "en": "SSH / SSM ProxyCommand"},
+    "kiro_vpc_connection": {
+        "ja": "VPC connection<br>network interface",
+        "en": "VPC connection<br>network interface",
+    },
+    "kiro_cloud_sandbox": {
+        "ja": "Kiro cloud sandbox<br>(managed)",
+        "en": "Kiro cloud sandbox<br>(managed)",
+    },
+    "kiro_cloud_tools": {
+        "ja": "MCP / AWS CLI / SDK",
+        "en": "MCP / AWS CLI / SDK",
+    },
+    "kiro_https": {"ja": "HTTPS / cloud session", "en": "HTTPS / cloud session"},
+    "kiro_remote_private": {
+        "ja": "VPC 内の private resource",
+        "en": "Private resources in the VPC",
+    },
+    "kiro_ingest_frame": {"ja": "取り込み", "en": "Ingestion"},
+    "kiro_query_frame": {"ja": "検索", "en": "Query"},
+    "kiro_disk": {"ja": "ローカル索引<br>(disk)", "en": "Local index<br>(disk)"},
+    "kiro_notes_private": {
+        "ja": (
+            "<b>補足</b><br>各行は同じ EC2 Remote SSH ホストを使う<br><br>"
+            "<b>※1 Kiro API PrivateLink</b><br>us-east-1 / eu-central-1 /<br>GovCloud。ap-northeast-1 の<br>サービス名は列挙されていない<br><br>"
+            "<b>※2 通信の方向</b><br>PrivateLink は VPC から<br>Kiro API へ。cloud sessions の<br>VPC connection は<br>sandbox から VPC へ"
+        ),
+        "en": (
+            "<b>Notes</b><br>Each lane uses the same EC2 Remote SSH host<br><br>"
+            "<b>*1 Kiro API PrivateLink</b><br>us-east-1 / eu-central-1 /<br>GovCloud. No ap-northeast-1<br>service name is listed<br><br>"
+            "<b>*2 Direction</b><br>PrivateLink: VPC to Kiro API.<br>Cloud-session VPC connection:<br>sandbox to the VPC"
+        ),
+    },
+    "kiro_notes_cloud": {
+        "ja": (
+            "<b>補足</b><br>"
+            "<b>※ Enterprise / IAM Identity Center / Controls</b><br>"
+            "us-east-1 の Kiro profile と<br>同一リージョンの VPC。<br>"
+            "FSx 固有のマウント手順は<br>別途確認"
+        ),
+        "en": (
+            "<b>Notes</b><br>"
+            "<b>* Enterprise / IAM Identity Center / Controls</b><br>"
+            "A us-east-1 Kiro profile and<br>a VPC in the same Region.<br>"
+            "FSx mount steps are<br>a separate check"
+        ),
+    },
+    "kiro_notes_rag": {
+        "ja": (
+            "<b>補足</b><br><br>"
+            "<b>※1 取り込み</b><br>公式の FSx for ONTAP RAG<br>チュートリアルは Internet<br>network origin が前提<br><br>"
+            "<b>※2 派生データ</b><br>正本の移動が不要でも、<br>本文・チャンク・埋め込み・<br>索引の権限と保持は別に設計"
+        ),
+        "en": (
+            "<b>Notes</b><br><br>"
+            "<b>*1 Ingestion</b><br>The FSx for ONTAP RAG tutorial<br>requires an Internet network origin<br><br>"
+            "<b>*2 Derived data</b><br>Even with no source move,<br>design permissions and retention for<br>text, chunks, embeddings, and indexes"
+        ),
+    },
     # --- FSLogix profiles on two managed file servers (vdi-fslogix-file-servers) ---
     "vdi_pc": {"ja": "Amazon EC2<br>（利用者の PC）", "en": "Amazon EC2<br>(user PC)"},
     "vdi_rdsh": {
@@ -2267,23 +2448,19 @@ def _backup_copy() -> Diagram:
                 "backup_plan",
                 exit_at=(1.0, 0.5),
                 entry_at=(1.0, 0.5),
+                points=((220, 370),),
             ),
             Edge(
                 "e5",
                 "backup_svc",
                 "vault",
                 "copy_rule",
-                # Leaves the bottom right of the icon rather than its centre: the service label sits
-                # under the icon (verticalLabelPosition=bottom), so a bottom-centre exit drew the
-                # line straight through the words "AWS Backup". Visible only in the exported PNG,
-                # which is why the procedure requires looking at it rather than at the XML.
-                #
-                # It used to leave the left edge instead, which cleared the label just as well and
-                # put a leftward jog into a figure that otherwise only advances rightwards and
-                # downwards. The jog is invisible to the direction gate, which compares the points
-                # an edge joins and not the route between them, so this one is on the eye.
-                exit_at=(0.8, 1.0),
-                entry_at=(0.5, 0.0),
+                # Leaves on the left and drops through the empty margin beside the region
+                # title. The right-hand route crossed both this node's own AWS Backup label
+                # and the destination Region title in the exported SVG.
+                exit_at=(0.0, 0.5),
+                entry_at=(0.0, 0.5),
+                points=((80, 370), (80, 570)),
             ),
             Edge(
                 "e6",
@@ -2441,10 +2618,10 @@ def _qos_use_cases() -> Diagram:
                 "fsx",
                 "cloudwatch",
                 "throughput_metrics",
-                exit_at=(0.5, 1.0),
-                entry_at=(0.5, 0.0),
-                label_at=0.45,
-                label_offset=(0, 0),
+                exit_at=(1.0, 0.5),
+                entry_at=(1.0, 0.5),
+                points=((800, 510), (800, 690)),
+                label_offset=(0, 10),
             ),
         ),
     )
@@ -2464,16 +2641,16 @@ def _gcp_overview() -> Diagram:
         ),
         boxes=(
             Box("peering", "peering", 350, 160, 240, 82),
-            Box("replication", "direction_overview", 350, 300, 240, 100),
+            Box("replication", "direction_overview", 350, 320, 240, 100),
             Box("nfs", "nfs_path", 350, 500, 240, 70),
             Box("stop", "overview_stop", 330, 625, 280, 58),
         ),
         nodes=(
-            Node("gcp_client", "gcp_compute", "gcp_client", 140, 130),
-            Node("gcp_vpn", "gcp_vpn", "gcp_vpn", 140, 245),
-            Node("gcp_router", "gcp_router", "gcp_router", 140, 360),
+            Node("gcp_client", "gcp_compute", "gcp_client", 140, 136),
+            Node("gcp_vpn", "gcp_vpn", "gcp_vpn", 140, 262),
+            Node("gcp_router", "gcp_router", "gcp_router", 140, 375),
             Node("gcnv", "gcp_storage", "gcnv_storage", 140, 515),
-            Node("aws_vpn", "aws_vpn", "aws_vpn", 710, 245),
+            Node("aws_vpn", "aws_vpn", "aws_vpn", 710, 262),
             Node("fsx", "fsx_ontap", "fsx_cloud", 710, 515),
         ),
         edges=(
@@ -2484,14 +2661,15 @@ def _gcp_overview() -> Diagram:
                 "vpn_bgp",
                 exit_at=(1.0, 0.5),
                 entry_at=(0.0, 0.5),
+                label_offset=(0, -20),
             ),
             Edge(
                 "e2",
                 "gcp_client",
                 "nfs",
-                "nfs_path",
-                exit_at=(1.0, 0.5),
-                entry_at=(0.0, 0.5),
+                exit_at=(0.0, 0.5),
+                entry_at=(0.5, 1.0),
+                points=((100, 176), (100, 600), (470, 600), (470, 570)),
             ),
             Edge(
                 "e3",
@@ -2500,6 +2678,7 @@ def _gcp_overview() -> Diagram:
                 "nfs_2049",
                 exit_at=(1.0, 0.5),
                 entry_at=(0.0, 0.5),
+                label_offset=(-90, -60),
             ),
         ),
     )
@@ -2542,6 +2721,7 @@ def _direction_diagram(
                 "source_to_target",
                 exit_at=(1.0, 0.5),
                 entry_at=(0.0, 0.5),
+                label_offset=(-20, -70),
             ),
             Edge(
                 "e2",
@@ -2735,7 +2915,7 @@ def _mob_side(
     title, kind, badge, badge_dy, indent = {
         "fsx": ("mob_fsx_title", "cluster", "fsx_ontap", 22, 100),
         "gcnv": ("cc_gcnv_title", "gcnv", "gcp_storage", 22, 100),
-        "onprem": ("mob_onprem_cluster", "onprem", "servers", 24, 70),
+        "onprem": ("mob_onprem_cluster", "onprem", "servers", 20, 70),
     }[cluster]
     cluster_w = 260  # the cloud may be wider (S3 Access Points sits beside the cluster)
     svm_w = cluster_w - 30
@@ -3056,7 +3236,7 @@ def _s3files_s3ap_copy_bridge() -> Diagram:
                 "import_edge",
                 exit_at=(1.0, 0.5),
                 entry_at=(0.0, 0.5),
-                label_offset=(0, -46),
+                label_offset=(0, -65),
             ),
             Edge("i4", "s3f_in", "ec2_in", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
         ),
@@ -3157,15 +3337,15 @@ def _archive_verify_delete() -> Diagram:
         width=1000,
         height=1230,
         groups=(Group("aws_cloud", "aws_cloud", 20, 110, 960, 890),),
-        frames=(Frame("control", "avd_control_frame", 40, 160, 930, 330),),
+        frames=(Frame("control", "avd_control_frame", 140, 160, 830, 330),),
         boxes=(
-            Box("komprise", "avd_komprise_box", 40, 20, 300, 70),
+            Box("komprise", "avd_komprise_box", 20, 20, 300, 70),
             Box("approver", "avd_approver_box", 862, 300, 100, 80),
             Box("clumio", "avd_clumio_box", 410, 1030, 570, 70),
         ),
         notes=(Note("restore", "avd_restore_note", 40, 1130, 920, 70),),
         nodes=(
-            Node("sfn", "step_functions", "avd_sfn", 120, 195),
+            Node("sfn", "step_functions", "avd_sfn", 180, 200),
             Node("lam", "lambda", "avd_lambda", 330, 300),
             Node("far", "fargate", "avd_fargate", 440, 300),
             Node("ddb", "dynamodb", "avd_dynamodb", 630, 300),
@@ -3185,12 +3365,41 @@ def _archive_verify_delete() -> Diagram:
                 "avd_komprise_edge",
                 exit_at=(0.4, 1.0),
                 entry_at=(0.5, 0.0),
-                label_offset=(40, 0),
+                points=((180, 200),),
+                label_offset=(4, 0),
             ),
-            Edge("e_lam", "sfn", "lam", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
-            Edge("e_far", "sfn", "far", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
-            Edge("e_ddb", "sfn", "ddb", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
-            Edge("e_sns", "sfn", "sns", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
+            Edge(
+                "e_lam",
+                "sfn",
+                "lam",
+                exit_at=(1.0, 0.6),
+                entry_at=(0.5, 0.0),
+                points=((370, 243),),
+            ),
+            Edge(
+                "e_far",
+                "sfn",
+                "far",
+                exit_at=(1.0, 0.45),
+                entry_at=(0.5, 0.0),
+                points=((480, 231),),
+            ),
+            Edge(
+                "e_ddb",
+                "sfn",
+                "ddb",
+                exit_at=(1.0, 0.15),
+                entry_at=(0.5, 0.0),
+                points=((670, 207),),
+            ),
+            Edge(
+                "e_sns",
+                "sfn",
+                "sns",
+                exit_at=(1.0, 0.0),
+                entry_at=(0.5, 0.0),
+                points=((785, 195),),
+            ),
             Edge(
                 "e_approve", "sns", "approver", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)
             ),
@@ -3199,8 +3408,9 @@ def _archive_verify_delete() -> Diagram:
                 "sfn",
                 "ap",
                 "avd_calls_edge",
-                exit_at=(1.0, 0.5),
+                exit_at=(1.0, 0.85),
                 entry_at=(0.5, 0.0),
+                points=((309, 263),),
                 label_at=0.72,
                 label_offset=(-120, 0),
             ),
@@ -3209,8 +3419,9 @@ def _archive_verify_delete() -> Diagram:
                 "sfn",
                 "arc",
                 "avd_head_edge",
-                exit_at=(1.0, 0.5),
+                exit_at=(1.0, 0.3),
                 entry_at=(0.5, 0.0),
+                points=((585, 219),),
                 label_at=0.75,
                 label_offset=(-150, 40),
             ),
@@ -3312,8 +3523,9 @@ def _archive_ingest_overview() -> Diagram:
                 "a_sfn",
                 "a_ap",
                 "aio_delete_edge",
-                exit_at=(1.0, 0.5),
+                exit_at=(1.0, 0.85),
                 entry_at=(0.5, 0.0),
+                points=((324, 188),),
                 label_at=0.6,
                 label_offset=(70, -18),
             ),
@@ -3346,7 +3558,14 @@ def _archive_ingest_overview() -> Diagram:
                 entry_at=(0.0, 0.5),
                 label_offset=(0, -30),
             ),
-            Edge("i_e1", "i_sfn", "i_ap", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
+            Edge(
+                "i_e1",
+                "i_sfn",
+                "i_ap",
+                exit_at=(1.0, 0.85),
+                entry_at=(0.5, 0.0),
+                points=((324, 568),),
+            ),
             Edge(
                 "i_e2",
                 "i_sfn",
@@ -3421,8 +3640,9 @@ def _archive_measured_overview() -> Diagram:
                 "sfn",
                 "ap",
                 "amo_calls_edge",
-                exit_at=(1.0, 0.5),
+                exit_at=(1.0, 0.85),
                 entry_at=(0.5, 0.0),
+                points=((324, 548),),
                 label_at=0.85,
                 label_offset=(-60, -15),
             ),
@@ -3431,8 +3651,9 @@ def _archive_measured_overview() -> Diagram:
                 "sfn",
                 "approver",
                 "amo_ask_edge",
-                exit_at=(1.0, 0.5),
+                exit_at=(1.0, 0.75),
                 entry_at=(0.5, 0.0),
+                points=((425, 540),),
                 label_at=0.85,
                 label_offset=(70, 0),
             ),
@@ -3443,6 +3664,7 @@ def _archive_measured_overview() -> Diagram:
                 "amo_sign_edge",
                 exit_at=(1.0, 0.5),
                 entry_at=(0.5, 0.0),
+                points=((600, 520),),
                 label_at=0.85,
                 label_offset=(35, 0),
             ),
@@ -3451,8 +3673,9 @@ def _archive_measured_overview() -> Diagram:
                 "sfn",
                 "ddb",
                 "amo_ledger_edge",
-                exit_at=(1.0, 0.5),
+                exit_at=(1.0, 0.0),
                 entry_at=(0.5, 0.0),
+                points=((840, 480),),
                 label_at=0.85,
                 label_offset=(35, 0),
             ),
@@ -3510,8 +3733,9 @@ def _archive_direction_measured() -> Diagram:
                 "sfn",
                 "ap",
                 "adf_calls_edge",
-                exit_at=(1.0, 0.5),
+                exit_at=(1.0, 0.85),
                 entry_at=(0.5, 0.0),
+                points=((324, 563),),
                 label_at=0.85,
                 label_offset=(-115, -15),
             ),
@@ -3520,19 +3744,28 @@ def _archive_direction_measured() -> Diagram:
                 "sfn",
                 "approver",
                 "adm_ask_edge",
+                exit_at=(1.0, 0.75),
+                entry_at=(0.5, 0.0),
+                points=((435, 555),),
+                label_at=0.85,
+                label_offset=(-44, -10),
+            ),
+            Edge(
+                "e_lam",
+                "sfn",
+                "lam",
                 exit_at=(1.0, 0.5),
                 entry_at=(0.5, 0.0),
-                label_at=0.85,
-                label_offset=(-44, 0),
+                points=((570, 535),),
             ),
-            Edge("e_lam", "sfn", "lam", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
             Edge(
                 "e_kms",
                 "sfn",
                 "kms",
                 "amo_sign_edge",
-                exit_at=(1.0, 0.5),
+                exit_at=(1.0, 0.25),
                 entry_at=(0.5, 0.0),
+                points=((730, 515),),
                 label_at=0.85,
                 label_offset=(35, 0),
             ),
@@ -3541,8 +3774,9 @@ def _archive_direction_measured() -> Diagram:
                 "sfn",
                 "ddb",
                 "amo_ledger_edge",
-                exit_at=(1.0, 0.5),
+                exit_at=(1.0, 0.0),
                 entry_at=(0.5, 0.0),
+                points=((890, 495),),
                 label_at=0.85,
                 label_offset=(35, 0),
             ),
@@ -3789,8 +4023,9 @@ def _archive_direction_flow() -> Diagram:
                 "sfn",
                 "ap",
                 "adf_calls_edge",
-                exit_at=(1.0, 0.5),
+                exit_at=(1.0, 0.85),
                 entry_at=(0.5, 0.0),
+                points=((324, 178),),
                 label_at=0.85,
                 label_offset=(-115, -15),
             ),
@@ -3799,8 +4034,9 @@ def _archive_direction_flow() -> Diagram:
                 "sfn",
                 "approver",
                 "aio_ask_edge",
-                exit_at=(1.0, 0.5),
+                exit_at=(1.0, 0.75),
                 entry_at=(0.5, 0.0),
+                points=((425, 170),),
                 label_at=0.6,
                 label_offset=(95, 0),
             ),
@@ -3811,9 +4047,30 @@ def _archive_direction_flow() -> Diagram:
                 exit_at=(1.0, 0.5),
                 entry_at=(0.0, 0.5),
             ),
-            Edge("e_hash", "sfn", "lam_hash", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
-            Edge("e_far", "sfn", "far", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
-            Edge("e_ddb", "sfn", "ddb", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
+            Edge(
+                "e_hash",
+                "sfn",
+                "lam_hash",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.5, 0.0),
+                points=((685, 150),),
+            ),
+            Edge(
+                "e_far",
+                "sfn",
+                "far",
+                exit_at=(1.0, 0.25),
+                entry_at=(0.5, 0.0),
+                points=((800, 130),),
+            ),
+            Edge(
+                "e_ddb",
+                "sfn",
+                "ddb",
+                exit_at=(1.0, 0.0),
+                entry_at=(0.5, 0.0),
+                points=((910, 110),),
+            ),
             Edge("e_fsx", "fsx", "ap", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
             Edge(
                 "e_copy",
@@ -3869,8 +4126,9 @@ def _ingest_from_bucket() -> Diagram:
                 "sfn",
                 "ap",
                 "ifb_calls_edge",
-                exit_at=(1.0, 0.5),
+                exit_at=(1.0, 0.85),
                 entry_at=(0.5, 0.0),
+                points=((324, 178),),
                 label_at=0.85,
                 label_offset=(120, -15),
             ),
@@ -3879,8 +4137,9 @@ def _ingest_from_bucket() -> Diagram:
                 "sfn",
                 "approver",
                 "aio_ask_edge",
-                exit_at=(1.0, 0.5),
+                exit_at=(1.0, 0.75),
                 entry_at=(0.5, 0.0),
+                points=((425, 170),),
                 label_at=0.6,
                 label_offset=(95, 0),
             ),
@@ -3892,10 +4151,29 @@ def _ingest_from_bucket() -> Diagram:
                 entry_at=(0.0, 0.5),
             ),
             Edge(
-                "e_check", "sfn", "lam_check", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)
+                "e_check",
+                "sfn",
+                "lam_check",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.5, 0.0),
+                points=((685, 150),),
             ),
-            Edge("e_far", "sfn", "far", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
-            Edge("e_ddb", "sfn", "ddb", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
+            Edge(
+                "e_far",
+                "sfn",
+                "far",
+                exit_at=(1.0, 0.25),
+                entry_at=(0.5, 0.0),
+                points=((800, 130),),
+            ),
+            Edge(
+                "e_ddb",
+                "sfn",
+                "ddb",
+                exit_at=(1.0, 0.0),
+                entry_at=(0.5, 0.0),
+                points=((910, 110),),
+            ),
             Edge(
                 "e_copy",
                 "src",
@@ -4225,7 +4503,14 @@ def _ems_notification_paths() -> Diagram:
             ),
             Edge("e_tgw", "relay", "tgw", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
             Edge("e_dx", "tgw", "dx", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
-            Edge("e_egress", "dx", "egress", exit_at=(1.0, 0.5), entry_at=(0.5, 0.0)),
+            Edge(
+                "e_egress",
+                "dx",
+                "egress",
+                exit_at=(0.0, 0.5),
+                entry_at=(0.0, 0.5),
+                points=((600, 570), (600, 760)),
+            ),
             Edge(
                 "e_receiver",
                 "egress",
@@ -4438,7 +4723,7 @@ def _cc_overview() -> Diagram:
             *gcp_nodes,
             Node("avpn", "aws_vpn", "cc_aws_vpn", 780, ra - 40),
             Node("gvpn", "gcp_vpn", "cc_gcp_vpn", 780, rg - 40),
-            Node("gce", "gcp_compute", "cc_gce", 50, rg - 40),
+            Node("gce", "gcp_compute", "cc_gce", 60, rg - 40),
         ),
         edges=(
             Edge(
@@ -4501,7 +4786,7 @@ def _cc_cover() -> Diagram:
     """
     ax, fw = 590, 310  # left edge and width of both cloud frames
     cx = ax + fw // 2  # icon column
-    ay, gy, fh = 28, 240, 154
+    ay, gy, fh = 28, 246, 162
     return Diagram(
         dark_plate=_CC_DARK_PLATE,
         name="crosscloud-flexcache-cover",
@@ -4520,11 +4805,11 @@ def _cc_cover() -> Diagram:
         ),
         texts=(
             Text("title", "cv_title", 100, 134, 470, 130, 26, bold=True),
-            Text("subtitle", "cv_subtitle", 100, 250, 470, 30, 18, muted=True),
+            Text("subtitle", "cv_subtitle", 100, 272, 470, 30, 18, muted=True),
         ),
         nodes=(
-            Node("fsx", "fsx_ontap", "cv_fsx", cx - 40, ay + 38),
-            Node("gcnv", "gcp_storage", "cv_gcnv", cx - 40, gy + 38),
+            Node("fsx", "fsx_ontap", "cv_fsx", cx - 40, ay + 46),
+            Node("gcnv", "gcp_storage", "cv_gcnv", cx - 40, gy + 46),
         ),
         edges=(
             Edge(
@@ -4704,7 +4989,7 @@ def _cc_data_paths() -> Diagram:
         ),
         nodes=(
             Node("aws_badge", "fsx_ontap", "", 215, 70),
-            Node("gcp_badge", "gcp_storage", "", 635, 70),
+            Node("gcp_badge", "gcp_storage", "", 615, 70),
             Node("gw_nfs", "gcp_compute", "cc_p_gce_w_nfs", 50, 192),
             Node("gw_smb", "gcp_compute", "cc_p_gce_w_smb", 50, 490),
             Node("s3u", "client", "cc_p_s3", 66, r1),
@@ -4715,7 +5000,7 @@ def _cc_data_paths() -> Diagram:
             Node("on", "disk", "cc_p_origin_ntfs", 446, r2),
             Node("cu", "disk", "cc_p_cache_nfs", 746, r1),
             Node("cn", "disk", "cc_p_cache_smb", 746, r2),
-            Node("reader", "gcp_compute", "cc_p_reader", 868, r2 - 16),
+            Node("reader", "gcp_compute", "cc_p_reader", 871, r2 - 16),
         ),
         edges=(
             Edge(
@@ -4817,7 +5102,7 @@ def _cc_smb_read_methods() -> Diagram:
             Frame("methods", "cc_s_methods", 30, 810, 900, 270),
         ),
         boxes=(
-            Box("open", "cc_s_open", 50, 475, 260, 125),
+            Box("open", "cc_s_open", 50, 475, 260, 108),
             Box("control", "cc_s_control", 50, 95, 260, 120),
             Box("m1", "cc_s_m1", 45, 885, 205, 180),
             Box("m2", "cc_s_m2", 260, 885, 205, 180),
@@ -4876,6 +5161,441 @@ def _cc_smb_read_methods() -> Diagram:
                 exit_at=(0.385, 1.0),
                 entry_at=(0.5, 0.0),
                 plain=True,
+            ),
+        ),
+    )
+
+
+def _kiro_series_connectivity() -> Diagram:
+    """Kiro surfaces and the four ways they reach FSx for ONTAP data.
+
+    Four horizontal lanes keep every edge on a single row. An earlier version stacked
+    shared targets in one column, and the exported image showed long edges crossing
+    unrelated boxes. Repetition is the cheaper fix: each lane repeats the small
+    target it needs instead of routing a line through another lane.
+    """
+    return Diagram(
+        name="kiro-series-connectivity",
+        diagram_id="kiro-series-connectivity",
+        width=900,
+        height=1040,
+        boxes=(
+            Box("lane1_mcp", "kiro_mcp", 350, 90, 200, 70),
+            Box("lane2_knowledge", "kiro_local_knowledge", 260, 300, 200, 70),
+            Box("lane2_mount", "kiro_mount", 520, 300, 180, 70),
+            Box("lane3_web", "kiro_web_box", 40, 510, 210, 70),
+            Box("lane3_mcp", "kiro_mcp", 350, 510, 200, 70),
+            Box("lane4_mcp", "kiro_mcp", 350, 720, 200, 70),
+            Box("powers", "kiro_powers_note", 40, 930, 800, 60),
+        ),
+        nodes=(
+            Node("lane1_user", "user", "kiro_user", 40, 100),
+            Node("lane1_clients", "client", "kiro_local_clients", 150, 100),
+            Node("lane1_s3ap", "s3_access_point", "kiro_s3ap", 615, 105),
+            Node("lane1_fsx", "fsx_ontap", "kiro_fsx", 780, 90),
+            Node("lane2_crew", "server", "kiro_crew", 45, 315),
+            Node("lane2_fsx", "fsx_ontap", "kiro_fsx", 780, 300),
+            Node("lane3_s3ap", "s3_access_point", "kiro_s3ap", 615, 525),
+            Node("lane3_fsx", "fsx_ontap", "kiro_fsx", 780, 510),
+            Node("lane4_crew", "server", "kiro_crew", 45, 735),
+            Node("lane4_bedrock", "bedrock", "kiro_bedrock", 615, 720),
+            Node("lane4_vector", "s3", "kiro_vector", 780, 735),
+        ),
+        edges=(
+            Edge("lane1_user_clients", "lane1_user", "lane1_clients", plain=True),
+            Edge(
+                "e_lane1_mcp",
+                "lane1_clients",
+                "lane1_mcp",
+                "kiro_mcp_call",
+                label_offset=(0, -28),
+            ),
+            Edge(
+                "lane1_s3",
+                "lane1_mcp",
+                "lane1_s3ap",
+                "kiro_s3_api",
+                both=True,
+                label_offset=(0, -28),
+            ),
+            Edge("lane1_attach", "lane1_s3ap", "lane1_fsx", plain=True),
+            Edge(
+                "lane2_folder",
+                "lane2_crew",
+                "lane2_knowledge",
+                "kiro_folder",
+                label_offset=(0, -55),
+            ),
+            Edge(
+                "lane2_index",
+                "lane2_knowledge",
+                "lane2_mount",
+                "kiro_local_index",
+                label_offset=(0, -55),
+            ),
+            Edge(
+                "e_lane2_mount",
+                "lane2_mount",
+                "lane2_fsx",
+                "kiro_nfs_smb",
+                both=True,
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -65),
+            ),
+            Edge(
+                "e_lane3_mcp",
+                "lane3_web",
+                "lane3_mcp",
+                "kiro_mcp_call",
+                label_offset=(0, -28),
+            ),
+            Edge(
+                "lane3_s3",
+                "lane3_mcp",
+                "lane3_s3ap",
+                "kiro_s3_api",
+                both=True,
+                label_offset=(0, -28),
+            ),
+            Edge("lane3_attach", "lane3_s3ap", "lane3_fsx", plain=True),
+            Edge(
+                "e_lane4_mcp",
+                "lane4_crew",
+                "lane4_mcp",
+                "kiro_mcp_call",
+                label_offset=(0, -28),
+            ),
+            Edge(
+                "lane4_retrieve",
+                "lane4_mcp",
+                "lane4_bedrock",
+                "kiro_retrieve",
+                both=True,
+                label_offset=(0, -55),
+            ),
+            Edge(
+                "lane4_index",
+                "lane4_bedrock",
+                "lane4_vector",
+                "kiro_retrieve",
+                both=True,
+                label_offset=(0, -28),
+            ),
+        ),
+    )
+
+
+def _kiro_shared_volume_source_of_truth() -> Diagram:
+    """One FSx for ONTAP volume used by an individual Kiro and a Shared Kiro Crew host.
+
+    Every edge advances right or down: the two work surfaces sit above the volume, and the AWS
+    services that read it through S3 Access Points sit to the right and below it. Both mounts
+    share one trunk at x=340, and the three consumers share one trunk at x=765.
+    """
+    return Diagram(
+        name="kiro-shared-volume-source-of-truth",
+        diagram_id="kiro-shared-volume-source-of-truth",
+        width=1000,
+        height=1190,
+        frames=(Frame("ssot", "kiro_ssot_frame", 390, 400, 220, 340, kind="dashed"),),
+        boxes=(
+            Box("protect", "kiro_protect", 410, 620, 180, 100),
+            Box("others", "kiro_other_services", 820, 780, 160, 100),
+        ),
+        notes=(Note("notes", "kiro_notes_ssot", 40, 780, 720, 380),),
+        nodes=(
+            Node("team", "users", "kiro_team", 20, 110),
+            Node("crew", "ec2", "kiro_shared_crew", 160, 90),
+            Node("user", "user", "kiro_user", 20, 300),
+            Node("ide", "client", "kiro_ide_cli", 160, 300),
+            Node("fsx", "fsx_ontap", "kiro_fsx", 460, 460),
+            Node("s3ap", "s3_access_point", "kiro_s3ap", 690, 476),
+            Node("bedrock", "bedrock", "kiro_bedrock", 850, 460),
+            Node("quick", "quick", "kiro_quick", 850, 620),
+        ),
+        edges=(
+            Edge("e_team", "team", "crew"),
+            Edge("e_user", "user", "ide", plain=True),
+            Edge(
+                "e_crew",
+                "crew",
+                "fsx",
+                "kiro_nfs_smb",
+                both=True,
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                points=((350, 130), (350, 500)),
+                label_at=-0.7,
+                label_offset=(-20, -28),
+            ),
+            Edge(
+                "e_ide",
+                "ide",
+                "fsx",
+                "kiro_nfs_smb",
+                both=True,
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                points=((350, 324), (350, 500)),
+                label_at=-0.7,
+                label_offset=(0, -28),
+            ),
+            Edge(
+                "e_s3",
+                "fsx",
+                "s3ap",
+                "kiro_s3_api",
+                both=True,
+                label_offset=(35, -28),
+            ),
+            Edge(
+                "e_bedrock",
+                "s3ap",
+                "bedrock",
+                "kiro_retrieve",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -28),
+            ),
+            Edge(
+                "e_quick",
+                "s3ap",
+                "quick",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                points=((805, 500), (805, 660)),
+            ),
+            Edge(
+                "e_others",
+                "s3ap",
+                "others",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                points=((805, 500), (805, 830)),
+            ),
+        ),
+    )
+
+
+def _kiro_remote_ssh_private_paths() -> Diagram:
+    """Remote SSH execution, private FSx for ONTAP access, and Kiro/Bedrock PrivateLink.
+
+    Each lane repeats the same EC2 host so a reader can follow one connection at a time. The
+    previous fan-out from one host made the Kiro API, Bedrock, NFS, and S3 edges cross each
+    other's labels; five short horizontal lanes leave room for 18px labels above the arrows.
+    """
+    return Diagram(
+        name="kiro-remote-ssh-private-paths",
+        diagram_id="kiro-remote-ssh-private-paths",
+        width=900,
+        height=1590,
+        frames=(
+            Frame("vpc", "kiro_vpc", 200, 120, 660, 1080, kind="cloud"),
+            Frame("subnet", "kiro_private_subnet", 210, 170, 640, 980),
+        ),
+        boxes=(),
+        notes=(Note("notes", "kiro_notes_private", 40, 1230, 820, 320),),
+        nodes=(
+            Node("remote", "client", "kiro_local_clients", 40, 260),
+            Node("ec2_ssh", "ec2", "kiro_ec2", 280, 250),
+            Node("ec2_nfs", "ec2", "kiro_ec2", 280, 390),
+            Node("fsx_nfs", "fsx_ontap", "kiro_fsx", 680, 390),
+            Node("ec2_s3", "ec2", "kiro_ec2", 280, 610),
+            Node("s3ap", "s3_access_point", "kiro_s3ap", 480, 620),
+            Node("fsx_s3", "fsx_ontap", "kiro_fsx", 700, 610),
+            Node("ec2_api", "ec2", "kiro_ec2", 280, 830),
+            Node("privatelink", "privatelink", "kiro_privatelink", 680, 830),
+            Node("ec2_bedrock", "ec2", "kiro_ec2", 280, 1010),
+            Node("bedrock", "bedrock", "kiro_bedrock_privatelink", 680, 1010),
+        ),
+        edges=(
+            Edge(
+                "e_ssh",
+                "remote",
+                "ec2_ssh",
+                "kiro_ssh",
+                label_offset=(170, -60),
+            ),
+            Edge(
+                "e_ec2_fsx",
+                "ec2_nfs",
+                "fsx_nfs",
+                "kiro_nfs_smb",
+                both=True,
+                label_offset=(0, -28),
+            ),
+            Edge(
+                "e_ec2_s3ap",
+                "ec2_s3",
+                "s3ap",
+                "kiro_s3_api",
+                both=True,
+                label_offset=(0, -28),
+            ),
+            Edge("e_s3ap_fsx", "s3ap", "fsx_s3", plain=True),
+            Edge(
+                "e_ec2_privatelink",
+                "ec2_api",
+                "privatelink",
+                "kiro_api_call",
+                label_offset=(0, -28),
+            ),
+            Edge(
+                "e_ec2_bedrock",
+                "ec2_bedrock",
+                "bedrock",
+                "kiro_bedrock_runtime",
+                label_offset=(0, -75),
+            ),
+        ),
+    )
+
+
+def _kiro_cloud_session_vpc() -> Diagram:
+    """Kiro Web/Mobile cloud sandbox reaching a customer VPC through a VPC connection."""
+    return Diagram(
+        name="kiro-cloud-session-vpc",
+        diagram_id="kiro-cloud-session-vpc",
+        width=920,
+        height=860,
+        frames=(
+            Frame("sandbox", "kiro_cloud_sandbox", 230, 60, 300, 240, kind="dashed"),
+            Frame("vpc", "kiro_vpc", 600, 40, 300, 700, kind="cloud"),
+            Frame("subnet", "kiro_private_subnet", 625, 120, 270, 560),
+        ),
+        boxes=(
+            Box("cloud_tools", "kiro_cloud_tools", 270, 160, 220, 70),
+            Box("vpc_connection", "kiro_vpc_connection", 635, 190, 190, 80),
+        ),
+        notes=(Note("notes", "kiro_notes_cloud", 40, 400, 420, 210),),
+        nodes=(
+            Node("user", "user", "kiro_user", 50, 100),
+            Node("fsx", "fsx_ontap", "kiro_fsx", 700, 390),
+            Node("s3ap", "s3_access_point", "kiro_s3ap", 790, 590),
+        ),
+        edges=(
+            Edge(
+                "e_user_cloud",
+                "user",
+                "sandbox",
+                "kiro_https",
+                label_offset=(-40, -75),
+            ),
+            Edge(
+                "e_tools_vpc",
+                "cloud_tools",
+                "vpc_connection",
+                "kiro_vpc_connection",
+                label_offset=(-120, 50),
+            ),
+            Edge(
+                "e_vpc_fsx",
+                "vpc_connection",
+                "fsx",
+                "kiro_nfs_smb",
+                both=True,
+                label_offset=(-200, 0),
+            ),
+            Edge(
+                "e_vpc_s3ap",
+                "vpc_connection",
+                "s3ap",
+                "kiro_s3_api",
+                both=True,
+                entry_at=(1.0, 0.5),
+                points=((880, 230), (880, 614)),
+                label_offset=(-200, -130),
+            ),
+            Edge("e_s3ap_fsx", "fsx", "s3ap", plain=True),
+        ),
+    )
+
+
+def _kiro_rag_sync_and_query() -> Diagram:
+    """Bedrock Knowledge Bases ingestion, live retrieval, and local Knowledge."""
+    return Diagram(
+        name="kiro-rag-sync-and-query",
+        diagram_id="kiro-rag-sync-and-query",
+        width=1000,
+        height=1230,
+        frames=(
+            Frame("ingest", "kiro_ingest_frame", 20, 30, 960, 300, kind="dashed"),
+            Frame("query", "kiro_query_frame", 20, 370, 960, 530, kind="dashed"),
+        ),
+        boxes=(Box("mcp", "kiro_mcp", 340, 510, 200, 80),),
+        notes=(Note("notes", "kiro_notes_rag", 40, 920, 430, 280),),
+        nodes=(
+            Node("ingest_fsx", "fsx_ontap", "kiro_fsx", 60, 120),
+            Node("ingest_s3ap", "s3_access_point", "kiro_s3ap", 305, 130),
+            Node("ingest_bedrock", "bedrock", "kiro_bedrock", 545, 120),
+            Node("ingest_vector", "s3", "kiro_vector", 800, 120),
+            Node("query_crew", "server", "kiro_crew", 55, 530),
+            Node("query_bedrock", "bedrock", "kiro_bedrock", 625, 510),
+            Node("query_vector", "s3", "kiro_vector", 825, 510),
+            Node("local_cli", "client", "kiro_local_clients", 75, 760),
+            Node("local_disk", "disk", "kiro_disk", 405, 760),
+            Node("local_fsx", "fsx_ontap", "kiro_fsx", 745, 750),
+        ),
+        edges=(
+            Edge(
+                "e_ingest_1",
+                "ingest_fsx",
+                "ingest_s3ap",
+                "kiro_s3_api",
+                label_offset=(0, -30),
+            ),
+            Edge(
+                "e_ingest_2",
+                "ingest_s3ap",
+                "ingest_bedrock",
+                "kiro_sync",
+                label_offset=(0, -30),
+            ),
+            Edge(
+                "e_ingest_3",
+                "ingest_bedrock",
+                "ingest_vector",
+                "kiro_local_index",
+                label_offset=(0, -30),
+            ),
+            Edge(
+                "e_query_mcp",
+                "query_crew",
+                "mcp",
+                "kiro_mcp_call",
+                label_offset=(0, -30),
+            ),
+            Edge(
+                "e_query_bedrock",
+                "mcp",
+                "query_bedrock",
+                "kiro_retrieve",
+                both=True,
+                label_offset=(0, -30),
+            ),
+            Edge(
+                "e_query_vector",
+                "query_bedrock",
+                "query_vector",
+                "kiro_retrieve",
+                both=True,
+                label_offset=(0, -30),
+            ),
+            Edge(
+                "e_local_index",
+                "local_cli",
+                "local_disk",
+                "kiro_local_index",
+                label_offset=(0, -30),
+            ),
+            Edge(
+                "e_local_folder",
+                "local_disk",
+                "local_fsx",
+                "kiro_folder",
+                both=True,
+                label_offset=(0, -35),
             ),
         ),
     )
@@ -5027,6 +5747,11 @@ DIAGRAMS = (
     _cc_peering_layers(),
     _cc_data_paths(),
     _cc_smb_read_methods(),
+    _kiro_series_connectivity(),
+    _kiro_shared_volume_source_of_truth(),
+    _kiro_remote_ssh_private_paths(),
+    _kiro_cloud_session_vpc(),
+    _kiro_rag_sync_and_query(),
     _aws_context_paths(),
 )
 
@@ -5310,7 +6035,16 @@ def render(
         )
 
     lines += ["      </root>", "    </mxGraphModel>", "  </diagram>", "</mxfile>", ""]
-    return "\n".join(lines)
+    xml = "\n".join(lines)
+    if diagram.name.startswith("kiro-"):
+        # The Kiro figures are read in the documentation column. Their lanes are spaced for an
+        # 18px body and a 20px frame title; the rest of the repository keeps the shared 16/18.
+        xml = re.sub(
+            r"fontSize=(\d+)",
+            lambda match: f"fontSize={int(match.group(1)) + 2}",
+            xml,
+        )
+    return xml
 
 
 # --- checking ------------------------------------------------------------------------------------

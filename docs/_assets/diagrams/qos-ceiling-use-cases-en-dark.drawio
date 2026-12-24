@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mxfile host="app.diagrams.net" modified="2026-08-28T00:00:00.000Z" agent="build_diagrams.py" version="24.0.0" type="device">
   <diagram id="qos-ceiling-use-cases-en-dark" name="qos-ceiling-use-cases-en-dark">
-    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="960" pageHeight="940" background="#232F3E" math="0" shadow="0">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="960" pageHeight="920" background="#232F3E" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -18,9 +18,13 @@
             <mxPoint as="offset" x="0" y="-8" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e4" value="throughput metrics" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#FFFFFF;strokeWidth=1;fontSize=16;fontColor=#FFFFFF;labelBackgroundColor=#232F3E;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" source="fsx" target="cloudwatch" parent="1">
-          <mxGeometry x="0.45" relative="1" as="geometry">
-            <mxPoint as="offset" x="0" y="0" />
+        <mxCell id="e4" value="throughput metrics" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;strokeColor=#FFFFFF;strokeWidth=1;fontSize=16;fontColor=#FFFFFF;labelBackgroundColor=#232F3E;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=1.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="fsx" target="cloudwatch" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" x="0" y="10" />
+            <Array as="points">
+              <mxPoint x="800" y="510" />
+              <mxPoint x="800" y="690" />
+            </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="aws_cloud" value="AWS Cloud" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=18;fontStyle=1;fontColor=#FFFFFF;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_aws_cloud;strokeColor=#FFFFFF;fillColor=none;verticalAlign=top;align=left;spacingLeft=30;spacingTop=4;dashed=0;labelBackgroundColor=#232F3E;" vertex="1" parent="1">

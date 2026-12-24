@@ -4,7 +4,7 @@
 
 ---
 
-AWS が提供するマネージド AI エージェント（AWS Ops Agent（旧称 AWS DevOps Agent）, AWS FinOps Agent, AWS Continuum for penetration testing（旧称 AWS Security Agent）, Amazon Quick, AWS Transform など）と、それらが Amazon FSx for NetApp ONTAP のデータを使うための連携基盤（Amazon Bedrock Knowledge Base など）を、FSx for ONTAP の設計・構築・運用に**どう使うか**を扱うジャンルです。エージェントごとに 1 サブディレクトリへ分岐し、そこに知見を貯めます。
+AWS のマネージド AI エージェント、Kiro などの開発・個人向けエージェント、Amazon FSx for NetApp ONTAP のデータを使うための連携基盤（Amazon Bedrock Knowledge Bases、MCP など）を、FSx for ONTAP の設計・構築・運用に**どう使うか**を扱うジャンルです。エージェントごとに 1 サブディレクトリへ分岐し、そこに知見を貯めます。Kiro シリーズは、サーフェスごとの実行場所と MCP／Knowledge の組み合わせを [Kiro シリーズの連携](kiro/README.md) にまとめます。
 
 **このジャンルが扱うのは「エージェントの適合判断と使い方」で、FSx for ONTAP そのものの技術知見ではありません。** ストレージ側の知見は [テーマ軸](../navigation.md#テーマ軸--domains) と [ライフサイクル軸](../navigation.md#ライフサイクル軸--playbooks) にあります。ここは、そのストレージ運用にエージェントを重ねるときの判断を書きます。
 
@@ -25,7 +25,7 @@ AWS が提供するマネージド AI エージェント（AWS Ops Agent（旧�
 
 ## 収録エージェント
 
-現時点で AWS が提供するマネージド AI エージェントを網羅した一覧です。AI Modernization Flow だけは aws-samples のサンプルで、マネージドサービスではありません。**提供状態は変わるので、各エージェントの状態は 2026-09 時点の公式ドキュメント調査に基づきます。** AWS Security Agent の行だけは、機能ごとに状態が分かれたため 2026-11-04 に再確認し、2026-12-01 の告知を追記しました。本番採用前に最新の提供状態を確認してください。
+現時点で確認した AWS のマネージド AI エージェントを中心に、Kiro などの開発・個人向けエージェントと連携基盤を並べます。AI Modernization Flow だけは aws-samples のサンプルで、マネージドサービスではありません。**提供状態は変わるので、各行の調査日と出典を確認してください。** AWS Security Agent の行は機能ごとに状態が分かれたため 2026-11-04 に再確認し、2026-12-01 の告知を追記しました。Kiro シリーズのサーフェス別の版と条件は 2026-12-19 に確認し、[対応状況](kiro/current-status.md)へ分けました。
 
 読み方は 2 つの軸で決めます。「そのエージェントが何をするか（役割）」と、「FSx for ONTAP がそのエージェントにどう関わるか（関わり方）」です。役割は AWS 全体に対するもので、関わり方は FSx for ONTAP との接点の種類を表します。
 
@@ -33,23 +33,24 @@ AWS が提供するマネージド AI エージェント（AWS Ops Agent（旧�
 |---|---|---|---|---|
 | AWS Ops Agent（旧称 AWS DevOps Agent） | 本番運用のインシデントを調査・予防する | **監視対象**（CloudWatch メトリクス経由。ONTAP REST は MCP を自作） | GA | [AWS Ops Agent（旧称 AWS DevOps Agent）を FSx for ONTAP 運用に使う](devops-agent/README.md) |
 | AWS FinOps Agent | コストの異常を調査し、最適化の余地を示す | **コスト対象**（Cost Explorer などの課金データ経由） | Public Preview | [AWS FinOps Agent を FSx for ONTAP のコスト運用に使う](finops-agent/README.md) |
-| Amazon Quick | ファイルを使う AI アシスタント・レポートを生成する | **データソース**（S3 Access Points 経由でナレッジベース化） | GA | [Amazon Quick を FSx for ONTAP のデータソースにする](quick/README.md) |
+| AWS Quick | ファイルを使う AI アシスタント・レポートを生成する | **データソース**（S3 Access Points 経由でナレッジベース化） | GA | [AWS Quick を FSx for ONTAP のデータソースにする](quick/README.md) |
 | Amazon Bedrock Knowledge Base | RAG・生成 AI にナレッジを供給する | **データソース**（S3 Access Points 経由。実装で検証済み） | GA | [Bedrock Knowledge Base のデータソースに FSx for ONTAP を使う](bedrock-knowledge-base/README.md) |
 | AWS Continuum for penetration testing（旧称 AWS Security Agent） | アプリのセキュリティを検証する（Continuum の一部） | **アプリ経由**（FSx for ONTAP を使うアプリのコードのみ。管理面は見ない） | 機能ごとに異なる（2026-11-04 確認、2026-12-01 の告知を追記）。侵入テスト: GA / コード脆弱性: GA（2026-10-22〜） / 継続的な侵入テストと脅威モデリング: GA（2026-12-01 告知、15 リージョン） / コードスキャンと設計レビュー: 2026-11-04 時点で Preview、2026-12-01 の告知には記載なし | [AWS Continuum for penetration testing（旧称 AWS Security Agent）はアプリを検証し、FSx for ONTAP の設定は検証しない](security-agent/README.md) |
 | AWS Transform | コード・ワークロードを移行・変換する | **移行先**（移行先ストレージに FSx for ONTAP を選択可） | GA | [移行の項へ](#aws-transform-の既存ページへの集約) |
 | AI Modernization Flow（以降 AIMF） | AI エージェントに決められた段階でアプリケーションコードを移行させるワークフロー | **アプリ移行の相棒**（マネージド AWS エージェントではなく、アプリのコードを移すワークフロー。データ側をこのリポジトリが受け持つ） | サンプル（aws-samples、2026-10 確認） | [AI Modernization Flow はアプリ側を移し、このリポジトリがデータ側を受け持つ](ai-modernization-flow/README.md) |
 | Amazon Bedrock Managed Agents (OpenAI) | OpenAI harness ベースのエージェント runtime | 直接の接点は薄い（AgentCore 上の runtime） | Limited Preview | _対象外_ |
-| Kiro | 仕様駆動のソフトウェア開発エージェント | 直接の接点は薄い（現時点でデータソース連携なし） | GA | _対象外_ |
+| Kiro シリーズ（IDE / CLI / Web / Mobile / Crew） | ソフトウェア開発エージェントと個人向けエージェント | **MCP / Knowledge**（NFS／SMB、S3 Access Points、ONTAP REST、Bedrock Knowledge Base） | サーフェスごとに異なる（2026-12-19 確認） | [Kiro シリーズから FSx for ONTAP のデータを使う](kiro/README.md) |
 
-**「関わり方」の 5 類型**:
+**「関わり方」の 6 類型**:
 
 - **監視対象** — エージェントが FSx for ONTAP の稼働・コストを外から観測する。FSx for ONTAP はエージェントの調査対象で、データソースではない
 - **データソース** — FSx for ONTAP 上のファイルをエージェントが読み、ナレッジベースにする。S3 Access Points 経由で成立する
+- **MCP / Knowledge** — エージェントが、ファイル、S3 Access Points、ONTAP REST API、ローカル／Bedrock の索引をツールとして呼ぶ。Kiro シリーズが該当する
 - **アプリ経由** — FSx for ONTAP を使うアプリのコードや設計だけが対象で、ストレージ管理面には届かない
 - **移行先** — 移行の宛先として FSx for ONTAP を選ぶ。運用に重ねる対象ではない
 - **アプリ移行の相棒** — マネージドな AWS エージェントではなく、アプリのコードを移すワークフロー。アプリ側を相棒が移し、そのデータを FSx for ONTAP でどう扱うかをこのリポジトリが受け持つ。AIMF が該当する
 
-AI Modernization Flow（AIMF）は上の 4 類型のどれにもきれいに当てはまりません。AWS Transform は「移行先」ですが、AIMF が移すのはアプリケーションの**コード**で、FSx for ONTAP はそのデータ側の相手方です。しかも AIMF はマネージドな AWS エージェントではなく、Kiro / Claude Code を実行基盤にする MIT-0 のワークフローです。そのため、既存の 4 類型とは別の関係として「アプリ移行の相棒」を 1 つ加え、AIMF をそこに置きます。詳細は [AIMF の位置づけページ](ai-modernization-flow/README.md)にあります。
+AI Modernization Flow（AIMF）は、既存の 5 類型のどれにもきれいに当てはまりません。AWS Transform は「移行先」ですが、AIMF が移すのはアプリケーションの**コード**で、FSx for ONTAP はそのデータ側の相手方です。しかも AIMF はマネージドな AWS エージェントではなく、Kiro / Claude Code を実行基盤にする MIT-0 のワークフローです。そのため、既存の 5 類型とは別の関係として「アプリ移行の相棒」を 1 つ加え、AIMF をそこに置きます。詳細は [AIMF の位置づけページ](ai-modernization-flow/README.md)にあります。
 
 **収録欄の表記**:
 
@@ -57,7 +58,7 @@ AI Modernization Flow（AIMF）は上の 4 類型のどれにもきれいに当�
 - `_対象外_` — 存在は記録するが、現時点では FSx for ONTAP との接点が薄く、深掘りページを設けない
 - 「移行の項へ」— このジャンル内に新規ページを作らず、既存の移行ドキュメントへ繋ぐ（後述）
 
-**エージェントの基盤系（Amazon Bedrock AgentCore, AWS Context, AWS Agent Registry など）は、この表に含めていません。** これらは「エージェントを作る・支える・統治する」基盤で、FSx for ONTAP 運用に重ねる対象ではないためです。エージェントを自作して FSx for ONTAP を扱わせるときの基盤として関わりますが、その観点は各エージェントのページ側で必要に応じて触れます。
+**エージェントの基盤系は、データ経路に直接関わる Bedrock Knowledge Bases と、AgentCore・AWS Context・AWS Agent Registry などの実行・統治基盤に分けて扱います。** Bedrock Knowledge Bases はデータソースとして上の表に残し、実行・統治基盤は独立した表や個別ページで扱います。Kiro Crew はクライアントと実行基盤の両面を持つため、Kiro シリーズのページで実行場所と Knowledge を分けて扱います。
 
 ---
 
@@ -69,8 +70,9 @@ AI Modernization Flow（AIMF）は上の 4 類型のどれにもきれいに当�
 |---|---|---|
 | **本番稼働中で、インシデント対応を速くしたい** | [AWS Ops Agent（旧称 AWS DevOps Agent）](devops-agent/README.md) | インシデント検知・原因分析・予防が用途。CloudWatch アラームを起点に動く |
 | **コストの異常を追い、最適化したい** | [AWS FinOps Agent](finops-agent/README.md) | コストの継続監視と異常調査が用途 |
-| **FSx for ONTAP 上のファイルをレポート・分析に使いたい** | [Amazon Quick](quick/README.md) | S3 Access Points 経由でファイルをナレッジベース化できる |
-| **FSx for ONTAP 上のファイルを RAG・生成 AI のナレッジにしたい** | [Amazon Bedrock Knowledge Base](bedrock-knowledge-base/README.md) | S3 Access Points 経由でデータソースにできる。実装で検証済み |
+| **FSx for ONTAP 上のファイルをレポート・分析に使いたい** | [AWS Quick](quick/README.md) | S3 Access Points 経由でファイルをナレッジベース化できる |
+| **FSx for ONTAP 上のファイルを RAG・生成 AI のナレッジにしたい** | [Amazon Bedrock Knowledge Bases](bedrock-knowledge-base/README.md) | S3 Access Points 経由でデータソースにできる。実装で検証済み |
+| **Kiro IDE／CLI／Web／Crew からファイルや RAG を使いたい** | [Kiro シリーズ](kiro/README.md) | 実行場所ごとに、ファイルマウント、MCP、ローカル Knowledge、Bedrock Knowledge Base を選ぶ |
 | **VMware / サーバーを移行し、移行先を FSx for ONTAP にしたい** | [移行ドキュメント](#aws-transform-の既存ページへの集約) | 移行の知見は既存ページにある |
 | **アプリのセキュリティを継続検証したい** | [AWS Continuum for penetration testing（旧称 AWS Security Agent）](security-agent/README.md) | オンデマンド侵入テストが用途。ストレージの設定は検証しない |
 | **アプリのコードを規律あるワークフローで移行し、データは FSx for ONTAP に置いたままにしたい** | [AI Modernization Flow](ai-modernization-flow/README.md) | アプリ側を AIMF が移し、データ / ストレージ側をこのリポジトリが受け持つ分担 |
@@ -97,7 +99,7 @@ AWS Transform と FSx for ONTAP の関係（移行先ストレージ種別とし
 1. `docs/ja/ai-agents/<agent-slug>/README.md` を作る（`devops-agent/` を雛形にする）
 2. H1 の直下に一言サマリ（何をするエージェントで、FSx for ONTAP とどう関わるか）を 1 行置く
 3. ページ冒頭に「仕様は出典付き / 適合判断は未検証」の但し書きを置く
-4. 上の「収録エージェント」表の `_未追加_` を実リンクに置き換え、「関わり方」を 4 類型のどれかで書く
+4. 上の「収録エージェント」表の `_未追加_` を実リンクに置き換え、「関わり方」を 6 類型のどれかで書く。提供状態と版は、変動が速い場合は `current-status.md` に分ける
 5. **未検証の数値（しきい値・上限・価格）を焼き込まない。** 出典が付けられない数値は「どの指標を見るか」の観点に留める
 6. 命名規約（初出は Amazon FSx for NetApp ONTAP、以降 FSx for ONTAP）を守る
 7. `make audit` `make links` `make lint` を通す

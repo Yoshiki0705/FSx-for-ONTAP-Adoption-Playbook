@@ -29,6 +29,7 @@ FSx-for-ONTAP-Agentic-Access-Aware-RAG	benchmarks/results/baseline-estimates.md	
 FSx-for-ONTAP-Agentic-Access-Aware-RAG	docker/nextjs/src/lib/agentcore/episodic-memory.ts	retraction	export async function deleteEpisode(
 FSx-for-ONTAP-Agentic-Access-Aware-RAG	docs/en/managed-kb-migration-evaluation.md	retraction	explicitly managing where vector data is stored
 FSx-for-ONTAP-Agentic-Access-Aware-RAG	docs/fsxn-sizing-and-performance.md	retraction	Permission-aware RAG システムにおける FSx for ONTAP の性能・容量設計指針を提供します
+FSx-for-ONTAP-Agentic-Access-Aware-RAG	docs/mcp-external-tool-selection.md	retraction	「読み取りだけのツール」でも、検索語や URL といった引数は社外へ出ます
 FSx-for-ONTAP-Agentic-Access-Aware-RAG	llms.txt	retraction	matched against the user's SID / UID / GID **at query time**
 FSx-for-ONTAP-App-Modernization-Patterns	docs/en/environment.md	retraction	at the domain root
 FSx-for-ONTAP-App-Modernization-Patterns	docs/en/stage-0-smb-ntfs.md	retraction	fields=discovered_servers
@@ -147,6 +148,7 @@ FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-0
 FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-21-cross-cloud-copy-and-incomplete-upload-cleanup.md	retraction	データは Cloud Storage からクライアントを通ってアクセスポイントへ送られ、S3 のバケットは経由していません。
 FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	benchmarks/records/2026-12-21-cross-cloud-copy-and-incomplete-upload-cleanup.md	retraction	指定した時間より前に始まったアップロードを一覧し、
 FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	docs/server-side-copy.md	reread	5 GB を超えるオブジェクトは未対応と書く
+FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns	patterns/mcp/claude-desktop/README.md	retraction	設定ファイルの場所と書式だけを公式ドキュメントで確認しています
 FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	docs/agent/evidence-ledger.json	retraction	AWS HealthOmics provides no documented mechanism to mount
 FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	docs/agent/evidence-ledger.json	retraction	AWS HealthOmics run inputs and outputs must be Amazon S3 URIs
 FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns	docs/agent/pitfalls-volume-lifecycle.md	retraction	削除済みクローンがキューにある限り、親から見ればクローンは存在する。

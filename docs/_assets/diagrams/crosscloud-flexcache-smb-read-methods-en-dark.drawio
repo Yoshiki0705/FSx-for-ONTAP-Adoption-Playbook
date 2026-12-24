@@ -53,7 +53,7 @@
           <mxGeometry x="30" y="810" width="900" height="270" as="geometry" />
         </mxCell>
         <mxCell id="open" value="&lt;b&gt;Cause: the cifs.ko&lt;br&gt;client side&lt;/b&gt;&lt;br&gt;Kernel dentry revalidation:&lt;br&gt;a name that does not exist&lt;br&gt;is fixed at 1 second" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFFFFF;fillColor=none;fontColor=#FFFFFF;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
-          <mxGeometry x="50" y="475" width="260" height="125" as="geometry" />
+          <mxGeometry x="50" y="475" width="260" height="108" as="geometry" />
         </mxCell>
         <mxCell id="control" value="&lt;b&gt;Control: no Cache involved&lt;/b&gt;&lt;br&gt;Waiting on the Origin SMB&lt;br&gt;by opening a name that does&lt;br&gt;not exist yet: p50 532 ms&lt;br&gt;(range 17 to 998 ms)" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFFFFF;fillColor=none;fontColor=#FFFFFF;fontSize=16;verticalAlign=middle;align=center;" vertex="1" parent="1">
           <mxGeometry x="50" y="95" width="260" height="120" as="geometry" />

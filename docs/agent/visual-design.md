@@ -62,6 +62,7 @@ def ratio(a, b):
 | グラデーション、影を使わない | 生成器が `gradientColor=none` と `shadow="0"` を出力する。`make diagrams-check` が手編集を検出する |
 | 文字の大きさの下限 | `make diagram-fonts` |
 | 矢印は右か下へ進む | `make diagram-flow` |
+| 文字・アイコン・矢印の重なり | `make diagram-overlaps` |
 
 `make diagrams-check` はアイコンパッケージが要るので `make all` には入っていません。
 2026-11-10 に、`docs/_assets/` の draw.io 40 本と SVG 40 本を走査しました。

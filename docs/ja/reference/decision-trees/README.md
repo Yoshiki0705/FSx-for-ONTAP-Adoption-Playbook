@@ -31,6 +31,7 @@ Rendered as mermaid `graph TD`, with a table below giving the reasoning for each
 | [ウイルス対策の適用範囲をどこまでにするか](vscan-antivirus-scope.md) | AD 参加の有無・対象プロトコル・共有の設定・スキャン不能時の扱いで構成が先に決まる順序をたどる。**終端にベンダー名は現れません** / Following the order in which AD membership, protocol, share settings, and the behaviour when scanning is unavailable settle the configuration. **No terminal names a vendor**。**英語版あり / [English version](../../../en/reference/decision-trees/vscan-antivirus-scope.md)** |
 | [手元のスループット値は何を測ったのかを判定する](measured-throughput-triage.md) | 4 か所ある上限のどこに当たっているかを切り分ける。**当たっている場所によって打つ手が正反対になります** / Isolating which of four ceilings a disappointing throughput figure actually hit, because the remedy for one is a no-op for the others |
 | [AI・HPC ワークロードのデータ層に FSx for ONTAP を経由させるかを決める](ai-workload-data-layer.md) | 業種ではなくワークロードの形（S3 で足りるか・POSIX か・複数ホスト同時か・ONTAP 資産の持ち込み・RAG ソース）で分岐する。**経由させない終端が 2 つあります** / Branching on workload shape rather than industry. **Two terminals do not route through FSx for ONTAP** |
+| [AI エージェントのデータアクセスは製品名より先に実行場所・閉域範囲・認可単位で決まる](ai-agent-service-data-access.md) | Kiro、Quick、Bedrock Knowledge Bases、AgentCore、他社 MCP クライアントを、実行場所・接続方式・閉域範囲・認可単位で選ぶ。**製品と提供状態は別の対応表で更新する** / Choosing an AI service by runtime, access method, private scope, and authorization unit rather than by product name. **Volatile product status stays in a separate table** |
 
 ---
 

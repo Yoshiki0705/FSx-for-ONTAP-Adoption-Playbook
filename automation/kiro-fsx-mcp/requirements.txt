@@ -1,0 +1,3 @@
+# Runtime dependency for the example MCP server. Exact-pinned so a reader runs the
+# same SDK line that the verification record names.
+boto3==1.42.97
