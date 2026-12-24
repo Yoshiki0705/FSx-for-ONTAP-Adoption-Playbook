@@ -1,0 +1,362 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  fsxval-01-network. VPC, subnets, NAT, security groups, instance role, artifact bucket and the
+  generated passwords for the FSx for ONTAP / FSx for Windows validation. Everything carries the
+  tag Project=fsxn-vdi-validation so the teardown can be scoped to it.
+
+Parameters:
+  Prefix:
+    Type: String
+    Default: fsxval
+    AllowedPattern: '^[a-z][a-z0-9-]{1,15}$'
+    Description: >-
+      Prefix for resource names, export names, secret names and the IAM path. Change it to run a
+      second copy of the environment in the same account and Region.
+  VpcCidr:
+    Type: String
+    Description: VPC CIDR. Set VPC_CIDR in config/env; deploy.sh passes it (an example is in config/env.example).
+  PublicSubnetCidr:
+    Type: String
+    Description: Public subnet CIDR inside VpcCidr (PUBLIC_SUBNET_CIDR in config/env).
+  PrivateSubnetACidr:
+    Type: String
+    Description: Private subnet CIDR in the first AZ, inside VpcCidr (PRIVATE_SUBNET_A_CIDR in config/env).
+  PrivateSubnetCCidr:
+    Type: String
+    Description: Private subnet CIDR in the second AZ, inside VpcCidr (PRIVATE_SUBNET_C_CIDR in config/env).
+  AzA:
+    Type: String
+    Default: ap-northeast-1a
+  AzC:
+    Type: String
+    Default: ap-northeast-1c
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: !Ref VpcCidr
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - { Key: Name, Value: !Sub "${Prefix}-vpc" }
+
+  Igw:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - { Key: Name, Value: !Sub "${Prefix}-igw" }
+
+  IgwAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref Igw
+
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: !Ref PublicSubnetCidr
+      AvailabilityZone: !Ref AzA
+      MapPublicIpOnLaunch: false
+      Tags:
+        - { Key: Name, Value: !Sub "${Prefix}-public-a" }
+
+  PrivateSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: !Ref PrivateSubnetACidr
+      AvailabilityZone: !Ref AzA
+      Tags:
+        - { Key: Name, Value: !Sub "${Prefix}-private-a" }
+
+  PrivateSubnetC:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: !Ref PrivateSubnetCCidr
+      AvailabilityZone: !Ref AzC
+      Tags:
+        - { Key: Name, Value: !Sub "${Prefix}-private-c" }
+
+  NatEip:
+    Type: AWS::EC2::EIP
+    DependsOn: IgwAttachment
+    Properties:
+      Domain: vpc
+      Tags:
+        - { Key: Name, Value: !Sub "${Prefix}-nat-eip" }
+
+  Nat:
+    Type: AWS::EC2::NatGateway
+    Properties:
+      AllocationId: !GetAtt NatEip.AllocationId
+      SubnetId: !Ref PublicSubnet
+      Tags:
+        - { Key: Name, Value: !Sub "${Prefix}-nat" }
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags:
+        - { Key: Name, Value: !Sub "${Prefix}-public-rt" }
+
+  PublicDefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: IgwAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref Igw
+
+  PublicRtAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnet
+      RouteTableId: !Ref PublicRouteTable
+
+  # One route table for both private subnets. FSx for ONTAP Multi-AZ (first generation) places its
+  # floating endpoint IP addresses in this route table, and the table is passed to the file system.
+  PrivateRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags:
+        - { Key: Name, Value: !Sub "${Prefix}-private-rt" }
+        - { Key: AmazonFSx, Value: ManagedByAmazonFSx }
+
+  PrivateDefaultRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref Nat
+
+  PrivateRtAssocA:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PrivateSubnetA
+      RouteTableId: !Ref PrivateRouteTable
+
+  PrivateRtAssocC:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PrivateSubnetC
+      RouteTableId: !Ref PrivateRouteTable
+
+  S3Endpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !Ref Vpc
+      ServiceName: !Sub com.amazonaws.${AWS::Region}.s3
+      VpcEndpointType: Gateway
+      RouteTableIds:
+        - !Ref PrivateRouteTable
+
+  # Security groups. The validation VPC is isolated and holds no data other than synthetic data,
+  # so the file system group accepts all traffic from the client and management groups and from itself.
+  ClientSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Session hosts, DFS namespace servers and load clients
+      VpcId: !Ref Vpc
+      Tags:
+        - { Key: Name, Value: !Sub "${Prefix}-client-sg" }
+
+  MgmtSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Management host
+      VpcId: !Ref Vpc
+      Tags:
+        - { Key: Name, Value: !Sub "${Prefix}-mgmt-sg" }
+
+  FsxSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: FSx for ONTAP and FSx for Windows File Server
+      VpcId: !Ref Vpc
+      Tags:
+        - { Key: Name, Value: !Sub "${Prefix}-fsx-sg" }
+
+  FsxFromClient:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref FsxSg
+      IpProtocol: "-1"
+      SourceSecurityGroupId: !Ref ClientSg
+      Description: Clients to the file systems
+
+  FsxFromMgmt:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref FsxSg
+      IpProtocol: "-1"
+      SourceSecurityGroupId: !Ref MgmtSg
+      Description: Management host to the file systems
+
+  FsxFromSelf:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref FsxSg
+      IpProtocol: "-1"
+      SourceSecurityGroupId: !Ref FsxSg
+      Description: File systems to themselves (HA pair, replication)
+
+  ClientFromClient:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref ClientSg
+      IpProtocol: "-1"
+      SourceSecurityGroupId: !Ref ClientSg
+      Description: Between clients (DFS, load coordination)
+
+  ClientFromMgmt:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref ClientSg
+      IpProtocol: "-1"
+      SourceSecurityGroupId: !Ref MgmtSg
+      Description: Management host to clients
+
+  MgmtFromClient:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref MgmtSg
+      IpProtocol: "-1"
+      SourceSecurityGroupId: !Ref ClientSg
+      Description: Clients to management host
+
+  # Instance role. Access to the instances is through Session Manager only; no inbound rule from
+  # the internet exists.
+  InstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Path: !Sub /${Prefix}/
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+        - arn:aws:iam::aws:policy/AmazonSSMDirectoryServiceAccess
+        - arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy
+      Policies:
+        - PolicyName: !Sub ${Prefix}-instance-access
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReadValidationSecrets
+                Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Sub arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${Prefix}/*
+              - Sid: ArtifactBucket
+                Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:ListBucket]
+                Resource:
+                  - !GetAtt ArtifactBucket.Arn
+                  - !Sub ${ArtifactBucket.Arn}/*
+              - Sid: DescribeFsxAndMetrics
+                Effect: Allow
+                Action:
+                  - fsx:Describe*
+                  - fsx:ListTagsForResource
+                  - cloudwatch:GetMetricData
+                  - cloudwatch:GetMetricStatistics
+                  - cloudwatch:ListMetrics
+                Resource: "*"
+
+  InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Path: !Sub /${Prefix}/
+      Roles:
+        - !Ref InstanceRole
+
+  ArtifactBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub ${Prefix}-artifacts-${AWS::AccountId}-${AWS::Region}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+
+  # Generated passwords. The characters excluded here are the ones that break ONTAP REST calls,
+  # PowerShell quoting or the Directory Service password rules.
+  DirectoryAdminSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub ${Prefix}/directory-admin
+      Description: Admin password of the validation AWS Managed Microsoft AD
+      GenerateSecretString:
+        SecretStringTemplate: '{"username":"Admin"}'
+        GenerateStringKey: password
+        PasswordLength: 24
+        ExcludeCharacters: "\"'`$%&;|<>*?!()@/\\{}[]~^,:=+ "
+        RequireEachIncludedType: true
+
+  FsxAdminSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub ${Prefix}/fsxadmin
+      Description: fsxadmin password of the validation FSx for ONTAP file system
+      GenerateSecretString:
+        SecretStringTemplate: '{"username":"fsxadmin"}'
+        GenerateStringKey: password
+        PasswordLength: 24
+        ExcludeCharacters: "\"'`$%&;|<>*?!()@/\\{}[]~^,:=+ "
+        RequireEachIncludedType: true
+
+Outputs:
+  VpcId:
+    Value: !Ref Vpc
+    Export: { Name: !Sub "${Prefix}-VpcId" }
+  VpcCidr:
+    Value: !Ref VpcCidr
+    Export: { Name: !Sub "${Prefix}-VpcCidr" }
+  PrivateSubnetAId:
+    Value: !Ref PrivateSubnetA
+    Export: { Name: !Sub "${Prefix}-PrivateSubnetAId" }
+  PrivateSubnetCId:
+    Value: !Ref PrivateSubnetC
+    Export: { Name: !Sub "${Prefix}-PrivateSubnetCId" }
+  PublicSubnetId:
+    Value: !Ref PublicSubnet
+    Export: { Name: !Sub "${Prefix}-PublicSubnetId" }
+  PrivateRouteTableId:
+    Value: !Ref PrivateRouteTable
+    Export: { Name: !Sub "${Prefix}-PrivateRouteTableId" }
+  ClientSgId:
+    Value: !Ref ClientSg
+    Export: { Name: !Sub "${Prefix}-ClientSgId" }
+  MgmtSgId:
+    Value: !Ref MgmtSg
+    Export: { Name: !Sub "${Prefix}-MgmtSgId" }
+  FsxSgId:
+    Value: !Ref FsxSg
+    Export: { Name: !Sub "${Prefix}-FsxSgId" }
+  InstanceProfileName:
+    Value: !Ref InstanceProfile
+    Export: { Name: !Sub "${Prefix}-InstanceProfileName" }
+  InstanceRoleName:
+    Value: !Ref InstanceRole
+    Export: { Name: !Sub "${Prefix}-InstanceRoleName" }
+  ArtifactBucketName:
+    Value: !Ref ArtifactBucket
+    Export: { Name: !Sub "${Prefix}-ArtifactBucketName" }
+  DirectoryAdminSecretArn:
+    Value: !Ref DirectoryAdminSecret
+    Export: { Name: !Sub "${Prefix}-DirectoryAdminSecretArn" }
+  FsxAdminSecretArn:
+    Value: !Ref FsxAdminSecret
+    Export: { Name: !Sub "${Prefix}-FsxAdminSecretArn" }
