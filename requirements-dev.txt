@@ -21,7 +21,6 @@ cfn-lint==1.61.0
 # added. It is a wrapper: it needs a PowerShell host on PATH, which GitHub-hosted runners already
 # have and macOS does not. `make powershell` says how to install one and fails rather than skipping.
 py-psscriptanalyzer==0.3.1
-python-gnupg==0.4.3
 # Not installable via pip — install separately, see CONTRIBUTING.md:
 #   markdownlint-cli2   npm install -g markdownlint-cli2@0.22.1
 #   gitleaks            brew install gitleaks
