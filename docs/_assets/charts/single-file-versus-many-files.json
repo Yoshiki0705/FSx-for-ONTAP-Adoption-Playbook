@@ -1,63 +1,63 @@
 {
- "id": "single-file-versus-many-files",
- "type": "hbar",
- "docs": [
-  "docs/ja/domains/performance/notes/single-file-io-depends-on-file-count-and-prior-caching.md"
- ],
- "title": {
-  "ja": "1 つのファイルでは FSx for ONTAP が約 84 倍、80 ファイルでは約 1.5 倍で、上限に達する場所が入れ替わる",
-  "en": "On one file FSx for ONTAP is about 84 times higher, on 80 files about 1.5 times, and the limit moves"
- },
- "unit": {
-  "ja": "8 KiB ランダムの IOPS（3 回の平均、書き込みスルー）",
-  "en": "8 KiB random IOPS (mean of 3 runs, write-through)"
- },
- "categories": [
-  {
-   "ja": "1 ファイル、キュー深度 32",
-   "en": "One file, queue depth 32"
+  "id": "single-file-versus-many-files",
+  "type": "hbar",
+  "docs": [
+    "docs/ja/domains/performance/notes/single-file-io-depends-on-file-count-and-prior-caching.md"
+  ],
+  "title": {
+    "ja": "1 つのファイルでは FSx for ONTAP が約 84 倍、80 ファイルでは約 1.5 倍で、上限に達する場所が入れ替わる",
+    "en": "On one file FSx for ONTAP is about 84 times higher, on 80 files about 1.5 times, and the limit moves"
   },
-  {
-   "ja": "80 ファイル、各 1 プロセス",
-   "en": "80 files, one process each"
-  }
- ],
- "series": [
-  {
-   "name": {
-    "ja": "FSx for ONTAP",
-    "en": "FSx for ONTAP"
-   },
-   "values": [
-    77912,
-    4636
-   ],
-   "text": [
-    "77,912",
-    "4,636"
-   ]
+  "unit": {
+    "ja": "8 KiB ランダムの IOPS（3 回の平均、書き込みスルー）",
+    "en": "8 KiB random IOPS (mean of 3 runs, write-through)"
   },
-  {
-   "name": {
-    "ja": "FSx for Windows",
-    "en": "FSx for Windows"
-   },
-   "values": [
-    924,
-    3093
-   ],
-   "text": [
-    "924",
-    "3,093"
-   ]
+  "categories": [
+    {
+      "ja": "1 ファイル、キュー深度 32",
+      "en": "One file, queue depth 32"
+    },
+    {
+      "ja": "80 ファイル、各 1 プロセス",
+      "en": "80 files, one process each"
+    }
+  ],
+  "series": [
+    {
+      "name": {
+        "ja": "FSx for ONTAP",
+        "en": "FSx for ONTAP"
+      },
+      "values": [
+        77912,
+        4636
+      ],
+      "text": [
+        "77,912",
+        "4,636"
+      ]
+    },
+    {
+      "name": {
+        "ja": "FSx for Windows",
+        "en": "FSx for Windows"
+      },
+      "values": [
+        924,
+        3093
+      ],
+      "text": [
+        "924",
+        "3,093"
+      ]
+    }
+  ],
+  "caption": {
+    "ja": "構成: FSx for ONTAP は第 1 世代 Multi-AZ、SSD 1,024 GiB、階層化ポリシー None。FSx for Windows は Multi-AZ、SSD 1,024 GiB。両方 512 MBps、2026-12-12〜13、各 300 秒、交互の順序で 3 回の平均、書き込みスルー。 倍率は 77,912 ÷ 924 と 4,636 ÷ 3,093 の計算値。",
+    "en": "Setup: FSx for ONTAP is first generation Multi-AZ, SSD 1,024 GiB, tiering policy None. FSx for Windows is Multi-AZ, SSD 1,024 GiB. Both 512 MBps, 2026-12-12 to 13, 300 seconds each, mean of 3 runs in alternating order, write-through. The ratios are 77,912 / 924 and 4,636 / 3,093."
+  },
+  "alt": {
+    "ja": "1 ファイルでは FSx for ONTAP が 77,912、FSx for Windows が 924。80 ファイルでは 4,636 と 3,093。",
+    "en": "On one file FSx for ONTAP reaches 77,912 IOPS and FSx for Windows 924. On 80 files they reach 4,636 and 3,093."
   }
- ],
- "caption": {
-  "ja": "倍率は 77,912 ÷ 924 と 4,636 ÷ 3,093 の計算値。",
-  "en": "The ratios are 77,912 / 924 and 4,636 / 3,093."
- },
- "alt": {
-  "ja": "1 ファイルでは FSx for ONTAP が 77,912、FSx for Windows が 924。80 ファイルでは 4,636 と 3,093。",
-  "en": "On one file FSx for ONTAP reaches 77,912 IOPS and FSx for Windows 924. On 80 files they reach 4,636 and 3,093."
- }
 }

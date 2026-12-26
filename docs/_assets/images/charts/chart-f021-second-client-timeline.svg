@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="476" viewBox="0 0 880 476" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="496" viewBox="0 0 880 496" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
 <title id="t">1 台目が書き込みキャッシュを通して書いている間、何もしていない 2 台目の IOPS も下がり、約 6 分後に戻った</title>
 <desc id="d">2 台目の IOPS の時系列。1 台目の書き込みの前は約 3,200、書き込み中に 385 まで下がり、終了後も約 1,850 が続き、約 6 分後に 3,211 へ戻る。</desc>
-<rect width="880" height="476" fill="#FFFFFF"/>
+<rect width="880" height="496" fill="#FFFFFF"/>
 <text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">1 台目が書き込みキャッシュを通して書いている間、何もしていない 2 台目の IOPS も下</text>
 <text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">がり、約 6 分後に戻った</text>
 <text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">2 台目のクライアントの 8 KiB ランダム（書き込みスルー）の IOPS。30 秒の測定を 36 秒ごと</text>
@@ -55,5 +55,6 @@
 <text x="102.3" y="163.4" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">3,209</text>
 <text x="546.3" y="251.2" font-size="16" text-anchor="middle" fill="#232F3E" font-weight="normal">1,858</text>
 <text x="460.0" y="430.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">経過時間（分、11:10 から）。破線は 1 台目の書き込みの開始（11:12:44）と終了（11:14:44）</text>
-<text x="20.0" y="456.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">同じファイルを、1 台目が書き込みキャッシュありで 120 秒書いた。1 回の測定。</text>
+<text x="20.0" y="456.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">構成: FSx for Windows（Multi-AZ、SSD 1,024 GiB、256 MBps）、2026-12-21、EC2 2 台。 同じファイ</text>
+<text x="20.0" y="476.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">ルを、1 台目が書き込みキャッシュありで 120 秒書いた。1 回の測定。</text>
 </svg>

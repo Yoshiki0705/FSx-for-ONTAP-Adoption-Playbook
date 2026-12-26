@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="488" viewBox="0 0 880 488" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="528" viewBox="0 0 880 528" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
 <title id="t">Right after a write-back write, FSx for Windows drops and FSx for ONTAP does not</title>
 <desc id="d">IOPS under three conditions. FSx for Windows SSD drops to 953 only right after a write-back write. FSx for ONTAP stays between about 1,500 and 1,950. HDD is 164, 97 and 166.</desc>
-<rect width="880" height="488" fill="#232F3E"/>
+<rect width="880" height="528" fill="#232F3E"/>
 <text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">Right after a write-back write, FSx for Windows drops and FSx for ONTAP</text>
 <text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">does not</text>
 <text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">IOPS of 8 KiB random I/O (30% writes) on the same file. One 300-second run each</text>
@@ -44,6 +44,8 @@
 <text x="546.5" y="358.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">1,952 IOPS</text>
 <rect x="332.0" y="368.0" width="17.6" height="22.0" fill="#7BD66B"/>
 <text x="357.6" y="385.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">166 IOPS</text>
-<text x="20.0" y="448.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">HDD is near its limit even with nothing run first, so the write-back effect cannot be</text>
-<text x="20.0" y="468.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">separated from the flush wait.</text>
+<text x="20.0" y="448.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">Setup: FSx for Windows SSD (1,024 GiB) on 2026-12-21; FSx for ONTAP tiering policy All</text>
+<text x="20.0" y="468.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">and HDD (2,000 GiB) on 12-25. All Multi-AZ, 256 MBps. Two tests run in a row on the same</text>
+<text x="20.0" y="488.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">file (300 seconds each, 60-second warm-up, once). HDD is near its limit even with nothing</text>
+<text x="20.0" y="508.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">run first, so the write-back effect cannot be separated from the flush wait.</text>
 </svg>

@@ -42,6 +42,8 @@ intermediate
 
 **FSx for Windows の SSD は、同じ順序の 21 本を 2 回測ると、低下するテストが回ごとに違いました。** 12-21 の回は 8 KiB ランダム（キュー深度 1〜32）が約 3,100 IOPS で、12-26 の回は約 920 IOPS でした。FSx for ONTAP は、書き込みキャッシュの直後に、同じ型の低下を出しませんでした（各 1 回）。
 
+**FSx for ONTAP（階層化ポリシー `None`）の値は、条件で大きく変わりました。** このノートの値は、256 MBps、60 秒、1 回の測定です。同じテストを 512 MBps、300 秒、3 回の平均で測った値とは、1 桁違うものがあります（「測定の条件による値の変化」の節）。
+
 > **区分**: `verified` — 検証日 2026-12-26、`ap-northeast-1`、FSx for ONTAP 第 1 世代 `MULTI_AZ_1`（ONTAP 9.19.1P4D3、SSD 1,024 GiB、256 MBps、`v_perf` ボリュームの階層化ポリシーは `none`）と FSx for Windows の `MULTI_AZ_1`（SSD 1,024 GiB、256 MBps）。クライアントは m6in.2xlarge（Windows Server 2025）を 1 サービスにつき 1 台、DiskSpd 2.3.0、SMB 3.1.1。各条件 1 回の実測で、一般的な上限ではありません。
 
 ---
@@ -148,8 +150,28 @@ IOPS は読み取りと書き込みの合計で、p50 は遅延の中央値で�
 
 図の数値は、上の表と同じです（[暗い背景の版](../../../../_assets/images/charts/chart-tiering-none-after-cached-write-dark.svg)、[English](../../../../_assets/images/charts/chart-tiering-none-after-cached-write-en.svg)）。
 
-- FSx for Windows の SSD は、書き込みキャッシュありの書き込みの直後だけ 923 IOPS（先に何も実行しない場合の 30%）に下がりました
+- FSx for Windows の SSD は、書き込みキャッシュありの書き込みの直後だけ 923 IOPS（先に何も実行しない場合の 30%）に下がりました。12-21 の測定（別のファイルシステム）では 953 IOPS でした
 - FSx for ONTAP の階層化ポリシー `None` は、直後が 4,345 IOPS で、先に何も実行しない場合（5,303 IOPS）の 82% です。書き込みスルーの書き込みの直後は 3,931 IOPS（74%）でした。FSx for Windows の SSD のような約 3 割への低下は出ませんでした。各 1 回なので、この 2 つの差（82% と 74%）の大小は分かりません
+
+---
+
+### 測定の条件による値の変化
+
+同じ FSx for ONTAP（階層化ポリシー `None`）の同じテストを、別の条件で測った値と並べます。512 MBps の値は、[別のノート](single-file-io-depends-on-file-count-and-prior-caching.md)の測定（2026-12-12〜13、各 300 秒、交互の順序で 3 回の平均）です。FSx for Windows の SSD は、80 個のファイルでは両方の条件でほぼ同じ値でした。
+
+| テスト（IOPS） | FSx for ONTAP（`None`）512 MBps、300 秒、3 回の平均 | FSx for ONTAP（`None`）256 MBps、60 秒、1 回（このノート） | FSx for Windows（SSD）512 MBps、300 秒、3 回の平均 | FSx for Windows（SSD）256 MBps、60 秒、1 回（このノート） |
+|---|---|---|---|---|
+| 1 GiB のファイル 80 個への同時の I/O | 4,636 | 46,416 | 3,093 | 3,124 |
+| 1 ファイル、キューの深さ 1 | 4,428 | 3,170 | 927 | 930 |
+| 1 ファイル、キューの深さ 32 | 77,912 | 4,154 | 924 | 919 |
+
+違う条件は、スループット容量、テストの長さ、回数の 3 つで、どれが値を変えたかは分けていません（理由: 予算。1 つずつ変えて測り直すと、環境を数回作り直す費用がかかります）。AWS のユーザーガイドでは、スループット容量が、ネットワークの IOPS の等級、メモリのキャッシュ、NVMe のキャッシュを決めます。東京の第 1 世代 Multi-AZ は、256 MBps がメモリ 32 GB と NVMe 268 GB、512 MBps がメモリ 64 GB と NVMe 536 GB です（[FSx for ONTAP の性能](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/performance.html)、2026-12-26 に全文を確認）。この表は仕様で、値の差の原因だとは確かめていません。
+
+**設計に使う値は、自分のスループット容量とデータ量で測り直してください。**
+
+![5 つのテストの IOPS（対数軸）。80 ファイルは階層化ポリシー None が 46,416、FSx for Windows の SSD が約 3,100、階層化ポリシー All が 3,502、HDD が 159。1 ファイルのキューの深さ 8 は SSD が 12-26 の測定で 917、12-21 の測定で 3,117。](../../../../_assets/images/charts/chart-tiering-overview-by-pattern.svg)
+
+図の数値は、このノートと[階層化ポリシー All のノート](tiering-all-and-hdd-compared-with-ssd.md)の表と同じです（[暗い背景の版](../../../../_assets/images/charts/chart-tiering-overview-by-pattern-dark.svg)、[English](../../../../_assets/images/charts/chart-tiering-overview-by-pattern-en.svg)）。
 
 ---
 

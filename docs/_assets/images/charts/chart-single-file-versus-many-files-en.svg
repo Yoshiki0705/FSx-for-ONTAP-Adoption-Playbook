@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="322" viewBox="0 0 880 322" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="382" viewBox="0 0 880 382" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
 <title id="t">On one file FSx for ONTAP is about 84 times higher, on 80 files about 1.5 times, and the limit moves</title>
 <desc id="d">On one file FSx for ONTAP reaches 77,912 IOPS and FSx for Windows 924. On 80 files they reach 4,636 and 3,093.</desc>
-<rect width="880" height="322" fill="#FFFFFF"/>
+<rect width="880" height="382" fill="#FFFFFF"/>
 <text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">On one file FSx for ONTAP is about 84 times higher, on 80 files about</text>
 <text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">1.5 times, and the limit moves</text>
 <text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">8 KiB random IOPS (mean of 3 runs, write-through)</text>
@@ -30,5 +30,8 @@
 <text x="318.9" y="212.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">4,636</text>
 <rect x="281.3" y="222.0" width="19.8" height="22.0" fill="#C25400"/>
 <text x="309.0" y="239.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">3,093</text>
-<text x="20.0" y="302.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">The ratios are 77,912 / 924 and 4,636 / 3,093.</text>
+<text x="20.0" y="302.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">Setup: FSx for ONTAP is first generation Multi-AZ, SSD 1,024 GiB, tiering policy None.</text>
+<text x="20.0" y="322.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">FSx for Windows is Multi-AZ, SSD 1,024 GiB. Both 512 MBps, 2026-12-12 to 13, 300 seconds</text>
+<text x="20.0" y="342.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">each, mean of 3 runs in alternating order, write-through. The ratios are 77,912 / 924 and</text>
+<text x="20.0" y="362.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">4,636 / 3,093.</text>
 </svg>

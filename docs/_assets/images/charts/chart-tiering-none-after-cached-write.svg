@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="615" viewBox="0 0 880 615" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="635" viewBox="0 0 880 635" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
 <title id="t">書き込みキャッシュの直後に、FSx for Windows の SSD は 923 IOPS に下がり、階層化ポリシー None は 4,345 IOPS だった</title>
 <desc id="d">3 つの条件での IOPS。FSx for Windows の SSD は 3,118、923、3,118。階層化ポリシー None は 5,303、4,345、3,931。階層化ポリシー All は 1,515、1,951、1,952。HDD は 164、97、166。</desc>
-<rect width="880" height="615" fill="#FFFFFF"/>
+<rect width="880" height="635" fill="#FFFFFF"/>
 <text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">書き込みキャッシュの直後に、FSx for Windows の SSD は 923 IOPS に下がり、階層化</text>
 <text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">ポリシー None は 4,345 IOPS だった</text>
 <text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">8 KiB ランダム（書き込み 30%、キュー深度 8、4 スレッド、書き込みスルー）の IOPS。300 秒の測定を各 1</text>
@@ -51,6 +51,7 @@
 <text x="477.7" y="485.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">1,952 IOPS</text>
 <rect x="332.0" y="495.0" width="11.7" height="22.0" fill="#A0267B"/>
 <text x="351.7" y="512.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">166 IOPS</text>
-<text x="20.0" y="575.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">東京、各構成 256 MBps。FSx for Windows の SSD と階層化ポリシー None は 12-26 の同じ日、階層化ポリ</text>
-<text x="20.0" y="595.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">シー All と HDD は 12-25 の測定。</text>
+<text x="20.0" y="575.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">構成: FSx for ONTAP は階層化ポリシー None（SSD 1,024 GiB、12-26）または All（12-25）、FSx for</text>
+<text x="20.0" y="595.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">Windows は SSD 1,024 GiB（12-26）または HDD 2,000 GiB（12-25）。すべて Multi-AZ、256 MBps。同</text>
+<text x="20.0" y="615.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">じファイルに 2 つのテストを続けて実行（各 300 秒、準備運転 60 秒、各 1 回）。</text>
 </svg>

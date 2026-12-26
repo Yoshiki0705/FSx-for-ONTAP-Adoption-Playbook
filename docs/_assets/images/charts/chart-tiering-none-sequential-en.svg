@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="722" viewBox="0 0 880 722" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="782" viewBox="0 0 880 782" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
 <title id="t">On sequential writes, tiering policy None gave 482 and 494 MB/s, above the 12-26 SSD run (219 and 363)</title>
 <desc id="d">MB/s of 1 MiB sequential I/O. Tiering policy None gives 248, 482 and 494. FSx for Windows SSD in the 12-26 run was interrupted on the read, then 219 for the write and 363 for the write-back write.</desc>
-<rect width="880" height="722" fill="#FFFFFF"/>
+<rect width="880" height="782" fill="#FFFFFF"/>
 <text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">On sequential writes, tiering policy None gave 482 and 494 MB/s, above</text>
 <text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">the 12-26 SSD run (219 and 363)</text>
 <text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">MB/s (1 MiB sequential I/O, one 60-second run each). &quot;Interrupted&quot; and &quot;0 I/Os&quot; have no</text>
@@ -59,6 +59,9 @@
 <text x="515.6" y="592.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">318 MB/s</text>
 <rect x="332.0" y="602.0" width="64.6" height="22.0" fill="#5F6B7A"/>
 <text x="404.6" y="619.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">117 MB/s</text>
-<text x="20.0" y="682.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">Tokyo, 256 MBps each, one 60-second run each. FSx for Windows SSD was measured twice</text>
-<text x="20.0" y="702.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">(12-26, the same day, and 12-21); tiering policy All and HDD were measured on 12-25.</text>
+<text x="20.0" y="682.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">Setup: FSx for ONTAP is first generation Multi-AZ with SSD 1,024 GiB and tiering policy</text>
+<text x="20.0" y="702.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">None (SSD only) or All (capacity pool). FSx for Windows is Multi-AZ with SSD 1,024 GiB or</text>
+<text x="20.0" y="722.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">HDD 2,000 GiB. All 256 MBps, each test 60 seconds (15-second warm-up), once. FSx for</text>
+<text x="20.0" y="742.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">Windows SSD was measured on 12-26 and 12-21, tiering policy None on 12-26, tiering policy</text>
+<text x="20.0" y="762.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">All and HDD on 12-25.</text>
 </svg>
