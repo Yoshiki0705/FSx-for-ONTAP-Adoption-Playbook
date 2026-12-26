@@ -20,12 +20,12 @@ lang: en
 | Mechanism | Unit moved | Uses the sources name | What happens on a read |
 |---|---|---|---|
 | FabricPool on on-premises ONTAP | 4 MB objects built from 4 KB blocks | Reclaiming flash (snapshots, VM backups, VM templates), archive volumes | A random read brings back only the blocks read; a sequential read leaves them cold |
-| FSx for ONTAP capacity pool | Blocks (ONTAP tiering) | Avoiding a full SSD during migration, sizing SSD, high-efficiency workloads, branch-office file shares | With Auto and the default retrieval policy, only the part read returned in the measured range. All and never do not return data. Measured values are in [Measured values in this repository](#measured-values-in-this-repository) |
+| FSx for ONTAP capacity pool | Blocks (ONTAP tiering; one capacity pool write measured at about 4 MiB) | Avoiding a full SSD during migration, sizing SSD, high-efficiency workloads, branch-office file shares | With Auto and the default retrieval policy, only the part read returned in the measured range. All and never do not return data. Measured values are in [Measured values in this repository](#measured-values-in-this-repository) |
 | Amazon EFS IA and Archive | Files | IA for data read a few times a quarter, Archive for data read a few times a year or less (EFS user guide) | Not returned by default; with return-on-first-access the whole file returns |
 
 ![Figure: top row, Amazon FSx for NetApp ONTAP replicated by SnapMirror from on-premises NetApp ONTAP moves cold blocks to the capacity pool. Middle row, Amazon Bedrock Knowledge Bases and Amazon Athena read the same volume through Amazon S3 Access Points (from documentation). Bottom row, Amazon EFS used by Amazon EC2 moves cold files to IA and Archive](../../../_assets/images/tiering-use-cases-map-en.svg)
 
-The figure carries the same content as the table above and the text ([dark theme](../../../_assets/images/tiering-use-cases-map-en-dark.svg), [日本語](../../../_assets/images/tiering-use-cases-map.svg)). The top and bottom rows were measured; the middle row was not. The middle volume can be the same as the top one or a different one. Reading tiered data through S3 Access Points was not measured.
+The figure carries the same content as the table above and the text ([dark theme](../../../_assets/images/tiering-use-cases-map-en-dark.svg), [日本語](../../../_assets/images/tiering-use-cases-map.svg)). FSx for ONTAP and the capacity pool in the top row, and the bottom row, were measured. The SnapMirror replication from on premises in the top row and the middle row were not. The middle volume can be the same as the top one or a different one. Reading tiered data through S3 Access Points was not measured.
 
 **This table alone does not decide the choice.** The difference in unit shows up in both monthly cost and latency once the read pattern is known. Entry points by question: on-premises use is in "[On-premises ONTAP](#on-premises-ontap)", new and existing FSx for ONTAP users have two sections, AWS service connections are in "[AWS services and SaaS](#aws-services-and-saas)", measured values are in "[Measured values in this repository](#measured-values-in-this-repository)", and the order of decisions is in "[How to choose](#how-to-choose)".
 
@@ -133,7 +133,7 @@ Values measured once or twice in the Tokyo Region, tier `verified`. EFS was Regi
 | Decision | Measured value | Note |
 |---|---|---|
 | Time for EFS to move data to IA and Archive | About 24 hours after the write (AFTER_1_DAY; unchanged at 23 h 49 min, moved at 24 h 4 min) | [EFS measurement](../../../ja/domains/cost/notes/efs-tiering-transition-and-read-behavior-measured.md) (日本語) |
-| First read of a cold EFS file (Regional, Elastic, one run) | 77.6 to 119.2 ms to the first byte (about 3 ms from Standard) | Same note |
+| First read of a cold EFS file (Tokyo, Regional, Elastic, one run) | 77.6 to 119.2 ms to the first byte (about 3 ms from Standard) | Same note |
 | With return-on-first-access | Reading 1 MiB of a 256 MiB file returned the whole file (about 268 MB) to Standard | Same note |
 | Share moved to the capacity pool with All on FSx for ONTAP | 72.7% right after the write, then 96.3% (the Auto control stayed 100% on SSD) | [FSx for ONTAP measurement](../../../ja/domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md) (日本語) |
 | Reading a cold 64 KiB on FSx for ONTAP (Single-AZ first generation, 128 MBps, Auto, default retrieval policy) | 80 to 86 ms (two runs); 2.4 to 4.8 ms when re-read after dropping the cache | Same note |
@@ -147,9 +147,9 @@ Fix the read pattern first, and the options narrow as follows.
 1. **Cold data is read in part from the same file** (large files, part of an archived document): on FSx for ONTAP with the retrieval policy at default and the Auto policy, only the part read returned in the measured range (one configuration, two runs). EFS with return-on-first-access returned the whole file. Measure once on your own data in either case.
 2. **Small files dominate**: EFS IA and Archive treat files under 128 KiB as 128 KiB, so the saving is smaller. The measurement is in the [EFS measurement](../../../ja/domains/cost/notes/efs-tiering-transition-and-read-behavior-measured.md) (日本語).
 3. **SSD may run out during a migration**: check the Cloud Write conditions of FSx for ONTAP (NFS, All, 9.14.1P5 or later).
-4. **You want S3-entry services to use the same data**: FSx for ONTAP does it with S3 Access Points. To read EFS data through the S3 API you need a copy to S3 (DataSync, for example). S3 Files works the other way round: it keeps the S3 bucket as the source and reads it as files. The freshness difference is in [Choosing between EFS and FSx for ONTAP](efs-and-fsx-for-ontap-selection.md).
+4. **You want S3-entry services to use the same data**: FSx for ONTAP does it with S3 Access Points. To read EFS data through the S3 API you need a copy to S3 (DataSync, for example, whose scheduled runs are at most hourly). S3 Files works the other way round: it keeps the S3 bucket as the source and reads it as files. Sources and measured values are in the freshness section of [Choosing between EFS and FSx for ONTAP](efs-and-fsx-for-ontap-selection.md). The freshness difference is in [Choosing between EFS and FSx for ONTAP](efs-and-fsx-for-ontap-selection.md).
 5. **Moving SAN data to a public object store**: decide first whether an outage is acceptable.
-6. **When FSx for ONTAP is not needed**: if NFSv4 Linux clients are enough, ONTAP features (SnapMirror, FlexClone, ONTAP snapshots) are not used and most data is cold, Amazon EFS costs less. In the estimate in [Tiering and cost](file-storage-tiering-and-cost.md), EFS was lower when 20% or less of the data was read often (about $1,243 against about $1,351) and FSx for ONTAP was lower at 50% or more (about $2,357 against about $2,779 at 50%). The assumptions are 10 TiB, Tokyo, Multi-AZ prices (EFS Regional), the frequently read part read in full four times a month, and placeholder read and write volumes. The latency measurements used Single-AZ first generation, a different configuration from this estimate.
+6. **When FSx for ONTAP is not needed**: if NFSv4 Linux clients are enough, ONTAP features (SnapMirror, FlexClone, ONTAP snapshots) are not used and most data is cold, Amazon EFS costs less. In the estimate in [Tiering and cost](file-storage-tiering-and-cost.md), EFS was lower when 20% or less of the data was read often (about $1,243 against about $1,351) and FSx for ONTAP was lower at 50% or more (at 50%, about $2,357 for FSx for ONTAP and about $2,779 for EFS). The assumptions are 10 TiB, Tokyo, Multi-AZ prices (EFS Regional), the frequently read part read in full four times a month, and placeholder read and write volumes. The latency measurements used Single-AZ first generation, a different configuration from this estimate.
 
 **Every option has constraints.** FSx for ONTAP needs the minimum SSD allocation (1,024 GiB), the retrieval policy and the SSD-usage thresholds in the design. EFS lets the return setting (return on first access or not) move both monthly cost and latency, and bills files under 128 KiB as 128 KiB.
 
@@ -166,7 +166,7 @@ The Spokes that hold performance measurements cover other combinations (for exam
 - Reproducing the savings and migration times of the cases above (reason: out of scope. The sources are quoted)
 - Results per AWS Partner or SaaS product (reason: products outside the scope. Only what AWS announcements name is listed)
 - Latency and cost of tiering on-premises ONTAP to S3 (reason: out of scope. This document supports the FSx for ONTAP and EFS decision)
-- The FabricPool thresholds (50%, 70%) on FSx for ONTAP (reason: time. The FSx for ONTAP values are in [Tiering policy comparison](../../../ja/reference/comparison/tiering-policies.md) (日本語))
+- The FabricPool thresholds (50%, and 90% from ONTAP 9.7) on FSx for ONTAP (reason: time. The FSx for ONTAP values are in [Tiering policy comparison](../../../ja/reference/comparison/tiering-policies.md) (日本語))
 
 ---
 
@@ -175,7 +175,7 @@ The Spokes that hold performance measurements cover other combinations (for exam
 | Source | Used for | Read |
 |---|---|---|
 | [ONTAP FabricPool concept](https://docs.netapp.com/us-en/ontap/concepts/fabricpool-concept.html) | Block-level behavior, files and LUNs | 2026-12-26 (full) |
-| [FlexPod FabricPool](https://docs.netapp.com/us-en/flexpod/hybrid-cloud/cloud-fabricpool_fabricpool.html) | Uses per policy, 4 MB objects, 50% and 70% thresholds, SAN caution, encryption | 2026-12-26 (full) |
+| [FlexPod FabricPool](https://docs.netapp.com/us-en/flexpod/hybrid-cloud/cloud-fabricpool_fabricpool.html) | Uses per policy, 4 MB objects, 50% and 70% (before ONTAP 9.7) thresholds, SAN caution, encryption | 2026-12-26 (full) |
 | [EFS: Managing storage lifecycle](https://docs.aws.amazon.com/efs/latest/ug/lifecycle-management-efs.html) | Uses of IA and Archive, return setting, writes to IA and Archive files | 2026-12-26 (full) |
 | [AWS Storage Blog: Cloud Write](https://aws.amazon.com/blogs/storage/streamline-petabyte-scale-data-migrations-with-cloud-write-mode-on-amazon-fsx-for-netapp-ontap/) | Migration case, Cloud Write conditions | 2026-12-26 (full) |
 | [AWS Storage Blog: sizing](https://aws.amazon.com/blogs/storage/how-to-size-an-amazon-fsx-for-netapp-ontap-file-system/) | Cold share estimate, SSD allowance, efficiency by workload | 2026-12-26 (full) |
