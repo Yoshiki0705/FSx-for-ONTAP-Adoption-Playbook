@@ -24,7 +24,7 @@ lang: ja
 **ONTAP の挙動のうち、AWS の文書から読み取れなかった 3 点があります。**
 
 1. `Auto` のボリュームに取得ポリシー `promote` は設定できません。ONTAP が拒否します。`none` のボリュームには設定でき、全データが 5 分以内に SSD へ戻りました
-2. 取得ポリシー `on-read` のボリュームは、階層化ポリシーを `All` に変えられません。ONTAP は拒否しますが、Amazon Amazon FSx for ONTAP の API（`UpdateVolume`） は成功の応答を返し、ポリシーは `Auto` のままでした
+2. 取得ポリシー `on-read` のボリュームは、階層化ポリシーを `All` に変えられません。ONTAP は拒否しますが、Amazon FSx の API（`UpdateVolume`） は成功の応答を返し、ポリシーは `Auto` のままでした
 3. ファイルサーバーのキャッシュが、2 回目以降の読みを速くします。取得ポリシー `never`（読んでも SSD へ戻さない）でも、同じデータの 2 回目は 3〜9 分かかった走査が 6〜11 秒になりました
 
 > **区分**: `verified`。東京リージョン、FSx for ONTAP 第 1 世代 Single-AZ（スループット 128 MBps、SSD 1,024 GiB、ONTAP 9.19.1P4D3）、NFSv3（`nconnect=4`）、クライアントは Amazon Linux 2023 の `t3.micro` です。測定は 2026-12-25 に、各 1〜2 回です。一般的な上限や保証値ではありません。

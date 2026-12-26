@@ -1,0 +1,209 @@
+---
+title: 階層化の使いどころと連携先 — オンプレミスの ONTAP、FSx for ONTAP、Amazon EFS で、冷えたデータを移す目的と、その先に置く AWS サービスは違う
+lifecycle: [assess, design, migrate, optimize]
+domains: [cost, data-utilization, performance]
+evidence: documented
+source: https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-storage-capacity.html
+lang: ja
+---
+
+# 階層化の使いどころと連携先
+
+[🏠 リポジトリトップ](../../../../README.md) | [Reference](../README.md) | [比較マトリクス](README.md)
+
+---
+
+## 結論
+
+**冷えたデータを安い層へ移す仕組みは、オンプレミスの ONTAP（FabricPool）、Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）の capacity pool、Amazon EFS の IA と Archive のどれにもあります。移す単位と、移したあとに読んだときの戻り方が違います。** この文書は、どの場面で使われているか、どの AWS サービスと組み合わせるかを、公開資料から整理します。
+
+| 仕組み | 移す単位 | 資料が挙げる用途 | 読んだときの戻り方 |
+|---|---|---|---|
+| オンプレミスの ONTAP の FabricPool | 4 KB のブロックを集めた 4 MB のオブジェクト | フラッシュの容量回収（スナップショット、VM バックアップ、VM テンプレート）、保管用のボリューム | ランダムな読みは該当ブロックだけが戻り、順次の読みは冷えたまま |
+| FSx for ONTAP の capacity pool | ブロック（ONTAP の階層化） | 移行時の SSD 不足の回避、SSD 容量の見積もり、ストレージ効率が高いワークロード、拠点のファイル共有 | Auto と取得ポリシー default では、測定した範囲で読んだ部分だけが戻りました。All と never は戻りません。測定値は [下記](#このリポジトリの測定値との対応) |
+| Amazon EFS の IA・Archive | ファイル | IA は四半期に数回しか読まれないデータ、Archive は年に数回以下しか読まれないデータ（EFS ユーザーガイド） | 既定では戻らず、最初のアクセスで戻す設定にするとファイル全体が戻ります |
+
+![図: 上段は、オンプレミスの NetApp ONTAP から SnapMirror で複製された Amazon FSx for NetApp ONTAP が、冷えたブロックを capacity pool へ移す流れ。中段は、同じボリュームを Amazon S3 Access Points から Amazon Bedrock Knowledge Bases と Amazon Athena が読む流れ（公開資料の記述）。下段は、Amazon EC2 が使う Amazon EFS が、冷えたファイルを IA と Archive へ移す流れ](../../../_assets/images/tiering-use-cases-map.svg)
+
+図の内容は上の表と本文と同じです（[暗い背景の版](../../../_assets/images/tiering-use-cases-map-dark.svg)、[English](../../../_assets/images/tiering-use-cases-map-en.svg)）。上段と下段は測定した経路で、中段は測定していません。中段のボリュームは上段と同じでも別でもかまいません。階層化したデータを S3 Access Points で読む組み合わせは測っていません。
+
+**この表だけでは、どれを選ぶかは決まりません。** 移す単位の違いは、読み方が決まっている場面で月額と遅延の両方に出ます。知りたいことごとの入口は次のとおりです。オンプレミスの使い方は「[オンプレミスの ONTAP での使いどころ](#オンプレミスの-ontap-での使いどころ)」、FSx for ONTAP の新規と既存は 2 つの節、AWS のサービスとの連携は「[AWS のサービスと SaaS との対応](#aws-のサービスと-saas-との対応)」、測定値は「[このリポジトリの測定値との対応](#このリポジトリの測定値との対応)」、判断の順序は「[選び方](#選び方)」です。
+
+> **区分**: `documented`。公開資料を 2026-12-26 に全文で読んだ範囲です。設計上の考慮を整理したもので、法務やコンプライアンスの判断、規制への適合の判断ではありません。「測定値」と書いた箇所は、このリポジトリの別のノートが東京リージョンで測った値の引用で、この文書では新たに測っていません。事例の数値（削減率、移行時間）は資料の記述で、再現していません。
+
+**用語**: 「冷えた」は、しばらく読まれていないことです（EFS はファイル単位、ONTAP はブロック単位で判定します）。「取得ポリシー」は、FSx for ONTAP のボリュームの `cloud-retrieval-policy` の設定で、冷えたデータを読んだときに SSD へ戻すかどうかを決めます。「Spoke」は、この Hub と並ぶ、用途別の公開リポジトリです。
+
+---
+
+## 調べた範囲と調べ方
+
+**調べたのは、次の 4 つの問いです。** 公式文書、AWS の公式ブログ、NetApp の公式文書を、検索結果の抜粋ではなく本文で読みました。
+
+1. オンプレミスの ONTAP を使う組織は、この機能をどの用途で使っているか
+2. FSx for ONTAP を新しく始める組織と、すでに使っている組織は、どの用途で使うと想定されているか
+3. AWS 上のどのシステムやサービスと組み合わせると想定されているか
+4. Amazon EFS の IA・Archive は、AWS の公式文書でどの用途に向けて説明されているか（[Managing storage lifecycle](https://docs.aws.amazon.com/efs/latest/ug/lifecycle-management-efs.html)、2026-12-26 に全文）
+
+**事例の数が少ないことは、この文書の範囲です。** 事例として読めたのは、AWS Partner のテレコム向け SaaS の 1 件と、匿名の製造業の移行 1 件、拠点のファイル共有の構成例 1 件です。それ以外は、各社が書いた「想定される用途」の記述で、実際の利用件数は分かりません。
+
+---
+
+## オンプレミスの ONTAP での使いどころ
+
+**FabricPool は、AFF と、SSD だけの FAS のアグリゲートを性能層にして、オブジェクトストアを冷えたデータの置き場にする機能です。** ブロック単位で動くので、ファイルでも LUN でも使えます。アプリケーションは移動を意識しません（[NetApp の概念説明](https://docs.netapp.com/us-en/ontap/concepts/fabricpool-concept.html)）。
+
+| 用途 | 向くポリシー | 資料の記述 | 注意点 |
+|---|---|---|---|
+| スナップショットと、スナップショットを使うバックアップの容量回収 | Snapshot-Only | VM のバックアップと、アクティブなファイルシステムと共有しないブロックを移す | オンプレミスの ONTAP では、復元時に冷えたブロックが性能層へ戻ります。FSx for ONTAP では取得ポリシーが never のとき戻りません |
+| 使われていない VM、VM テンプレート、データストアの冷えた部分 | Auto | `tiering-minimum-cooling-days` で冷えたと見なす日数を決める | 遅延に敏感なアプリケーションでは、戻りの速度が影響します |
+| 二次データ（保護用、規制上の保管）のボリューム | All | ほとんど読まれない保管用のボリュームに向く | VMware のデータストアには勧められていません。書いたデータがすぐ移るためです。復旧で全件を読むときは、冷えた層から読むので遅くなります。FSx for ONTAP の All は読んでも SSD へ戻りません。このリポジトリの測定では、capacity pool にある小さなファイル 20,000 個の走査が、1 回目に約 550 秒でした（Auto のボリューム 3 本、取得ポリシー default・never・on-read の範囲。All では測っていません。2 回目の約 11 秒はキャッシュの値で、復旧時間の見積もりには使えません。[測定ノート](../../domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md)） |
+| SAN（FC、iSCSI）のデータ | プライベートなオブジェクトストア | SAN のタイムアウトは 60〜120 秒で、再接続しません。パブリッククラウドの到達性は保証できないので、プライベートクラウドを勧めています | パブリックな S3 を使うかは、停止しても許容できるかで決めます |
+
+出典は、[FlexPod の FabricPool の説明](https://docs.netapp.com/us-en/flexpod/hybrid-cloud/cloud-fabricpool_fabricpool.html)（2026-12-26 に全文）です。この説明が挙げる動作は次のとおりです。
+
+- 4 KB のブロック 1,024 個を集めて、4 MB のオブジェクトにする。大きさは変えられない
+- 冷えたブロックが読まれて熱くなると、要求されたブロックだけが戻る。オブジェクトやファイル全体は戻らない
+- ランダムな読みは戻り、アンチウイルスのような順次の読みは冷えたまま残る
+- 既定では、性能層の使用率が 50% を超えたときだけ移す。70% を超えると、冷えたデータを性能層へ書き戻さずに直接読む（この 70% は ONTAP 9.7 より前の値で、9.7 以降は 90% です。[階層化ポリシーの比較](tiering-policies.md) の TR-4598 の記述）
+- 暗号化は AES-256-GCM を性能層から保ち、オブジェクトストアへの経路は TLS 1.2
+
+**これらのしきい値は ONTAP 本体の既定値です。** FSx for ONTAP の SSD 使用率のしきい値は別にあります（[階層化ポリシーの比較](tiering-policies.md)）。
+
+**非アクティブデータレポート（IDR）で、移す前に冷えた量を見積もれます。** 既定の 31 日で冷えたデータを数えます。実際に移る量は、ボリュームのポリシーで変わるので、IDR の値と一致するとは限りません。
+
+---
+
+## FSx for ONTAP を新しく始める組織の使いどころ
+
+| 場面 | 資料が書く内容 | 確認する点 |
+|---|---|---|
+| 大きなデータの移行 | 書いたデータは、いったん SSD に入ってから移ります。書く速さが移る速さを超えると、移行が止まり、SSD が 98% を超えると階層化も止まります。Cloud Write は、capacity pool へ直接書く機能です | NFS だけが対象です。ボリュームの階層化ポリシーは All、バージョンは 9.14.1P5 以上です。SnapMirror の送信元や宛先にはできず、既存のバックアップがあるボリュームでは有効にできません。無効にしたあとは、バックアップを有効にします。SMB の移行は SSD へ書かれます。インラインの重複排除と圧縮は効きますが、SSD 上のバックグラウンドの重複排除と圧縮は効かないので、下の効率の例とは同じになりません |
+| SSD の大きさの見積もり | 冷えたデータと熱いデータの比率（例として 80 対 20）で、SSD を小さく見積もります。capacity pool に置くデータ 10 GiB ごとに、メタデータ用の SSD を 1 GiB 見込みます | 比率が分からないときは、Snapshot-only から始めます |
+| ストレージ効率が高いワークロード | ファイル共有、バックアップ、ソースコードのリポジトリ、メディア、EDA、ビッグデータの前処理、ゲノム解析。効率の例は、ホームディレクトリで圧縮と重複排除の合計 65%、仮想マシンで 70%、データベースで 65〜70%、EDA で 75% | 例の数値で、測定ではありません。自分のデータの効率は、パイロットで確認します |
+| 拠点（支店）のファイル共有 | Multi-AZ の FSx for ONTAP を中心に、拠点側へ FlexCache を置きます。構成例では、SSD と capacity pool の比率を 30 対 70、スループットを 256 MBps、容量を 100 TB で見積もっています | FlexCache のライトバックは、書き込み元と書き込み先の遅延が 8 ms を超えるあたりから効果が出ると、資料は書いています。ONTAP 9.15.1 以上が条件です |
+
+出典: [AWS Storage Blog: Cloud Write](https://aws.amazon.com/blogs/storage/streamline-petabyte-scale-data-migrations-with-cloud-write-mode-on-amazon-fsx-for-netapp-ontap/)、[AWS Storage Blog: サイジング](https://aws.amazon.com/blogs/storage/how-to-size-an-amazon-fsx-for-netapp-ontap-file-system/)、[AWS Storage Blog: 拠点のファイル共有](https://aws.amazon.com/blogs/storage/how-a-customer-reduced-storage-tco-by-28-with-amazon-fsx-for-netapp-ontap/)（いずれも 2026-12-26 に全文）。
+
+**匿名の製造業の移行が 1 件あります。** ONTAP 以外の移行元から、300 TB を超えるデータを移す事例で、階層化の完了を待って何度も止めたために約 2 週間かかっていたものが、Cloud Write で約 2 日（85% 短縮）になったと、AWS のブログが書いています。条件（ファイル数、ネットワーク、手順）は書かれていないので、自分の移行に当てはめる値としては使えません。移行元が ONTAP のときは、SnapMirror で移し、宛先のボリュームを All にする方法も同じブログが挙げています。**移行中は、CloudWatch で SSD の使用量を見張ります。** SSD が埋まると階層化が止まると、サイジングのブログが書いています。
+
+**改ざん防止スナップショットを使う予定があるときは、All で設計する前に確かめます。** NetApp の文書は、FabricPool とスナップショットのロックを同じボリュームで有効にできないこと、ロックを有効にしたボリュームはロックされたスナップショットが期限を過ぎるまで無効にできないことを書いています。FSx for ONTAP の capacity pool への階層化に同じ制約が当てはまるかは、読んだ範囲では書かれていません。有効にして試すと戻せないことがあるので、適用する前に NetApp と AWS の文書で併用の可否を確認し、確認できるまでは、併用する前提の費用を見込まない設計にします。
+
+---
+
+## FSx for ONTAP をすでに使っている組織の使いどころ
+
+- **ボリュームの階層化ポリシーを見直す。** 作り方によって既定のポリシーが違います（[作成方法ごとの既定値](../../playbooks/06-optimize/notes/tiering-defaults-differ-by-creation-method.md)）。既定が Snapshot-only のままのボリュームは、アクティブなデータが SSD に残ります。変更したあとは、Amazon FSx の UpdateVolume API の応答だけで済ませず、ONTAP 側のボリュームの設定を読み戻して反映を確かめます。取得ポリシーを on-read にしたボリュームでは、階層化ポリシーを all に変える操作を ONTAP が拒否したのに、UpdateVolume は成功を返した例を測定しました。見直しの成否は、SSD の使用率、capacity pool へ移った割合、冷えたデータを読んだ遅延の 3 つで見ます。Spoke の FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns は、ポリシーと cooling period の見直し案を出す運用ツール（OPS3 Tiering Optimizer）を載せています。この文書では動かしていません。
+- **冷えたデータの読み出しを前提にした設計にする。** 読んだときに SSD へ戻るかどうかは、ポリシーと取得ポリシーで決まります（[階層化ポリシーの比較](tiering-policies.md)、[測定ノート](../../domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md)）。
+- **改ざん防止スナップショットと併用するボリュームを確かめる。** Spoke の FSx-for-ONTAP-Cyber-Resilience-Patterns は、NetApp の文書に基づく記述として、改ざん防止スナップショットと FabricPool を同じボリュームで有効にできないと記録しています。FSx for ONTAP の capacity pool への階層化にそのまま当てはまるかは、同じ記録が「確立していない」としています。AUTO や ALL を使うボリュームに適用する前に、NetApp と AWS の文書で併用の可否を確認します。ロックは期限まで解除できないので、有効にして試すことはしません。
+- **S3 Access Points で、同じボリュームを AWS のサービスへ見せる。** データを S3 へコピーせずに使えます。ただし、使えない操作があります（[S3 Access Points の制約](../../domains/data-utilization/notes/s3-access-point-constraints.md)）。
+- **アーカイブ用のクラスへ移す。** 階層化とは別の仕組みで、元のパスで開けなくなります（[アーカイブの用途と連携](../../domains/data-utilization/notes/archive-use-cases-and-integrations.md)、[階層化とアーカイブは順序の関係](../../domains/cost/notes/archiving-and-tiering-are-ordered-not-alternatives.md)）。
+
+---
+
+## AWS のサービスと SaaS との対応
+
+**S3 Access Points をボリュームに付けると、S3 を入口にするサービスが、コピーなしでボリュームのファイルを読み書きできます。** ユーザーガイドが手順を載せているのは、次の 7 つです（2026-12-26 に全文）。
+
+| 連携先 | 使い方（ユーザーガイドの説明） | 向く利用者 |
+|---|---|---|
+| Amazon Athena | NFS や SMB の共有に置かれたファイルを、AWS Glue Data Catalog を介して SQL で照会する | データ分析の担当 |
+| AWS Lambda | ファイルに対してサーバーレスで処理する。サムネイルの生成、文書の文字抽出、音声の文字起こし | アプリケーションの開発者 |
+| AWS Glue | Apache Spark、Python シェル、Ray で変換し、結果を同じボリュームへ書く | データエンジニア |
+| Amazon Bedrock Knowledge Bases | ボリューム上の文書を根拠にした RAG を作る | 生成 AI を作る担当 |
+| Amazon EMR Serverless | クラスターなしで PySpark と Spark SQL を動かす | データエンジニア |
+| Amazon CloudFront | ボリュームの動画を HLS で配信する | メディアの制作担当 |
+| AWS Transfer Family | ボリュームを SFTP、FTPS、FTP の窓口として社外へ見せる | 外部とファイルを交換する担当 |
+
+**アクセスポイントの作り方には、あとから変えられない設定があります。** 接続元のネットワーク（VPC に限定するか）は、作ったあとに変更できません（[S3 Access Points の制約](../../domains/data-utilization/notes/s3-access-point-constraints.md)）。連携先がその接続元から届くかを、先に確かめます。たとえば Athena のチュートリアルは、Athena が VPC の外のマネージドな基盤から S3 にアクセスするため、接続元が internet のアクセスポイントを前提にしており、VPC に限定したアクセスポイントは Athena の要求を拒否すると書いています（[Athena のチュートリアル](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/tutorial-query-data-with-athena.html)、2026-12-26 に確認）。公開側の連携（Transfer Family で社外へ見せる、RAG の根拠にする）では、対象にするデータの分類とアクセス権を先に決めます。権限は、AWS 側（IAM とアクセスポイントのポリシー）と、ファイルシステム側のユーザーの両方で許可される必要があります。読み取りの記録は、要求元の IAM プリンシパルを CloudTrail のデータイベントで残す設計にします。
+
+**このほかに、AWS が告知で挙げている連携先があります。** Amazon SageMaker での学習、Amazon Quick Suite の知識ベース、S3 と連携するサードパーティのサービスです（[AWS News Blog](https://aws.amazon.com/blogs/aws/amazon-fsx-for-netapp-ontap-now-integrates-with-amazon-s3-for-seamless-data-access/)）。告知は連携できると書いていますが、個々のサードパーティ製品での確認結果は書いていません。
+
+**コンテナ（Amazon EKS）からは、Trident という CSI ドライバーで使います。** 学習したモデルを SnapMirror でオンプレミスから FSx for ONTAP へ複製し、推論の Pod が 1 つのボリュームを共有する構成を、AWS のブログが示しています（[Hybrid ML inferencing](https://aws.amazon.com/blogs/storage/hybrid-ml-inferencing-on-amazon-eks-with-amazon-fsx-for-netapp-ontap-and-on-premises-netapp/)）。Pod の起動が 1 回目の 228 秒から、2 回目以降は約 101 秒になった値は、そのブログの測定です。短くなったのは、モデルのダウンロードと CUDA カーネルのコンパイルを省けた分で、残りの時間は GPU ノードの用意（約 31 秒）とモデルの GPU メモリへの読み込み（約 67 秒）です。1.5B のモデルと g6.4xlarge の 1 構成の値です。モデルを置くボリュームの階層化ポリシーは、そのブログに書かれていません。All や Auto のボリュームにモデルを置くと、冷えたあとの最初の読みが遅くなる可能性があります（この組み合わせは測っていません）。
+
+**AWS Partner の事例が 1 件あります。** テレコム向けの SaaS を提供するパートナーが、運用データを NFS で書く EKS 上のサービスと、Athena で照会する分析で、同じボリュームを S3 Access Points で共有し、分析用の S3 バケットの複製をなくして、分析用のストレージの量を 20% 減らしたと書いています（[AWS Storage Blog](https://aws.amazon.com/blogs/storage/how-mycom-optimized-its-saas-data-fabric-with-amazon-s3-access-points-and-amazon-fsx-for-netapp-ontap/)）。この事例のアクセスポイントは VPC に限定されており、読む側（AWS Glue のクローラー）は、ファイルシステムと同じサブネットの VPC 接続を通します。Athena がこの構成でどう読むかは、事例のブログに書かれていません。上の Athena のチュートリアルの前提（internet のアクセスポイント）と合わせて、自分の構成で確かめます。1 事例の構成なので、マルチテナントの設計へは一般化していません。
+
+> **階層化との関係**: capacity pool に移ったデータを S3 Access Points から読むときの遅延と課金は、読んだ資料に書かれていません。調べた Spoke（FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns、FSx-for-ONTAP-Cyber-Resilience-Patterns）にも、この組み合わせの記録は見つかりませんでした。測っていない理由は「[測っていないこと](#測っていないこと)」にあります。<!-- spoke-checked: aws-service -->
+
+---
+
+## このリポジトリの測定値との対応
+
+東京リージョンで 1〜2 回測った値で、区分は `verified` です。EFS は Regional、Elastic、NFSv4.1。FSx for ONTAP は Single-AZ 第 1 世代、128 MBps、ONTAP 9.19.1P4D3、取得ポリシーは default です。1 行だけ引用するときは、この環境を添えてください。測っているものが行ごとに違う（先頭の 1 バイトまでの時間、64 KiB を読み終えるまでの時間）ので、行どうしの数値は比べません。
+
+| 判断 | 測定値 | ノート |
+|---|---|---|
+| EFS の IA・Archive へ移る時間 | 書いてから約 24 時間後（AFTER_1_DAY 設定。23 時間 49 分では変わらず、24 時間 4 分で移動） | [EFS の測定](../../domains/cost/notes/efs-tiering-transition-and-read-behavior-measured.md) |
+| EFS で冷えたファイルを最初に読む遅延（Regional、Elastic、1 回） | 先頭の 1 バイトまで 77.6〜119.2 ms（Standard は約 3 ms） | 同上 |
+| 最初のアクセスで戻す設定のとき | 256 MiB のファイルを 1 MiB だけ読んでも、ファイル全体（約 268 MB）が Standard へ戻る | 同上 |
+| FSx for ONTAP の All で capacity pool へ移る割合 | 書いた直後 72.7%、続けて 96.3%（Auto の対照は 100% SSD のまま） | [FSx for ONTAP の測定](../../domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md) |
+| FSx for ONTAP で冷えた 64 KiB を読む遅延（Single-AZ 第 1 世代、128 MBps、Auto、取得ポリシー default） | 80〜86 ms（2 回）。キャッシュを捨てたあとの再読み込みは 2.4〜4.8 ms | 同上 |
+
+---
+
+## 選び方
+
+読み方を先に決めると、次のように絞れます。
+
+1. **冷えたデータが、同じファイルの一部だけ読まれる**（大きなファイル、アーカイブされた書類の一部）: FSx for ONTAP の取得ポリシーが default の Auto では、測定した範囲で、読んだ部分だけが戻りました（1 構成、2 回）。EFS の最初のアクセスで戻す設定は、ファイル全体が戻りました。どちらも、自分のデータで 1 回測って確かめます。
+2. **小さなファイルが大半を占める**: EFS の IA・Archive は 128 KiB 未満のファイルを 128 KiB として扱うので、保管料が下がる量が小さくなります。測定は [EFS の測定](../../domains/cost/notes/efs-tiering-transition-and-read-behavior-measured.md) にあります。
+3. **移行の途中で SSD が足りなくなりそう**: FSx for ONTAP の Cloud Write の条件（NFS、All、9.14.1P5 以上）を確かめます。
+4. **S3 を入口にするサービスで同じデータを使いたい**: FSx for ONTAP は S3 Access Points で対応します。EFS のデータを S3 API で読むには、S3 へのコピー（DataSync など）が要ります。S3 Files は、S3 バケットを正本にしてファイルとして読む仕組みで、向きが逆です。鮮度の違いは [Amazon EFS と FSx for ONTAP の選び分け](efs-and-fsx-for-ontap-selection.md) にあります。
+5. **SAN のデータをパブリックなオブジェクトストアへ移す**: 停止したときに許容できるかを、先に決めます。
+6. **FSx for ONTAP が要らない場合**: NFSv4 系の Linux だけで足り、ONTAP の機能（SnapMirror、FlexClone、ONTAP のスナップショット）を使わず、冷えたデータの割合が大きいときは、Amazon EFS の月額が低くなります。[ファイルストレージの階層化とコスト](file-storage-tiering-and-cost.md) の試算では、頻繁に読まれる割合が 20% 以下で EFS が低く（約 $1,243 と約 $1,351）、50% 以上で FSx for ONTAP が低くなりました（50% で約 $2,357 と約 $2,779）。前提は 10 TiB、東京、Multi-AZ の単価（EFS は Regional）、頻繁に読まれる部分を月に 4 回すべて読むことで、読み書きの量は仮置きです。遅延の測定は Single-AZ 第 1 世代で行ったので、この試算の構成とは別です。
+
+**どの選択肢にも制約があります。** FSx for ONTAP は、SSD の最小の確保量（1,024 GiB）、取得ポリシーの設定、SSD 使用率のしきい値を設計に含める必要があります。EFS は、戻り方の設定（最初のアクセスで戻す、戻さない）が月額と遅延の両方を動かし、128 KiB 未満のファイルは 128 KiB として課金されます。
+
+---
+
+## 測っていないこと
+
+- capacity pool のデータを S3 Access Points から読むときの遅延（理由: 時間の都合。S3 Access Points の GetObject の所要時間は測れますが、今回の測定の範囲に入れていません）
+- 上記の読みの課金と、capacity pool の読み出し操作数との対応（理由: 技術的に難しい。請求は日次でアカウント全体の値のため、同じ読みと対応づけられません）
+- EFS の IA・Archive と、FSx for ONTAP の capacity pool の暗号化（理由: 範囲外。この文書は階層化の動作を扱います）
+- 上の事例の削減率と移行時間の再現（理由: 範囲外。資料の記述を引用しました）
+- AWS Partner や SaaS 製品ごとの連携結果（理由: 対象外の製品。AWS の告知が挙げる範囲にとどめました）
+- オンプレミスの ONTAP から S3 へ階層化したときの遅延と費用（理由: 範囲外。この文書は FSx for ONTAP と EFS の判断を扱います）
+- FabricPool のしきい値（50%、70%）の FSx for ONTAP での挙動（理由: 時間の都合。FSx for ONTAP の値は [階層化ポリシーの比較](tiering-policies.md) にあります）
+
+---
+
+## 参照した一次情報
+
+| 出典 | 使った内容 | 確認日 |
+|---|---|---|
+| [ONTAP FabricPool の概念](https://docs.netapp.com/us-en/ontap/concepts/fabricpool-concept.html) | ブロック単位の動作、ファイルと LUN の両方に使えること | 2026-12-26（全文） |
+| [FlexPod の FabricPool](https://docs.netapp.com/us-en/flexpod/hybrid-cloud/cloud-fabricpool_fabricpool.html) | ポリシー別の用途、4 MB のオブジェクト、50% と 70% のしきい値、SAN の注意、暗号化 | 2026-12-26（全文） |
+| [AWS Storage Blog: Cloud Write](https://aws.amazon.com/blogs/storage/streamline-petabyte-scale-data-migrations-with-cloud-write-mode-on-amazon-fsx-for-netapp-ontap/) | 移行の事例、Cloud Write の条件 | 2026-12-26（全文） |
+| [AWS Storage Blog: サイジング](https://aws.amazon.com/blogs/storage/how-to-size-an-amazon-fsx-for-netapp-ontap-file-system/) | 冷えた量の見積もり、SSD の見込み、ワークロード別の効率 | 2026-12-26（全文） |
+| [AWS Storage Blog: 拠点のファイル共有](https://aws.amazon.com/blogs/storage/how-a-customer-reduced-storage-tco-by-28-with-amazon-fsx-for-netapp-ontap/) | FlexCache と 30 対 70 の見積もり構成 | 2026-12-26（全文） |
+| [S3 Access Points と AWS サービス](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/using-access-points-with-aws-services.html) | 連携先 7 件 | 2026-12-26（全文） |
+| [AWS News Blog: S3 との統合](https://aws.amazon.com/blogs/aws/amazon-fsx-for-netapp-ontap-now-integrates-with-amazon-s3-for-seamless-data-access/) | 連携先の告知 | 2026-12-26（全文） |
+| [AWS Storage Blog: Hybrid ML inferencing](https://aws.amazon.com/blogs/storage/hybrid-ml-inferencing-on-amazon-eks-with-amazon-fsx-for-netapp-ontap-and-on-premises-netapp/) | EKS、Trident、SnapMirror の構成と測定 | 2026-12-26（全文） |
+| [AWS Storage Blog: AWS Partner の SaaS の事例](https://aws.amazon.com/blogs/storage/how-mycom-optimized-its-saas-data-fabric-with-amazon-s3-access-points-and-amazon-fsx-for-netapp-ontap/) | パートナーの事例 | 2026-12-26（全文） |
+
+---
+
+## 比較時点
+
+2026-12-26 時点の情報です。**機能とバージョンの条件は変わります。** 設計に使う前に各出典の現行版を確認してください。
+
+---
+
+## 関連ドキュメント
+
+- [比較マトリクス](README.md): このディレクトリのハブ
+- [階層化ポリシーの比較](tiering-policies.md)
+- [ファイルストレージの階層化とコスト](file-storage-tiering-and-cost.md)
+- [Amazon EFS と FSx for ONTAP の選び分け](efs-and-fsx-for-ontap-selection.md)
+- [業種別のリソースマップ](../industry-resource-map.md)
+- [ワークロード別の入口](../workload-entry-map.md)
+- [書き込みが読めるようになるまでの時間](../../domains/data-utilization/notes/how-long-until-a-write-is-visible.md)
+- [知見の分類ポリシー](../../evidence-policy.md)
+
+---
+
+[🏠 リポジトリトップ](../../../../README.md) | [Reference](../README.md) | [比較マトリクス](README.md)
+
+<!-- lang-switcher:start -->
+🌐 [日本語](tiering-use-cases-and-integrations.md) | [English](../../../en/reference/comparison/tiering-use-cases-and-integrations.md) | [🏠 リポジトリトップ](../../../../README.md)
+<!-- lang-switcher:end -->
