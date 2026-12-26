@@ -1,0 +1,87 @@
+{
+ "id": "tiering-after-cached-write",
+ "type": "hbar",
+ "docs": [
+  "docs/ja/domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md"
+ ],
+ "title": {
+  "ja": "書き込みキャッシュを通した書き込みの直後に、FSx for Windows は下がり、FSx for ONTAP は変わらない",
+  "en": "Right after a write-back write, FSx for Windows drops and FSx for ONTAP does not"
+ },
+ "unit": {
+  "ja": "同じファイルへの 8 KiB ランダム（書き込み 30%）の IOPS。300 秒の測定を各 1 回",
+  "en": "IOPS of 8 KiB random I/O (30% writes) on the same file. One 300-second run each"
+ },
+ "categories": [
+  {
+   "ja": "先に何も実行しない",
+   "en": "Nothing run first"
+  },
+  {
+   "ja": "書き込みキャッシュを通した書き込みの直後",
+   "en": "Right after a write-back write"
+  },
+  {
+   "ja": "書き込みスルーの書き込みの直後",
+   "en": "Right after a write-through write"
+  }
+ ],
+ "series": [
+  {
+   "name": {
+    "ja": "FSx for Windows の SSD",
+    "en": "FSx for Windows SSD"
+   },
+   "values": [
+    3119,
+    953,
+    3115
+   ],
+   "text": [
+    "3,119 IOPS",
+    "953 IOPS",
+    "3,115 IOPS"
+   ]
+  },
+  {
+   "name": {
+    "ja": "FSx for ONTAP の階層化ポリシー All",
+    "en": "FSx for ONTAP tiering policy All"
+   },
+   "values": [
+    1515,
+    1951,
+    1952
+   ],
+   "text": [
+    "1,515 IOPS",
+    "1,951 IOPS",
+    "1,952 IOPS"
+   ]
+  },
+  {
+   "name": {
+    "ja": "FSx for Windows の HDD",
+    "en": "FSx for Windows HDD"
+   },
+   "values": [
+    164,
+    97,
+    166
+   ],
+   "text": [
+    "164 IOPS",
+    "97 IOPS",
+    "166 IOPS"
+   ]
+  }
+ ],
+ "caption": {
+  "ja": "HDD は何も実行しない状態でも上限に近いので、書き込みキャッシュの影響と書き出しの待ちは分けられない。",
+  "en": "HDD is near its limit even with nothing run first, so the write-back effect cannot be separated from the flush wait."
+ },
+ "alt": {
+  "ja": "3 つの条件での IOPS。FSx for Windows の SSD は、書き込みキャッシュの直後だけ 953 に下がる。FSx for ONTAP は約 1,500 から 1,950 で変わらない。HDD は 164、97、166。",
+  "en": "IOPS under three conditions. FSx for Windows SSD drops to 953 only right after a write-back write. FSx for ONTAP stays between about 1,500 and 1,950. HDD is 164, 97 and 166."
+ }
+}

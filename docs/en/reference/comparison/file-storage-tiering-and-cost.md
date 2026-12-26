@@ -72,6 +72,19 @@ lang: en
 | A. Keep everything where it reads fast | About $4,028 | About $4,033 | About $3,489 | About $970 |
 | B. Move the cold 80% to a cheaper tier | About $1,243 | About $1,351 | About $3,489 (no tier, so same as A) | About $970 (same as A) |
 
+The breakdown of configuration B (USD) is as follows.
+
+| Configuration | Fast tier storage | Cold tier storage | Provisioned throughput, reads and writes | Total |
+|---|---|---|---|---|
+| EFS | $737 | $164 | $342 | About $1,243 |
+| FSx for ONTAP (first generation) | $768 | $390 | $193 | About $1,351 |
+| FSx for Windows (SSD) | $2,826 | $0 | $662 | About $3,489 |
+| FSx for Windows (HDD) | $307 | $0 | $662 | About $970 |
+
+![Stacked bars of the monthly cost of four configurations: about $1,243 for EFS, $1,351 for FSx for ONTAP, $3,489 for FSx for Windows SSD and $970 for HDD. FSx for Windows has no tiers, so the cold share does not change it.](../../../_assets/images/charts/chart-tiering-monthly-cost-en.svg)
+
+The figure carries the same numbers as the table above ([dark theme](../../../_assets/images/charts/chart-tiering-monthly-cost-en-dark.svg), [Japanese](../../../_assets/images/charts/chart-tiering-monthly-cost.svg)).
+
 **With 512 MBps, FSx for Windows SSD costs about $5,476.** Built at the User Guide's recommended minimum throughput, even configuration A exceeds FSx for ONTAP and EFS. The FSx for Windows bill is the sum of provisioned storage and provisioned throughput.
 
 **The HDD column assumes all data is on HDD.** You cannot put only cold data on HDD. The HDD row holds only when all data accepts HDD performance. The HDD IOPS I measured stopped at about 160 ([verified note](../../../ja/domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md) (日本語)).
@@ -92,6 +105,10 @@ lang: en
 - The 100% EFS row is high because the whole volume is read 4 times a month, adding the Elastic throughput read charge ($0.04 per GB)
 - FSx for ONTAP sizes SSD so the frequently read part stays at or under 80% usage (frequently read amount ÷ 0.8). The throughput commitment (about $193) applies at any share
 - In the 5% row the frequently read part is 512 GiB, and SSD is the 1,024 GiB minimum (an 80% usage setup would need 640 GiB, below the minimum). That widens the gap between FSx for ONTAP and EFS
+
+![Monthly cost lines when the share read often is 100%, 50%, 20% and 5%. EFS falls from $5,339 to $475 and FSx for ONTAP from $4,033 to $964. FSx for Windows stays at $3,489 on SSD and $970 on HDD.](../../../_assets/images/charts/chart-tiering-cost-by-cold-share-en.svg)
+
+The figure carries the same numbers as the table above ([dark theme](../../../_assets/images/charts/chart-tiering-cost-by-cold-share-en-dark.svg), [Japanese](../../../_assets/images/charts/chart-tiering-cost-by-cold-share.svg)).
 
 **Redo this table with your own data's coldness (distribution of last access dates).** When the cold share is small, tiering saves little, and in some conditions FSx for Windows SSD has the lowest monthly cost.
 

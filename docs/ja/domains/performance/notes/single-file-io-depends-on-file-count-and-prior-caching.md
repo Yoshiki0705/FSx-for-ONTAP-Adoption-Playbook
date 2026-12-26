@@ -52,6 +52,10 @@ advanced
 | 1 ファイル、キュー深度 32 | 77,912。ファイルサーバーの CPU が 80% | 924。どの資源の指標も上限に達していない（`DiskIopsUtilization` 30%、CPU 1%） |
 | 80 ファイル、各 1 プロセス | 4,636。`DiskIopsUtilization` が 100%（SSD の IOPS） | 3,093。`DiskIopsUtilization` が 100%（SSD の IOPS） |
 
+![1 ファイルでは FSx for ONTAP が 77,912、FSx for Windows が 924。80 ファイルでは 4,636 と 3,093。](../../../../_assets/images/charts/chart-single-file-versus-many-files.svg)
+
+図の数値は、上の表と同じです（[暗い背景の版](../../../../_assets/images/charts/chart-single-file-versus-many-files-dark.svg)、[English](../../../../_assets/images/charts/chart-single-file-versus-many-files-en.svg)）。
+
 FSx for ONTAP の 1 ファイルの値が SSD の IOPS（3,072）を大きく超えたのは、20 GiB のファイルが NVMe のキャッシュ（512 MBps の構成で 536 GB）に収まり、読み取りがキャッシュから返ったためと考えています。読み取りの返り先は確かめていません。多数のファイルの負荷では、両サービスとも SSD の IOPS で止まりました。
 
 ---

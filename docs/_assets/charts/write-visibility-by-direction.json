@@ -1,0 +1,79 @@
+{
+ "id": "write-visibility-by-direction",
+ "type": "hbar",
+ "docs": [
+  "docs/ja/domains/data-utilization/notes/how-long-until-a-write-is-visible.md"
+ ],
+ "title": {
+  "ja": "書いてから反対側で読めるまで、4 方向すべてが p50 44 ms 以内だった",
+  "en": "From a write to a read on the other side, all four directions were within a p50 of 44 ms"
+ },
+ "unit": {
+  "ja": "書いてから反対側の経路で読めるまでの時間（ms、小さいほど速い）",
+  "en": "Time from a write until the other path reads it (ms, lower is faster)"
+ },
+ "categories": [
+  {
+   "ja": "NFS 書き込み（Origin）→ S3 AP の GetObject",
+   "en": "NFS write (Origin) to S3 AP GetObject"
+  },
+  {
+   "ja": "NFS 書き込み（Origin）→ FlexCache の NFS 読み取り",
+   "en": "NFS write (Origin) to FlexCache NFS read"
+  },
+  {
+   "ja": "S3 AP の PutObject → FlexCache の NFS 読み取り",
+   "en": "S3 AP PutObject to FlexCache NFS read"
+  },
+  {
+   "ja": "S3 AP の PutObject → Origin の NFS 読み取り",
+   "en": "S3 AP PutObject to Origin NFS read"
+  }
+ ],
+ "series": [
+  {
+   "name": {
+    "ja": "p50",
+    "en": "p50"
+   },
+   "values": [
+    44,
+    6,
+    8,
+    3
+   ],
+   "text": [
+    "44 ms",
+    "6 ms",
+    "8 ms",
+    "3 ms"
+   ]
+  },
+  {
+   "name": {
+    "ja": "p90",
+    "en": "p90"
+   },
+   "values": [
+    49,
+    7,
+    9,
+    5
+   ],
+   "text": [
+    "49 ms",
+    "7 ms",
+    "9 ms",
+    "5 ms"
+   ]
+  }
+ ],
+ "caption": {
+  "ja": "同一リージョン、`actimeo=0` のマウント。最大値は表にあります。",
+  "en": "Same Region, `actimeo=0` mount. Maximum values are in the table."
+ },
+ "alt": {
+  "ja": "4 方向の p50 と p90。NFS 書き込みから S3 AP の GetObject までが 44 ms と 49 ms で最も長く、他の 3 方向は 3 から 9 ms。",
+  "en": "p50 and p90 for four directions. NFS write to S3 AP GetObject is the longest at 44 and 49 ms; the other three are 3 to 9 ms."
+ }
+}

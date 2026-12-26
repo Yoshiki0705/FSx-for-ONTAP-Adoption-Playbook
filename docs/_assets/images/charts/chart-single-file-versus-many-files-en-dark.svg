@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="322" viewBox="0 0 880 322" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<title id="t">On one file FSx for ONTAP is about 84 times higher, on 80 files about 1.5 times, and the limit moves</title>
+<desc id="d">On one file FSx for ONTAP reaches 77,912 IOPS and FSx for Windows 924. On 80 files they reach 4,636 and 3,093.</desc>
+<rect width="880" height="322" fill="#232F3E"/>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">On one file FSx for ONTAP is about 84 times higher, on 80 files about</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">1.5 times, and the limit moves</text>
+<text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">8 KiB random IOPS (mean of 3 runs, write-through)</text>
+<rect x="20.0" y="91.0" width="14.0" height="14.0" fill="#6CB6FF"/>
+<text x="42.0" y="104.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for ONTAP</text>
+<rect x="180.6" y="91.0" width="14.0" height="14.0" fill="#FFA94D"/>
+<text x="202.6" y="104.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows</text>
+<line x1="281.3" y1="124.0" x2="281.3" y2="254.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="281.3" y="274.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">0</text>
+<line x1="409.0" y1="124.0" x2="409.0" y2="254.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="409.0" y="274.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">20,000</text>
+<line x1="536.8" y1="124.0" x2="536.8" y2="254.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="536.8" y="274.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">40,000</text>
+<line x1="664.6" y1="124.0" x2="664.6" y2="254.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="664.6" y="274.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">60,000</text>
+<line x1="792.3" y1="124.0" x2="792.3" y2="254.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="792.3" y="274.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">80,000</text>
+<line x1="281.3" y1="124.0" x2="281.3" y2="254.0" stroke="#8B97A6" stroke-width="1.5"/>
+<text x="269.3" y="161.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">One file, queue depth 32</text>
+<rect x="281.3" y="130.0" width="497.7" height="22.0" fill="#6CB6FF"/>
+<text x="787.0" y="147.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">77,912</text>
+<rect x="281.3" y="157.0" width="5.9" height="22.0" fill="#FFA94D"/>
+<text x="295.2" y="174.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">924</text>
+<text x="269.3" y="226.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">80 files, one process each</text>
+<rect x="281.3" y="195.0" width="29.6" height="22.0" fill="#6CB6FF"/>
+<text x="318.9" y="212.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">4,636</text>
+<rect x="281.3" y="222.0" width="19.8" height="22.0" fill="#FFA94D"/>
+<text x="309.0" y="239.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,093</text>
+<text x="20.0" y="302.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">The ratios are 77,912 / 924 and 4,636 / 3,093.</text>
+</svg>

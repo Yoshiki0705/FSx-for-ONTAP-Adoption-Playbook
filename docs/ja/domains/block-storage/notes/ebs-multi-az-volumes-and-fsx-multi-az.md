@@ -67,6 +67,10 @@ lang: ja
 | FSx for ONTAP マルチ AZ（iSCSI、マルチパス 2 経路） | 1.852 ms | 1.854 ms | 1.845 ms | 1.850 ms |
 | FSx for ONTAP マルチ AZ（NFSv4.1） | 1.866 ms | 1.862 ms | 1.846 ms | 1.858 ms |
 
+![1 回の同期書き込みの時間。EBS のシングル AZ は 0.906 ms、マルチ AZ は 2.596 ms。FSx for ONTAP のマルチ AZ は iSCSI が 1.850 ms、NFSv4.1 が 1.858 ms。](../../../../_assets/images/charts/chart-block-sync-write-latency.svg)
+
+図の数値は、上の表と同じです（[暗い背景の版](../../../../_assets/images/charts/chart-block-sync-write-latency-dark.svg)、[English](../../../../_assets/images/charts/chart-block-sync-write-latency-en.svg)）。
+
 - EBS のマルチ AZ ボリュームは、同じ `gp3` のシングル AZ より、1 回の同期書き込みが約 1.7 ms 長くなりました
 - FSx for ONTAP では、iSCSI と NFS の差が 0.01 ms 未満でした。この条件では、プロトコルの違いは書き込みの時間にほとんど表れていません。差は 3 ラウンドの平均で 0.008 ms で、ラウンド 1 だけが 0.014 ms でした（ラウンド 2 は 0.008 ms、ラウンド 3 は 0.001 ms）
 - 同じ構成の別のファイルシステムでは、NFS が 1.971〜1.984 ms でした。ファイルシステムを作り直すと、0.1 ms 程度は変わりえます
@@ -340,6 +344,10 @@ AWS の公開ドキュメントに基づく比較です。出典は「[参照し
 | 繰り返し | 3 ラウンド。各ラウンドで 4 つの書き込み先を同じ順に測定 |
 
 ### NVMe/TCP の測定
+
+![キュー深度 1、4、16、32 の 4 KiB ランダム書き込みの IOPS。EBS は約 3,050 で止まり、FSx for ONTAP のマルチ AZ は 15,592、シングル AZ は 31,726 まで伸びる。](../../../../_assets/images/charts/chart-block-random-write-iops.svg)
+
+図の数値は、上の表と同じです（[暗い背景の版](../../../../_assets/images/charts/chart-block-random-write-iops-dark.svg)、[English](../../../../_assets/images/charts/chart-block-random-write-iops-en.svg)）。
 
 マルチ AZ もシングル AZ も、`dd` と `fio` のどちらでも、1 回の I/O に約 20〜30 ms かかりました。マルチ AZ のランダム書き込みは、キュー深度 1 で 33 IOPS（29.9 ms）、キュー深度 32 で 1,595 IOPS（20 ms）です。クライアントの条件を変えて確かめました。
 

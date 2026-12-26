@@ -1,0 +1,87 @@
+{
+ "id": "tiering-hdd-queue-depth",
+ "type": "hbar",
+ "docs": [
+  "docs/ja/domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md"
+ ],
+ "title": {
+  "ja": "キュー深度を上げると、階層化ポリシー All は伸び、HDD は伸びず、SSD は上限で止まる",
+  "en": "With deeper queues, tiering policy All scales, HDD does not, and SSD stops at its IOPS limit"
+ },
+ "unit": {
+  "ja": "8 KiB ランダムの IOPS（読み取りと書き込みの合計、60 秒の測定を各 1 回）",
+  "en": "8 KiB random IOPS (reads plus writes, one 60-second run each)"
+ },
+ "categories": [
+  {
+   "ja": "キュー深度 1",
+   "en": "Queue depth 1"
+  },
+  {
+   "ja": "キュー深度 8",
+   "en": "Queue depth 8"
+  },
+  {
+   "ja": "キュー深度 32",
+   "en": "Queue depth 32"
+  }
+ ],
+ "series": [
+  {
+   "name": {
+    "ja": "FSx for Windows の SSD",
+    "en": "FSx for Windows SSD"
+   },
+   "values": [
+    3147,
+    3117,
+    3116
+   ],
+   "text": [
+    "3,147 IOPS",
+    "3,117 IOPS",
+    "3,116 IOPS"
+   ]
+  },
+  {
+   "name": {
+    "ja": "FSx for ONTAP の階層化ポリシー All",
+    "en": "FSx for ONTAP tiering policy All"
+   },
+   "values": [
+    73,
+    1695,
+    7893
+   ],
+   "text": [
+    "73 IOPS",
+    "1,695 IOPS",
+    "7,893 IOPS"
+   ]
+  },
+  {
+   "name": {
+    "ja": "FSx for Windows の HDD",
+    "en": "FSx for Windows HDD"
+   },
+   "values": [
+    162,
+    165,
+    167
+   ],
+   "text": [
+    "162 IOPS",
+    "165 IOPS",
+    "167 IOPS"
+   ]
+  }
+ ],
+ "caption": {
+  "ja": "東京、各構成 256 MBps、2026-12-21 と 12-25 の測定。階層化ポリシー All はデータがキャパシティプールにある状態。",
+  "en": "Tokyo, 256 MBps each, measured 2026-12-21 and 12-25. Tiering policy All reads data held in the capacity pool."
+ },
+ "alt": {
+  "ja": "キュー深度 1、8、32 の IOPS。SSD は約 3,100 で一定、階層化ポリシー All は 73、1,695、7,893 と伸び、HDD は約 165 で一定。",
+  "en": "IOPS at queue depths 1, 8 and 32. SSD stays near 3,100, tiering policy All grows from 73 to 1,695 to 7,893, and HDD stays near 165."
+ }
+}

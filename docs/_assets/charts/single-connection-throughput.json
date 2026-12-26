@@ -1,0 +1,74 @@
+{
+ "id": "single-connection-throughput",
+ "type": "hbar",
+ "docs": [
+  "docs/ja/domains/performance/notes/a-single-connection-measures-the-client.md",
+  "docs/en/domains/performance/notes/a-single-connection-measures-the-client.md"
+ ],
+ "title": {
+  "ja": "接続を増やすと FSx for ONTAP は伸び、単一接続の値は 3 つの構成で 500〜590 MB/s に収まる",
+  "en": "More connections lift FSx for ONTAP, and single-connection values of three setups all land at 500 to 590 MB/s"
+ },
+ "unit": {
+  "ja": "1 MiB 逐次読みのスループット（MB/s、大きいほど速い）",
+  "en": "Throughput of 1 MiB sequential reads (MB/s, higher is faster)"
+ },
+ "categories": [
+  {
+   "ja": "FSx for ONTAP NFSv4.1、nconnect=16",
+   "en": "FSx for ONTAP NFSv4.1, nconnect=16"
+  },
+  {
+   "ja": "FSx for ONTAP SMB、Multichannel 有効（4 接続）",
+   "en": "FSx for ONTAP SMB, Multichannel on (4)"
+  },
+  {
+   "ja": "Amazon EFS、マウントヘルパー",
+   "en": "Amazon EFS, mount helper"
+  },
+  {
+   "ja": "FSx for ONTAP NFSv4.1、nconnect なし",
+   "en": "FSx for ONTAP NFSv4.1, no nconnect"
+  },
+  {
+   "ja": "FSx for ONTAP SMB、Multichannel 無効",
+   "en": "FSx for ONTAP SMB, Multichannel off"
+  },
+  {
+   "ja": "Amazon EFS、素の NFS マウント",
+   "en": "Amazon EFS, plain NFS mount"
+  }
+ ],
+ "series": [
+  {
+   "name": {
+    "ja": "スループット",
+    "en": "Throughput"
+   },
+   "values": [
+    5149,
+    2227.61,
+    1495.82,
+    591.62,
+    574.24,
+    499.79
+   ],
+   "text": [
+    "5,149 MB/s",
+    "2,227.61 MB/s",
+    "1,495.82 MB/s",
+    "591.62 MB/s",
+    "574.24 MB/s",
+    "499.79 MB/s"
+   ]
+  }
+ ],
+ "caption": {
+  "ja": "1 行目の棒は 3,551〜5,149 MB/s の範囲の上端。Amazon EFS の nconnect=16 は I/O が停滞して測定できなかった。",
+  "en": "The first bar shows the upper end of the 3,551 to 5,149 MB/s range. Amazon EFS with nconnect=16 stalled and could not be measured."
+ },
+ "alt": {
+  "ja": "1 MiB 逐次読みのスループット。nconnect=16 の FSx for ONTAP は最大 5,149 MB/s、単一接続の 3 構成は 499.79 から 591.62 MB/s。",
+  "en": "Throughput of 1 MiB sequential reads. FSx for ONTAP with nconnect=16 reaches up to 5,149 MB/s, and the three single-connection setups sit between 499.79 and 591.62 MB/s."
+ }
+}

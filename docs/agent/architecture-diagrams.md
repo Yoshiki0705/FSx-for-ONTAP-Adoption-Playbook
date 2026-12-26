@@ -146,3 +146,19 @@ Colour, contrast, and effects (gradients, shadows, emoji) are covered in [`visua
 Standard shared with sibling repositories:
 `~/.kiro/steering/global-document-readability.md`, derived from
 [こんなアーキテクチャ図は嫌だ (JAWS SONIC 2026)](https://speakerdeck.com/naospon/15-of-anti-pattern-in-aws-architecture-diagrams).
+
+## Measurement charts (bar, stacked bar, line)
+
+Architecture diagrams show structure. A table of measured numbers is drawn as a chart when a reader should see the shape first (which bar is longer, where a line stops, what a series does as queue depth grows). The table stays: **a chart never carries a fact the table does not.**
+
+| Rule | Why |
+|---|---|
+| Generated from `docs/_assets/charts/<id>.json` by `tools/build_charts.py`, never drawn by hand | The numbers live in one place, so the chart and the table cannot drift |
+| Each spec lists `docs`: every plotted value text must appear in each listed document, and `make charts-check` (in `make all`) fails otherwise | A chart that disagrees with its table is worse than no chart |
+| Bars start at zero. A log axis only when the spec sets `log`, and the axis title then says so | Bar length encodes the value |
+| Every bar and point carries its value as text; lines also differ by marker shape; the legend keeps the order of the bars | Colour is never the only carrier |
+| Title states the finding, the unit line states what and how many runs, the caption states the environment or the caveat | A figure is read without the text |
+| Light, dark, Japanese and English ship together under `docs/_assets/images/charts/` (SVG for the repository, `@2x.png` for blogs) | Same as diagrams. The directory is not `images/*.svg`, which the diagram gates glob |
+| Chart types: `hbar` (conditions compared), `stack` (a total split into parts), `line` (a value as a condition changes) | Pie charts and dual axes are not offered |
+
+`make charts` regenerates every file and exports PNG with headless Chrome (an authoring step, like the draw.io export). **Render the PNG and look at it**: a passing `--check` proves the data matches, not that the labels do not collide.

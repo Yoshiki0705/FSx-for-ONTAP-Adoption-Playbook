@@ -1,0 +1,61 @@
+{
+ "id": "block-sync-write-latency",
+ "type": "hbar",
+ "docs": [
+  "docs/ja/domains/block-storage/notes/ebs-multi-az-volumes-and-fsx-multi-az.md"
+ ],
+ "title": {
+  "ja": "EBS のマルチ AZ の 4 KiB 同期書き込みは、シングル AZ の約 2.9 倍かかり、FSx for ONTAP のマルチ AZ は約 2 倍",
+  "en": "A 4 KiB synchronous write on multi-AZ EBS takes about 2.9 times the single-AZ time, and multi-AZ FSx for ONTAP about 2 times"
+ },
+ "unit": {
+  "ja": "1 回の同期書き込みの時間（ms、キュー深度 1、3 ラウンドの平均、小さいほど速い）",
+  "en": "Time of one synchronous write (ms, queue depth 1, mean of 3 rounds, lower is faster)"
+ },
+ "categories": [
+  {
+   "ja": "EBS シングル AZ gp3",
+   "en": "EBS single-AZ gp3"
+  },
+  {
+   "ja": "EBS マルチ AZ gp3",
+   "en": "EBS multi-AZ gp3"
+  },
+  {
+   "ja": "FSx for ONTAP マルチ AZ（iSCSI、2 経路）",
+   "en": "FSx for ONTAP multi-AZ (iSCSI, 2 paths)"
+  },
+  {
+   "ja": "FSx for ONTAP マルチ AZ（NFSv4.1）",
+   "en": "FSx for ONTAP multi-AZ (NFSv4.1)"
+  }
+ ],
+ "series": [
+  {
+   "name": {
+    "ja": "1 回の書き込みの時間",
+    "en": "Time per write"
+   },
+   "values": [
+    0.906,
+    2.596,
+    1.85,
+    1.858
+   ],
+   "text": [
+    "0.906 ms",
+    "2.596 ms",
+    "1.850 ms",
+    "1.858 ms"
+   ]
+  }
+ ],
+ "caption": {
+  "ja": "同じ EC2 から `dd` で測定。倍率は 2.596 ÷ 0.906 と 1.850 ÷ 0.906 の計算値。",
+  "en": "Measured with dd from the same EC2 instance. The ratios are 2.596 / 0.906 and 1.850 / 0.906."
+ },
+ "alt": {
+  "ja": "1 回の同期書き込みの時間。EBS のシングル AZ は 0.906 ms、マルチ AZ は 2.596 ms。FSx for ONTAP のマルチ AZ は iSCSI が 1.850 ms、NFSv4.1 が 1.858 ms。",
+  "en": "Time of one synchronous write: 0.906 ms on single-AZ EBS, 2.596 ms on multi-AZ EBS, and 1.850 ms (iSCSI) and 1.858 ms (NFSv4.1) on multi-AZ FSx for ONTAP."
+ }
+}

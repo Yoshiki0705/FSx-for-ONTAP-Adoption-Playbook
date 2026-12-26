@@ -97,6 +97,10 @@ sibling プロジェクトの実測で、**製品もプロトコルも違う 3 �
 | Amazon EFS、素の `mount -t nfs` | 1 | 499.79 MB/s | 1,024.41 ms |
 | Amazon EFS、`nconnect=16` | — | **I/O が停滞して測定不能** | — |
 
+![1 MiB 逐次読みのスループット。nconnect=16 の FSx for ONTAP は最大 5,149 MB/s、単一接続の 3 構成は 499.79 から 591.62 MB/s。](../../../../_assets/images/charts/chart-single-connection-throughput.svg)
+
+図の数値は、上の表と同じです（[暗い背景の版](../../../../_assets/images/charts/chart-single-connection-throughput-dark.svg)、[English](../../../../_assets/images/charts/chart-single-connection-throughput-en.svg)）。
+
 **下の 3 行は値が近いのですが、当たっている上限が違います。** 対応は [結論](#結論) の表にあります。**FSx for ONTAP の 2 行は EC2 の 1 フロー上限、Amazon EFS の 1 行は EFS のクライアント単位クォータです。**
 
 **表の読み方に 3 つ注意があります。**

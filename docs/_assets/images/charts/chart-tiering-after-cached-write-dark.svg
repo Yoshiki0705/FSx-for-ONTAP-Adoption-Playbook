@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="468" viewBox="0 0 880 468" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<title id="t">書き込みキャッシュを通した書き込みの直後に、FSx for Windows は下がり、FSx for ONTAP は変わらない</title>
+<desc id="d">3 つの条件での IOPS。FSx for Windows の SSD は、書き込みキャッシュの直後だけ 953 に下がる。FSx for ONTAP は約 1,500 から 1,950 で変わらない。HDD は 164、97、166。</desc>
+<rect width="880" height="468" fill="#232F3E"/>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">書き込みキャッシュを通した書き込みの直後に、FSx for Windows は下がり、FSx for</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">ONTAP は変わらない</text>
+<text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">同じファイルへの 8 KiB ランダム（書き込み 30%）の IOPS。300 秒の測定を各 1 回</text>
+<rect x="20.0" y="91.0" width="14.0" height="14.0" fill="#6CB6FF"/>
+<text x="42.0" y="104.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows の SSD</text>
+<rect x="261.6" y="91.0" width="14.0" height="14.0" fill="#FFA94D"/>
+<text x="283.6" y="104.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for ONTAP の階層化ポリシー All</text>
+<rect x="596.6" y="91.0" width="14.0" height="14.0" fill="#7BD66B"/>
+<text x="618.6" y="104.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows の HDD</text>
+<line x1="332.0" y1="124.0" x2="332.0" y2="400.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="332.0" y="420.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">0</text>
+<line x1="437.8" y1="124.0" x2="437.8" y2="400.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="437.8" y="420.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">1,000</text>
+<line x1="543.6" y1="124.0" x2="543.6" y2="400.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="543.6" y="420.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">2,000</text>
+<line x1="649.4" y1="124.0" x2="649.4" y2="400.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="649.4" y="420.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">3,000</text>
+<line x1="755.2" y1="124.0" x2="755.2" y2="400.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="755.2" y="420.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">4,000</text>
+<line x1="332.0" y1="124.0" x2="332.0" y2="400.0" stroke="#8B97A6" stroke-width="1.5"/>
+<text x="320.0" y="174.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">先に何も実行しない</text>
+<rect x="332.0" y="130.0" width="330.0" height="22.0" fill="#6CB6FF"/>
+<text x="670.0" y="147.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,119 IOPS</text>
+<rect x="332.0" y="157.0" width="160.3" height="22.0" fill="#FFA94D"/>
+<text x="500.3" y="174.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">1,515 IOPS</text>
+<rect x="332.0" y="184.0" width="17.4" height="22.0" fill="#7BD66B"/>
+<text x="357.4" y="201.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">164 IOPS</text>
+<text x="320.0" y="257.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">書き込みキャッシュを通した書き込みの</text>
+<text x="320.0" y="276.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">直後</text>
+<rect x="332.0" y="222.0" width="100.8" height="22.0" fill="#6CB6FF"/>
+<text x="440.8" y="239.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">953 IOPS</text>
+<rect x="332.0" y="249.0" width="206.4" height="22.0" fill="#FFA94D"/>
+<text x="546.4" y="266.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">1,951 IOPS</text>
+<rect x="332.0" y="276.0" width="10.3" height="22.0" fill="#7BD66B"/>
+<text x="350.3" y="293.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">97 IOPS</text>
+<text x="320.0" y="358.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">書き込みスルーの書き込みの直後</text>
+<rect x="332.0" y="314.0" width="329.6" height="22.0" fill="#6CB6FF"/>
+<text x="669.6" y="331.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,115 IOPS</text>
+<rect x="332.0" y="341.0" width="206.5" height="22.0" fill="#FFA94D"/>
+<text x="546.5" y="358.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">1,952 IOPS</text>
+<rect x="332.0" y="368.0" width="17.6" height="22.0" fill="#7BD66B"/>
+<text x="357.6" y="385.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">166 IOPS</text>
+<text x="20.0" y="448.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">HDD は何も実行しない状態でも上限に近いので、書き込みキャッシュの影響と書き出しの待ちは分けられない。</text>
+</svg>

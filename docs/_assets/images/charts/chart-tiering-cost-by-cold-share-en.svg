@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="516" viewBox="0 0 880 516" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<title id="t">As the frequently read share shrinks, EFS and FSx for ONTAP fall and FSx for Windows stays flat</title>
+<desc id="d">Monthly cost lines when the share read often is 100%, 50%, 20% and 5%. EFS falls from $5,339 to $475 and FSx for ONTAP from $4,033 to $964. FSx for Windows stays at $3,489 on SSD and $970 on HDD.</desc>
+<rect width="880" height="516" fill="#FFFFFF"/>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">As the frequently read share shrinks, EFS and FSx for ONTAP fall and</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">FSx for Windows stays flat</text>
+<text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">Monthly cost of 10 TiB (USD, derived). The x axis is the share read often</text>
+<circle cx="27.0" cy="99.0" r="5" fill="#0972D3"/>
+<text x="42.0" y="104.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">Amazon EFS</text>
+<rect x="154.8" y="94.0" width="10" height="10" fill="#C25400"/>
+<text x="174.8" y="104.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for ONTAP</text>
+<polygon points="320.4,93.0 314.4,104.0 326.4,104.0" fill="#1D8102"/>
+<text x="335.4" y="104.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for Windows (SSD)</text>
+<polygon points="555.3,93.0 561.3,99.0 555.3,105.0 549.3,99.0" fill="#A0267B"/>
+<text x="570.3" y="104.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for Windows (HDD)</text>
+<line x1="90.0" y1="404.0" x2="830.0" y2="404.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="82.0" y="409.0" font-size="16" text-anchor="end" fill="#4A5565" font-weight="normal">0</text>
+<line x1="90.0" y1="310.7" x2="830.0" y2="310.7" stroke="#D5DBDB" stroke-width="1"/>
+<text x="82.0" y="315.7" font-size="16" text-anchor="end" fill="#4A5565" font-weight="normal">2,000</text>
+<line x1="90.0" y1="217.3" x2="830.0" y2="217.3" stroke="#D5DBDB" stroke-width="1"/>
+<text x="82.0" y="222.3" font-size="16" text-anchor="end" fill="#4A5565" font-weight="normal">4,000</text>
+<line x1="90.0" y1="124.0" x2="830.0" y2="124.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="82.0" y="129.0" font-size="16" text-anchor="end" fill="#4A5565" font-weight="normal">6,000</text>
+<line x1="90.0" y1="124.0" x2="90.0" y2="404.0" stroke="#7D8998" stroke-width="1.5"/>
+<line x1="90.0" y1="404.0" x2="830.0" y2="404.0" stroke="#7D8998" stroke-width="1.5"/>
+<text x="90.0" y="426.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">100%</text>
+<text x="336.7" y="426.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">50%</text>
+<text x="583.3" y="426.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">20%</text>
+<text x="830.0" y="426.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">5%</text>
+<polyline points="90.0,154.8 336.7,274.3 583.3,346.0 830.0,381.8" fill="none" stroke="#0972D3" stroke-width="2.5"/>
+<circle cx="90.0" cy="154.8" r="5" fill="#0972D3"/>
+<circle cx="336.7" cy="274.3" r="5" fill="#0972D3"/>
+<circle cx="583.3" cy="346.0" r="5" fill="#0972D3"/>
+<circle cx="830.0" cy="381.8" r="5" fill="#0972D3"/>
+<text x="90.0" y="142.8" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">$5,339</text>
+<text x="830.0" y="397.8" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">$475</text>
+<polyline points="90.0,215.8 336.7,294.0 583.3,341.0 830.0,359.0" fill="none" stroke="#C25400" stroke-width="2.5"/>
+<rect x="85.0" y="210.8" width="10" height="10" fill="#C25400"/>
+<rect x="331.7" y="289.0" width="10" height="10" fill="#C25400"/>
+<rect x="578.3" y="336.0" width="10" height="10" fill="#C25400"/>
+<rect x="825.0" y="354.0" width="10" height="10" fill="#C25400"/>
+<text x="830.0" y="345.0" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">$964</text>
+<polyline points="90.0,241.2 336.7,241.2 583.3,241.2 830.0,241.2" fill="none" stroke="#1D8102" stroke-width="2.5"/>
+<polygon points="90.0,235.2 84.0,246.2 96.0,246.2" fill="#1D8102"/>
+<polygon points="336.7,235.2 330.7,246.2 342.7,246.2" fill="#1D8102"/>
+<polygon points="583.3,235.2 577.3,246.2 589.3,246.2" fill="#1D8102"/>
+<polygon points="830.0,235.2 824.0,246.2 836.0,246.2" fill="#1D8102"/>
+<text x="830.0" y="229.2" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">$3,489</text>
+<polyline points="90.0,358.7 336.7,358.7 583.3,358.7 830.0,358.7" fill="none" stroke="#A0267B" stroke-width="2.5"/>
+<polygon points="90.0,352.7 96.0,358.7 90.0,364.7 84.0,358.7" fill="#A0267B"/>
+<polygon points="336.7,352.7 342.7,358.7 336.7,364.7 330.7,358.7" fill="#A0267B"/>
+<polygon points="583.3,352.7 589.3,358.7 583.3,364.7 577.3,358.7" fill="#A0267B"/>
+<polygon points="830.0,352.7 836.0,358.7 830.0,364.7 824.0,358.7" fill="#A0267B"/>
+<text x="336.7" y="386.7" font-size="16" text-anchor="middle" fill="#232F3E" font-weight="normal">$970</text>
+<text x="460.0" y="450.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">Share read often (the rest is cold)</text>
+<text x="20.0" y="476.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">The frequently read part is read in full 4 times a month. FSx for ONTAP at 5% uses the</text>
+<text x="20.0" y="496.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">1,024 GiB SSD minimum.</text>
+</svg>

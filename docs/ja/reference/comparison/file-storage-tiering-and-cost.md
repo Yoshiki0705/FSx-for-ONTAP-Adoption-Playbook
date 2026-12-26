@@ -72,6 +72,19 @@ lang: ja
 | A. 全量をすぐ読める場所に置く | 約 $4,028 | 約 $4,033 | 約 $3,489 | 約 $970 |
 | B. 冷えた 80% を安い層へ置く | 約 $1,243 | 約 $1,351 | 約 $3,489（階層がないので A と同じ） | 約 $970（A と同じ） |
 
+構成 B の内訳（USD）は次のとおりです。
+
+| 構成 | 高速な層の保管 | 冷えた層の保管 | スループットの確保、読み書き | 合計 |
+|---|---|---|---|---|
+| EFS | $737 | $164 | $342 | 約 $1,243 |
+| FSx for ONTAP（第 1 世代） | $768 | $390 | $193 | 約 $1,351 |
+| FSx for Windows（SSD） | $2,826 | $0 | $662 | 約 $3,489 |
+| FSx for Windows（HDD） | $307 | $0 | $662 | 約 $970 |
+
+![4 構成の月額の積み上げ棒。EFS は約 1,243 ドル、FSx for ONTAP は約 1,351 ドル、FSx for Windows の SSD は約 3,489 ドル、HDD は約 970 ドル。FSx for Windows は階層がないので、冷えたデータの割合で変わらない。](../../../_assets/images/charts/chart-tiering-monthly-cost.svg)
+
+図の数値は、上の表と同じです（[暗い背景の版](../../../_assets/images/charts/chart-tiering-monthly-cost-dark.svg)、[English](../../../_assets/images/charts/chart-tiering-monthly-cost-en.svg)）。
+
 **FSx for Windows の SSD は、512 MBps にすると約 $5,476 です。** ユーザーガイドが勧める最小のスループットで組むと、構成 A でも FSx for ONTAP と EFS を上回ります。FSx for Windows の費用は、ストレージの確保量とスループットの確保量の和で決まります。
 
 **この表の HDD は、全データを HDD に置いた場合です。** 冷えたデータだけを HDD に置くことはできません。HDD の行は、全データの性能が下がる条件で成り立つ値です。この環境で測った HDD の IOPS は、約 160 で止まりました（[検証済みのノート](../../domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md)）。
@@ -92,6 +105,10 @@ lang: ja
 - EFS の頻繁に読まれる割合が 100% の行が高いのは、全量を月に 4 回読む前提で、Elastic スループットの読み取り課金（$0.04 / GB）が乗るためです
 - FSx for ONTAP は、頻繁に読まれる部分を、SSD の使用率 80% 以下に収まる大きさ（頻繁に読まれる量 ÷ 0.8）で確保した値です。スループットの確保（約 $193）は、割合に関係なく乗ります
 - 5% の行は、頻繁に読まれる部分が 512 GiB で、SSD は最小の 1,024 GiB を確保します（使用率 80% 以下の運用なら 640 GiB で足りますが、最小に満たないため）。このため、FSx for ONTAP は EFS との差が開きます
+
+![頻繁に読まれる割合が 100%、50%、20%、5% のときの月額の折れ線。EFS は 5,339 ドルから 475 ドルへ、FSx for ONTAP は 4,033 ドルから 964 ドルへ下がる。FSx for Windows の SSD は 3,489 ドル、HDD は 970 ドルで動かない。](../../../_assets/images/charts/chart-tiering-cost-by-cold-share.svg)
+
+図の数値は、上の表と同じです（[暗い背景の版](../../../_assets/images/charts/chart-tiering-cost-by-cold-share-dark.svg)、[English](../../../_assets/images/charts/chart-tiering-cost-by-cold-share-en.svg)）。
 
 **読者が持つデータの冷え方（最後にアクセスされた日の分布）で、この表を引き直してください。** 冷えた割合が小さい構成では、階層化の効果が小さく、FSx for Windows の SSD が最も低い月額になる条件もあります。
 
