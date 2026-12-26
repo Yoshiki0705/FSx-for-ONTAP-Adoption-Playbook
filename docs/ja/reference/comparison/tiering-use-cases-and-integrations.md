@@ -157,7 +157,7 @@ lang: ja
 
 ## 測っていないこと
 
-- capacity pool のデータを S3 Access Points から読むときの遅延（理由: 技術的に難しい。2026-12-26 に `All` のボリュームで試しましたが、書き終えてから約 2 時間 50 分（14:31〜17:20 UTC）、ボリュームのオフラインとオンラインのあとも、読みは capacity pool を読まずに返り、`CapacityPoolReadOperations` は 0 のままでした。冷えた読みにする手順を確立できていません。[測定ノート](../../domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md) の注意を参照）
+- capacity pool のデータを S3 Access Points から読むときの遅延（理由: 技術的に難しい。2026-12-26 に `All` のボリュームで試しましたが、書き終えてから約 2 時間 50 分（14:31〜17:20 UTC）、ボリュームのオフラインとオンラインのあとも、読みは capacity pool を読まずに返り、`CapacityPoolReadOperations` は 0 のままでした。NetApp の技術資料によれば、階層化後もプライマリ層に残るブロックが再利用されるためで、プライマリ層の容量（1 TiB）を上書きする必要があります。共有のファイルシステムではできないので、測るには専用のファイルシステムが要ります。[測定ノート](../../domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md) の注意を参照）
 - 上記の読みの課金と、capacity pool の読み出し操作数との対応（理由: 技術的に難しい。請求は日次でアカウント全体の値のため、同じ読みと対応づけられません）
 - EFS の IA・Archive と、FSx for ONTAP の capacity pool の暗号化（理由: 範囲外。この文書は階層化の動作を扱います）
 - 上の事例の削減率と移行時間の再現（理由: 範囲外。資料の記述を引用しました）
