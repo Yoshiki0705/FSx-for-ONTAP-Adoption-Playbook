@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="496" viewBox="0 0 880 496" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="536" viewBox="0 0 880 536" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
 <title id="t">While one client wrote with the cache, the idle second client&#x27;s IOPS also fell and recovered about 6 minutes later</title>
 <desc id="d">Time series of the second client&#x27;s IOPS: about 3,200 before the write, down to 385 during it, about 1,850 after it ended, and back to 3,211 about 6 minutes later.</desc>
-<rect width="880" height="496" fill="#FFFFFF"/>
+<rect width="880" height="536" fill="#FFFFFF"/>
 <text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">While one client wrote with the cache, the idle second client&#x27;s IOPS</text>
 <text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">also fell and recovered about 6 minutes later</text>
 <text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">IOPS of the second client&#x27;s 8 KiB random write-through I/O, a 30-second run every 36</text>
@@ -56,5 +56,7 @@
 <text x="102.3" y="183.4" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">3,209</text>
 <text x="546.3" y="271.2" font-size="16" text-anchor="middle" fill="#232F3E" font-weight="normal">1,858</text>
 <text x="460.0" y="450.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">Elapsed minutes from 11:10. Dashed lines mark the first client&#x27;s write start (11:12:44) and end (11:14:44)</text>
-<text x="20.0" y="476.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">The first client wrote the same file with the cache on for 120 seconds. One run.</text>
+<text x="20.0" y="476.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">Setup: FSx for Windows (Multi-AZ, SSD 1,024 GiB, 256 MBps), 2026-12-21, two EC2</text>
+<text x="20.0" y="496.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">instances. The first client wrote the same file with the cache on for 120 seconds. One</text>
+<text x="20.0" y="516.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">run.</text>
 </svg>

@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="322" viewBox="0 0 880 322" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="362" viewBox="0 0 880 362" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
 <title id="t">1 つのファイルでは FSx for ONTAP が約 84 倍、80 ファイルでは約 1.5 倍で、上限に達する場所が入れ替わる</title>
 <desc id="d">1 ファイルでは FSx for ONTAP が 77,912、FSx for Windows が 924。80 ファイルでは 4,636 と 3,093。</desc>
-<rect width="880" height="322" fill="#232F3E"/>
+<rect width="880" height="362" fill="#232F3E"/>
 <text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">1 つのファイルでは FSx for ONTAP が約 84 倍、80 ファイルでは約 1.5 倍で、上限に</text>
 <text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">達する場所が入れ替わる</text>
 <text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">8 KiB ランダムの IOPS（3 回の平均、書き込みスルー）</text>
@@ -30,5 +30,7 @@
 <text x="294.8" y="212.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">4,636</text>
 <rect x="255.7" y="222.0" width="20.7" height="22.0" fill="#FFA94D"/>
 <text x="284.4" y="239.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,093</text>
-<text x="20.0" y="302.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">倍率は 77,912 ÷ 924 と 4,636 ÷ 3,093 の計算値。</text>
+<text x="20.0" y="302.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">構成: FSx for ONTAP は第 1 世代 Multi-AZ、SSD 1,024 GiB、階層化ポリシー None。FSx for Windows</text>
+<text x="20.0" y="322.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">は Multi-AZ、SSD 1,024 GiB。両方 512 MBps、2026-12-12〜13、各 300 秒、交互の順序で 3 回の平均、</text>
+<text x="20.0" y="342.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">書き込みスルー。 倍率は 77,912 ÷ 924 と 4,636 ÷ 3,093 の計算値。</text>
 </svg>

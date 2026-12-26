@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="298" viewBox="0 0 880 298" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="338" viewBox="0 0 880 338" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
 <title id="t">ログオン時間も FSLogix の読み込み時間も、FSx for ONTAP のほうが短かった</title>
 <desc id="d">ログオン時間の平均は FSx for ONTAP が 1,965 ms、FSx for Windows が 2,591 ms。FSLogix の読み込み時間は 483 ms と 1,085 ms。</desc>
-<rect width="880" height="298" fill="#232F3E"/>
+<rect width="880" height="338" fill="#232F3E"/>
 <text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">ログオン時間も FSLogix の読み込み時間も、FSx for ONTAP のほうが短かった</text>
 <text x="20.0" y="52.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">同じ利用者が 10 回ログオンした平均（ms、小さいほど速い）。1 回目のコンテナーの作成は除く</text>
 <rect x="20.0" y="67.0" width="14.0" height="14.0" fill="#6CB6FF"/>
@@ -28,5 +28,7 @@
 <text x="411.1" y="188.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">483 ms</text>
 <rect x="332.0" y="198.0" width="159.8" height="22.0" fill="#FFA94D"/>
 <text x="499.8" y="215.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">1,085 ms</text>
-<text x="20.0" y="278.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">2026-12-13、ap-northeast-1、スループット容量 512 MBps。記事の表の秒を ms に換算した。</text>
+<text x="20.0" y="278.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">構成: FSx for ONTAP は第 1 世代 Multi-AZ、SSD 1,024 GiB、階層化ポリシー None。FSx for Windows</text>
+<text x="20.0" y="298.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">は Multi-AZ、SSD 1,024 GiB。 2026-12-13、ap-northeast-1、スループット容量 512 MBps。記事の表の秒</text>
+<text x="20.0" y="318.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">を ms に換算した。</text>
 </svg>

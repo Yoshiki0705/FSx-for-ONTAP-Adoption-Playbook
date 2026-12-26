@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="994" viewBox="0 0 880 994" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="1034" viewBox="0 0 880 1034" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
 <title id="t">多数のファイルへの同時の I/O は、階層化ポリシー None が 80 個で 46,416 IOPS、SSD は約 3,100 で止まった</title>
 <desc id="d">20、40、80 ファイルへの同時の I/O と、20 人、40 人のログオンの IOPS。階層化ポリシー None は 23,268、33,221、46,416、11,461、16,459。SSD は約 3,100 から 3,300。階層化ポリシー All は 684 から 8,539。HDD は約 165。</desc>
-<rect width="880" height="994" fill="#FFFFFF"/>
+<rect width="880" height="1034" fill="#FFFFFF"/>
 <text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">多数のファイルへの同時の I/O は、階層化ポリシー None が 80 個で 46,416 IOPS、</text>
 <text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">SSD は約 3,100 で止まった</text>
 <text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">IOPS（読み取りと書き込みの合計、1 GiB のファイルへの同時の I/O、60 秒の測定を各 1 回）</text>
@@ -83,6 +83,8 @@
 <text x="346.1" y="864.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">8,539 IOPS</text>
 <rect x="254.1" y="874.0" width="1.7" height="22.0" fill="#5F6B7A"/>
 <text x="263.7" y="891.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">169 IOPS</text>
-<text x="20.0" y="954.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">東京、各構成 256 MBps、60 秒の測定を各 1 回。FSx for Windows の SSD は 12-26（同じ日）と 12-21 の</text>
-<text x="20.0" y="974.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">2 回、FSx for ONTAP の階層化ポリシー All と HDD は 12-25 の測定。</text>
+<text x="20.0" y="954.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">構成: FSx for ONTAP は第 1 世代 Multi-AZ、SSD 1,024 GiB で、階層化ポリシーは None（SSD のみ）ま</text>
+<text x="20.0" y="974.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">たは All（キャパシティプール）。FSx for Windows は Multi-AZ で、SSD 1,024 GiB または HDD 2,000</text>
+<text x="20.0" y="994.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">GiB。すべて 256 MBps、各テスト 60 秒（準備運転 15 秒）を各 1 回。FSx for Windows の SSD は</text>
+<text x="20.0" y="1014.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">12-26 と 12-21、階層化ポリシー None は 12-26、階層化ポリシー All と HDD は 12-25 の測定。</text>
 </svg>

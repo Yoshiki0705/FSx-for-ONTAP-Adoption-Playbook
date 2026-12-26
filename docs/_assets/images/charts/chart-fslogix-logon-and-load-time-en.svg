@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="338" viewBox="0 0 880 338" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="358" viewBox="0 0 880 358" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
 <title id="t">Both sign-in time and FSLogix load time were shorter on FSx for ONTAP</title>
 <desc id="d">Mean sign-in time is 1,965 ms on FSx for ONTAP and 2,591 ms on FSx for Windows. FSLogix load time is 483 ms and 1,085 ms.</desc>
-<rect width="880" height="338" fill="#FFFFFF"/>
+<rect width="880" height="358" fill="#FFFFFF"/>
 <text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">Both sign-in time and FSLogix load time were shorter on FSx for ONTAP</text>
 <text x="20.0" y="52.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">Mean of 10 sign-ins by the same user (ms, lower is faster). The first sign-in, which</text>
 <text x="20.0" y="72.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">creates the container, is excluded</text>
@@ -29,6 +29,7 @@
 <text x="411.1" y="208.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">483 ms</text>
 <rect x="332.0" y="218.0" width="159.8" height="22.0" fill="#C25400"/>
 <text x="499.8" y="235.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">1,085 ms</text>
-<text x="20.0" y="298.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">2026-12-13, ap-northeast-1, 512 MBps throughput capacity. The article&#x27;s seconds are</text>
-<text x="20.0" y="318.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">converted to ms.</text>
+<text x="20.0" y="298.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">Setup: FSx for ONTAP is first generation Multi-AZ, SSD 1,024 GiB, tiering policy None.</text>
+<text x="20.0" y="318.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">FSx for Windows is Multi-AZ, SSD 1,024 GiB. 2026-12-13, ap-northeast-1, 512 MBps</text>
+<text x="20.0" y="338.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">throughput capacity. The article&#x27;s seconds are converted to ms.</text>
 </svg>

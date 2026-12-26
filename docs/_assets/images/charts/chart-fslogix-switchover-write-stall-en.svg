@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="427" viewBox="0 0 880 427" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="467" viewBox="0 0 880 467" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
 <title id="t">The write stall during a switchover was shorter on FSx for ONTAP in all three conditions, and the gap changes with the condition</title>
 <desc id="d">Longest write stall: 2.9 and 8.1 seconds with CA from 256 to 512 MBps, 4.1 and 5.1 seconds from 512 to 256 MBps, and 3.3 and 8.1 seconds without CA from 256 to 512 MBps.</desc>
-<rect width="880" height="427" fill="#FFFFFF"/>
+<rect width="880" height="467" fill="#FFFFFF"/>
 <text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">The write stall during a switchover was shorter on FSx for ONTAP in all</text>
 <text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">three conditions, and the gap changes with the condition</text>
 <text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">Longest write stall (seconds, lower is better). For the row where one change caused two</text>
@@ -38,6 +38,8 @@
 <text x="442.3" y="297.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">3.3 s</text>
 <rect x="253.4" y="307.0" width="444.0" height="22.0" fill="#C25400"/>
 <text x="705.4" y="324.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">8.1 s</text>
-<text x="20.0" y="387.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">One observation per direction. The direction effect cannot be separated from run-to-run</text>
-<text x="20.0" y="407.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">variation, so this is not a fixed gap. CA is continuous availability.</text>
+<text x="20.0" y="387.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">Setup: FSx for ONTAP is first generation Multi-AZ, SSD 1,024 GiB, tiering policy None.</text>
+<text x="20.0" y="407.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">FSx for Windows is Multi-AZ, SSD 1,024 GiB. Writes while the throughput capacity was</text>
+<text x="20.0" y="427.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">being changed. One observation per direction. The direction effect cannot be separated</text>
+<text x="20.0" y="447.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">from run-to-run variation, so this is not a fixed gap. CA is continuous availability.</text>
 </svg>

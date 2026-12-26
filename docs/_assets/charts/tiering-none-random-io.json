@@ -123,8 +123,8 @@
     }
   ],
   "caption": {
-    "ja": "東京、各構成 256 MBps、60 秒の測定を各 1 回。FSx for Windows の SSD は 12-26（同じ日）と 12-21 の 2 回、FSx for ONTAP の階層化ポリシー All と HDD は 12-25 の測定。",
-    "en": "Tokyo, 256 MBps each, one 60-second run each. FSx for Windows SSD was measured twice (12-26, the same day, and 12-21); tiering policy All and HDD were measured on 12-25."
+    "ja": "構成: FSx for ONTAP は第 1 世代 Multi-AZ、SSD 1,024 GiB で、階層化ポリシーは None（SSD のみ）または All（キャパシティプール）。FSx for Windows は Multi-AZ で、SSD 1,024 GiB または HDD 2,000 GiB。すべて 256 MBps、各テスト 60 秒（準備運転 15 秒）を各 1 回。FSx for Windows の SSD は 12-26 と 12-21、階層化ポリシー None は 12-26、階層化ポリシー All と HDD は 12-25 の測定。",
+    "en": "Setup: FSx for ONTAP is first generation Multi-AZ with SSD 1,024 GiB and tiering policy None (SSD only) or All (capacity pool). FSx for Windows is Multi-AZ with SSD 1,024 GiB or HDD 2,000 GiB. All 256 MBps, each test 60 seconds (15-second warm-up), once. FSx for Windows SSD was measured on 12-26 and 12-21, tiering policy None on 12-26, tiering policy All and HDD on 12-25."
   },
   "alt": {
     "ja": "4 種類のランダム I/O の IOPS（対数軸）。階層化ポリシー None は 16,394、3,491、34,185、20,636。FSx for Windows の SSD は 12-26 の測定で 3,112、2,157、963、9。",
