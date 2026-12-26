@@ -20,7 +20,7 @@ lang: ja
 | 仕組み | 移す単位 | 資料が挙げる用途 | 読んだときの戻り方 |
 |---|---|---|---|
 | オンプレミスの ONTAP の FabricPool | 4 KB のブロックを集めた 4 MB のオブジェクト | フラッシュの容量回収（スナップショット、VM バックアップ、VM テンプレート）、保管用のボリューム | ランダムな読みは該当ブロックだけが戻り、順次の読みは冷えたまま |
-| FSx for ONTAP の capacity pool | ブロック（ONTAP の階層化。capacity pool への書き込み 1 回は約 4 MiB と測定） | 移行時の SSD 不足の回避、SSD 容量の見積もり、ストレージ効率が高いワークロード、拠点のファイル共有 | Auto と取得ポリシー default では、測定した範囲で読んだ部分だけが戻りました。All と never は戻りません。測定値は [下記](#このリポジトリの測定値との対応) |
+| FSx for ONTAP の capacity pool | ブロック（ONTAP の階層化。capacity pool への書き込み 1 回の平均は 2.93〜4.23 MB と測定。NetApp の文書は 4 MB のオブジェクト） | 移行時の SSD 不足の回避、SSD 容量の見積もり、ストレージ効率が高いワークロード、拠点のファイル共有 | Auto と取得ポリシー default では、測定した範囲で読んだ部分だけが戻りました。All と never は戻りません。測定値は [下記](#このリポジトリの測定値との対応) |
 | Amazon EFS の IA・Archive | ファイル | IA は四半期に数回しか読まれないデータ、Archive は年に数回以下しか読まれないデータ（EFS ユーザーガイド） | 既定では戻らず、最初のアクセスで戻す設定にするとファイル全体が戻ります |
 
 ![図: 上段は、オンプレミスの NetApp ONTAP から SnapMirror で複製された Amazon FSx for NetApp ONTAP が、冷えたブロックを capacity pool へ移す流れ。中段は、同じボリュームを Amazon S3 Access Points から Amazon Bedrock Knowledge Bases と Amazon Athena が読む流れ（公開資料の記述）。下段は、Amazon EC2 が使う Amazon EFS が、冷えたファイルを IA と Archive へ移す流れ](../../../_assets/images/tiering-use-cases-map.svg)
@@ -157,7 +157,7 @@ lang: ja
 
 ## 測っていないこと
 
-- capacity pool のデータを S3 Access Points から読むときの遅延（理由: 時間の都合。S3 Access Points の GetObject の所要時間は測れますが、今回の測定の範囲に入れていません）
+- capacity pool のデータを S3 Access Points から読むときの遅延（理由: 技術的に難しい。2026-12-26 に `All` のボリュームで試しましたが、書き終えてから約 2 時間 50 分（14:31〜17:20 UTC）、ボリュームのオフラインとオンラインのあとも、読みは capacity pool を読まずに返り、`CapacityPoolReadOperations` は 0 のままでした。冷えた読みにする手順を確立できていません。[測定ノート](../../domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md) の注意を参照）
 - 上記の読みの課金と、capacity pool の読み出し操作数との対応（理由: 技術的に難しい。請求は日次でアカウント全体の値のため、同じ読みと対応づけられません）
 - EFS の IA・Archive と、FSx for ONTAP の capacity pool の暗号化（理由: 範囲外。この文書は階層化の動作を扱います）
 - 上の事例の削減率と移行時間の再現（理由: 範囲外。資料の記述を引用しました）

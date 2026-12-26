@@ -20,7 +20,7 @@ lang: en
 | Mechanism | Unit moved | Uses the sources name | What happens on a read |
 |---|---|---|---|
 | FabricPool on on-premises ONTAP | 4 MB objects built from 4 KB blocks | Reclaiming flash (snapshots, VM backups, VM templates), archive volumes | A random read brings back only the blocks read; a sequential read leaves them cold |
-| FSx for ONTAP capacity pool | Blocks (ONTAP tiering; one capacity pool write measured at about 4 MiB) | Avoiding a full SSD during migration, sizing SSD, high-efficiency workloads, branch-office file shares | With Auto and the default retrieval policy, only the part read returned in the measured range. All and never do not return data. Measured values are in [Measured values in this repository](#measured-values-in-this-repository) |
+| FSx for ONTAP capacity pool | Blocks (ONTAP tiering; one capacity pool write averaged 2.93 to 4.23 MB in measurements; NetApp documents 4 MB objects) | Avoiding a full SSD during migration, sizing SSD, high-efficiency workloads, branch-office file shares | With Auto and the default retrieval policy, only the part read returned in the measured range. All and never do not return data. Measured values are in [Measured values in this repository](#measured-values-in-this-repository) |
 | Amazon EFS IA and Archive | Files | IA for data read a few times a quarter, Archive for data read a few times a year or less (EFS user guide) | Not returned by default; with return-on-first-access the whole file returns |
 
 ![Figure: top row, Amazon FSx for NetApp ONTAP replicated by SnapMirror from on-premises NetApp ONTAP moves cold blocks to the capacity pool. Middle row, Amazon Bedrock Knowledge Bases and Amazon Athena read the same volume through Amazon S3 Access Points (from documentation). Bottom row, Amazon EFS used by Amazon EC2 moves cold files to IA and Archive](../../../_assets/images/tiering-use-cases-map-en.svg)
@@ -160,7 +160,7 @@ Fix the read pattern first, and the options narrow as follows.
 <!-- spoke-checked: performance -->
 The Spokes that hold performance measurements cover other combinations (for example S3 Files throughput in S3-Burst-on-ONTAP-Files); none of them covers tiered data read through S3 Access Points.
 
-- Latency of reading capacity-pool data through S3 Access Points (reason: time. The GetObject duration is measurable but was outside this measurement)
+- Latency of reading capacity-pool data through S3 Access Points (reason: technically hard. A try on an `All` volume on 2026-12-26 found that for about 2 hours 50 minutes after the write, and even after taking the volume offline and online, reads returned without reading the capacity pool (zero `CapacityPoolReadOperations`). No reliable way to force a cold read was found. See the caution in the [measurement note](../../../ja/domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md) (日本語))
 - The billing of that read and its correspondence to capacity-pool read operations (reason: technically hard. Billing is daily and account-wide, so it cannot be tied to one read)
 - Encryption of EFS IA and Archive and of the FSx for ONTAP capacity pool (reason: out of scope. This document covers tiering behavior)
 - Reproducing the savings and migration times of the cases above (reason: out of scope. The sources are quoted)
