@@ -1,0 +1,182 @@
+---
+title: Tiering and cost for file storage — cold data gets cheaper on EFS and FSx for ONTAP but not on FSx for Windows, so what the bill follows differs
+lifecycle: [assess, design, optimize]
+domains: [cost, performance]
+evidence: documented
+source: https://docs.aws.amazon.com/fsx/latest/WindowsGuide/managing-storage-configuration.html
+lang: en
+---
+# Tiering and cost on Amazon EFS, FSx for ONTAP, and FSx for Windows
+
+[🏠 Repository home](../../README.md) | [Reference](../../../ja/reference/README.md) | [Comparison matrices](../../../ja/reference/comparison/README.md)
+
+---
+
+## Conclusion
+
+**Storage cost falls automatically for data nobody uses on Amazon EFS and Amazon FSx for NetApp ONTAP (FSx for ONTAP below). Amazon FSx for Windows File Server (FSx for Windows below) has no such feature.** The FSx for Windows User Guide names two ways to lower storage cost: the storage type (HDD or SSD) and data deduplication ([Managing storage on FSx for Windows File Server](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/managing-storage-configuration.html), read in full on 2026-12-26). It describes no tiering feature there, and I found none in the performance page ([FSx for Windows File Server performance](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/performance.html), read in full the same day).
+
+| Aspect | Amazon EFS | FSx for ONTAP | FSx for Windows |
+|---|---|---|---|
+| Does cold data move to a cheaper tier | Yes (per file) | Yes (per block) | No |
+| What the storage bill follows | Used amount in each tier | Provisioned SSD, and used amount in the capacity pool | Provisioned storage (SSD or HDD) |
+| Read/write charges | Yes (proportional to volume) | Capacity pool reads are billed per request | None |
+| Ways to lower the bill later | Change the lifecycle policy | Change the tiering policy (per volume) | Deduplication, or rebuild from SSD to HDD |
+
+**Without this difference in mind, people assume that AWS file storage gets cheaper by itself for cold data, and underestimate FSx for Windows.** The sections below cover the estimate and the difference in how each service feels in use.
+
+> **Classification**: `documented`. This is what I read in AWS public documentation and the Price List API on 2026-12-26. Performance figures quote the verified note linked below; this document measured nothing new. Monthly costs are derived from unit prices, not invoices.
+
+---
+
+## What people imagine tiering to be, and what it is
+
+**The table applies the behavior readers expect from the word "tiering" to each service.**
+
+| Common expectation | Amazon EFS | FSx for ONTAP | FSx for Windows |
+|---|---|---|---|
+| Unused data moves to a cheaper tier by itself | It does. Defaults are 30 days to IA and 90 days to Archive | It does. `Auto` after a cooling period (31 days by default), `All` right after writing | It does not. No tiering feature is described |
+| Reading cheaper-tier data adds a charge | IA and Archive are billed by the amount read (GB) | The capacity pool is billed per request | No read charge. You pay for what you provision |
+| You pay only for what you use | Used amount | SSD is provisioned, the capacity pool is used amount | Provisioned amount. You can increase it but not decrease it |
+| Each tier performs differently | IA and Archive: tens of milliseconds to the first byte | Capacity pool: tens of milliseconds | HDD has higher latency than SSD, and all data gets the same performance |
+| You can change tiers later | Change the lifecycle policy | Change the tiering policy per volume | HDD to SSD is possible. SSD to HDD means creating a new file system from a backup |
+
+---
+
+## What having no tiering on FSx for Windows means
+
+**You cannot make only cold data cheaper, so the unit of saving is the whole file system.** The User Guide lists two ways.
+
+| Way | Scope | Constraint |
+|---|---|---|
+| Choose HDD | All data in the file system | Chosen at creation. HDD to SSD can be changed, but SSD to HDD means creating a new file system from a backup. HDD has higher latency and lower IOPS and throughput per unit of storage than SSD (IOPS are 12 baseline and 80 burst per TiB; when burst credits run out it drops to baseline). SSD IOPS cannot be configured |
+| Turn on deduplication | Data with much duplicated content | The User Guide gives an average of 50 to 60% savings for general-purpose file shares (30 to 50% for user documents, 70 to 80% for software development data). It uses file server memory and processing, so throughput capacity needs headroom |
+
+**Storage capacity can only be increased, never decreased.** Each increase is at least 10% of current capacity, with at least 6 hours between increases (same page). Because the bill follows the provisioned amount, over-provisioning is billed for the unused part too.
+
+**Cost that does not move with access is both an advantage and a limit.** With no read or write charges, a month that rereads everything costs the same. But more cold data does not make the bill smaller.
+
+---
+
+## Monthly cost estimate
+
+**This is the monthly cost of holding the same 10 TiB (10,240 GiB), built from unit prices (derived values).** It shows the shape of the billing, not an invoice. The assumptions match [Choosing between Amazon EFS and FSx for ONTAP](efs-and-fsx-for-ontap-selection.md#monthly-cost-estimate).
+
+- Assumptions: Tokyo, Multi-AZ (EFS is Regional), on demand. The read and write volumes are unsourced placeholders. 20% of the data (2 TiB) is read often, that 2 TiB is read in full 4 times a month, and 0.2 TiB (204.8 GB) is written per month
+- FSx for Windows prices come from the AWS Price List API version published 2026-12-22 (effective 2026-12-01): SSD $0.276, HDD $0.030 per GB-month, throughput $5.175 per MBps-month, backup $0.050 per GB-month. Single-AZ: SSD $0.156, HDD $0.016, throughput $2.53
+- Throughput capacity is 128 MBps for FSx for Windows too, matching the minimum of first-generation FSx for ONTAP. The User Guide's recommended minimum is 512 MBps for 10 TiB of SSD and 128 MBps for 10 TiB of HDD
+- Not included: data transfer, backup capacity, savings from deduplication, EFS metering rounding. No equal-performance assumption is made
+
+| Configuration | EFS | FSx for ONTAP (first generation) | FSx for Windows (SSD) | FSx for Windows (HDD) |
+|---|---|---|---|---|
+| A. Keep everything where it reads fast | About $4,028 | About $4,033 | About $3,489 | About $970 |
+| B. Move the cold 80% to a cheaper tier | About $1,243 | About $1,351 | About $3,489 (no tier, so same as A) | About $970 (same as A) |
+
+**With 512 MBps, FSx for Windows SSD costs about $5,476.** Built at the User Guide's recommended minimum throughput, even configuration A exceeds FSx for ONTAP and EFS. The FSx for Windows bill is the sum of provisioned storage and provisioned throughput.
+
+**The HDD column assumes all data is on HDD.** You cannot put only cold data on HDD. The HDD row holds only when all data accepts HDD performance. The HDD IOPS I measured stopped at about 160 ([verified note](../../../ja/domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md) (日本語)).
+
+---
+
+## How the monthly cost moves with the share of cold data
+
+**EFS and FSx for ONTAP monthly costs move with the cold share, and FSx for Windows does not.** Same assumptions (the frequently read part is read in full 4 times a month), varying the share that is read often.
+
+| Share read often | EFS (cold part in IA) | FSx for ONTAP (cold part in the capacity pool) | FSx for Windows (SSD) | FSx for Windows (HDD) |
+|---|---|---|---|---|
+| 100% | About $5,339 | About $4,033 | About $3,489 | About $970 |
+| 50% | About $2,779 | About $2,357 | About $3,489 | About $970 |
+| 20% | About $1,243 | About $1,351 | About $3,489 | About $970 |
+| 5% | About $475 | About $964 | About $3,489 | About $970 |
+
+- The 100% EFS row is high because the whole volume is read 4 times a month, adding the Elastic throughput read charge ($0.04 per GB)
+- FSx for ONTAP sizes SSD so the frequently read part stays at or under 80% usage (frequently read amount ÷ 0.8). The throughput commitment (about $193) applies at any share
+- In the 5% row the frequently read part is 512 GiB, and SSD is the 1,024 GiB minimum (an 80% usage setup would need 640 GiB, below the minimum). That widens the gap between FSx for ONTAP and EFS
+
+**Redo this table with your own data's coldness (distribution of last access dates).** When the cold share is small, tiering saves little, and in some conditions FSx for Windows SSD has the lowest monthly cost.
+
+---
+
+## How each service feels in use
+
+**The wait for cold data and the number of I/Os you can issue at once differ by service.**
+
+| Aspect | Amazon EFS | FSx for ONTAP | FSx for Windows |
+|---|---|---|---|
+| Reading cold data | IA and Archive: tens of milliseconds to the first byte | Capacity pool: tens of milliseconds. Measured with tiering policy `All`, the median latency was 25 to 30 ms (queue depth 4 and up) | There is no cold class. The User Guide gives single-digit milliseconds for HDD |
+| Issuing I/O in parallel | As documented for EFS | IOPS grew with queue depth (73 to 7,893 IOPS) | SSD stops at the SSD IOPS. HDD stopped at about 160 IOPS and did not grow with depth |
+| File or block | Moves per file | Moves per block. Under `Auto`, only blocks that were read go back to SSD | No such distinction |
+
+The HDD and tiering policy `All` figures come from running the same tests as on SSD in the Tokyo Region ([verified note](../../../ja/domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md) (日本語)). They are one run each and not general limits. **How the file-versus-block difference changes read waits will be linked here once the EFS tier-transition measurement is written up.**
+
+---
+
+## How to choose
+
+**When the cold share is large, a service with tiering lowers the monthly cost. When the share is small and you need SMB and Windows features, the FSx for Windows monthly cost does not depend on it.**
+
+| Situation | Option | What to check |
+|---|---|---|
+| Cold data is 5 to 80% and you want storage cost to fall automatically | EFS or FSx for ONTAP | How often cold data is read (reprocessing, embedding generation) and whether tens of milliseconds of wait is acceptable |
+| You mainly use Windows features (DFS-R, Windows ACLs, existing AD operations) | FSx for Windows | How much throughput to provision. Whether HDD is enough or SSD is needed |
+| You need SMB and also want lower cost for cold data | FSx for ONTAP | The minimum configuration (for example SSD 1,024 GiB) and operating SSD at 80% usage or less |
+| There is almost no cold data | All three can work | The minimum configuration and provisioned billing (EFS starts from zero; FSx for ONTAP and FSx for Windows start from the provisioned amount) |
+
+**Every option has constraints.** EFS bills reads and writes in proportion to volume, and once you use Archive you cannot return to Bursting or Provisioned. FSx for ONTAP has a monthly minimum configuration, and tiering policy `Auto` does not run when SSD usage is 50% or less. FSx for Windows has no tiering and cannot reduce capacity. This does not say which service is better.
+
+---
+
+## Checks before estimating
+
+1. **Cold share**: take the distribution of last access dates from the file server audit logs or access times. Without a share, you cannot estimate the tiering effect
+2. **How often and how much cold data is read**: reprocessing, embedding generation, full antivirus scans. EFS bills GB read, FSx for ONTAP bills requests, FSx for Windows bills 0
+3. **Required throughput capacity**: FSx for Windows and FSx for ONTAP bill what you provision. EFS Elastic bills what you use
+4. **Performance floor**: FSx for Windows HDD has 12 baseline and 80 burst IOPS per TiB. When burst credits run out it drops to baseline, so a share with many concurrent I/Os needs SSD
+5. **Capacity changes**: FSx for Windows cannot reduce capacity. Before provisioning generously, check how fast you can add (10% or more per step, 6 hours apart)
+
+---
+
+## What was not measured
+
+- EFS tier transitions and the wait of partial reads of cold files (Reason: time. Measurement is in progress)
+- Savings from deduplication (Reason: out of scope. I quoted the User Guide value)
+- FSx for ONTAP request counts and billing when reading cold data (Reason: out of scope. A separate verification covers it)
+- Data transfer and backup costs (Reason: out of scope. Not in the estimate)
+- Monthly cost of second- and third-generation FSx for ONTAP and of Single-AZ FSx for Windows (Reason: out of scope. Only unit prices are listed)
+
+---
+
+## Primary sources consulted
+
+| Source | What I used | Date checked |
+|---|---|---|
+| [Managing storage on FSx for Windows File Server](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/managing-storage-configuration.html) | Storage types, HDD to SSD change, increase-only capacity, deduplication savings | 2026-12-26 (full text) |
+| [FSx for Windows File Server performance](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/performance.html) | HDD disk IOPS (12 baseline and 80 burst per TiB), HDD latency, recommended minimum throughput | 2026-12-26 (full text) |
+| AWS Price List API (`AmazonFSx`, `Asia Pacific (Tokyo)`, `Windows`) | FSx for Windows unit prices. Published 2026-12-22, effective 2026-12-01 | 2026-12-26 |
+| [Choosing between Amazon EFS and FSx for ONTAP](efs-and-fsx-for-ontap-selection.md) | EFS and FSx for ONTAP unit prices, tiering mechanisms, estimate assumptions | 2026-12-25 |
+
+---
+
+## As-of date
+
+Information as of 2026-12-26. **Features and prices change.** Check each source's current version before using this for design.
+
+---
+
+## Related documents
+
+- [Comparison matrices](../../../ja/reference/comparison/README.md) (日本語): hub for this directory
+- [Choosing between Amazon EFS and FSx for ONTAP](efs-and-fsx-for-ontap-selection.md): the two-service comparison including freshness, recovery points, and tamper resistance
+- [Comparing tiering policies](../../../ja/reference/comparison/tiering-policies.md) (日本語)
+- [Comparing file storage options](../../../ja/reference/comparison/file-storage-options.md) (日本語)
+- [Billing splits into "provisioned" and "consumed"](../../domains/cost/notes/provisioned-versus-consumed.md)
+- [How tiering policy All and FSx for Windows HDD differ from SSD in the same tests](../../../ja/domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md) (日本語)
+- [Evidence policy](../../evidence-policy.md)
+
+---
+
+[🏠 Repository home](../../README.md) | [Reference](../../../ja/reference/README.md) | [Comparison matrices](../../../ja/reference/comparison/README.md)
+
+<!-- lang-switcher:start -->
+🌐 [日本語](../../../ja/reference/comparison/file-storage-tiering-and-cost.md) | [English](file-storage-tiering-and-cost.md) | [🏠 Repository home](../../README.md)
+<!-- lang-switcher:end -->

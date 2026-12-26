@@ -42,6 +42,7 @@
 | 15 | broadcast domain の MTU は変更できるか。世代と ONTAP の版で結果は変わるか | [第 1 世代では broadcast domain の MTU を REST と CLI のどちらでも変更できた](notes/broadcast-domain-mtu-can-be-changed-on-first-generation.md) |
 | 16 | SMB の暗号化と署名を有効にすると性能はどれだけ下がるか。既定値はサービスでどう違うか | [SMB の暗号化と署名の有無による差はこの負荷で ±7% 以内だった](notes/smb-encryption-and-signing-cost-in-this-test.md) |
 | 17 | 1 つのファイルへの I/O を測るとき、何が値を変えるか | [1 つのファイルへの I/O の値はファイルの数と直前の書き込みのキャッシュの扱いで変わる](notes/single-file-io-depends-on-file-count-and-prior-caching.md) |
+| 18 | 階層化ポリシー All と FSx for Windows の HDD は、SSD と同じテストでどう違うか | [階層化ポリシー All のデータは読み取りの遅延の中央値が 25〜30 ms の水準になり、FSx for Windows の HDD は約 160 IOPS で止まった](notes/tiering-all-and-hdd-compared-with-ssd.md) |
 
 ---
 

@@ -37,6 +37,7 @@
 | 10 | AI のコストはトークン単価だけで決まるか。FSx for ONTAP はどこに効くか | [AI のコストはトークンだけではない](notes/finops-for-ai-adjacent-cost.md) |
 | 11 | Tokenomics という業界標準はいま何を定義しようとしているか | [Tokenomics が定義しようとしているもの](notes/finops-for-ai-adjacent-cost.md#tokenomics-が定義しようとしているもの) |
 | 12 | プロトコルや接続サービスごとにアクセス性・性能・コストはどう変わるか | [AI のアクセス経路別のコストと性能](notes/access-path-cost-and-performance-by-service.md) |
+| 13 | 冷えたデータの保管料は、Amazon EFS、FSx for ONTAP、FSx for Windows でどう違うか。FSx for Windows に階層化がないと何が変わるか | [ファイルストレージの階層化とコスト](../../reference/comparison/file-storage-tiering-and-cost.md) |
 
 ---
 

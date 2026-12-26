@@ -86,6 +86,8 @@ YYYY-MM-DD 時点の情報です。
 | [監視経路の比較](observability-routes.md) | Amazon CloudWatch / NetApp Harvest + Prometheus + Grafana / SaaS / ONTAP REST 直叩き | 2026-09-05 |
 | [スループットを上げる手段の比較](throughput-levers.md) | `nconnect` / SMB Multichannel / `tcp-max-xfer-size` / 台数 / SSD と IOPS / スループット容量 | 2026-09-05（引用した実測 / cited measurements: 2026-10-15） |
 | [ファイルストレージの選択肢の比較](file-storage-options.md) | Amazon EFS / Amazon S3 Files / FSx for ONTAP / FSx for Windows File Server / FSx for Lustre / Amazon S3 + Mountpoint / S3 File Gateway | 2026-09-06（SMB の記述 / SMB statements: 2026-10-14） |
+| [Amazon EFS と FSx for ONTAP の選び分け](efs-and-fsx-for-ontap-selection.md) / [Choosing between EFS and FSx for ONTAP](../../../en/reference/comparison/efs-and-fsx-for-ontap-selection.md) | データの鮮度 / AI・分析サービスへの接続口 / 復旧点と復旧時間 / 改ざん耐性 / コスト構造と階層化（Amazon EFS と FSx for ONTAP の 2 者） | 2026-12-25 |
+| [ファイルストレージの階層化とコスト](file-storage-tiering-and-cost.md) / [Tiering and cost on EFS, FSx for ONTAP, and FSx for Windows](../../../en/reference/comparison/file-storage-tiering-and-cost.md) | 階層化の有無（FSx for Windows にはない）/ 保管料が連動するもの / 10 TiB の月額と冷えたデータの割合による動き / 冷えたデータを読むときの使用感（Amazon EFS・FSx for ONTAP・FSx for Windows の 3 者） | 2026-12-26 |
 | [ブロックからファイルへ運ぶ経路の比較](block-to-file-routes.md) | ホスト上のファイルコピー / AWS DataSync / コード変換を持つ転送の仕組み（+ 変換の置き方 3 通り） | 2026-09-11 |
 | [端末別にできることの比較](client-endpoint-capabilities.md) | Windows / WSL2 の Linux / Mac / ネイティブ Linux / WorkSpaces・AppStream / Chromebook・iPad × ブロック・ファイル・オブジェクト | 2026-09-13 |
 | [端末の到達経路の比較](endpoint-reachability-options.md) | Client VPN / Site-to-Site VPN / Direct Connect / VDI / ブラウザ（+ Verified Access） | 2026-09-13 |

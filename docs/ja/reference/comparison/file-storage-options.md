@@ -321,6 +321,8 @@ graph TD
 
 - [比較マトリクス](README.md) — このモジュールのハブ
 - [どの AWS ファイルストレージかを決める](../decision-trees/file-storage-selection.md) — この表を判断順に並べた決定木
+- [Amazon EFS と FSx for ONTAP の選び分け](efs-and-fsx-for-ontap-selection.md) — プロトコルで決まらないときの鮮度・復旧点・課金単位の軸
+- [ファイルストレージの階層化とコスト](file-storage-tiering-and-cost.md) — FSx for Windows には階層化がない。3 つのサービスの保管料が何に連動するか
 - [ブロックストレージの選択肢の比較](block-storage-options.md) — ブロック側の同じ形式の比較
 - [スループットを動かす手段の比較](throughput-levers.md) — FSx for ONTAP を選んだ後の調整
 - [手元のスループット値は何を測ったのかを判定する](../decision-trees/measured-throughput-triage.md) — どの上限に当たっているかの切り分け

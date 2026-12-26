@@ -187,6 +187,8 @@ graph TD
 
 - [決定木](README.md) — 他の決定木
 - [ファイルストレージの選択肢の比較](../comparison/file-storage-options.md) — この決定木の各終端の詳細
+- [Amazon EFS と FSx for ONTAP の選び分け](../comparison/efs-and-fsx-for-ontap-selection.md) — EFS で足りる範囲に入ったあと、鮮度・復旧点・課金単位で絞る
+- [ファイルストレージの階層化とコスト](../comparison/file-storage-tiering-and-cost.md) — SMB の FSx for Windows を含めて、冷えたデータの保管料がどう動くか
 - [ファイルプロトコル横断リソースマップ](../file-protocol-resource-map.md) — 一次情報の索引
 - [手元のスループット値は何を測ったのかを判定する](measured-throughput-triage.md) — 選んだ後に数値が出なかったとき
 - [ボリュームのセキュリティスタイルが権限モデルを決める](../../domains/multiprotocol-identity/notes/security-style-and-permission-evaluation.md) — マルチプロトコルを選んだ後
