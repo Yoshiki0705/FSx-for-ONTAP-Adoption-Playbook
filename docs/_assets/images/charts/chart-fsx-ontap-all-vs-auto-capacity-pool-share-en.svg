@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="516" viewBox="0 0 880 516" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Tiering policy All moves about 96% to the capacity pool right after the write, and Auto does not move</title>
+<desc id="d">Share of the capacity pool from 14:35 to 15:30 JST. All goes 0.0%, 72.7%, 96.3%, 95.9%, 95.6% and stops; Auto stays at 0.0%.</desc>
+<rect width="880" height="516" fill="#FFFFFF"/>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">Tiering policy All moves about 96% to the capacity pool right after the</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">write, and Auto does not move</text>
+<text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">Share of the volume&#x27;s used data in the capacity pool (%). 5-minute points, one volume each</text>
+<circle cx="27.0" cy="99.0" r="5" fill="#0972D3"/>
+<text x="42.0" y="104.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">Tiering policy All</text>
+<rect x="229.0" y="94.0" width="10" height="10" fill="#C25400"/>
+<text x="249.0" y="104.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">Tiering policy Auto (2-day cooling)</text>
+<line x1="90.0" y1="404.0" x2="830.0" y2="404.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="82.0" y="409.0" font-size="16" text-anchor="end" fill="#4A5565" font-weight="normal">0</text>
+<line x1="90.0" y1="348.0" x2="830.0" y2="348.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="82.0" y="353.0" font-size="16" text-anchor="end" fill="#4A5565" font-weight="normal">20</text>
+<line x1="90.0" y1="292.0" x2="830.0" y2="292.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="82.0" y="297.0" font-size="16" text-anchor="end" fill="#4A5565" font-weight="normal">40</text>
+<line x1="90.0" y1="236.0" x2="830.0" y2="236.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="82.0" y="241.0" font-size="16" text-anchor="end" fill="#4A5565" font-weight="normal">60</text>
+<line x1="90.0" y1="180.0" x2="830.0" y2="180.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="82.0" y="185.0" font-size="16" text-anchor="end" fill="#4A5565" font-weight="normal">80</text>
+<line x1="90.0" y1="124.0" x2="830.0" y2="124.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="82.0" y="129.0" font-size="16" text-anchor="end" fill="#4A5565" font-weight="normal">100</text>
+<line x1="90.0" y1="124.0" x2="90.0" y2="404.0" stroke="#7D8998" stroke-width="1.5"/>
+<line x1="90.0" y1="404.0" x2="830.0" y2="404.0" stroke="#7D8998" stroke-width="1.5"/>
+<text x="90.0" y="426.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">14:35</text>
+<text x="275.0" y="426.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">14:40</text>
+<text x="460.0" y="426.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">14:45</text>
+<text x="645.0" y="426.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">15:00</text>
+<text x="830.0" y="426.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">15:30</text>
+<polyline points="90.0,404.0 275.0,200.4 460.0,134.4 645.0,135.5 830.0,136.3" fill="none" stroke="#0972D3" stroke-width="2.5"/>
+<circle cx="90.0" cy="404.0" r="5" fill="#0972D3"/>
+<circle cx="275.0" cy="200.4" r="5" fill="#0972D3"/>
+<circle cx="460.0" cy="134.4" r="5" fill="#0972D3"/>
+<circle cx="645.0" cy="135.5" r="5" fill="#0972D3"/>
+<circle cx="830.0" cy="136.3" r="5" fill="#0972D3"/>
+<text x="275.0" y="188.4" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">72.7%</text>
+<text x="460.0" y="122.4" font-size="16" text-anchor="middle" fill="#232F3E" font-weight="normal">96.3%</text>
+<text x="830.0" y="158.3" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">95.6%</text>
+<polyline points="90.0,404.0 275.0,404.0 460.0,404.0 645.0,404.0 830.0,404.0" fill="none" stroke="#C25400" stroke-width="2.5"/>
+<rect x="85.0" y="399.0" width="10" height="10" fill="#C25400"/>
+<rect x="270.0" y="399.0" width="10" height="10" fill="#C25400"/>
+<rect x="455.0" y="399.0" width="10" height="10" fill="#C25400"/>
+<rect x="640.0" y="399.0" width="10" height="10" fill="#C25400"/>
+<rect x="825.0" y="399.0" width="10" height="10" fill="#C25400"/>
+<text x="830.0" y="392.0" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">0.0%</text>
+<text x="460.0" y="450.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">Time (JST, the write finished at 14:44)</text>
+<text x="20.0" y="476.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">Tokyo, FSx for ONTAP first generation Single-AZ, ONTAP 9.19.1P4D3. SSD use was 6.7%,</text>
+<text x="20.0" y="496.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">below the 50% at which Auto starts to move data.</text>
+</svg>

@@ -1,0 +1,87 @@
+{
+ "id": "fsx-ontap-default-retrieval-granularity",
+ "type": "hbar",
+ "docs": [
+  "docs/ja/domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md"
+ ],
+ "title": {
+  "ja": "取得ポリシー default の Auto は、読んだ 64 KiB の位置だけが SSD の速さに戻り、隣は冷えたまま",
+  "en": "With the default retrieval policy, only the 64 KiB position that was read returns to SSD speed, and its neighbors stay cold"
+ },
+ "unit": {
+  "ja": "64 KiB の読みの中央値（ms）。各 10 か所、2 回の測定",
+  "en": "Median of 64 KiB reads (ms). 10 positions each, two runs"
+ },
+ "categories": [
+  {
+   "ja": "初回の読み",
+   "en": "First read"
+  },
+  {
+   "ja": "同じ位置の再読み",
+   "en": "Re-read of the same position"
+  },
+  {
+   "ja": "64 KiB 先",
+   "en": "64 KiB further"
+  },
+  {
+   "ja": "1 MiB 先",
+   "en": "1 MiB further"
+  },
+  {
+   "ja": "8 MiB 先",
+   "en": "8 MiB further"
+  }
+ ],
+ "series": [
+  {
+   "name": {
+    "ja": "1 回目の測定",
+    "en": "First run"
+   },
+   "values": [
+    85.9,
+    4.8,
+    83.0,
+    93.2,
+    89.2
+   ],
+   "text": [
+    "85.9",
+    "4.8",
+    "83.0",
+    "93.2",
+    "89.2"
+   ]
+  },
+  {
+   "name": {
+    "ja": "2 回目の測定（別のオフセット）",
+    "en": "Second run (other offsets)"
+   },
+   "values": [
+    80.4,
+    2.4,
+    88.4,
+    67.2,
+    85.0
+   ],
+   "text": [
+    "80.4",
+    "2.4",
+    "88.4",
+    "67.2",
+    "85.0"
+   ]
+  }
+ ],
+ "caption": {
+  "ja": "東京、FSx for ONTAP 第 1 世代 Single-AZ、ONTAP 9.19.1P4D3、Auto と取得ポリシー default。再読みの前に、ファイルサーバーのキャッシュを追い出した。",
+  "en": "Tokyo, FSx for ONTAP first generation Single-AZ, ONTAP 9.19.1P4D3, Auto with the default retrieval policy. The file server cache was flushed before the re-read."
+ },
+ "alt": {
+  "ja": "64 KiB の読みの中央値。初回は 85.9 ms と 80.4 ms、同じ位置の再読みは 4.8 ms と 2.4 ms、64 KiB 先、1 MiB 先、8 MiB 先は 67.2 から 93.2 ms。",
+  "en": "Median of 64 KiB reads. The first read is 85.9 and 80.4 ms, the re-read of the same position is 4.8 and 2.4 ms, and the positions 64 KiB, 1 MiB and 8 MiB further are 67.2 to 93.2 ms."
+ }
+}

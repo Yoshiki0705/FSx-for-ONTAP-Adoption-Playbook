@@ -124,7 +124,7 @@ The figure carries the same numbers as the table above ([dark theme](../../../_a
 | Issuing I/O in parallel | As documented for EFS | IOPS grew with queue depth (73 to 7,893 IOPS) | SSD stops at the SSD IOPS. HDD stopped at about 160 IOPS and did not grow with depth |
 | File or block | Moves per file | Moves per block. Under `Auto`, only blocks that were read go back to SSD | No such distinction |
 
-The HDD and tiering policy `All` figures come from running the same tests as on SSD in the Tokyo Region ([verified note](../../../ja/domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md) (日本語)). They are one run each and not general limits. **How the file-versus-block difference changes read waits will be linked here once the EFS tier-transition measurement is written up.**
+The HDD and tiering policy `All` figures come from running the same tests as on SSD in the Tokyo Region ([verified note](../../../ja/domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md) (日本語)). They are one run each and not general limits. **The file-versus-block difference showed up in the measurements like this.** With return on first access, EFS returned the whole file to Standard even for a 1 MiB partial read, and with no return the file stayed in IA and Archive. FSx for ONTAP `Auto` with the `default` retrieval policy returned only the 64 KiB position that was read to SSD speed, and the neighbors stayed cold. One or two runs each ([EFS measurement](../../../ja/domains/cost/notes/efs-tiering-transition-and-read-behavior-measured.md) (日本語), [FSx for ONTAP measurement](../../../ja/domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md) (日本語)).
 
 ---
 
@@ -155,9 +155,9 @@ The HDD and tiering policy `All` figures come from running the same tests as on 
 
 ## What was not measured
 
-- EFS tier transitions and the wait of partial reads of cold files (Reason: time. Measurement is in progress)
+- EFS billed amounts (access charges and tiering charges), and the time until a file that returned to Standard moves to IA again (Reason: time. What was measured is in the verified notes)
 - Savings from deduplication (Reason: out of scope. I quoted the User Guide value)
-- FSx for ONTAP request counts and billing when reading cold data (Reason: out of scope. A separate verification covers it)
+- How the FSx for ONTAP capacity pool operation counts map to billed requests (Reason: time. The operation counts are in the verified note; billing takes days to appear)
 - Data transfer and backup costs (Reason: out of scope. Not in the estimate)
 - Monthly cost of second- and third-generation FSx for ONTAP and of Single-AZ FSx for Windows (Reason: out of scope. Only unit prices are listed)
 

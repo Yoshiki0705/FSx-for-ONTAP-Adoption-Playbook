@@ -1,0 +1,103 @@
+{
+ "id": "efs-tier-first-byte-latency",
+ "type": "hbar",
+ "docs": [
+  "docs/ja/domains/cost/notes/efs-tiering-transition-and-read-behavior-measured.md"
+ ],
+ "title": {
+  "ja": "IA と Archive の最初のバイトは、Standard の約 3 ms に対して 78〜119 ms かかる",
+  "en": "The first byte from IA and Archive takes 78 to 119 ms, against about 3 ms from Standard"
+ },
+ "unit": {
+  "ja": "全体読みの最初のバイトまでの時間（ms）。各 1 回、Standard は 3 台 × 3 回の中央値",
+  "en": "Time to the first byte of a whole-file read (ms). One run each; Standard is the median of 3 file systems x 3 runs"
+ },
+ "categories": [
+  {
+   "ja": "パワーポイント 24 MB",
+   "en": "PowerPoint 24 MB"
+  },
+  {
+   "ja": "画像 2.2 MB",
+   "en": "Image 2.2 MB"
+  },
+  {
+   "ja": "バイナリ 256 MiB",
+   "en": "Binary 256 MiB"
+  }
+ ],
+ "series": [
+  {
+   "name": {
+    "ja": "Standard（移行前）",
+    "en": "Standard (before the move)"
+   },
+   "values": [
+    3.1,
+    3.4,
+    3.0
+   ],
+   "text": [
+    "3.1",
+    "3.4",
+    "3.0"
+   ]
+  },
+  {
+   "name": {
+    "ja": "IA（戻さない）",
+    "en": "IA (no return)"
+   },
+   "values": [
+    119.2,
+    93.2,
+    77.6
+   ],
+   "text": [
+    "119.2",
+    "93.2",
+    "77.6"
+   ]
+  },
+  {
+   "name": {
+    "ja": "Archive（戻さない）",
+    "en": "Archive (no return)"
+   },
+   "values": [
+    106.4,
+    95.8,
+    100.9
+   ],
+   "text": [
+    "106.4",
+    "95.8",
+    "100.9"
+   ]
+  },
+  {
+   "name": {
+    "ja": "IA（初回アクセス時に戻す、初回）",
+    "en": "IA (return on first access, first read)"
+   },
+   "values": [
+    423.8,
+    78.3,
+    96.9
+   ],
+   "text": [
+    "423.8",
+    "78.3",
+    "96.9"
+   ]
+  }
+ ],
+ "caption": {
+  "ja": "東京、Amazon EFS Regional、Elastic スループット、t3.micro から NFSv4.1。FS-C のパワーポイントの 423.8 ms は 1 回の測定の外れ値かもしれない。",
+  "en": "Tokyo, Amazon EFS Regional, Elastic throughput, NFSv4.1 from a t3.micro. The 423.8 ms for the PowerPoint file on FS-C may be a one-run outlier."
+ },
+ "alt": {
+  "ja": "最初のバイトまでの時間。Standard は 3.0 から 3.4 ms、IA は 77.6 から 119.2 ms、Archive は 95.8 から 106.4 ms、初回アクセス時に戻す設定の初回は 78.3 から 423.8 ms。",
+  "en": "Time to the first byte. Standard is 3.0 to 3.4 ms, IA 77.6 to 119.2 ms, Archive 95.8 to 106.4 ms, and the first read with return on first access 78.3 to 423.8 ms."
+ }
+}

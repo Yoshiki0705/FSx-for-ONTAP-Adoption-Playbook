@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="516" viewBox="0 0 880 516" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<title id="t">With return on first access, Standard grows with every read, and a 1 MiB partial read returns the whole file</title>
+<desc id="d">Standard storage. FS-C grows 141.4, 436.1, 706.8, 735.5, 736.3 MB, while FS-A rises to 170.0 MB only after the overwrite and append.</desc>
+<rect width="880" height="516" fill="#232F3E"/>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">With return on first access, Standard grows with every read, and a 1</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">MiB partial read returns the whole file</text>
+<text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">Standard storage of the file system (MB). One measurement point after each operation, one</text>
+<text x="20.0" y="96.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">run each</text>
+<circle cx="27.0" cy="119.0" r="5" fill="#6CB6FF"/>
+<text x="42.0" y="124.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FS-C (return on first access)</text>
+<rect x="331.1" y="114.0" width="10" height="10" fill="#FFA94D"/>
+<text x="351.1" y="124.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FS-A (no return)</text>
+<line x1="90.0" y1="424.0" x2="830.0" y2="424.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="82.0" y="429.0" font-size="16" text-anchor="end" fill="#C6CDD5" font-weight="normal">0</text>
+<line x1="90.0" y1="354.0" x2="830.0" y2="354.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="82.0" y="359.0" font-size="16" text-anchor="end" fill="#C6CDD5" font-weight="normal">200</text>
+<line x1="90.0" y1="284.0" x2="830.0" y2="284.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="82.0" y="289.0" font-size="16" text-anchor="end" fill="#C6CDD5" font-weight="normal">400</text>
+<line x1="90.0" y1="214.0" x2="830.0" y2="214.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="82.0" y="219.0" font-size="16" text-anchor="end" fill="#C6CDD5" font-weight="normal">600</text>
+<line x1="90.0" y1="144.0" x2="830.0" y2="144.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="82.0" y="149.0" font-size="16" text-anchor="end" fill="#C6CDD5" font-weight="normal">800</text>
+<line x1="90.0" y1="144.0" x2="90.0" y2="424.0" stroke="#8B97A6" stroke-width="1.5"/>
+<line x1="90.0" y1="424.0" x2="830.0" y2="424.0" stroke="#8B97A6" stroke-width="1.5"/>
+<text x="90.0" y="446.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">移行後</text>
+<text x="275.0" y="446.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">全体読み</text>
+<text x="460.0" y="446.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">部分読み</text>
+<text x="645.0" y="446.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">上書き・追記</text>
+<text x="830.0" y="446.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">小ファイル</text>
+<polyline points="90.0,374.5 275.0,271.4 460.0,176.6 645.0,166.6 830.0,166.3" fill="none" stroke="#6CB6FF" stroke-width="2.5"/>
+<circle cx="90.0" cy="374.5" r="5" fill="#6CB6FF"/>
+<circle cx="275.0" cy="271.4" r="5" fill="#6CB6FF"/>
+<circle cx="460.0" cy="176.6" r="5" fill="#6CB6FF"/>
+<circle cx="645.0" cy="166.6" r="5" fill="#6CB6FF"/>
+<circle cx="830.0" cy="166.3" r="5" fill="#6CB6FF"/>
+<text x="275.0" y="259.4" font-size="16" text-anchor="middle" fill="#FFFFFF" font-weight="normal">436.1</text>
+<text x="460.0" y="164.6" font-size="16" text-anchor="middle" fill="#FFFFFF" font-weight="normal">706.8</text>
+<text x="645.0" y="154.6" font-size="16" text-anchor="middle" fill="#FFFFFF" font-weight="normal">735.5</text>
+<text x="830.0" y="154.3" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">736.3</text>
+<polyline points="90.0,374.5 275.0,374.5 460.0,374.5 645.0,364.5 830.0,364.5" fill="none" stroke="#FFA94D" stroke-width="2.5"/>
+<rect x="85.0" y="369.5" width="10" height="10" fill="#FFA94D"/>
+<rect x="270.0" y="369.5" width="10" height="10" fill="#FFA94D"/>
+<rect x="455.0" y="369.5" width="10" height="10" fill="#FFA94D"/>
+<rect x="640.0" y="359.5" width="10" height="10" fill="#FFA94D"/>
+<rect x="825.0" y="359.5" width="10" height="10" fill="#FFA94D"/>
+<text x="90.0" y="396.5" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">141.4</text>
+<text x="830.0" y="386.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">170.0</text>
+<text x="460.0" y="470.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">Operation (in this order)</text>
+<text x="20.0" y="496.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">Tokyo, Amazon EFS Regional. FS-B has the same values as FS-A and is omitted.</text>
+</svg>

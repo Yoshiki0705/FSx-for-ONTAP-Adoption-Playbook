@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="571" viewBox="0 0 880 571" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<title id="t">IA と Archive の最初のバイトは、Standard の約 3 ms に対して 78〜119 ms かかる</title>
+<desc id="d">最初のバイトまでの時間。Standard は 3.0 から 3.4 ms、IA は 77.6 から 119.2 ms、Archive は 95.8 から 106.4 ms、初回アクセス時に戻す設定の初回は 78.3 から 423.8 ms。</desc>
+<rect width="880" height="571" fill="#232F3E"/>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">IA と Archive の最初のバイトは、Standard の約 3 ms に対して 78〜119 ms かかる</text>
+<text x="20.0" y="52.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">全体読みの最初のバイトまでの時間（ms）。各 1 回、Standard は 3 台 × 3 回の中央値</text>
+<rect x="20.0" y="67.0" width="14.0" height="14.0" fill="#6CB6FF"/>
+<text x="42.0" y="80.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">Standard（移行前）</text>
+<rect x="214.2" y="67.0" width="14.0" height="14.0" fill="#FFA94D"/>
+<text x="236.2" y="80.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">IA（戻さない）</text>
+<rect x="368.8" y="67.0" width="14.0" height="14.0" fill="#7BD66B"/>
+<text x="390.8" y="80.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">Archive（戻さない）</text>
+<rect x="20.0" y="93.0" width="14.0" height="14.0" fill="#F28CC4"/>
+<text x="42.0" y="106.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">IA（初回アクセス時に戻す、初回）</text>
+<line x1="207.7" y1="126.0" x2="207.7" y2="483.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="207.7" y="503.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">0</text>
+<line x1="326.5" y1="126.0" x2="326.5" y2="483.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="326.5" y="503.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">100</text>
+<line x1="445.2" y1="126.0" x2="445.2" y2="483.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="445.2" y="503.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">200</text>
+<line x1="564.0" y1="126.0" x2="564.0" y2="483.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="564.0" y="503.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">300</text>
+<line x1="682.8" y1="126.0" x2="682.8" y2="483.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="682.8" y="503.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">400</text>
+<line x1="801.6" y1="126.0" x2="801.6" y2="483.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="801.6" y="503.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">500</text>
+<line x1="207.7" y1="126.0" x2="207.7" y2="483.0" stroke="#8B97A6" stroke-width="1.5"/>
+<text x="195.7" y="190.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">パワーポイント 24 MB</text>
+<rect x="207.7" y="132.0" width="3.7" height="22.0" fill="#6CB6FF"/>
+<text x="219.4" y="149.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3.1</text>
+<rect x="207.7" y="159.0" width="141.6" height="22.0" fill="#FFA94D"/>
+<text x="357.3" y="176.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">119.2</text>
+<rect x="207.7" y="186.0" width="126.4" height="22.0" fill="#7BD66B"/>
+<text x="342.1" y="203.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">106.4</text>
+<rect x="207.7" y="213.0" width="503.4" height="22.0" fill="#F28CC4"/>
+<text x="719.1" y="230.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">423.8</text>
+<text x="195.7" y="309.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">画像 2.2 MB</text>
+<rect x="207.7" y="251.0" width="4.0" height="22.0" fill="#6CB6FF"/>
+<text x="219.7" y="268.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3.4</text>
+<rect x="207.7" y="278.0" width="110.7" height="22.0" fill="#FFA94D"/>
+<text x="326.4" y="295.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">93.2</text>
+<rect x="207.7" y="305.0" width="113.8" height="22.0" fill="#7BD66B"/>
+<text x="329.5" y="322.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">95.8</text>
+<rect x="207.7" y="332.0" width="93.0" height="22.0" fill="#F28CC4"/>
+<text x="308.7" y="349.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">78.3</text>
+<text x="195.7" y="428.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">バイナリ 256 MiB</text>
+<rect x="207.7" y="370.0" width="3.6" height="22.0" fill="#6CB6FF"/>
+<text x="219.2" y="387.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3.0</text>
+<rect x="207.7" y="397.0" width="92.2" height="22.0" fill="#FFA94D"/>
+<text x="307.9" y="414.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">77.6</text>
+<rect x="207.7" y="424.0" width="119.9" height="22.0" fill="#7BD66B"/>
+<text x="335.5" y="441.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">100.9</text>
+<rect x="207.7" y="451.0" width="115.1" height="22.0" fill="#F28CC4"/>
+<text x="330.8" y="468.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">96.9</text>
+<text x="20.0" y="531.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">東京、Amazon EFS Regional、Elastic スループット、t3.micro から NFSv4.1。FS-C のパワーポイントの</text>
+<text x="20.0" y="551.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">423.8 ms は 1 回の測定の外れ値かもしれない。</text>
+</svg>
