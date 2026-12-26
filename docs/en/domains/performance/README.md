@@ -38,6 +38,11 @@ Covers throughput design, latency, caching, and shared-bandwidth behavior. Alway
 | 11 | Can the QoS burst defaults be changed on FSx for ONTAP | [The QoS burst defaults are user-modifiable](notes/qos-burst-defaults-are-user-modifiable.md) |
 | 12 | Which workloads the QoS ceiling and burst help, and how to choose between QoS and other ways to cap throughput | [Which workloads do the QoS ceiling and burst help](notes/qos-ceiling-burst-use-cases.md) |
 | 13 | Where to look when FlexCache reads but will not write, and why an unauthenticated peer cannot be reverted | [Where to look first when FlexCache reads but will not write](../../../ja/domains/performance/notes/flexcache-origin-permissions-and-peering-constraints.md) (日本語) |
+| 14 | In which Regions can third-generation file systems be created, and do the documented limits match a real file system | [Third-generation file systems could be created in only the 3 US Regions of 7 checked](../../../ja/domains/performance/notes/third-generation-file-systems-and-where-the-sources-disagree.md) (日本語) |
+| 15 | Can the broadcast domain MTU be changed, and does the result change with generation and ONTAP version | [On first generation the broadcast domain MTU could be changed through both REST and the CLI](../../../ja/domains/performance/notes/broadcast-domain-mtu-can-be-changed-on-first-generation.md) (日本語) |
+| 16 | How much does enabling SMB encryption and signing lower performance, and how do the defaults differ by service | [With SMB encryption and signing, the difference in this load was within ±7%](../../../ja/domains/performance/notes/smb-encryption-and-signing-cost-in-this-test.md) (日本語) |
+| 17 | What changes the value when you measure I/O to one file | [One-file I/O changes with the number of files and how the preceding write used the cache](../../../ja/domains/performance/notes/single-file-io-depends-on-file-count-and-prior-caching.md) (日本語) |
+| 18 | How tiering policy All and FSx for Windows HDD differ from SSD in the same tests | [Tiering policy All gave a median read latency of 25 to 30 ms and FSx for Windows HDD stopped at about 160 IOPS](../../../ja/domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md) (日本語) |
 
 ---
 

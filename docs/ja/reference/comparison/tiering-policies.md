@@ -147,7 +147,7 @@ FlexGroup では、階層化ポリシーは FlexGroup の単位で設定し、�
 | 書き戻しの抑止 | ローカル層が 90% を超えると、読んだデータを書き戻しません（ONTAP 9.7 より前は 70%） | SSD の使用率 90% 以上では、`Auto` と `Snapshot-only` で読んだデータを SSD に戻しません。98% 以上で階層化の機能全体が止まります |
 | cooling period を延ばす影響 | ローカル層に残る非アクティブなデータが増え、**読まれて書き戻されたデータが再び階層化されるまでにも時間がかかります。** 60 日・90 日・180 日の設定は時間ベースの SLA のためには要りうるが、ベストプラクティスではないとしています | cooling period は 2〜183 日。期限切れから 24〜48 時間で階層化されます |
 | cooling period を縮める影響 | まだアクティブなデータを冷たいと判定しないようにします。7 日目に大量の書き込みがある複数日のワークロードなら 8 日未満にしないという例を挙げています。**短すぎる設定で変更が続くと、オブジェクトの断片化と読み取り性能の低下を招きます** | 記載を見つけていません |
-| 読み戻しの方針の上書き | ONTAP 9.8 以降、cloud retrieval policy（`default` / `never` / `on-read` / `promote`）で読み戻しの挙動を上書きできます | 同じ 4 つの値が記載され、ONTAP CLI の advanced モードで `volume modify -cloud-retrieval-policy` により設定する手順があります |
+| 読み戻しの方針の上書き | ONTAP 9.8 以降、cloud retrieval policy（`default` / `never` / `on-read` / `promote`）で読み戻しの挙動を上書きできます | 同じ 4 つの値が記載され、ONTAP CLI の advanced モードで `volume modify -cloud-retrieval-policy` により設定する手順があります。2026-12-25 に、階層化ポリシー `Auto` のボリュームへ `promote` を設定すると ONTAP が拒否することを、東京の 1 環境で 1 回確認しました（AWS の文書はこの制約に触れていません。`none` に変えた後なら設定できました） |
 
 出典: TR-4598（ONTAP 9.14.1、2024 年 1 月）「Data movement」「Volume tiering policies」「Cloud retrieval」「Volume tiering minimum cooling days」。AWS の列は [AWS: Volume storage capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/volume-storage-capacity.html) の「Tiering cooling period」「Cloud retrieval policies」「Tiering thresholds」と [AWS: Updating a volume's cloud retrieval policy](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/set-cloud-retrieval.html)（いずれも 2026-10-02 に確認）。**Amazon FSx API の `TieringPolicy` が持つのは `Name` と `CoolingPeriod` だけで、cloud retrieval policy のフィールドはありません**（[API Reference: TieringPolicy](https://docs.aws.amazon.com/fsx/latest/APIReference/API_TieringPolicy.html)）。AWS が示す設定手順は ONTAP CLI です。
 
@@ -248,6 +248,7 @@ FlexGroup では、階層化ポリシーは FlexGroup の単位で設定し、�
 - [比較マトリクス](README.md) — このディレクトリのハブ
 - [階層化の既定値は作成方法で違う](../../playbooks/06-optimize/notes/tiering-defaults-differ-by-creation-method.md) — 既定値の差と変更順序
 - [課金は「確保した量」と「使った量」に分かれる](../../domains/cost/notes/provisioned-versus-consumed.md) — リクエスト課金の位置づけ
+- [ファイルストレージの階層化とコスト](file-storage-tiering-and-cost.md) — Amazon EFS と FSx for Windows を含めた、階層化の有無と月額の動き
 - [監視は平均値で失敗する](../../playbooks/05-operate/notes/monitoring-fails-on-averages.md) — SSD 利用率の帯域
 - [上限値・クォータ](../limits/) — 実測値と検証環境
 - [コピーを増やさずにデータへ届けるには](../../domains/data-utilization/notes/reaching-data-without-copies.md#flexcache-の無効化と整合) — FlexCache の無効化と整合、Cache の配置

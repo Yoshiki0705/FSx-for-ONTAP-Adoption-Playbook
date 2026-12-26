@@ -33,6 +33,7 @@ the table of contents; this is the entry point.
 | 8 | Whether AI cost is decided by the token price, and where FSx for ONTAP acts | [AI cost is not tokens alone](../../../ja/domains/cost/notes/finops-for-ai-adjacent-cost.md) (日本語) |
 | 9 | What Tokenomics, the forming industry standard, is trying to define | [What Tokenomics is defining](../../../ja/domains/cost/notes/finops-for-ai-adjacent-cost.md) (日本語) |
 | 10 | How access and performance and cost change per protocol and connecting service | [Cost and performance by access path](../../../ja/domains/cost/notes/access-path-cost-and-performance-by-service.md) (日本語) |
+| 11 | How does the storage cost of cold data differ on Amazon EFS, FSx for ONTAP, and FSx for Windows, and what changes because FSx for Windows has no tiering | [Tiering and cost on Amazon EFS, FSx for ONTAP, and FSx for Windows](../../reference/comparison/file-storage-tiering-and-cost.md) |
 
 ---
 
