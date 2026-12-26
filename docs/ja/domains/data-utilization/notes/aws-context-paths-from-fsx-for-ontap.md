@@ -68,7 +68,7 @@ FSx for ONTAP を直接のデータソースとする記載は、公式ドキュ
 
 #### custom connector で送る文書の取り込み
 
-custom connector は、コネクタを持たないソースの文書を、取り込み時に自分で渡す形です（[Custom](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-ds-custom.html)）。FSx for ONTAP のボリュームでは、文書を S3 Access Point の `GetObject`（または NFS、SMB）で読み出し、`IngestKnowledgeBaseDocuments` で文書と ACL を送ります。
+custom connector は、コネクタを持たないソースの文書を、取り込み時に自分で渡す形です（[Custom](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-ds-custom.html)）。AWS Context のユーザーガイドも、コネクタのないソースはこの経路で文書と ACL をナレッジベースへ送る、と案内しています（[Other sources through the custom connector](https://docs.aws.amazon.com/context/latest/userguide/unstructured-custom.html)）。FSx for ONTAP のボリュームでは、文書を S3 Access Point の `GetObject`（または NFS、SMB）で読み出し、`IngestKnowledgeBaseDocuments` で文書と ACL を送ります。
 
 | 経路 | 結果 |
 |---|---|
@@ -90,7 +90,7 @@ ACL ありの custom connector で、同じ文書を取り込み、ナレッジ�
 | ユーザーを指定しない | 0 件。公式ドキュメントの記載どおり |
 | AWS Context の `AgenticRetrieve`（IAM ロールの呼び出し）。3 文書とも `INDEXED` になってから 10 分待った | 取得は 0 件で、「見つけられなかった」と答えた。ACL なしの同じ内容は、取り込みの数分後に回答した |
 
-**ACL の識別子は、利用者が渡すメールアドレスです。** ONTAP のファイルの ACL（NTFS の SID や POSIX の uid）を、AWS Context もナレッジベースも読みません。取り込み時に渡した ACL だけが載り、ONTAP 側で権限を変えても、文書を再送するまで反映されません（公式ドキュメントの記載。S3 コネクタと custom connector は実時間の ACL 確認を持ちません）。評価に失敗した場合は、エラーではなく 0 件を返します。ナレッジベースの ACL は、アプリケーションが認証した利用者の ID を前提にした絞り込みで、認可の境界ではない、とも明記されています（[Access Control Lists awareness enablement](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-acl.html)）。
+**ACL の識別子は、利用者が渡すメールアドレスです。** ONTAP のファイルの ACL（NTFS の SID や POSIX の uid）を、AWS Context もナレッジベースも読みません。取り込み時に渡した ACL だけが載り、ONTAP 側で権限を変えても、文書を再送するまで反映されません（公式ドキュメントの記載。S3 コネクタと custom connector は実時間の ACL 確認を持ちません。AWS Context 側の [Other sources through the custom connector](https://docs.aws.amazon.com/context/latest/userguide/unstructured-custom.html) も、送った ACL だけが載り、変更は再送で反映されると書いています）。評価に失敗した場合は、エラーではなく 0 件を返します。ナレッジベースの ACL は、アプリケーションが認証した利用者の ID を前提にした絞り込みで、認可の境界ではない、とも明記されています（[Access Control Lists awareness enablement](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-acl.html)）。
 
 **S3 Access Points の側も、要求を 1 つのファイルシステム ID で認可します。** 元のファイル ACL は、アクセスポイントを通るパイプラインには引き継がれません（[S3 Access Point は全リクエストを 1 つの ID で認可する](reaching-data-without-copies.md)）。ファイルの権限をユーザー単位で守る要件では、メールアドレスと文書の対応表を自分で作って保守することになります。
 
@@ -233,7 +233,7 @@ flowchart TD
 | Glue テーブルの接続、データアクセスロール、`ExecuteSql` | [AWS Glue tables and S3 tables](https://docs.aws.amazon.com/context/latest/userguide/glue-data-catalog-source.html)、[ExecuteSql](https://docs.aws.amazon.com/cli/latest/reference/context/execute-sql.html) |
 | 文書はナレッジベース経由、接続の順序 | [Unstructured sources](https://docs.aws.amazon.com/context/latest/userguide/unstructured-sources.html)、[Connect a managed knowledge base](https://docs.aws.amazon.com/context/latest/userguide/unstructured-connect-kb.html) |
 | S3 コネクタの前提（同一リージョンの汎用バケット） | [Amazon S3](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-ds-s3.html) |
-| custom connector、ACL の渡し方、ACL の識別子と失敗時の挙動 | [Custom](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-ds-custom.html)、[Document-level access controls](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-ds-custom-acl.html)、[Access Control Lists awareness enablement](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-acl.html)、[ACL-aware retrieval](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-retrieve-acl.html) |
+| custom connector、ACL の渡し方、ACL の識別子と失敗時の挙動 | [Custom](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-ds-custom.html)、[Other sources through the custom connector](https://docs.aws.amazon.com/context/latest/userguide/unstructured-custom.html)、[Document-level access controls](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-ds-custom-acl.html)、[Access Control Lists awareness enablement](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-acl.html)、[ACL-aware retrieval](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-retrieve-acl.html) |
 | アノテーション API が非対応 | [Access point compatibility](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/access-points-for-fsxn-object-api-support.html) |
 | Glue の auto-discovery | [Enabling auto-discovery](https://docs.aws.amazon.com/glue/latest/dg/catalog-auto-discovery.html) |
 
