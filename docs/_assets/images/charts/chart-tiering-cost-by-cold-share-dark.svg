@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="496" viewBox="0 0 880 496" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
-<title id="t">頻繁に読まれる割合が減ると、EFS と FSx for ONTAP は下がり、FSx for Windows は動かない</title>
-<desc id="d">頻繁に読まれる割合が 100%、50%、20%、5% のときの月額の折れ線。EFS は 5,339 ドルから 475 ドルへ、FSx for ONTAP は 4,033 ドルから 964 ドルへ下がる。FSx for Windows の SSD は 3,489 ドル、HDD は 970 ドルで動かない。</desc>
+<title id="t">ホットデータの割合が減ると、EFS と FSx for ONTAP は下がり、FSx for Windows は動かない</title>
+<desc id="d">ホットデータの割合が 100%、50%、20%、5% のときの月額の折れ線。EFS は 5,339 ドルから 475 ドルへ、FSx for ONTAP は 4,033 ドルから 964 ドルへ下がる。FSx for Windows の SSD は 3,489 ドル、HDD は 970 ドルで動かない。</desc>
 <rect width="880" height="496" fill="#232F3E"/>
-<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">頻繁に読まれる割合が減ると、EFS と FSx for ONTAP は下がり、FSx for Windows は</text>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">ホットデータの割合が減ると、EFS と FSx for ONTAP は下がり、FSx for Windows は</text>
 <text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">動かない</text>
-<text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">10 TiB の月額（USD、導出値）。横軸は頻繁に読まれる割合</text>
+<text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">10 TiB の月額（USD、導出値）。横軸はホットデータの割合</text>
 <circle cx="27.0" cy="99.0" r="5" fill="#6CB6FF"/>
 <text x="42.0" y="104.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">Amazon EFS</text>
 <rect x="154.8" y="94.0" width="10" height="10" fill="#FFA94D"/>
@@ -52,6 +52,6 @@
 <polygon points="583.3,352.7 589.3,358.7 583.3,364.7 577.3,358.7" fill="#F28CC4"/>
 <polygon points="830.0,352.7 836.0,358.7 830.0,364.7 824.0,358.7" fill="#F28CC4"/>
 <text x="336.7" y="386.7" font-size="16" text-anchor="middle" fill="#FFFFFF" font-weight="normal">$970</text>
-<text x="460.0" y="450.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">頻繁に読まれる割合（残りは冷えたデータ）</text>
-<text x="20.0" y="476.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">頻繁に読まれる部分は月に 4 回すべて読む前提。FSx for ONTAP の 5% は SSD の最小 1,024 GiB。</text>
+<text x="460.0" y="450.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">ホットデータの割合（残りはコールドデータ）</text>
+<text x="20.0" y="476.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">ホットデータは月に 4 回すべて読む前提。FSx for ONTAP の 5% は SSD の最小 1,024 GiB。</text>
 </svg>

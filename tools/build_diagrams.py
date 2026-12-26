@@ -708,16 +708,16 @@ LABELS: dict[str, dict[str, str]] = {
         "en": "Amazon FSx for<br>Windows File Server",
     },
     "tier_vol_a": {
-        "ja": "ボリューム A：プロファイル<br><b>None</b>：SSD だけ",
-        "en": "Volume A: profiles<br><b>None</b>: SSD only",
+        "ja": "ボリューム A：ホットデータ<br><b>None</b>：SSD だけ",
+        "en": "Volume A: hot data<br><b>None</b>: SSD only",
     },
     "tier_vol_b": {
-        "ja": "ボリューム B：共有フォルダー<br><b>Auto</b>：冷えたら容量プール",
+        "ja": "ボリューム B：共有フォルダー<br><b>Auto</b>：コールドは容量プール",
         "en": "Volume B: shared folders<br><b>Auto</b>: cold data to pool",
     },
     "tier_vol_c": {
-        "ja": "ボリューム C：アーカイブ<br><b>All</b>：容量プール",
-        "en": "Volume C: archive<br><b>All</b>: capacity pool",
+        "ja": "ボリューム C：コールドデータ<br><b>All</b>：容量プール",
+        "en": "Volume C: cold data<br><b>All</b>: capacity pool",
     },
     "tier_windows_box": {
         "ja": "全共有が同じ層<br>SSD か HDD<br>（作成時に選ぶ）",
@@ -728,14 +728,14 @@ LABELS: dict[str, dict[str, str]] = {
         "ja": (
             "<b>補足</b><br><br>"
             "<b>None</b><br>データは SSD だけ<br>に置く<br><br>"
-            "<b>Auto</b><br>SSD の使用率が<br>50% を超え、冷却<br>期間を過ぎた<br>データを移す<br><br>"
+            "<b>Auto</b><br>SSD の使用率が<br>50% を超え、冷却<br>期間を過ぎた<br>コールドデータを<br>移す<br><br>"
             "<b>All</b><br>書き込んだデータを<br>容量プールへ移す<br><br>"
             "<b>FSx for Windows</b><br>フォルダー単位で<br>層を分けられない"
         ),
         "en": (
             "<b>Notes</b><br><br>"
             "<b>None</b><br>Keeps data on<br>the SSD only<br><br>"
-            "<b>Auto</b><br>Moves data past<br>the cooling period<br>once SSD use<br>exceeds 50%<br><br>"
+            "<b>Auto</b><br>Moves cold data<br>past the cooling<br>period once SSD<br>use exceeds 50%<br><br>"
             "<b>All</b><br>Moves written data<br>to the capacity pool<br><br>"
             "<b>FSx for Windows</b><br>Cannot split tiers<br>by folder"
         ),

@@ -5,7 +5,7 @@
   "docs/ja/domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md"
  ],
  "title": {
-  "ja": "取得ポリシー default の Auto は、読んだ 64 KiB の位置だけが SSD の速さに戻り、隣は冷えたまま",
+  "ja": "取得ポリシー default の Auto は、読んだ 64 KiB の位置だけが SSD の速さに戻り、隣はコールドのまま",
   "en": "With the default retrieval policy, only the 64 KiB position that was read returns to SSD speed, and its neighbors stay cold"
  },
  "unit": {

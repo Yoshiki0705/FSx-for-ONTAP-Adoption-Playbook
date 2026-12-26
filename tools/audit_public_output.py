@@ -124,6 +124,13 @@ NAMING_RULES: list[tuple[re.Pattern[str], str]] = [
         "use 'Amazon FSx for NetApp ONTAP'",
     ),
     (
+        re.compile(r"冷えた(?:データ|層|割合|量|まま)|冷えたら"),
+        (
+            "use 'コールドデータ' / 'ホットデータ' (the terms in the Japanese AWS and NetApp "
+            "documentation)"
+        ),
+    ),
+    (
         re.compile(r"\bBlueXP\b|NetApp\s+Workload\s+Factory|NetApp\s+Console\b"),
         (
             "do not propose; reframe to CloudWatch / ONTAP REST API / FabricPool / DataSync / "
