@@ -1,0 +1,147 @@
+{
+  "id": "tiering-none-many-files",
+  "type": "hbar",
+  "docs": [
+    "docs/ja/domains/performance/notes/tiering-none-and-windows-ssd-same-tests.md"
+  ],
+  "title": {
+    "ja": "多数のファイルへの同時の I/O は、階層化ポリシー None が 80 個で 46,416 IOPS、SSD は約 3,100 で止まった",
+    "en": "With many files at once, tiering policy None reached 46,416 IOPS on 80 files while SSD stopped near 3,100"
+  },
+  "unit": {
+    "ja": "IOPS（読み取りと書き込みの合計、1 GiB のファイルへの同時の I/O、60 秒の測定を各 1 回）",
+    "en": "IOPS (reads plus writes, concurrent I/O to 1 GiB files, one 60-second run each)"
+  },
+  "categories": [
+    {
+      "ja": "20 ファイル（multi20）",
+      "en": "20 files (multi20)"
+    },
+    {
+      "ja": "40 ファイル（multi40）",
+      "en": "40 files (multi40)"
+    },
+    {
+      "ja": "80 ファイル（multi80）",
+      "en": "80 files (multi80)"
+    },
+    {
+      "ja": "ログオン 20 人（logon20）",
+      "en": "20 logons (logon20)"
+    },
+    {
+      "ja": "ログオン 40 人（logon40）",
+      "en": "40 logons (logon40)"
+    }
+  ],
+  "series": [
+    {
+      "name": {
+        "ja": "FSx for Windows の SSD（12-26）",
+        "en": "FSx for Windows SSD (12-26)"
+      },
+      "values": [
+        3114,
+        3111,
+        3124,
+        3314,
+        3217
+      ],
+      "text": [
+        "3,114 IOPS",
+        "3,111 IOPS",
+        "3,124 IOPS",
+        "3,314 IOPS",
+        "3,217 IOPS"
+      ]
+    },
+    {
+      "name": {
+        "ja": "FSx for Windows の SSD（12-21）",
+        "en": "FSx for Windows SSD (12-21)"
+      },
+      "values": [
+        3071,
+        3117,
+        3122,
+        3269,
+        3177
+      ],
+      "text": [
+        "3,071 IOPS",
+        "3,117 IOPS",
+        "3,122 IOPS",
+        "3,269 IOPS",
+        "3,177 IOPS"
+      ]
+    },
+    {
+      "name": {
+        "ja": "FSx for ONTAP の階層化ポリシー None",
+        "en": "FSx for ONTAP tiering policy None"
+      },
+      "values": [
+        23268,
+        33221,
+        46416,
+        11461,
+        16459
+      ],
+      "text": [
+        "23,268 IOPS",
+        "33,221 IOPS",
+        "46,416 IOPS",
+        "11,461 IOPS",
+        "16,459 IOPS"
+      ]
+    },
+    {
+      "name": {
+        "ja": "FSx for ONTAP の階層化ポリシー All",
+        "en": "FSx for ONTAP tiering policy All"
+      },
+      "values": [
+        684,
+        1763,
+        3502,
+        6108,
+        8539
+      ],
+      "text": [
+        "684 IOPS",
+        "1,763 IOPS",
+        "3,502 IOPS",
+        "6,108 IOPS",
+        "8,539 IOPS"
+      ]
+    },
+    {
+      "name": {
+        "ja": "FSx for Windows の HDD",
+        "en": "FSx for Windows HDD"
+      },
+      "values": [
+        166,
+        165,
+        159,
+        166,
+        169
+      ],
+      "text": [
+        "166 IOPS",
+        "165 IOPS",
+        "159 IOPS",
+        "166 IOPS",
+        "169 IOPS"
+      ]
+    }
+  ],
+  "caption": {
+    "ja": "東京、各構成 256 MBps、60 秒の測定を各 1 回。FSx for Windows の SSD は 12-26（同じ日）と 12-21 の 2 回、FSx for ONTAP の階層化ポリシー All と HDD は 12-25 の測定。",
+    "en": "Tokyo, 256 MBps each, one 60-second run each. FSx for Windows SSD was measured twice (12-26, the same day, and 12-21); tiering policy All and HDD were measured on 12-25."
+  },
+  "alt": {
+    "ja": "20、40、80 ファイルへの同時の I/O と、20 人、40 人のログオンの IOPS。階層化ポリシー None は 23,268、33,221、46,416、11,461、16,459。SSD は約 3,100 から 3,300。階層化ポリシー All は 684 から 8,539。HDD は約 165。",
+    "en": "IOPS for concurrent I/O to 20, 40 and 80 files and for 20 and 40 logons. Tiering policy None gives 23,268, 33,221, 46,416, 11,461 and 16,459. SSD stays between about 3,100 and 3,300. Tiering policy All gives 684 to 8,539. HDD stays near 165."
+  }
+}

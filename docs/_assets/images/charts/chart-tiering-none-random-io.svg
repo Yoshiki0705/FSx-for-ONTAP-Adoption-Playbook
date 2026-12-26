@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="848" viewBox="0 0 880 848" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<title id="t">ランダム I/O の 4 種類すべてで、階層化ポリシー None が FSx for Windows の SSD の 12-26 の測定を上回った</title>
+<desc id="d">4 種類のランダム I/O の IOPS（対数軸）。階層化ポリシー None は 16,394、3,491、34,185、20,636。FSx for Windows の SSD は 12-26 の測定で 3,112、2,157、963、9。</desc>
+<rect width="880" height="848" fill="#FFFFFF"/>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">ランダム I/O の 4 種類すべてで、階層化ポリシー None が FSx for Windows の SSD</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">の 12-26 の測定を上回った</text>
+<text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">IOPS（読み取りと書き込みの合計、60 秒の測定を各 1 回）（対数軸）</text>
+<rect x="20.0" y="91.0" width="14.0" height="14.0" fill="#0972D3"/>
+<text x="42.0" y="104.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for Windows の SSD（12-26）</text>
+<rect x="340.0" y="91.0" width="14.0" height="14.0" fill="#C25400"/>
+<text x="362.0" y="104.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for Windows の SSD（12-21）</text>
+<rect x="20.0" y="117.0" width="14.0" height="14.0" fill="#1D8102"/>
+<text x="42.0" y="130.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for ONTAP の階層化ポリシー None</text>
+<rect x="364.3" y="117.0" width="14.0" height="14.0" fill="#A0267B"/>
+<text x="386.3" y="130.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for ONTAP の階層化ポリシー All</text>
+<rect x="20.0" y="143.0" width="14.0" height="14.0" fill="#5F6B7A"/>
+<text x="42.0" y="156.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for Windows の HDD</text>
+<line x1="292.8" y1="176.0" x2="292.8" y2="760.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="292.8" y="780.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">1</text>
+<line x1="383.4" y1="176.0" x2="383.4" y2="760.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="383.4" y="780.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">10</text>
+<line x1="474.0" y1="176.0" x2="474.0" y2="760.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="474.0" y="780.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">100</text>
+<line x1="564.7" y1="176.0" x2="564.7" y2="760.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="564.7" y="780.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">1,000</text>
+<line x1="655.3" y1="176.0" x2="655.3" y2="760.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="655.3" y="780.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">10,000</text>
+<line x1="745.9" y1="176.0" x2="745.9" y2="760.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="745.9" y="780.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">100,000</text>
+<line x1="292.8" y1="176.0" x2="292.8" y2="760.0" stroke="#7D8998" stroke-width="1.5"/>
+<text x="280.8" y="253.5" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">4 KiB ランダム書き込み（rw4k）</text>
+<rect x="292.8" y="182.0" width="316.6" height="22.0" fill="#0972D3"/>
+<text x="617.4" y="199.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">3,112 IOPS</text>
+<rect x="292.8" y="209.0" width="316.5" height="22.0" fill="#C25400"/>
+<text x="617.3" y="226.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">3,111 IOPS</text>
+<rect x="292.8" y="236.0" width="382.0" height="22.0" fill="#1D8102"/>
+<text x="682.8" y="253.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">16,394 IOPS</text>
+<rect x="292.8" y="263.0" width="381.7" height="22.0" fill="#A0267B"/>
+<text x="682.5" y="280.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">16,275 IOPS</text>
+<rect x="292.8" y="290.0" width="200.5" height="22.0" fill="#5F6B7A"/>
+<text x="501.3" y="307.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">163 IOPS</text>
+<text x="280.8" y="399.5" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">8 KiB ランダム読み取り（rr8k）</text>
+<rect x="292.8" y="328.0" width="302.1" height="22.0" fill="#0972D3"/>
+<text x="602.9" y="345.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">2,157 IOPS</text>
+<rect x="292.8" y="355.0" width="286.3" height="22.0" fill="#C25400"/>
+<text x="587.1" y="372.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">1,441 IOPS</text>
+<rect x="292.8" y="382.0" width="321.1" height="22.0" fill="#1D8102"/>
+<text x="621.9" y="399.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">3,491 IOPS</text>
+<rect x="292.8" y="409.0" width="117.9" height="22.0" fill="#A0267B"/>
+<text x="418.7" y="426.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">20 IOPS</text>
+<text x="300.8" y="453.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">中断</text>
+<text x="280.8" y="545.5" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">8 KiB 読み取り 70%（mix70）</text>
+<rect x="292.8" y="474.0" width="270.4" height="22.0" fill="#0972D3"/>
+<text x="571.2" y="491.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">963 IOPS</text>
+<rect x="292.8" y="501.0" width="269.9" height="22.0" fill="#C25400"/>
+<text x="570.7" y="518.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">952 IOPS</text>
+<rect x="292.8" y="528.0" width="410.9" height="22.0" fill="#1D8102"/>
+<text x="711.7" y="545.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">34,185 IOPS</text>
+<rect x="292.8" y="555.0" width="311.5" height="22.0" fill="#A0267B"/>
+<text x="612.3" y="572.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">2,735 IOPS</text>
+<text x="300.8" y="599.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">中断</text>
+<text x="280.8" y="691.5" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">8 KiB 読み取り 30%（mix30）</text>
+<rect x="292.8" y="620.0" width="86.5" height="22.0" fill="#0972D3"/>
+<text x="387.3" y="637.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">9 IOPS</text>
+<rect x="292.8" y="647.0" width="86.5" height="22.0" fill="#C25400"/>
+<text x="387.3" y="664.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">9 IOPS</text>
+<rect x="292.8" y="674.0" width="391.0" height="22.0" fill="#1D8102"/>
+<text x="691.8" y="691.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">20,636 IOPS</text>
+<rect x="292.8" y="701.0" width="325.7" height="22.0" fill="#A0267B"/>
+<text x="626.5" y="718.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">3,922 IOPS</text>
+<text x="300.8" y="745.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">中断</text>
+<text x="20.0" y="808.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">東京、各構成 256 MBps、60 秒の測定を各 1 回。FSx for Windows の SSD は 12-26（同じ日）と 12-21 の</text>
+<text x="20.0" y="828.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">2 回、FSx for ONTAP の階層化ポリシー All と HDD は 12-25 の測定。</text>
+</svg>

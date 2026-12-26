@@ -154,6 +154,7 @@ curl -sk -u fsxadmin "https://<management-endpoint>/api/storage/volumes?name=<vo
 
 ## Read next
 
+- [階層化ポリシー None の FSx for ONTAP と FSx for Windows の SSD を、同じテストで比べるとどうなるか](tiering-none-and-windows-ssd-same-tests.md)
 - [1 つのファイルへの I/O の値は、ファイルの数と直前の書き込みのキャッシュの扱いで変わる](single-file-io-depends-on-file-count-and-prior-caching.md)
 - [階層化とコストの比較 — Amazon EFS、FSx for ONTAP、FSx for Windows](../../../reference/comparison/file-storage-tiering-and-cost.md)
 - [階層化ポリシーの比較](../../../reference/comparison/tiering-policies.md)

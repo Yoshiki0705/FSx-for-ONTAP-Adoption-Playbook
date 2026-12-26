@@ -72,16 +72,17 @@ lang: ja
 | A. 全量をすぐ読める場所に置く | 約 $4,028 | 約 $4,033 | 約 $3,489 | 約 $970 |
 | B. 冷えた 80% を安い層へ置く | 約 $1,243 | 約 $1,351 | 約 $3,489（階層がないので A と同じ） | 約 $970（A と同じ） |
 
-構成 B の内訳（USD）は次のとおりです。
+構成 B の内訳（USD）は次のとおりです。階層化ポリシー `None` の行は、冷えたデータも SSD に置く構成（構成 A）で、SSD は使用率 80% 以下の運用のため 12,800 GiB を確保した値です。
 
 | 構成 | 高速な層の保管 | 冷えた層の保管 | スループットの確保、読み書き | 合計 |
 |---|---|---|---|---|
 | EFS | $737 | $164 | $342 | 約 $1,243 |
 | FSx for ONTAP（第 1 世代） | $768 | $390 | $193 | 約 $1,351 |
+| FSx for ONTAP（第 1 世代、階層化ポリシー `None`、全量 SSD） | $3,840 | $0 | $193 | 約 $4,033 |
 | FSx for Windows（SSD） | $2,826 | $0 | $662 | 約 $3,489 |
 | FSx for Windows（HDD） | $307 | $0 | $662 | 約 $970 |
 
-![4 構成の月額の積み上げ棒。EFS は約 1,243 ドル、FSx for ONTAP は約 1,351 ドル、FSx for Windows の SSD は約 3,489 ドル、HDD は約 970 ドル。FSx for Windows は階層がないので、冷えたデータの割合で変わらない。](../../../_assets/images/charts/chart-tiering-monthly-cost.svg)
+![5 構成の月額の積み上げ棒。EFS は約 1,243 ドル、FSx for ONTAP の冷えた 80% を capacity pool へ置く構成は約 1,351 ドル、階層化ポリシー None の全量 SSD は約 4,033 ドル、FSx for Windows の SSD は約 3,489 ドル、HDD は約 970 ドル。FSx for Windows は階層がないので、冷えたデータの割合で変わらない。](../../../_assets/images/charts/chart-tiering-monthly-cost.svg)
 
 図の数値は、上の表と同じです（[暗い背景の版](../../../_assets/images/charts/chart-tiering-monthly-cost-dark.svg)、[English](../../../_assets/images/charts/chart-tiering-monthly-cost-en.svg)）。
 
@@ -128,6 +129,36 @@ HDD と階層化ポリシー `All` の値は、東京リージョンで、SSD �
 
 ---
 
+## ボリュームごとの階層化ポリシーと、同じテストでの性能
+
+**FSx for ONTAP は階層化ポリシーをボリュームごとに選べ、FSx for Windows は全共有が同じ層です。** 触れるデータは SSD、冷えたデータは安い層、という配置を 1 つのファイルシステムで組めるのは、FSx for ONTAP です。
+
+![SMB のクライアントから、FSx for ONTAP のボリューム A（階層化ポリシー None）、ボリューム B（Auto）、ボリューム C（All）と、FSx for Windows の全共有が同じ層（SSD か HDD）への接続を示した図](../../../_assets/images/fsx-tiering-per-volume.svg)
+
+図の内容は、次の表と同じです（[暗い背景の版](../../../_assets/images/fsx-tiering-per-volume-dark.svg)、[English](../../../_assets/images/fsx-tiering-per-volume-en.svg)）。
+
+| 観点 | FSx for ONTAP | FSx for Windows |
+|---|---|---|
+| 層を選ぶ単位 | ボリューム（`None`、`Auto`、`All`、`Snapshot Only`） | ファイルシステム全体（SSD か HDD） |
+| 触れるデータを SSD に置く | `None` のボリューム | SSD のファイルシステム |
+| 冷えたデータを安い層に置く | `Auto` または `All` のボリューム | 設定がない。ファイルシステムを分ける |
+| 運用の項目 | ボリュームごとのポリシー、冷却期間、取得ポリシー | 層は作成時に 1 回 |
+
+**同じ日、同じ 256 MBps、SSD 1,024 GiB で測ると、階層化ポリシー `None` の FSx for ONTAP は、FSx for Windows の SSD より高い IOPS でした。** 各 1 回の測定で、一般的な上限ではありません（[検証済みのノート](../../domains/performance/notes/tiering-none-and-windows-ssd-same-tests.md)）。
+
+| テスト（8 KiB など、書き込みスルー） | FSx for ONTAP（`None`） | FSx for Windows（SSD、12-26） |
+|---|---|---|
+| 4 KiB ランダム書き込み | 16,394 IOPS | 3,112 IOPS |
+| 1 GiB のファイル 80 個への同時の I/O | 46,416 IOPS | 3,124 IOPS |
+| 8 KiB ランダム、キュー深度 32 | 4,154 IOPS | 919 IOPS（12-21 の測定は 3,116 IOPS） |
+| 書き込みキャッシュありの書き込みの直後 | 4,345 IOPS | 923 IOPS |
+
+![キュー深度 1、8、32 の IOPS。FSx for Windows の SSD は 12-26 の測定で約 920 で一定、12-21 の測定で約 3,100 で一定。階層化ポリシー None は 3,170、3,793、4,154。階層化ポリシー All は 73、1,695、7,893。HDD は約 165 で一定。](../../../_assets/images/charts/chart-tiering-none-queue-depth.svg)
+
+図の数値は、[検証済みのノート](../../domains/performance/notes/tiering-none-and-windows-ssd-same-tests.md)の表と同じです（[暗い背景の版](../../../_assets/images/charts/chart-tiering-none-queue-depth-dark.svg)、[English](../../../_assets/images/charts/chart-tiering-none-queue-depth-en.svg)）。FSx for Windows の SSD は、同じ順序の 21 本を 2 回測ったところ、値が下がるテストが回ごとに違いました。階層化ポリシー `None` は、冷えたデータも SSD に置くので、月額は構成 A の約 $4,033 です。**この配置を 1 つのファイルシステムで組む設計案**は、[別のノート](../../domains/cost/notes/fsx-ontap-per-volume-tiering-hybrid-design.md)にあります。1 つのファイルシステムに 3 つのポリシーを同時に置いた構成は、測っていません。
+
+---
+
 ## 選び方
 
 **冷えたデータの割合が大きいときは、階層化があるサービスで月額が下がります。割合が小さく、SMB と Windows の機能が要るときは、FSx for Windows の月額は割合に左右されません。**
@@ -137,6 +168,7 @@ HDD と階層化ポリシー `All` の値は、東京リージョンで、SSD �
 | 冷えたデータが 5〜80% で、保管料を自動で下げたい | EFS または FSx for ONTAP | 冷えたデータを読む頻度（再処理、埋め込み生成）と、数十ミリ秒の待ちの許容 |
 | Windows の機能（DFS-R、Windows ACL、既存の AD 運用）を中心に使う | FSx for Windows | スループット容量の確保の大きさ。HDD で足りるか、SSD が要るか |
 | SMB で、冷えたデータの保管料も下げたい | FSx for ONTAP | 最小構成（SSD 1,024 GiB など）と、SSD の使用率 80% 以下の運用 |
+| 触れるデータと冷えたデータが混ざり、SMB で使う | FSx for ONTAP（ボリュームごとに階層化ポリシー） | ボリュームの分け方、`Auto` が動き出す条件（SSD の使用率 50% 超）、スループット容量が全ボリュームで共有されること |
 | 冷えたデータがほぼない | 3 つとも成り立つ | 最小構成と確保量の課金（EFS は 0 から、FSx for ONTAP と FSx for Windows は確保した量から） |
 
 **どれにも制約があります。** EFS は、読み書きの課金が量に比例し、Archive を使うと Bursting と Provisioned に戻せません。FSx for ONTAP は、最小構成の月額があり、SSD の使用率が 50% 以下だと階層化ポリシー `Auto` が動きません。FSx for Windows は、階層化がなく、容量を減らせません。どのサービスが優れているかを示すものではありません。
@@ -159,6 +191,7 @@ HDD と階層化ポリシー `All` の値は、東京リージョンで、SSD �
 - 重複排除による削減率（理由: 範囲外。ユーザーガイドの値を引用しました）
 - 冷えたデータを読むときの FSx for ONTAP の capacity pool の操作数と、請求されるリクエスト数の対応（理由: 時間。操作数は検証済みのノートにあり、請求の反映には日数がかかります）
 - データ転送とバックアップの費用（理由: 範囲外。試算に含めていません）
+- 階層化ポリシー `Auto` を SMB の 21 本のテストにかけた値と、1 つのファイルシステムに 3 つのポリシーを同時に置いた構成（理由: 予算と時間）
 - FSx for ONTAP の第 2 世代と第 3 世代、FSx for Windows の Single-AZ の月額（理由: 範囲外。単価だけ載せました）
 
 ---
@@ -188,6 +221,8 @@ HDD と階層化ポリシー `All` の値は、東京リージョンで、SSD �
 - [ファイルストレージの選択肢の比較](file-storage-options.md)
 - [課金は「確保した量」と「使った量」に分かれる](../../domains/cost/notes/provisioned-versus-consumed.md)
 - [階層化ポリシー All と FSx for Windows の HDD は、SSD と同じテストでどう違うか？](../../domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md)
+- [階層化ポリシー None の FSx for ONTAP と FSx for Windows の SSD を、同じテストで比べるとどうなるか？](../../domains/performance/notes/tiering-none-and-windows-ssd-same-tests.md)
+- [1 つの FSx for ONTAP で、ボリュームごとに None、Auto、All を使い分ける設計案](../../domains/cost/notes/fsx-ontap-per-volume-tiering-hybrid-design.md)
 - [知見の分類ポリシー](../../evidence-policy.md)
 
 ---

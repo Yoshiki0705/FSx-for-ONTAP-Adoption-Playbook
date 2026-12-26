@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="615" viewBox="0 0 880 615" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Right after a write-back write, FSx for Windows SSD dropped to 923 IOPS while tiering policy None gave 4,345</title>
+<desc id="d">IOPS under three conditions. FSx for Windows SSD gives 3,118, 923 and 3,118. Tiering policy None gives 5,303, 4,345 and 3,931. Tiering policy All gives 1,515, 1,951 and 1,952. HDD gives 164, 97 and 166.</desc>
+<rect width="880" height="615" fill="#232F3E"/>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">Right after a write-back write, FSx for Windows SSD dropped to 923 IOPS</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">while tiering policy None gave 4,345</text>
+<text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">IOPS of 8 KiB random I/O (30% writes, queue depth 8, 4 threads, write-through). One</text>
+<text x="20.0" y="96.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">300-second run each</text>
+<rect x="20.0" y="111.0" width="14.0" height="14.0" fill="#6CB6FF"/>
+<text x="42.0" y="124.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows SSD (12-26)</text>
+<rect x="310.6" y="111.0" width="14.0" height="14.0" fill="#FFA94D"/>
+<text x="332.6" y="124.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for ONTAP tiering policy None</text>
+<rect x="20.0" y="137.0" width="14.0" height="14.0" fill="#7BD66B"/>
+<text x="42.0" y="150.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for ONTAP tiering policy All</text>
+<rect x="357.0" y="137.0" width="14.0" height="14.0" fill="#F28CC4"/>
+<text x="379.0" y="150.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows HDD</text>
+<line x1="332.0" y1="170.0" x2="332.0" y2="527.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="332.0" y="547.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">0</text>
+<line x1="473.1" y1="170.0" x2="473.1" y2="527.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="473.1" y="547.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">2,000</text>
+<line x1="614.1" y1="170.0" x2="614.1" y2="527.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="614.1" y="547.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">4,000</text>
+<line x1="755.2" y1="170.0" x2="755.2" y2="527.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="755.2" y="547.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">6,000</text>
+<line x1="332.0" y1="170.0" x2="332.0" y2="527.0" stroke="#8B97A6" stroke-width="1.5"/>
+<text x="320.0" y="234.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">Nothing run first</text>
+<rect x="332.0" y="176.0" width="219.9" height="22.0" fill="#6CB6FF"/>
+<text x="559.9" y="193.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,118 IOPS</text>
+<rect x="332.0" y="203.0" width="374.0" height="22.0" fill="#FFA94D"/>
+<text x="714.0" y="220.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">5,303 IOPS</text>
+<rect x="332.0" y="230.0" width="106.9" height="22.0" fill="#7BD66B"/>
+<text x="446.9" y="247.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">1,515 IOPS</text>
+<rect x="332.0" y="257.0" width="11.6" height="22.0" fill="#F28CC4"/>
+<text x="351.6" y="274.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">164 IOPS</text>
+<text x="320.0" y="353.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">Right after a write-back write</text>
+<rect x="332.0" y="295.0" width="65.1" height="22.0" fill="#6CB6FF"/>
+<text x="405.1" y="312.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">923 IOPS</text>
+<rect x="332.0" y="322.0" width="306.5" height="22.0" fill="#FFA94D"/>
+<text x="646.5" y="339.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">4,345 IOPS</text>
+<rect x="332.0" y="349.0" width="137.6" height="22.0" fill="#7BD66B"/>
+<text x="477.6" y="366.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">1,951 IOPS</text>
+<rect x="332.0" y="376.0" width="6.8" height="22.0" fill="#F28CC4"/>
+<text x="346.8" y="393.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">97 IOPS</text>
+<text x="320.0" y="462.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">Right after a write-through</text>
+<text x="320.0" y="481.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">write</text>
+<rect x="332.0" y="414.0" width="219.9" height="22.0" fill="#6CB6FF"/>
+<text x="559.9" y="431.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,118 IOPS</text>
+<rect x="332.0" y="441.0" width="277.3" height="22.0" fill="#FFA94D"/>
+<text x="617.3" y="458.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,931 IOPS</text>
+<rect x="332.0" y="468.0" width="137.7" height="22.0" fill="#7BD66B"/>
+<text x="477.7" y="485.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">1,952 IOPS</text>
+<rect x="332.0" y="495.0" width="11.7" height="22.0" fill="#F28CC4"/>
+<text x="351.7" y="512.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">166 IOPS</text>
+<text x="20.0" y="575.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">Tokyo, 256 MBps each. FSx for Windows SSD and tiering policy None were measured on the</text>
+<text x="20.0" y="595.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">same day (12-26); tiering policy All and HDD on 12-25.</text>
+</svg>

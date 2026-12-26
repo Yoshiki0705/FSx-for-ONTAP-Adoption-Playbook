@@ -1,104 +1,115 @@
 {
- "id": "tiering-monthly-cost",
- "type": "stack",
- "docs": [
-  "docs/ja/reference/comparison/file-storage-tiering-and-cost.md",
-  "docs/en/reference/comparison/file-storage-tiering-and-cost.md"
- ],
- "title": {
-  "ja": "冷えた 80% を安い層へ置いても、FSx for Windows の月額は下がらない",
-  "en": "Moving the cold 80% to a cheaper tier does not lower the FSx for Windows bill"
- },
- "unit": {
-  "ja": "10 TiB の月額（USD、導出値）。冷えた割合 80%、東京、単価は 2026-12-22 公開の版",
-  "en": "Monthly cost of 10 TiB (USD, derived). 80% cold, Tokyo, prices published 2026-12-22"
- },
- "categories": [
-  {
-   "ja": "Amazon EFS（冷えた層は IA）",
-   "en": "Amazon EFS (cold tier is IA)"
+  "id": "tiering-monthly-cost",
+  "type": "stack",
+  "docs": [
+    "docs/ja/reference/comparison/file-storage-tiering-and-cost.md",
+    "docs/en/reference/comparison/file-storage-tiering-and-cost.md"
+  ],
+  "title": {
+    "ja": "冷えた 80% を安い層へ置いても、FSx for Windows の月額は下がらない",
+    "en": "Moving the cold 80% to a cheaper tier does not lower the FSx for Windows bill"
   },
-  {
-   "ja": "FSx for ONTAP 第 1 世代（capacity pool）",
-   "en": "FSx for ONTAP gen 1 (capacity pool)"
+  "unit": {
+    "ja": "10 TiB の月額（USD、導出値）。冷えた割合 80%、東京、単価は 2026-12-22 公開の版",
+    "en": "Monthly cost of 10 TiB (USD, derived). 80% cold, Tokyo, prices published 2026-12-22"
   },
-  {
-   "ja": "FSx for Windows（SSD、階層なし）",
-   "en": "FSx for Windows (SSD, no tiers)"
+  "categories": [
+    {
+      "ja": "Amazon EFS（冷えた層は IA）",
+      "en": "Amazon EFS (cold tier is IA)"
+    },
+    {
+      "ja": "FSx for ONTAP 第 1 世代（capacity pool）",
+      "en": "FSx for ONTAP gen 1 (capacity pool)"
+    },
+    {
+      "ja": "FSx for ONTAP 第 1 世代（階層化ポリシー None、全量 SSD）",
+      "en": "FSx for ONTAP gen 1 (tiering policy None, all on SSD)"
+    },
+    {
+      "ja": "FSx for Windows（SSD、階層なし）",
+      "en": "FSx for Windows (SSD, no tiers)"
+    },
+    {
+      "ja": "FSx for Windows（HDD、全データが HDD）",
+      "en": "FSx for Windows (HDD, all data on HDD)"
+    }
+  ],
+  "series": [
+    {
+      "name": {
+        "ja": "高速な層の保管（FSx for Windows は全データ）",
+        "en": "Fast tier storage (all data on FSx for Windows)"
+      },
+      "values": [
+        737,
+        768,
+        3840,
+        2826,
+        307
+      ],
+      "text": [
+        "$737",
+        "$768",
+        "$3,840",
+        "$2,826",
+        "$307"
+      ]
+    },
+    {
+      "name": {
+        "ja": "冷えた層の保管",
+        "en": "Cold tier storage"
+      },
+      "values": [
+        164,
+        390,
+        0,
+        0,
+        0
+      ],
+      "text": [
+        "$164",
+        "$390",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "name": {
+        "ja": "スループットの確保、読み書き",
+        "en": "Provisioned throughput, reads and writes"
+      },
+      "values": [
+        342,
+        193,
+        193,
+        662,
+        662
+      ],
+      "text": [
+        "$342",
+        "$193",
+        "$193",
+        "$662",
+        "$662"
+      ]
+    }
+  ],
+  "total_text": [
+    "$1,243",
+    "$1,351",
+    "$4,033",
+    "$3,489",
+    "$970"
+  ],
+  "caption": {
+    "ja": "FSx for ONTAP と FSx for Windows のスループットは 128 MBps。FSx for Windows の SSD は、推奨の最小（512 MBps）だと約 $5,476。 階層化ポリシー None の行は、冷えたデータも SSD に置く構成。",
+    "en": "Throughput is 128 MBps on FSx for ONTAP and FSx for Windows. FSx for Windows SSD costs about $5,476 at the recommended minimum (512 MBps). The tiering policy None row keeps cold data on SSD too."
   },
-  {
-   "ja": "FSx for Windows（HDD、全データが HDD）",
-   "en": "FSx for Windows (HDD, all data on HDD)"
+  "alt": {
+    "ja": "5 構成の月額の積み上げ棒。EFS は約 1,243 ドル、FSx for ONTAP の冷えた 80% を capacity pool へ置く構成は約 1,351 ドル、階層化ポリシー None の全量 SSD は約 4,033 ドル、FSx for Windows の SSD は約 3,489 ドル、HDD は約 970 ドル。FSx for Windows は階層がないので、冷えたデータの割合で変わらない。",
+    "en": "Stacked bars of the monthly cost of five configurations: about $1,243 for EFS, $1,351 for FSx for ONTAP with the cold 80% in the capacity pool, $4,033 for FSx for ONTAP tiering policy None with everything on SSD, $3,489 for FSx for Windows SSD and $970 for HDD. FSx for Windows has no tiers, so the cold share does not change it."
   }
- ],
- "series": [
-  {
-   "name": {
-    "ja": "高速な層の保管（FSx for Windows は全データ）",
-    "en": "Fast tier storage (all data on FSx for Windows)"
-   },
-   "values": [
-    737,
-    768,
-    2826,
-    307
-   ],
-   "text": [
-    "$737",
-    "$768",
-    "$2,826",
-    "$307"
-   ]
-  },
-  {
-   "name": {
-    "ja": "冷えた層の保管",
-    "en": "Cold tier storage"
-   },
-   "values": [
-    164,
-    390,
-    0,
-    0
-   ],
-   "text": [
-    "$164",
-    "$390",
-    "",
-    ""
-   ]
-  },
-  {
-   "name": {
-    "ja": "スループットの確保、読み書き",
-    "en": "Provisioned throughput, reads and writes"
-   },
-   "values": [
-    342,
-    193,
-    662,
-    662
-   ],
-   "text": [
-    "$342",
-    "$193",
-    "$662",
-    "$662"
-   ]
-  }
- ],
- "total_text": [
-  "$1,243",
-  "$1,351",
-  "$3,489",
-  "$970"
- ],
- "caption": {
-  "ja": "FSx for ONTAP と FSx for Windows のスループットは 128 MBps。FSx for Windows の SSD は、推奨の最小（512 MBps）だと約 $5,476。",
-  "en": "Throughput is 128 MBps on FSx for ONTAP and FSx for Windows. FSx for Windows SSD costs about $5,476 at the recommended minimum (512 MBps)."
- },
- "alt": {
-  "ja": "4 構成の月額の積み上げ棒。EFS は約 1,243 ドル、FSx for ONTAP は約 1,351 ドル、FSx for Windows の SSD は約 3,489 ドル、HDD は約 970 ドル。FSx for Windows は階層がないので、冷えたデータの割合で変わらない。",
-  "en": "Stacked bars of the monthly cost of four configurations: about $1,243 for EFS, $1,351 for FSx for ONTAP, $3,489 for FSx for Windows SSD and $970 for HDD. FSx for Windows has no tiers, so the cold share does not change it."
- }
 }

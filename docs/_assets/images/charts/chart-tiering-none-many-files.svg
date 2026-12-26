@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="994" viewBox="0 0 880 994" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<title id="t">多数のファイルへの同時の I/O は、階層化ポリシー None が 80 個で 46,416 IOPS、SSD は約 3,100 で止まった</title>
+<desc id="d">20、40、80 ファイルへの同時の I/O と、20 人、40 人のログオンの IOPS。階層化ポリシー None は 23,268、33,221、46,416、11,461、16,459。SSD は約 3,100 から 3,300。階層化ポリシー All は 684 から 8,539。HDD は約 165。</desc>
+<rect width="880" height="994" fill="#FFFFFF"/>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">多数のファイルへの同時の I/O は、階層化ポリシー None が 80 個で 46,416 IOPS、</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">SSD は約 3,100 で止まった</text>
+<text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">IOPS（読み取りと書き込みの合計、1 GiB のファイルへの同時の I/O、60 秒の測定を各 1 回）</text>
+<rect x="20.0" y="91.0" width="14.0" height="14.0" fill="#0972D3"/>
+<text x="42.0" y="104.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for Windows の SSD（12-26）</text>
+<rect x="340.0" y="91.0" width="14.0" height="14.0" fill="#C25400"/>
+<text x="362.0" y="104.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for Windows の SSD（12-21）</text>
+<rect x="20.0" y="117.0" width="14.0" height="14.0" fill="#1D8102"/>
+<text x="42.0" y="130.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for ONTAP の階層化ポリシー None</text>
+<rect x="364.3" y="117.0" width="14.0" height="14.0" fill="#A0267B"/>
+<text x="386.3" y="130.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for ONTAP の階層化ポリシー All</text>
+<rect x="20.0" y="143.0" width="14.0" height="14.0" fill="#5F6B7A"/>
+<text x="42.0" y="156.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for Windows の HDD</text>
+<line x1="254.1" y1="176.0" x2="254.1" y2="906.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="254.1" y="926.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">0</text>
+<line x1="352.4" y1="176.0" x2="352.4" y2="906.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="352.4" y="926.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">10,000</text>
+<line x1="450.8" y1="176.0" x2="450.8" y2="906.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="450.8" y="926.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">20,000</text>
+<line x1="549.2" y1="176.0" x2="549.2" y2="906.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="549.2" y="926.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">30,000</text>
+<line x1="647.6" y1="176.0" x2="647.6" y2="906.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="647.6" y="926.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">40,000</text>
+<line x1="745.9" y1="176.0" x2="745.9" y2="906.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="745.9" y="926.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">50,000</text>
+<line x1="254.1" y1="176.0" x2="254.1" y2="906.0" stroke="#7D8998" stroke-width="1.5"/>
+<text x="242.1" y="253.5" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">20 ファイル（multi20）</text>
+<rect x="254.1" y="182.0" width="30.6" height="22.0" fill="#0972D3"/>
+<text x="292.7" y="199.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">3,114 IOPS</text>
+<rect x="254.1" y="209.0" width="30.2" height="22.0" fill="#C25400"/>
+<text x="292.3" y="226.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">3,071 IOPS</text>
+<rect x="254.1" y="236.0" width="228.9" height="22.0" fill="#1D8102"/>
+<text x="491.0" y="253.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">23,268 IOPS</text>
+<rect x="254.1" y="263.0" width="6.7" height="22.0" fill="#A0267B"/>
+<text x="268.8" y="280.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">684 IOPS</text>
+<rect x="254.1" y="290.0" width="1.6" height="22.0" fill="#5F6B7A"/>
+<text x="263.7" y="307.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">166 IOPS</text>
+<text x="242.1" y="399.5" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">40 ファイル（multi40）</text>
+<rect x="254.1" y="328.0" width="30.6" height="22.0" fill="#0972D3"/>
+<text x="292.7" y="345.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">3,111 IOPS</text>
+<rect x="254.1" y="355.0" width="30.7" height="22.0" fill="#C25400"/>
+<text x="292.7" y="372.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">3,117 IOPS</text>
+<rect x="254.1" y="382.0" width="326.8" height="22.0" fill="#1D8102"/>
+<text x="588.9" y="399.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">33,221 IOPS</text>
+<rect x="254.1" y="409.0" width="17.3" height="22.0" fill="#A0267B"/>
+<text x="279.4" y="426.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">1,763 IOPS</text>
+<rect x="254.1" y="436.0" width="1.6" height="22.0" fill="#5F6B7A"/>
+<text x="263.7" y="453.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">165 IOPS</text>
+<text x="242.1" y="545.5" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">80 ファイル（multi80）</text>
+<rect x="254.1" y="474.0" width="30.7" height="22.0" fill="#0972D3"/>
+<text x="292.8" y="491.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">3,124 IOPS</text>
+<rect x="254.1" y="501.0" width="30.7" height="22.0" fill="#C25400"/>
+<text x="292.8" y="518.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">3,122 IOPS</text>
+<rect x="254.1" y="528.0" width="456.6" height="22.0" fill="#1D8102"/>
+<text x="718.7" y="545.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">46,416 IOPS</text>
+<rect x="254.1" y="555.0" width="34.4" height="22.0" fill="#A0267B"/>
+<text x="296.5" y="572.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">3,502 IOPS</text>
+<rect x="254.1" y="582.0" width="1.6" height="22.0" fill="#5F6B7A"/>
+<text x="263.6" y="599.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">159 IOPS</text>
+<text x="242.1" y="691.5" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">ログオン 20 人（logon20）</text>
+<rect x="254.1" y="620.0" width="32.6" height="22.0" fill="#0972D3"/>
+<text x="294.7" y="637.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">3,314 IOPS</text>
+<rect x="254.1" y="647.0" width="32.2" height="22.0" fill="#C25400"/>
+<text x="294.2" y="664.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">3,269 IOPS</text>
+<rect x="254.1" y="674.0" width="112.7" height="22.0" fill="#1D8102"/>
+<text x="374.8" y="691.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">11,461 IOPS</text>
+<rect x="254.1" y="701.0" width="60.1" height="22.0" fill="#A0267B"/>
+<text x="322.2" y="718.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">6,108 IOPS</text>
+<rect x="254.1" y="728.0" width="1.6" height="22.0" fill="#5F6B7A"/>
+<text x="263.7" y="745.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">166 IOPS</text>
+<text x="242.1" y="837.5" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">ログオン 40 人（logon40）</text>
+<rect x="254.1" y="766.0" width="31.6" height="22.0" fill="#0972D3"/>
+<text x="293.7" y="783.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">3,217 IOPS</text>
+<rect x="254.1" y="793.0" width="31.3" height="22.0" fill="#C25400"/>
+<text x="293.3" y="810.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">3,177 IOPS</text>
+<rect x="254.1" y="820.0" width="161.9" height="22.0" fill="#1D8102"/>
+<text x="424.0" y="837.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">16,459 IOPS</text>
+<rect x="254.1" y="847.0" width="84.0" height="22.0" fill="#A0267B"/>
+<text x="346.1" y="864.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">8,539 IOPS</text>
+<rect x="254.1" y="874.0" width="1.7" height="22.0" fill="#5F6B7A"/>
+<text x="263.7" y="891.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">169 IOPS</text>
+<text x="20.0" y="954.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">東京、各構成 256 MBps、60 秒の測定を各 1 回。FSx for Windows の SSD は 12-26（同じ日）と 12-21 の</text>
+<text x="20.0" y="974.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">2 回、FSx for ONTAP の階層化ポリシー All と HDD は 12-25 の測定。</text>
+</svg>

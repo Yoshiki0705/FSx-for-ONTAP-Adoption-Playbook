@@ -72,16 +72,17 @@ lang: en
 | A. Keep everything where it reads fast | About $4,028 | About $4,033 | About $3,489 | About $970 |
 | B. Move the cold 80% to a cheaper tier | About $1,243 | About $1,351 | About $3,489 (no tier, so same as A) | About $970 (same as A) |
 
-The breakdown of configuration B (USD) is as follows.
+The breakdown of configuration B (USD) is as follows. The row for tiering policy `None` is configuration A, with the cold data on SSD too; it uses 12,800 GiB of SSD because the guide recommends keeping usage at 80% or less.
 
 | Configuration | Fast tier storage | Cold tier storage | Provisioned throughput, reads and writes | Total |
 |---|---|---|---|---|
 | EFS | $737 | $164 | $342 | About $1,243 |
 | FSx for ONTAP (first generation) | $768 | $390 | $193 | About $1,351 |
+| FSx for ONTAP (first generation, tiering policy `None`, all on SSD) | $3,840 | $0 | $193 | About $4,033 |
 | FSx for Windows (SSD) | $2,826 | $0 | $662 | About $3,489 |
 | FSx for Windows (HDD) | $307 | $0 | $662 | About $970 |
 
-![Stacked bars of the monthly cost of four configurations: about $1,243 for EFS, $1,351 for FSx for ONTAP, $3,489 for FSx for Windows SSD and $970 for HDD. FSx for Windows has no tiers, so the cold share does not change it.](../../../_assets/images/charts/chart-tiering-monthly-cost-en.svg)
+![Stacked bars of the monthly cost of five configurations: about $1,243 for EFS, $1,351 for FSx for ONTAP with the cold 80% in the capacity pool, $4,033 for FSx for ONTAP tiering policy None with everything on SSD, $3,489 for FSx for Windows SSD and $970 for HDD. FSx for Windows has no tiers, so the cold share does not change it.](../../../_assets/images/charts/chart-tiering-monthly-cost-en.svg)
 
 The figure carries the same numbers as the table above ([dark theme](../../../_assets/images/charts/chart-tiering-monthly-cost-en-dark.svg), [Japanese](../../../_assets/images/charts/chart-tiering-monthly-cost.svg)).
 
@@ -128,6 +129,36 @@ The HDD and tiering policy `All` figures come from running the same tests as on 
 
 ---
 
+## Per-volume tiering policy and performance on the same tests
+
+**FSx for ONTAP lets you choose the tiering policy per volume; on FSx for Windows every share is on the same tier.** Only FSx for ONTAP can hold hot data on SSD and cold data on a cheaper tier in one file system.
+
+![A diagram of an SMB client reaching FSx for ONTAP, with volume A (tiering policy None), volume B (Auto) and volume C (All), and FSx for Windows, where every share is on one tier (SSD or HDD)](../../../_assets/images/fsx-tiering-per-volume-en.svg)
+
+The figure carries the same information as the next table ([dark theme](../../../_assets/images/fsx-tiering-per-volume-en-dark.svg), [Japanese](../../../_assets/images/fsx-tiering-per-volume.svg)).
+
+| Point | FSx for ONTAP | FSx for Windows |
+|---|---|---|
+| Unit that picks the tier | Volume (`None`, `Auto`, `All`, `Snapshot Only`) | The whole file system (SSD or HDD) |
+| Hot data on SSD | A volume with `None` | An SSD file system |
+| Cold data on a cheaper tier | A volume with `Auto` or `All` | No setting; split into separate file systems |
+| Things to operate | Policy, cooling period and retrieval policy per volume | The tier, once at creation |
+
+**On the same day, with 256 MBps and 1,024 GiB of SSD, FSx for ONTAP with tiering policy `None` gave higher IOPS than FSx for Windows SSD.** Each is one measurement and not a general limit ([verified note](../../../ja/domains/performance/notes/tiering-none-and-windows-ssd-same-tests.md) (日本語)).
+
+| Test (8 KiB and others, write-through) | FSx for ONTAP (`None`) | FSx for Windows (SSD, 12-26) |
+|---|---|---|
+| 4 KiB random write | 16,394 IOPS | 3,112 IOPS |
+| Concurrent I/O to eighty 1 GiB files | 46,416 IOPS | 3,124 IOPS |
+| 8 KiB random, queue depth 32 | 4,154 IOPS | 919 IOPS (the 12-21 run gave 3,116 IOPS) |
+| Right after a write-back write | 4,345 IOPS | 923 IOPS |
+
+![IOPS at queue depths 1, 8 and 32. FSx for Windows SSD stays near 920 in the 12-26 run and near 3,100 in the 12-21 run. Tiering policy None gives 3,170, 3,793 and 4,154. Tiering policy All gives 73, 1,695 and 7,893. HDD stays near 165.](../../../_assets/images/charts/chart-tiering-none-queue-depth-en.svg)
+
+The figure carries the same numbers as the table in the [verified note](../../../ja/domains/performance/notes/tiering-none-and-windows-ssd-same-tests.md) (日本語) ([dark theme](../../../_assets/images/charts/chart-tiering-none-queue-depth-en-dark.svg), [Japanese](../../../_assets/images/charts/chart-tiering-none-queue-depth.svg)). When I ran the same 21 tests twice on FSx for Windows SSD, the tests that dropped differed between runs. Tiering policy `None` keeps cold data on SSD too, so its monthly cost is configuration A, about $4,033. A [design sketch](../../../ja/domains/cost/notes/fsx-ontap-per-volume-tiering-hybrid-design.md) (日本語) shows how to build this placement in one file system. I did not measure a file system that holds all three policies at once.
+
+---
+
 ## How to choose
 
 **When the cold share is large, a service with tiering lowers the monthly cost. When the share is small and you need SMB and Windows features, the FSx for Windows monthly cost does not depend on it.**
@@ -137,6 +168,7 @@ The HDD and tiering policy `All` figures come from running the same tests as on 
 | Cold data is 5 to 80% and you want storage cost to fall automatically | EFS or FSx for ONTAP | How often cold data is read (reprocessing, embedding generation) and whether tens of milliseconds of wait is acceptable |
 | You mainly use Windows features (DFS-R, Windows ACLs, existing AD operations) | FSx for Windows | How much throughput to provision. Whether HDD is enough or SSD is needed |
 | You need SMB and also want lower cost for cold data | FSx for ONTAP | The minimum configuration (for example SSD 1,024 GiB) and operating SSD at 80% usage or less |
+| Hot and cold data are mixed, and clients use SMB | FSx for ONTAP (tiering policy per volume) | How to split volumes, when `Auto` starts moving data (SSD use above 50%), and that throughput capacity is shared by all volumes |
 | There is almost no cold data | All three can work | The minimum configuration and provisioned billing (EFS starts from zero; FSx for ONTAP and FSx for Windows start from the provisioned amount) |
 
 **Every option has constraints.** EFS bills reads and writes in proportion to volume, and once you use Archive you cannot return to Bursting or Provisioned. FSx for ONTAP has a monthly minimum configuration, and tiering policy `Auto` does not run when SSD usage is 50% or less. FSx for Windows has no tiering and cannot reduce capacity. This does not say which service is better.
@@ -159,6 +191,7 @@ The HDD and tiering policy `All` figures come from running the same tests as on 
 - Savings from deduplication (Reason: out of scope. I quoted the User Guide value)
 - How the FSx for ONTAP capacity pool operation counts map to billed requests (Reason: time. The operation counts are in the verified note; billing takes days to appear)
 - Data transfer and backup costs (Reason: out of scope. Not in the estimate)
+- Tiering policy `Auto` on SMB with the 21 tests, and one file system that holds all three policies at once (Reason: budget and time)
 - Monthly cost of second- and third-generation FSx for ONTAP and of Single-AZ FSx for Windows (Reason: out of scope. Only unit prices are listed)
 
 ---
@@ -188,6 +221,8 @@ Information as of 2026-12-26. **Features and prices change.** Check each source'
 - [Comparing file storage options](../../../ja/reference/comparison/file-storage-options.md) (日本語)
 - [Billing splits into "provisioned" and "consumed"](../../domains/cost/notes/provisioned-versus-consumed.md)
 - [How tiering policy All and FSx for Windows HDD differ from SSD in the same tests](../../../ja/domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md) (日本語)
+- [How FSx for ONTAP with tiering policy None compares with FSx for Windows SSD on the same tests](../../../ja/domains/performance/notes/tiering-none-and-windows-ssd-same-tests.md) (日本語)
+- [Choosing None, Auto and All per volume in one FSx for ONTAP file system](../../../ja/domains/cost/notes/fsx-ontap-per-volume-tiering-hybrid-design.md) (日本語)
 - [Evidence policy](../../evidence-policy.md)
 
 ---

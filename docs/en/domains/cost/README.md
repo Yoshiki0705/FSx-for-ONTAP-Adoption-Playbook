@@ -36,6 +36,7 @@ the table of contents; this is the entry point.
 | 11 | How does the storage cost of cold data differ on Amazon EFS, FSx for ONTAP, and FSx for Windows, and what changes because FSx for Windows has no tiering | [Tiering and cost on Amazon EFS, FSx for ONTAP, and FSx for Windows](../../reference/comparison/file-storage-tiering-and-cost.md) |
 | 12 | How many hours until EFS moves data to IA and Archive, and what happens to read latency and the storage class when it is read; how files under 128 KiB show up in stored volume | [EFS tier transition and read and write measurements](../../../ja/domains/cost/notes/efs-tiering-transition-and-read-behavior-measured.md) (日本語) |
 | 13 | How FSx for ONTAP tiering policies All and Auto and the cloud retrieval policy change reads of cold data | [FSx for ONTAP tiering and retrieval policy measurements](../../../ja/domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md) (日本語) |
+| 14 | What changes when one FSx for ONTAP file system uses a different tiering policy per volume (design sketch) | [FSx for ONTAP can set a tiering policy per volume in one file system, a placement FSx for Windows lacks (design sketch, untested combination)](../../../ja/domains/cost/notes/fsx-ontap-per-volume-tiering-hybrid-design.md) (日本語) |
 
 ---
 
