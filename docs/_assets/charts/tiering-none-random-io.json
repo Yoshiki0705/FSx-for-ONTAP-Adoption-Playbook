@@ -1,0 +1,134 @@
+{
+  "id": "tiering-none-random-io",
+  "type": "hbar",
+  "docs": [
+    "docs/ja/domains/performance/notes/tiering-none-and-windows-ssd-same-tests.md"
+  ],
+  "title": {
+    "ja": "ランダム I/O の 4 種類すべてで、階層化ポリシー None が FSx for Windows の SSD の 12-26 の測定を上回った",
+    "en": "On all four random I/O tests, tiering policy None exceeded the 12-26 FSx for Windows SSD run"
+  },
+  "unit": {
+    "ja": "IOPS（読み取りと書き込みの合計、60 秒の測定を各 1 回）",
+    "en": "IOPS (reads plus writes, one 60-second run each)"
+  },
+  "categories": [
+    {
+      "ja": "4 KiB ランダム書き込み（rw4k）",
+      "en": "4 KiB random write (rw4k)"
+    },
+    {
+      "ja": "8 KiB ランダム読み取り（rr8k）",
+      "en": "8 KiB random read (rr8k)"
+    },
+    {
+      "ja": "8 KiB 読み取り 70%（mix70）",
+      "en": "8 KiB 70% reads (mix70)"
+    },
+    {
+      "ja": "8 KiB 読み取り 30%（mix30）",
+      "en": "8 KiB 30% reads (mix30)"
+    }
+  ],
+  "series": [
+    {
+      "name": {
+        "ja": "FSx for Windows の SSD（12-26）",
+        "en": "FSx for Windows SSD (12-26)"
+      },
+      "values": [
+        3112,
+        2157,
+        963,
+        9
+      ],
+      "text": [
+        "3,112 IOPS",
+        "2,157 IOPS",
+        "963 IOPS",
+        "9 IOPS"
+      ]
+    },
+    {
+      "name": {
+        "ja": "FSx for Windows の SSD（12-21）",
+        "en": "FSx for Windows SSD (12-21)"
+      },
+      "values": [
+        3111,
+        1441,
+        952,
+        9
+      ],
+      "text": [
+        "3,111 IOPS",
+        "1,441 IOPS",
+        "952 IOPS",
+        "9 IOPS"
+      ]
+    },
+    {
+      "name": {
+        "ja": "FSx for ONTAP の階層化ポリシー None",
+        "en": "FSx for ONTAP tiering policy None"
+      },
+      "values": [
+        16394,
+        3491,
+        34185,
+        20636
+      ],
+      "text": [
+        "16,394 IOPS",
+        "3,491 IOPS",
+        "34,185 IOPS",
+        "20,636 IOPS"
+      ]
+    },
+    {
+      "name": {
+        "ja": "FSx for ONTAP の階層化ポリシー All",
+        "en": "FSx for ONTAP tiering policy All"
+      },
+      "values": [
+        16275,
+        20,
+        2735,
+        3922
+      ],
+      "text": [
+        "16,275 IOPS",
+        "20 IOPS",
+        "2,735 IOPS",
+        "3,922 IOPS"
+      ]
+    },
+    {
+      "name": {
+        "ja": "FSx for Windows の HDD",
+        "en": "FSx for Windows HDD"
+      },
+      "values": [
+        163,
+        null,
+        null,
+        null
+      ],
+      "text": [
+        "163 IOPS",
+        "中断",
+        "中断",
+        "中断"
+      ]
+    }
+  ],
+  "caption": {
+    "ja": "東京、各構成 256 MBps、60 秒の測定を各 1 回。FSx for Windows の SSD は 12-26（同じ日）と 12-21 の 2 回、FSx for ONTAP の階層化ポリシー All と HDD は 12-25 の測定。",
+    "en": "Tokyo, 256 MBps each, one 60-second run each. FSx for Windows SSD was measured twice (12-26, the same day, and 12-21); tiering policy All and HDD were measured on 12-25."
+  },
+  "alt": {
+    "ja": "4 種類のランダム I/O の IOPS（対数軸）。階層化ポリシー None は 16,394、3,491、34,185、20,636。FSx for Windows の SSD は 12-26 の測定で 3,112、2,157、963、9。",
+    "en": "IOPS of four random I/O tests on a log axis. Tiering policy None gives 16,394, 3,491, 34,185 and 20,636. FSx for Windows SSD in the 12-26 run gives 3,112, 2,157, 963 and 9."
+  },
+  "log": true
+}

@@ -686,6 +686,60 @@ LABELS: dict[str, dict[str, str]] = {
             "<b>*4 Broken VHDX restore</b><br>FSx for ONTAP: from<br>a Snapshot in 0.5 s<br>FSx for Windows: the<br>shadow copy did not<br>open the same way"
         ),
     },
+    # --- Tiering policy per volume (fsx-tiering-per-volume) ---
+    "tier_client": {
+        "ja": "Amazon EC2<br>（Windows クライアント）",
+        "en": "Amazon EC2<br>(Windows client)",
+    },
+    "tier_ontap_frame": {
+        "ja": "ボリュームごとに階層化ポリシーを選ぶ",
+        "en": "A tiering policy per volume",
+    },
+    "tier_windows_frame": {
+        "ja": "層は全体で 1 つ",
+        "en": "One tier for all",
+    },
+    "tier_fsx_ontap": {
+        "ja": "Amazon FSx for<br>NetApp ONTAP",
+        "en": "Amazon FSx for<br>NetApp ONTAP",
+    },
+    "tier_fsx_windows": {
+        "ja": "Amazon FSx for<br>Windows File Server",
+        "en": "Amazon FSx for<br>Windows File Server",
+    },
+    "tier_vol_a": {
+        "ja": "ボリューム A：プロファイル<br><b>None</b>：SSD だけ",
+        "en": "Volume A: profiles<br><b>None</b>: SSD only",
+    },
+    "tier_vol_b": {
+        "ja": "ボリューム B：共有フォルダー<br><b>Auto</b>：冷えたら容量プール",
+        "en": "Volume B: shared folders<br><b>Auto</b>: cold data to pool",
+    },
+    "tier_vol_c": {
+        "ja": "ボリューム C：アーカイブ<br><b>All</b>：容量プール",
+        "en": "Volume C: archive<br><b>All</b>: capacity pool",
+    },
+    "tier_windows_box": {
+        "ja": "全共有が同じ層<br>SSD か HDD<br>（作成時に選ぶ）",
+        "en": "Every share on one tier<br>SSD or HDD<br>(chosen at creation)",
+    },
+    "tier_smb": {"ja": "SMB", "en": "SMB"},
+    "tier_notes": {
+        "ja": (
+            "<b>補足</b><br><br>"
+            "<b>None</b><br>データは SSD だけ<br>に置く<br><br>"
+            "<b>Auto</b><br>SSD の使用率が<br>50% を超え、冷却<br>期間を過ぎた<br>データを移す<br><br>"
+            "<b>All</b><br>書き込んだデータを<br>容量プールへ移す<br><br>"
+            "<b>FSx for Windows</b><br>フォルダー単位で<br>層を分けられない"
+        ),
+        "en": (
+            "<b>Notes</b><br><br>"
+            "<b>None</b><br>Keeps data on<br>the SSD only<br><br>"
+            "<b>Auto</b><br>Moves data past<br>the cooling period<br>once SSD use<br>exceeds 50%<br><br>"
+            "<b>All</b><br>Moves written data<br>to the capacity pool<br><br>"
+            "<b>FSx for Windows</b><br>Cannot split tiers<br>by folder"
+        ),
+    },
     # --- EMS notification paths (ems-notification-paths, ems-notification-unreachable) ---
     "ems_vpc": {"ja": "VPC", "en": "VPC"},
     "ems_subnet_preferred": {
@@ -4433,6 +4487,74 @@ def _vdi_fslogix_file_servers() -> Diagram:
     )
 
 
+def _fsx_tiering_per_volume() -> Diagram:
+    """Where FSx for ONTAP can choose a tier for each volume and FSx for Windows cannot.
+
+    One client reaches both file systems over SMB. The FSx for ONTAP frame holds three volumes, each
+    with its own tiering policy (None, Auto, All). The FSx for Windows frame holds one box: the whole
+    file system is on SSD or on HDD, chosen at creation. What each policy moves and when is short
+    text in the notes column; the measured values are tables in the notes of the repository.
+    """
+    return Diagram(
+        name="fsx-tiering-per-volume",
+        diagram_id="fsx-tiering-per-volume",
+        width=1010,
+        height=640,
+        groups=(
+            Group("aws_cloud", "aws_cloud", 30, 30, 720, 580),
+            Group(
+                "region",
+                "region_apne1",
+                50,
+                75,
+                680,
+                515,
+                gr_icon="group_region",
+                kind="region",
+                dashed=True,
+            ),
+        ),
+        frames=(
+            Frame("ontap", "tier_ontap_frame", 70, 270, 400, 300),
+            Frame("windows", "tier_windows_frame", 490, 270, 220, 300),
+        ),
+        boxes=(
+            Box("vol_a", "tier_vol_a", 215, 310, 245, 60),
+            Box("vol_b", "tier_vol_b", 215, 400, 245, 60),
+            Box("vol_c", "tier_vol_c", 215, 490, 245, 60),
+            Box("win_box", "tier_windows_box", 500, 470, 200, 90),
+        ),
+        notes=(Note("notes", "tier_notes", 770, 30, 220, 580),),
+        nodes=(
+            Node("client", "ec2", "tier_client", 100, 130),
+            Node("fsx_ontap", "fsx_ontap", "tier_fsx_ontap", 100, 370),
+            Node("fsx_windows", "fsx_windows", "tier_fsx_windows", 560, 335),
+        ),
+        edges=(
+            Edge(
+                "e_ontap",
+                "client",
+                "ontap",
+                "tier_smb",
+                exit_at=(1.0, 0.7),
+                entry_at=(0.45, 0.0),
+                label_offset=(0, 10),
+                points=((250, 186),),
+            ),
+            Edge(
+                "e_windows",
+                "client",
+                "windows",
+                "tier_smb",
+                exit_at=(1.0, 0.3),
+                entry_at=(0.5, 0.0),
+                label_offset=(0, -14),
+                points=((600, 154),),
+            ),
+        ),
+    )
+
+
 def _ems_notification_paths() -> Diagram:
     """Where an EMS notification (mail, syslog, webhook) can travel from FSx for ONTAP.
 
@@ -5739,6 +5861,7 @@ DIAGRAMS = (
     _ebs_multi_az_block_storage_design(),
     _ebs_adaptive_volumes_trim_check(),
     _vdi_fslogix_file_servers(),
+    _fsx_tiering_per_volume(),
     _ems_notification_paths(),
     _ems_notification_unreachable(),
     _cc_overview(),

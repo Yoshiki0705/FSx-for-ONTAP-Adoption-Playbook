@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="994" viewBox="0 0 880 994" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<title id="t">With many files at once, tiering policy None reached 46,416 IOPS on 80 files while SSD stopped near 3,100</title>
+<desc id="d">IOPS for concurrent I/O to 20, 40 and 80 files and for 20 and 40 logons. Tiering policy None gives 23,268, 33,221, 46,416, 11,461 and 16,459. SSD stays between about 3,100 and 3,300. Tiering policy All gives 684 to 8,539. HDD stays near 165.</desc>
+<rect width="880" height="994" fill="#232F3E"/>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">With many files at once, tiering policy None reached 46,416 IOPS on 80</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">files while SSD stopped near 3,100</text>
+<text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">IOPS (reads plus writes, concurrent I/O to 1 GiB files, one 60-second run each)</text>
+<rect x="20.0" y="91.0" width="14.0" height="14.0" fill="#6CB6FF"/>
+<text x="42.0" y="104.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows SSD (12-26)</text>
+<rect x="310.6" y="91.0" width="14.0" height="14.0" fill="#FFA94D"/>
+<text x="332.6" y="104.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows SSD (12-21)</text>
+<rect x="20.0" y="117.0" width="14.0" height="14.0" fill="#7BD66B"/>
+<text x="42.0" y="130.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for ONTAP tiering policy None</text>
+<rect x="366.2" y="117.0" width="14.0" height="14.0" fill="#F28CC4"/>
+<text x="388.2" y="130.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for ONTAP tiering policy All</text>
+<rect x="20.0" y="143.0" width="14.0" height="14.0" fill="#B4BEC9"/>
+<text x="42.0" y="156.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows HDD</text>
+<line x1="216.3" y1="176.0" x2="216.3" y2="906.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="216.3" y="926.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">0</text>
+<line x1="322.2" y1="176.0" x2="322.2" y2="906.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="322.2" y="926.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">10,000</text>
+<line x1="428.2" y1="176.0" x2="428.2" y2="906.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="428.2" y="926.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">20,000</text>
+<line x1="534.1" y1="176.0" x2="534.1" y2="906.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="534.1" y="926.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">30,000</text>
+<line x1="640.0" y1="176.0" x2="640.0" y2="906.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="640.0" y="926.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">40,000</text>
+<line x1="745.9" y1="176.0" x2="745.9" y2="906.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="745.9" y="926.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">50,000</text>
+<line x1="216.3" y1="176.0" x2="216.3" y2="906.0" stroke="#8B97A6" stroke-width="1.5"/>
+<text x="204.3" y="253.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">20 files (multi20)</text>
+<rect x="216.3" y="182.0" width="33.0" height="22.0" fill="#6CB6FF"/>
+<text x="257.3" y="199.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,114 IOPS</text>
+<rect x="216.3" y="209.0" width="32.5" height="22.0" fill="#FFA94D"/>
+<text x="256.8" y="226.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,071 IOPS</text>
+<rect x="216.3" y="236.0" width="246.5" height="22.0" fill="#7BD66B"/>
+<text x="470.8" y="253.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">23,268 IOPS</text>
+<rect x="216.3" y="263.0" width="7.2" height="22.0" fill="#F28CC4"/>
+<text x="231.6" y="280.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">684 IOPS</text>
+<rect x="216.3" y="290.0" width="1.8" height="22.0" fill="#B4BEC9"/>
+<text x="226.1" y="307.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">166 IOPS</text>
+<text x="204.3" y="399.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">40 files (multi40)</text>
+<rect x="216.3" y="328.0" width="33.0" height="22.0" fill="#6CB6FF"/>
+<text x="257.3" y="345.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,111 IOPS</text>
+<rect x="216.3" y="355.0" width="33.0" height="22.0" fill="#FFA94D"/>
+<text x="257.3" y="372.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,117 IOPS</text>
+<rect x="216.3" y="382.0" width="351.9" height="22.0" fill="#7BD66B"/>
+<text x="576.2" y="399.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">33,221 IOPS</text>
+<rect x="216.3" y="409.0" width="18.7" height="22.0" fill="#F28CC4"/>
+<text x="243.0" y="426.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">1,763 IOPS</text>
+<rect x="216.3" y="436.0" width="1.7" height="22.0" fill="#B4BEC9"/>
+<text x="226.1" y="453.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">165 IOPS</text>
+<text x="204.3" y="545.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">80 files (multi80)</text>
+<rect x="216.3" y="474.0" width="33.1" height="22.0" fill="#6CB6FF"/>
+<text x="257.4" y="491.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,124 IOPS</text>
+<rect x="216.3" y="501.0" width="33.1" height="22.0" fill="#FFA94D"/>
+<text x="257.4" y="518.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,122 IOPS</text>
+<rect x="216.3" y="528.0" width="491.6" height="22.0" fill="#7BD66B"/>
+<text x="716.0" y="545.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">46,416 IOPS</text>
+<rect x="216.3" y="555.0" width="37.1" height="22.0" fill="#F28CC4"/>
+<text x="261.4" y="572.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,502 IOPS</text>
+<rect x="216.3" y="582.0" width="1.7" height="22.0" fill="#B4BEC9"/>
+<text x="226.0" y="599.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">159 IOPS</text>
+<text x="204.3" y="691.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">20 logons (logon20)</text>
+<rect x="216.3" y="620.0" width="35.1" height="22.0" fill="#6CB6FF"/>
+<text x="259.4" y="637.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,314 IOPS</text>
+<rect x="216.3" y="647.0" width="34.6" height="22.0" fill="#FFA94D"/>
+<text x="258.9" y="664.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,269 IOPS</text>
+<rect x="216.3" y="674.0" width="121.4" height="22.0" fill="#7BD66B"/>
+<text x="345.7" y="691.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">11,461 IOPS</text>
+<rect x="216.3" y="701.0" width="64.7" height="22.0" fill="#F28CC4"/>
+<text x="289.0" y="718.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">6,108 IOPS</text>
+<rect x="216.3" y="728.0" width="1.8" height="22.0" fill="#B4BEC9"/>
+<text x="226.1" y="745.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">166 IOPS</text>
+<text x="204.3" y="837.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">40 logons (logon40)</text>
+<rect x="216.3" y="766.0" width="34.1" height="22.0" fill="#6CB6FF"/>
+<text x="258.4" y="783.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,217 IOPS</text>
+<rect x="216.3" y="793.0" width="33.7" height="22.0" fill="#FFA94D"/>
+<text x="258.0" y="810.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,177 IOPS</text>
+<rect x="216.3" y="820.0" width="174.3" height="22.0" fill="#7BD66B"/>
+<text x="398.7" y="837.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">16,459 IOPS</text>
+<rect x="216.3" y="847.0" width="90.4" height="22.0" fill="#F28CC4"/>
+<text x="314.8" y="864.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">8,539 IOPS</text>
+<rect x="216.3" y="874.0" width="1.8" height="22.0" fill="#B4BEC9"/>
+<text x="226.1" y="891.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">169 IOPS</text>
+<text x="20.0" y="954.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">Tokyo, 256 MBps each, one 60-second run each. FSx for Windows SSD was measured twice</text>
+<text x="20.0" y="974.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">(12-26, the same day, and 12-21); tiering policy All and HDD were measured on 12-25.</text>
+</svg>
