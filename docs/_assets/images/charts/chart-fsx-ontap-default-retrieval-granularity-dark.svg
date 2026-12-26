@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="537" viewBox="0 0 880 537" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
-<title id="t">取得ポリシー default の Auto は、読んだ 64 KiB の位置だけが SSD の速さに戻り、隣は冷えたまま</title>
+<title id="t">取得ポリシー default の Auto は、読んだ 64 KiB の位置だけが SSD の速さに戻り、隣はコールドのまま</title>
 <desc id="d">64 KiB の読みの中央値。初回は 85.9 ms と 80.4 ms、同じ位置の再読みは 4.8 ms と 2.4 ms、64 KiB 先、1 MiB 先、8 MiB 先は 67.2 から 93.2 ms。</desc>
 <rect width="880" height="537" fill="#232F3E"/>
 <text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">取得ポリシー default の Auto は、読んだ 64 KiB の位置だけが SSD の速さに戻り、</text>
-<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">隣は冷えたまま</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">隣はコールドのまま</text>
 <text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">64 KiB の読みの中央値（ms）。各 10 か所、2 回の測定</text>
 <rect x="20.0" y="91.0" width="14.0" height="14.0" fill="#6CB6FF"/>
 <text x="42.0" y="104.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">1 回目の測定</text>

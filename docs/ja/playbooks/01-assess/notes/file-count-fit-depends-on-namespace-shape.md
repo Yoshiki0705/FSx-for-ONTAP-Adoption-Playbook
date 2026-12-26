@@ -146,7 +146,7 @@ graph TD
 
 ### 未測定の範囲と追跡先
 
-このリポジトリには、FSx for ONTAP でのメタデータ操作と列挙の実測がありません。TR は、逐次の帯域の試験ではこの挙動を予測できないので、作成・検索・stat・改名・削除・列挙をキャッシュの冷えた状態と温まった状態で試験するよう書いています（推奨事項のページの節「Test metadata operations, not only throughput」）。
+このリポジトリには、FSx for ONTAP でのメタデータ操作と列挙の実測がありません。TR は、逐次の帯域の試験ではこの挙動を予測できないので、作成・検索・stat・改名・削除・列挙をキャッシュのコールドの状態とウォームの状態で試験するよう書いています（推奨事項のページの節「Test metadata operations, not only throughput」）。
 
 > "Sequential bandwidth tests do not predict high-file-count behavior."
 > — TR、推奨事項のページ、同節
