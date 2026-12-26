@@ -75,6 +75,10 @@ IOPS は読み取りと書き込みの合計で、p50 は遅延の中央値で�
 
 この表は、21 本のうち 8 本を選んだものです。**FSx for Windows の SSD の読み取りの 2 行は、直前に書き込みキャッシュを通したテストが走る順序で測った値です。** 8 KiB ランダム読み取りは、何も実行しない状態では 3,116 IOPS でした。全 21 本の値は、検証記録にあります。
 
+![キュー深度 1、8、32 の IOPS。SSD は約 3,100 で一定、階層化ポリシー All は 73、1,695、7,893 と伸び、HDD は約 165 で一定。](../../../../_assets/images/charts/chart-tiering-hdd-queue-depth.svg)
+
+図の数値は、上の表と同じです（[暗い背景の版](../../../../_assets/images/charts/chart-tiering-hdd-queue-depth-dark.svg)、[English](../../../../_assets/images/charts/chart-tiering-hdd-queue-depth-en.svg)）。
+
 **読み方は 3 つです。**
 
 1. FSx for ONTAP の階層化ポリシー `All` は、キュー深度を 1 から 32 に上げると、73 IOPS から 7,893 IOPS に伸びました。遅延の中央値は、キュー深度 4 以上で約 25〜30 ms の水準です
@@ -96,6 +100,10 @@ IOPS は読み取りと書き込みの合計で、p50 は遅延の中央値で�
 | 先に何も実行しない | 3,119 IOPS、p50 2.6 ms | 1,515 IOPS、p50 26.5 ms | 164 IOPS、p50 5.4 ms |
 | 書き込みキャッシュを通した書き込みの直後 | 953 IOPS、p50 34.6 ms | 1,951 IOPS、p50 25.8 ms | 97 IOPS、p50 325 ms |
 | 書き込みスルーの書き込みの直後 | 3,115 IOPS、p50 2.6 ms | 1,952 IOPS、p50 25.1 ms | 166 IOPS、p50 6.4 ms |
+
+![3 つの条件での IOPS。FSx for Windows の SSD は、書き込みキャッシュの直後だけ 953 に下がる。FSx for ONTAP は約 1,500 から 1,950 で変わらない。HDD は 164、97、166。](../../../../_assets/images/charts/chart-tiering-after-cached-write.svg)
+
+図の数値は、上の表と同じです（[暗い背景の版](../../../../_assets/images/charts/chart-tiering-after-cached-write-dark.svg)、[English](../../../../_assets/images/charts/chart-tiering-after-cached-write-en.svg)）。
 
 - FSx for ONTAP は、書き込みキャッシュを通した書き込みの直後でも、直後でなくても、1,951 と 1,952 IOPS で、同じ値でした
 - FSx for Windows の HDD は、SSD と同じ向きに下がりました。ただし HDD は何も実行しない状態で上限に近いので、書き込みキャッシュの影響と、HDD の書き出しの待ちとは分けられません

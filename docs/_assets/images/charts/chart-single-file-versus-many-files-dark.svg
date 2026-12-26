@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="322" viewBox="0 0 880 322" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<title id="t">1 つのファイルでは FSx for ONTAP が約 84 倍、80 ファイルでは約 1.5 倍で、上限に達する場所が入れ替わる</title>
+<desc id="d">1 ファイルでは FSx for ONTAP が 77,912、FSx for Windows が 924。80 ファイルでは 4,636 と 3,093。</desc>
+<rect width="880" height="322" fill="#232F3E"/>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">1 つのファイルでは FSx for ONTAP が約 84 倍、80 ファイルでは約 1.5 倍で、上限に</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">達する場所が入れ替わる</text>
+<text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">8 KiB ランダムの IOPS（3 回の平均、書き込みスルー）</text>
+<rect x="20.0" y="91.0" width="14.0" height="14.0" fill="#6CB6FF"/>
+<text x="42.0" y="104.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for ONTAP</text>
+<rect x="180.6" y="91.0" width="14.0" height="14.0" fill="#FFA94D"/>
+<text x="202.6" y="104.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows</text>
+<line x1="255.7" y1="124.0" x2="255.7" y2="254.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="255.7" y="274.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">0</text>
+<line x1="389.8" y1="124.0" x2="389.8" y2="254.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="389.8" y="274.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">20,000</text>
+<line x1="524.0" y1="124.0" x2="524.0" y2="254.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="524.0" y="274.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">40,000</text>
+<line x1="658.2" y1="124.0" x2="658.2" y2="254.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="658.2" y="274.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">60,000</text>
+<line x1="792.3" y1="124.0" x2="792.3" y2="254.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="792.3" y="274.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">80,000</text>
+<line x1="255.7" y1="124.0" x2="255.7" y2="254.0" stroke="#8B97A6" stroke-width="1.5"/>
+<text x="243.7" y="161.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">1 ファイル、キュー深度 32</text>
+<rect x="255.7" y="130.0" width="522.6" height="22.0" fill="#6CB6FF"/>
+<text x="786.3" y="147.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">77,912</text>
+<rect x="255.7" y="157.0" width="6.2" height="22.0" fill="#FFA94D"/>
+<text x="269.9" y="174.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">924</text>
+<text x="243.7" y="226.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">80 ファイル、各 1 プロセス</text>
+<rect x="255.7" y="195.0" width="31.1" height="22.0" fill="#6CB6FF"/>
+<text x="294.8" y="212.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">4,636</text>
+<rect x="255.7" y="222.0" width="20.7" height="22.0" fill="#FFA94D"/>
+<text x="284.4" y="239.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,093</text>
+<text x="20.0" y="302.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">倍率は 77,912 ÷ 924 と 4,636 ÷ 3,093 の計算値。</text>
+</svg>

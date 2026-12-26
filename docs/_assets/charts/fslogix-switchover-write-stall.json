@@ -1,0 +1,85 @@
+{
+ "id": "fslogix-switchover-write-stall",
+ "type": "hbar",
+ "docs": [],
+ "blog_only": true,
+ "article": "FSLogix profile placement, part 1 (draft, 2026-12)",
+ "title": {
+  "ja": "切り替えの書き込みの停止は、3 つの条件のどれでも FSx for ONTAP のほうが短く、差は条件で変わる",
+  "en": "The write stall during a switchover was shorter on FSx for ONTAP in all three conditions, and the gap changes with the condition"
+ },
+ "unit": {
+  "ja": "書き込みの最長の停止（秒、小さいほど速い）。1 回の変更で 2 回切り替わった行は、2 回のうち長い方",
+  "en": "Longest write stall (seconds, lower is better). For the row where one change caused two switchovers, the longer of the two"
+ },
+ "categories": [
+  {
+   "ja": "CA あり、256 → 512 MBps",
+   "en": "CA on, 256 to 512 MBps"
+  },
+  {
+   "ja": "CA あり、512 → 256 MBps",
+   "en": "CA on, 512 to 256 MBps"
+  },
+  {
+   "ja": "CA なし、256 → 512 MBps",
+   "en": "CA off, 256 to 512 MBps"
+  }
+ ],
+ "series": [
+  {
+   "name": {
+    "ja": "FSx for ONTAP",
+    "en": "FSx for ONTAP"
+   },
+   "values": [
+    2.9,
+    4.1,
+    3.3
+   ],
+   "text": {
+    "ja": [
+     "2.9 秒",
+     "4.1 秒",
+     "3.3 秒"
+    ],
+    "en": [
+     "2.9 s",
+     "4.1 s",
+     "3.3 s"
+    ]
+   }
+  },
+  {
+   "name": {
+    "ja": "FSx for Windows",
+    "en": "FSx for Windows"
+   },
+   "values": [
+    8.1,
+    5.1,
+    8.1
+   ],
+   "text": {
+    "ja": [
+     "8.1 秒",
+     "5.1 秒",
+     "8.1 秒"
+    ],
+    "en": [
+     "8.1 s",
+     "5.1 s",
+     "8.1 s"
+    ]
+   }
+  }
+ ],
+ "caption": {
+  "ja": "各向き 1 回の観測。向きの影響とばらつきを分けられないので、一定の差とは言えない。CA は継続的可用性。",
+  "en": "One observation per direction. The direction effect cannot be separated from run-to-run variation, so this is not a fixed gap. CA is continuous availability."
+ },
+ "alt": {
+  "ja": "書き込みの最長の停止。CA あり 256 から 512 MBps は 2.9 秒と 8.1 秒、512 から 256 MBps は 4.1 秒と 5.1 秒、CA なしの 256 から 512 MBps は 3.3 秒と 8.1 秒。",
+  "en": "Longest write stall: 2.9 and 8.1 seconds with CA from 256 to 512 MBps, 4.1 and 5.1 seconds from 512 to 256 MBps, and 3.3 and 8.1 seconds without CA from 256 to 512 MBps."
+ }
+}

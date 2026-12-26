@@ -54,6 +54,10 @@ advanced
 | 3 | S3 AP `PutObject` → FlexCache の NFS 読み取り | **8 ms** | 9 ms | 19 ms |
 | 4 | S3 AP `PutObject` → Origin の NFS 直接読み取り | **3 ms** | 5 ms | 8 ms |
 
+![4 方向の p50 と p90。NFS 書き込みから S3 AP の GetObject までが 44 ms と 49 ms で最も長く、他の 3 方向は 3 から 9 ms。](../../../../_assets/images/charts/chart-write-visibility-by-direction.svg)
+
+図の数値は、上の表と同じです（[暗い背景の版](../../../../_assets/images/charts/chart-write-visibility-by-direction-dark.svg)、[English](../../../../_assets/images/charts/chart-write-visibility-by-direction-en.svg)）。
+
 **測定条件（全方向共通）**: ap-northeast-1、ONTAP 9.18.1P3D1（両クラスタ）、`SINGLE_AZ_1` / 128 MBps ×2、Origin と Cache は同一リージョンの VPC ピアリング、NFSv3、`actimeo=0`、オブジェクトサイズ 64 B、並列度 1、boto3 の持続セッション、書き込みと読み取りは同一ホスト・単一クロック。
 
 この表から読めることが 3 つあります。
@@ -104,6 +108,10 @@ S3 の `DeleteObject` が NFS 側から消えるまでの時間（[同一ボリ�
 |---|---|
 | `actimeo=0` | **7 ms** |
 | 既定（`acdirmin=30` / `acdirmax=60`） | **2,171 ms** |
+
+![S3 の DeleteObject が NFS 側から消えるまで。actimeo=0 は 7 ms、既定のマウントは 2,171 ms。](../../../../_assets/images/charts/chart-nfs-mount-option-visibility.svg)
+
+図の数値は、上の表と同じです（[暗い背景の版](../../../../_assets/images/charts/chart-nfs-mount-option-visibility-dark.svg)、[English](../../../../_assets/images/charts/chart-nfs-mount-option-visibility-en.svg)）。
 
 **上の 4 方向の表が `actimeo=0` なのはこのためです。** サーバ側の反映を測るために、クライアントのキャッシュ期限を外しています。
 

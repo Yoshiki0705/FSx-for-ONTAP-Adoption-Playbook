@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="472" viewBox="0 0 880 472" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<title id="t">More connections lift FSx for ONTAP, and single-connection values of three setups all land at 500 to 590 MB/s</title>
+<desc id="d">Throughput of 1 MiB sequential reads. FSx for ONTAP with nconnect=16 reaches up to 5,149 MB/s, and the three single-connection setups sit between 499.79 and 591.62 MB/s.</desc>
+<rect width="880" height="472" fill="#232F3E"/>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">More connections lift FSx for ONTAP, and single-connection values of</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">three setups all land at 500 to 590 MB/s</text>
+<text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">Throughput of 1 MiB sequential reads (MB/s, higher is faster)</text>
+<line x1="332.0" y1="92.0" x2="332.0" y2="384.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="332.0" y="404.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">0</text>
+<line x1="463.8" y1="92.0" x2="463.8" y2="384.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="463.8" y="404.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">2,000</text>
+<line x1="595.6" y1="92.0" x2="595.6" y2="384.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="595.6" y="404.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">4,000</text>
+<line x1="727.4" y1="92.0" x2="727.4" y2="384.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="727.4" y="404.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">6,000</text>
+<line x1="332.0" y1="92.0" x2="332.0" y2="384.0" stroke="#8B97A6" stroke-width="1.5"/>
+<text x="320.0" y="114.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">FSx for ONTAP NFSv4.1,</text>
+<text x="320.0" y="133.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">nconnect=16</text>
+<rect x="332.0" y="98.0" width="339.3" height="22.0" fill="#6CB6FF"/>
+<text x="679.3" y="115.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">5,149 MB/s</text>
+<text x="320.0" y="168.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">FSx for ONTAP SMB, Multichannel</text>
+<text x="320.0" y="187.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">on (4)</text>
+<rect x="332.0" y="152.0" width="146.8" height="22.0" fill="#6CB6FF"/>
+<text x="486.8" y="169.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">2,227.61 MB/s</text>
+<text x="320.0" y="223.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">Amazon EFS, mount helper</text>
+<rect x="332.0" y="206.0" width="98.6" height="22.0" fill="#6CB6FF"/>
+<text x="438.6" y="223.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">1,495.82 MB/s</text>
+<text x="320.0" y="260.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">FSx for ONTAP NFSv4.1, no</text>
+<text x="320.0" y="279.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">nconnect</text>
+<rect x="332.0" y="244.0" width="39.0" height="22.0" fill="#6CB6FF"/>
+<text x="379.0" y="261.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">591.62 MB/s</text>
+<text x="320.0" y="314.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">FSx for ONTAP SMB, Multichannel</text>
+<text x="320.0" y="333.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">off</text>
+<rect x="332.0" y="298.0" width="37.8" height="22.0" fill="#6CB6FF"/>
+<text x="377.8" y="315.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">574.24 MB/s</text>
+<text x="320.0" y="369.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">Amazon EFS, plain NFS mount</text>
+<rect x="332.0" y="352.0" width="32.9" height="22.0" fill="#6CB6FF"/>
+<text x="372.9" y="369.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">499.79 MB/s</text>
+<text x="20.0" y="432.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">The first bar shows the upper end of the 3,551 to 5,149 MB/s range. Amazon EFS with</text>
+<text x="20.0" y="452.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">nconnect=16 stalled and could not be measured.</text>
+</svg>

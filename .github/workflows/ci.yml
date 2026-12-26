@@ -177,6 +177,10 @@ jobs:
         run: make diagram-flow
       - name: Check diagram label, icon, and edge collisions
         run: make diagram-overlaps
+      # Reads the JSON specs, the committed SVG and the documents only; the PNG export needs Chrome and
+      # is an authoring step, so it is not run here.
+      - name: Check measurement charts match their specs and tables
+        run: make charts-check
       - name: Check agent context budget
         run: make drift
 

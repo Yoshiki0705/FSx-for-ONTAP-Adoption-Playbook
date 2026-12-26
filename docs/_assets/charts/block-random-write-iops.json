@@ -1,0 +1,124 @@
+{
+ "id": "block-random-write-iops",
+ "type": "line",
+ "docs": [
+  "docs/ja/domains/block-storage/notes/ebs-multi-az-volumes-and-fsx-multi-az.md"
+ ],
+ "title": {
+  "ja": "キュー深度を上げると、EBS は指定した 3,000 IOPS で止まり、FSx for ONTAP は伸び続ける",
+  "en": "With deeper queues, EBS stops at its provisioned 3,000 IOPS and FSx for ONTAP keeps growing"
+ },
+ "unit": {
+  "ja": "4 KiB ランダム書き込みの IOPS（fio）",
+  "en": "IOPS of 4 KiB random writes (fio)"
+ },
+ "x": [
+  0,
+  1,
+  2,
+  3
+ ],
+ "x_labels": [
+  "1",
+  "4",
+  "16",
+  "32"
+ ],
+ "x_title": {
+  "ja": "キュー深度",
+  "en": "Queue depth"
+ },
+ "series": [
+  {
+   "name": {
+    "ja": "EBS シングル AZ",
+    "en": "EBS single-AZ"
+   },
+   "values": [
+    1099,
+    3149,
+    3054,
+    3059
+   ],
+   "text": [
+    "3,059"
+   ],
+   "labels": [
+    {
+     "i": 3,
+     "text": "3,059",
+     "dy": -12,
+     "anchor": "end"
+    }
+   ]
+  },
+  {
+   "name": {
+    "ja": "EBS マルチ AZ",
+    "en": "EBS multi-AZ"
+   },
+   "values": [
+    382,
+    1572,
+    3149,
+    3052
+   ],
+   "text": [],
+   "labels": []
+  },
+  {
+   "name": {
+    "ja": "FSx for ONTAP マルチ AZ（NFS）",
+    "en": "FSx for ONTAP multi-AZ (NFS)"
+   },
+   "values": [
+    538,
+    2041,
+    8135,
+    15592
+   ],
+   "text": [
+    "15,592"
+   ],
+   "labels": [
+    {
+     "i": 3,
+     "text": "15,592",
+     "dy": -12,
+     "anchor": "end"
+    }
+   ]
+  },
+  {
+   "name": {
+    "ja": "FSx for ONTAP シングル AZ（NFS）",
+    "en": "FSx for ONTAP single-AZ (NFS)"
+   },
+   "values": [
+    3106,
+    10493,
+    21019,
+    31726
+   ],
+   "text": [
+    "31,726"
+   ],
+   "labels": [
+    {
+     "i": 3,
+     "text": "31,726",
+     "dy": -12,
+     "anchor": "end"
+    }
+   ]
+  }
+ ],
+ "caption": {
+  "ja": "EBS は 3,000 IOPS を指定して作成。iSCSI の値は NFS と近く、表にあります。",
+  "en": "EBS was created with 3,000 provisioned IOPS. iSCSI values are close to NFS and are in the table."
+ },
+ "alt": {
+  "ja": "キュー深度 1、4、16、32 の 4 KiB ランダム書き込みの IOPS。EBS は約 3,050 で止まり、FSx for ONTAP のマルチ AZ は 15,592、シングル AZ は 31,726 まで伸びる。",
+  "en": "IOPS of 4 KiB random writes at queue depths 1, 4, 16 and 32. EBS stops near 3,050, while FSx for ONTAP reaches 15,592 on multi-AZ and 31,726 on single-AZ."
+ }
+}

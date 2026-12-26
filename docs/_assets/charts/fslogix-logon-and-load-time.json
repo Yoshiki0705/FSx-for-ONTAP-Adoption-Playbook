@@ -1,0 +1,63 @@
+{
+ "id": "fslogix-logon-and-load-time",
+ "type": "hbar",
+ "docs": [],
+ "blog_only": true,
+ "article": "FSLogix profile placement, part 1 (draft, 2026-12)",
+ "title": {
+  "ja": "ログオン時間も FSLogix の読み込み時間も、FSx for ONTAP のほうが短かった",
+  "en": "Both sign-in time and FSLogix load time were shorter on FSx for ONTAP"
+ },
+ "unit": {
+  "ja": "同じ利用者が 10 回ログオンした平均（ms、小さいほど速い）。1 回目のコンテナーの作成は除く",
+  "en": "Mean of 10 sign-ins by the same user (ms, lower is faster). The first sign-in, which creates the container, is excluded"
+ },
+ "categories": [
+  {
+   "ja": "ログオン時間",
+   "en": "Sign-in time"
+  },
+  {
+   "ja": "FSLogix の読み込み時間（loadProfile time）",
+   "en": "FSLogix load time (loadProfile time)"
+  }
+ ],
+ "series": [
+  {
+   "name": {
+    "ja": "FSx for ONTAP",
+    "en": "FSx for ONTAP"
+   },
+   "values": [
+    1965,
+    483
+   ],
+   "text": [
+    "1,965 ms",
+    "483 ms"
+   ]
+  },
+  {
+   "name": {
+    "ja": "FSx for Windows",
+    "en": "FSx for Windows"
+   },
+   "values": [
+    2591,
+    1085
+   ],
+   "text": [
+    "2,591 ms",
+    "1,085 ms"
+   ]
+  }
+ ],
+ "caption": {
+  "ja": "2026-12-13、ap-northeast-1、スループット容量 512 MBps。記事の表の秒を ms に換算した。",
+  "en": "2026-12-13, ap-northeast-1, 512 MBps throughput capacity. The article's seconds are converted to ms."
+ },
+ "alt": {
+  "ja": "ログオン時間の平均は FSx for ONTAP が 1,965 ms、FSx for Windows が 2,591 ms。FSLogix の読み込み時間は 483 ms と 1,085 ms。",
+  "en": "Mean sign-in time is 1,965 ms on FSx for ONTAP and 2,591 ms on FSx for Windows. FSLogix load time is 483 ms and 1,085 ms."
+ }
+}

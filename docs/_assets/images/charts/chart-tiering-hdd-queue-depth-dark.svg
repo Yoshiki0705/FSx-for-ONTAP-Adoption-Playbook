@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="464" viewBox="0 0 880 464" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<title id="t">キュー深度を上げると、階層化ポリシー All は伸び、HDD は伸びず、SSD は上限で止まる</title>
+<desc id="d">キュー深度 1、8、32 の IOPS。SSD は約 3,100 で一定、階層化ポリシー All は 73、1,695、7,893 と伸び、HDD は約 165 で一定。</desc>
+<rect width="880" height="464" fill="#232F3E"/>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">キュー深度を上げると、階層化ポリシー All は伸び、HDD は伸びず、SSD は上限で止まる</text>
+<text x="20.0" y="52.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">8 KiB ランダムの IOPS（読み取りと書き込みの合計、60 秒の測定を各 1 回）</text>
+<rect x="20.0" y="67.0" width="14.0" height="14.0" fill="#6CB6FF"/>
+<text x="42.0" y="80.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows の SSD</text>
+<rect x="261.6" y="67.0" width="14.0" height="14.0" fill="#FFA94D"/>
+<text x="283.6" y="80.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for ONTAP の階層化ポリシー All</text>
+<rect x="596.6" y="67.0" width="14.0" height="14.0" fill="#7BD66B"/>
+<text x="618.6" y="80.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows の HDD</text>
+<line x1="182.0" y1="100.0" x2="182.0" y2="376.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="182.0" y="396.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">0</text>
+<line x1="325.3" y1="100.0" x2="325.3" y2="376.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="325.3" y="396.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">2,000</text>
+<line x1="468.6" y1="100.0" x2="468.6" y2="376.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="468.6" y="396.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">4,000</text>
+<line x1="611.9" y1="100.0" x2="611.9" y2="376.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="611.9" y="396.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">6,000</text>
+<line x1="755.2" y1="100.0" x2="755.2" y2="376.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="755.2" y="396.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">8,000</text>
+<line x1="182.0" y1="100.0" x2="182.0" y2="376.0" stroke="#8B97A6" stroke-width="1.5"/>
+<text x="170.0" y="150.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">キュー深度 1</text>
+<rect x="182.0" y="106.0" width="225.5" height="22.0" fill="#6CB6FF"/>
+<text x="415.5" y="123.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,147 IOPS</text>
+<rect x="182.0" y="133.0" width="5.2" height="22.0" fill="#FFA94D"/>
+<text x="195.2" y="150.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">73 IOPS</text>
+<rect x="182.0" y="160.0" width="11.6" height="22.0" fill="#7BD66B"/>
+<text x="201.6" y="177.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">162 IOPS</text>
+<text x="170.0" y="242.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">キュー深度 8</text>
+<rect x="182.0" y="198.0" width="223.3" height="22.0" fill="#6CB6FF"/>
+<text x="413.3" y="215.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,117 IOPS</text>
+<rect x="182.0" y="225.0" width="121.4" height="22.0" fill="#FFA94D"/>
+<text x="311.4" y="242.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">1,695 IOPS</text>
+<rect x="182.0" y="252.0" width="11.8" height="22.0" fill="#7BD66B"/>
+<text x="201.8" y="269.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">165 IOPS</text>
+<text x="170.0" y="334.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">キュー深度 32</text>
+<rect x="182.0" y="290.0" width="223.3" height="22.0" fill="#6CB6FF"/>
+<text x="413.3" y="307.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,116 IOPS</text>
+<rect x="182.0" y="317.0" width="565.5" height="22.0" fill="#FFA94D"/>
+<text x="755.5" y="334.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">7,893 IOPS</text>
+<rect x="182.0" y="344.0" width="12.0" height="22.0" fill="#7BD66B"/>
+<text x="202.0" y="361.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">167 IOPS</text>
+<text x="20.0" y="424.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">東京、各構成 256 MBps、2026-12-21 と 12-25 の測定。階層化ポリシー All はデータがキャパシティプール</text>
+<text x="20.0" y="444.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">にある状態。</text>
+</svg>

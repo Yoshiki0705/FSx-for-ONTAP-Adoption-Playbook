@@ -99,6 +99,10 @@ In a sibling project's measurements, **three configurations across different pro
 
 **The bottom three rows are close in value and hit different ceilings.** The mapping is in the table under [Conclusion](#conclusion). **The two FSx for ONTAP rows hit EC2's per-flow ceiling; the Amazon EFS row hits EFS's per-client quota.**
 
+![Throughput of 1 MiB sequential reads. FSx for ONTAP with nconnect=16 reaches up to 5,149 MB/s, and the three single-connection setups sit between 499.79 and 591.62 MB/s.](../../../../_assets/images/charts/chart-single-connection-throughput-en.svg)
+
+The figure carries the same numbers as the table above ([dark theme](../../../../_assets/images/charts/chart-single-connection-throughput-en-dark.svg), [Japanese](../../../../_assets/images/charts/chart-single-connection-throughput.svg)).
+
 **Three cautions on reading the table.**
 
 1. **The top three rows and the bottom three have different connection counts, so this is not a table from which to read product superiority.**

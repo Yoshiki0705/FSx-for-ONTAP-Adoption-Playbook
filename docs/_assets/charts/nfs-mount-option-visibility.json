@@ -1,0 +1,49 @@
+{
+ "id": "nfs-mount-option-visibility",
+ "type": "hbar",
+ "docs": [
+  "docs/ja/domains/data-utilization/notes/how-long-until-a-write-is-visible.md"
+ ],
+ "title": {
+  "ja": "同じ操作でも、NFS のマウントオプションで観測値が約 300 倍変わる",
+  "en": "The same operation reads about 300 times differently by NFS mount option"
+ },
+ "unit": {
+  "ja": "S3 の DeleteObject が NFS 側から消えるまでの時間（ms、小さいほど速い）",
+  "en": "Time until an S3 DeleteObject disappears on the NFS side (ms, lower is faster)"
+ },
+ "categories": [
+  {
+   "ja": "`actimeo=0`",
+   "en": "`actimeo=0`"
+  },
+  {
+   "ja": "既定（`acdirmin=30` / `acdirmax=60`）",
+   "en": "Default (`acdirmin=30` / `acdirmax=60`)"
+  }
+ ],
+ "series": [
+  {
+   "name": {
+    "ja": "所要時間",
+    "en": "Time"
+   },
+   "values": [
+    7,
+    2171
+   ],
+   "text": [
+    "7 ms",
+    "2,171 ms"
+   ]
+  }
+ ],
+ "caption": {
+  "ja": "同一ボリューム、2026-08-09 の検証記録の引用。",
+  "en": "Same volume; a quote of the 2026-08-09 verification record."
+ },
+ "alt": {
+  "ja": "S3 の DeleteObject が NFS 側から消えるまで。actimeo=0 は 7 ms、既定のマウントは 2,171 ms。",
+  "en": "Time until S3 DeleteObject disappears on the NFS side: 7 ms with actimeo=0 and 2,171 ms with the default mount."
+ }
+}

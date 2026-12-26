@@ -1,0 +1,141 @@
+{
+ "id": "tiering-cost-by-cold-share",
+ "type": "line",
+ "docs": [
+  "docs/ja/reference/comparison/file-storage-tiering-and-cost.md",
+  "docs/en/reference/comparison/file-storage-tiering-and-cost.md"
+ ],
+ "title": {
+  "ja": "頻繁に読まれる割合が減ると、EFS と FSx for ONTAP は下がり、FSx for Windows は動かない",
+  "en": "As the frequently read share shrinks, EFS and FSx for ONTAP fall and FSx for Windows stays flat"
+ },
+ "unit": {
+  "ja": "10 TiB の月額（USD、導出値）。横軸は頻繁に読まれる割合",
+  "en": "Monthly cost of 10 TiB (USD, derived). The x axis is the share read often"
+ },
+ "x": [
+  0,
+  1,
+  2,
+  3
+ ],
+ "x_labels": [
+  "100%",
+  "50%",
+  "20%",
+  "5%"
+ ],
+ "x_title": {
+  "ja": "頻繁に読まれる割合（残りは冷えたデータ）",
+  "en": "Share read often (the rest is cold)"
+ },
+ "series": [
+  {
+   "name": {
+    "ja": "Amazon EFS",
+    "en": "Amazon EFS"
+   },
+   "values": [
+    5339,
+    2779,
+    1243,
+    475
+   ],
+   "text": [
+    "$5,339",
+    "$475"
+   ],
+   "labels": [
+    {
+     "i": 0,
+     "text": "$5,339",
+     "dy": -12,
+     "anchor": "start"
+    },
+    {
+     "i": 3,
+     "text": "$475",
+     "dy": 16,
+     "anchor": "end"
+    }
+   ]
+  },
+  {
+   "name": {
+    "ja": "FSx for ONTAP",
+    "en": "FSx for ONTAP"
+   },
+   "values": [
+    4033,
+    2357,
+    1351,
+    964
+   ],
+   "text": [
+    "$964"
+   ],
+   "labels": [
+    {
+     "i": 3,
+     "text": "$964",
+     "dy": -14,
+     "anchor": "end"
+    }
+   ]
+  },
+  {
+   "name": {
+    "ja": "FSx for Windows（SSD）",
+    "en": "FSx for Windows (SSD)"
+   },
+   "values": [
+    3489,
+    3489,
+    3489,
+    3489
+   ],
+   "text": [
+    "$3,489"
+   ],
+   "labels": [
+    {
+     "i": 3,
+     "text": "$3,489",
+     "dy": -12,
+     "anchor": "end"
+    }
+   ]
+  },
+  {
+   "name": {
+    "ja": "FSx for Windows（HDD）",
+    "en": "FSx for Windows (HDD)"
+   },
+   "values": [
+    970,
+    970,
+    970,
+    970
+   ],
+   "text": [
+    "$970"
+   ],
+   "labels": [
+    {
+     "i": 1,
+     "text": "$970",
+     "dy": 28,
+     "anchor": "middle"
+    }
+   ]
+  }
+ ],
+ "caption": {
+  "ja": "頻繁に読まれる部分は月に 4 回すべて読む前提。FSx for ONTAP の 5% は SSD の最小 1,024 GiB。",
+  "en": "The frequently read part is read in full 4 times a month. FSx for ONTAP at 5% uses the 1,024 GiB SSD minimum."
+ },
+ "alt": {
+  "ja": "頻繁に読まれる割合が 100%、50%、20%、5% のときの月額の折れ線。EFS は 5,339 ドルから 475 ドルへ、FSx for ONTAP は 4,033 ドルから 964 ドルへ下がる。FSx for Windows の SSD は 3,489 ドル、HDD は 970 ドルで動かない。",
+  "en": "Monthly cost lines when the share read often is 100%, 50%, 20% and 5%. EFS falls from $5,339 to $475 and FSx for ONTAP from $4,033 to $964. FSx for Windows stays at $3,489 on SSD and $970 on HDD."
+ }
+}

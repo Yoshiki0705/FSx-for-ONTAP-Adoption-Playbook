@@ -1,0 +1,152 @@
+{
+ "id": "f021-second-client-timeline",
+ "type": "line",
+ "docs": [
+  "docs/ja/domains/performance/notes/single-file-io-depends-on-file-count-and-prior-caching.md"
+ ],
+ "height": 260,
+ "title": {
+  "ja": "1 台目が書き込みキャッシュを通して書いている間、何もしていない 2 台目の IOPS も下がり、約 6 分後に戻った",
+  "en": "While one client wrote with the cache, the idle second client's IOPS also fell and recovered about 6 minutes later"
+ },
+ "unit": {
+  "ja": "2 台目のクライアントの 8 KiB ランダム（書き込みスルー）の IOPS。30 秒の測定を 36 秒ごと",
+  "en": "IOPS of the second client's 8 KiB random write-through I/O, a 30-second run every 36 seconds"
+ },
+ "x": [
+  0.2,
+  0.8,
+  1.4,
+  2.0,
+  2.6,
+  3.2,
+  3.8,
+  4.4,
+  5.0,
+  5.6,
+  6.2,
+  6.8,
+  7.4,
+  8.0,
+  8.6,
+  9.2,
+  9.8,
+  10.4,
+  11.0,
+  11.6
+ ],
+ "x_labels": [
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  ""
+ ],
+ "x_title": {
+  "ja": "経過時間（分、11:10 から）。破線は 1 台目の書き込みの開始（11:12:44）と終了（11:14:44）",
+  "en": "Elapsed minutes from 11:10. Dashed lines mark the first client's write start (11:12:44) and end (11:14:44)"
+ },
+ "events": [
+  {
+   "x": 2.73,
+   "label": {
+    "ja": "書き込み開始",
+    "en": "write starts"
+   }
+  },
+  {
+   "x": 4.73,
+   "label": {
+    "ja": "終了",
+    "en": "ends"
+   }
+  }
+ ],
+ "series": [
+  {
+   "name": {
+    "ja": "2 台目の IOPS",
+    "en": "Second client IOPS"
+   },
+   "values": [
+    3209,
+    3206,
+    3211,
+    3214,
+    1360,
+    385,
+    426,
+    477,
+    1879,
+    1821,
+    1869,
+    1857,
+    1858,
+    1839,
+    1824,
+    1782,
+    1857,
+    2415,
+    3211,
+    3211
+   ],
+   "text": [
+    "385"
+   ],
+   "labels": [
+    {
+     "i": 5,
+     "text": "385",
+     "dy": 26,
+     "anchor": "middle"
+    },
+    {
+     "i": 0,
+     "text": "3,209",
+     "dy": -12,
+     "anchor": "start"
+    },
+    {
+     "i": 12,
+     "text": "1,858",
+     "dy": -12,
+     "anchor": "middle"
+    }
+   ]
+  }
+ ],
+ "caption": {
+  "ja": "同じファイルを、1 台目が書き込みキャッシュありで 120 秒書いた。1 回の測定。",
+  "en": "The first client wrote the same file with the cache on for 120 seconds. One run."
+ },
+ "alt": {
+  "ja": "2 台目の IOPS の時系列。1 台目の書き込みの前は約 3,200、書き込み中に 385 まで下がり、終了後も約 1,850 が続き、約 6 分後に 3,211 へ戻る。",
+  "en": "Time series of the second client's IOPS: about 3,200 before the write, down to 385 during it, about 1,850 after it ended, and back to 3,211 about 6 minutes later."
+ },
+ "x_min": 0,
+ "x_max": 12,
+ "x_ticks": [
+  0,
+  2,
+  4,
+  6,
+  8,
+  10,
+  12
+ ]
+}
