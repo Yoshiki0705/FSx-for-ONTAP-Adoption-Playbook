@@ -1,0 +1,105 @@
+{
+ "id": "fsx-ontap-all-vs-auto-capacity-pool-share",
+ "type": "line",
+ "docs": [
+  "docs/ja/domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md"
+ ],
+ "title": {
+  "ja": "階層化ポリシー All は書き込みの直後に約 96% を capacity pool へ移し、Auto は動かない",
+  "en": "Tiering policy All moves about 96% to the capacity pool right after the write, and Auto does not move"
+ },
+ "unit": {
+  "ja": "ボリュームの使用量に占める capacity pool の割合（%）。5 分粒度、各 1 ボリューム",
+  "en": "Share of the volume's used data in the capacity pool (%). 5-minute points, one volume each"
+ },
+ "x": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "x_labels": [
+  "14:35",
+  "14:40",
+  "14:45",
+  "15:00",
+  "15:30"
+ ],
+ "x_title": {
+  "ja": "時刻（JST、書き込みの完了は 14:44）",
+  "en": "Time (JST, the write finished at 14:44)"
+ },
+ "series": [
+  {
+   "name": {
+    "ja": "階層化ポリシー All",
+    "en": "Tiering policy All"
+   },
+   "values": [
+    0.0,
+    72.7,
+    96.3,
+    95.9,
+    95.6
+   ],
+   "text": [
+    "72.7%",
+    "96.3%",
+    "95.6%"
+   ],
+   "labels": [
+    {
+     "i": 1,
+     "text": "72.7%",
+     "dy": -12,
+     "anchor": "end"
+    },
+    {
+     "i": 2,
+     "text": "96.3%",
+     "dy": -12,
+     "anchor": "middle"
+    },
+    {
+     "i": 4,
+     "text": "95.6%",
+     "dy": 22,
+     "anchor": "end"
+    }
+   ]
+  },
+  {
+   "name": {
+    "ja": "階層化ポリシー Auto（冷却期間 2 日）",
+    "en": "Tiering policy Auto (2-day cooling)"
+   },
+   "values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "text": [
+    "0.0%"
+   ],
+   "labels": [
+    {
+     "i": 4,
+     "text": "0.0%",
+     "dy": -12,
+     "anchor": "end"
+    }
+   ]
+  }
+ ],
+ "caption": {
+  "ja": "東京、FSx for ONTAP 第 1 世代 Single-AZ、ONTAP 9.19.1P4D3。SSD 使用率は 6.7% で、Auto が動き出す 50% を下回る。",
+  "en": "Tokyo, FSx for ONTAP first generation Single-AZ, ONTAP 9.19.1P4D3. SSD use was 6.7%, below the 50% at which Auto starts to move data."
+ },
+ "alt": {
+  "ja": "14:35 から 15:30 JST の capacity pool の割合。All は 0.0%、72.7%、96.3%、95.9%、95.6% と上がって止まり、Auto は 0.0% のまま。",
+  "en": "Share of the capacity pool from 14:35 to 15:30 JST. All goes 0.0%, 72.7%, 96.3%, 95.9%, 95.6% and stops; Auto stays at 0.0%."
+ }
+}

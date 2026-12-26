@@ -229,13 +229,13 @@ The calculation assumes the same reads can be served at 128 MBps or 384 MBps, wh
 
 | Aspect | Amazon EFS | FSx for ONTAP |
 |---|---|---|
-| Response when cold data is read | IA and Archive return the first byte in tens of milliseconds. The documentation I read has no statement about waiting for the whole file to be retrieved | The capacity pool responds in tens of milliseconds. With `Auto`, only the blocks read at random are written back to SSD |
+| Response when cold data is read | IA and Archive return the first byte in tens of milliseconds. In the Tokyo measurement, a read with no return took 77.6 to 119.2 ms to the first byte, and no wait for the whole file appeared ([measurement](../../../ja/domains/cost/notes/efs-tiering-transition-and-read-behavior-measured.md) (日本語)) | The capacity pool responds in tens of milliseconds. With `Auto`, only the blocks read at random are written back to SSD |
 | Billing for what is read | IA and Archive access is metered in 128 KiB increments. By default the file stays in IA or Archive after it is read | Billed by the number of read requests. Once blocks are back on SSD, they are read from the provisioned SSD capacity |
 | Second and later reads | By default, every read gets the IA response (tens of milliseconds) and an IA access charge | With `Auto`, the returned blocks respond at SSD speed. They cool again after the cooling period (31 days by default) |
 | Full sequential scan (for example, generating embeddings) | Charged IA access plus Elastic read fees for the amount read | With `Auto`, blocks read sequentially stay cold and do not occupy SSD. Requests are still billed |
 | Frequently updated data | A write to a file in IA goes to Standard first and becomes eligible for tiering after 24 hours. Archive has a 90-day minimum storage duration | NetApp's documentation advises against `All` on read/write volumes with normal client traffic, because updates fragment objects and lower read performance |
 
-**Whether a read waits for the whole file to be retrieved is not documented and was not measured.** I found no statement in the documentation that reading a cold file waits until the whole file returns, for the default EFS settings. A whole file returns on EFS only when you choose "transition into Standard on first access" in the lifecycle policy. The documentation describes that setting as intended for workloads with many small files that need the lowest latency. For a workload that reads part of a large file, one read moves the whole file to Standard, adding the access charge for the move and the Standard storage price.
+**Reading a cold file did not wait for the whole file when return was off.** In the Tokyo measurement (one run each), the first byte from IA and Archive took 77.6 to 119.2 ms (about 3 ms from Standard), a 24 MB PowerPoint file took 473 to 474 ms in full, and a 256 MiB file took 1,632 to 1,852 ms. With "transition into Standard on first access", reading only 1 MiB of a 256 MiB file returned the whole file to Standard (+268.4 MB), so the unit that returns is the file, not the block. Extracting one 2 MiB member from a zip also returned the whole 209.7 MB zip. The documentation describes that setting as intended for workloads with many small files that need the lowest latency. For a workload that reads part of a large file, one read moves the whole file to Standard, adding the access charge for the move and the Standard storage price ([EFS measurement](../../../ja/domains/cost/notes/efs-tiering-transition-and-read-behavior-measured.md) (日本語), [FSx for ONTAP measurement](../../../ja/domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md) (日本語)).
 
 **Break-even points derived from unit prices (derived values).** They show how many times a month you must read all of the cold data before moving it up a tier is cheaper. For EFS, Elastic throughput and Tokyo prices were used (Standard $0.36, IA $0.02, Archive $0.01 per GB-month; IA reads $0.012, Archive reads $0.036, Elastic reads $0.04 per GB).
 
@@ -335,7 +335,7 @@ flowchart TD
 | Reconciling the monthly estimate with actual bills | Cost |
 | Real behavior of putting EFS into Bedrock Knowledge Bases through a custom data source | Out of scope |
 | Cross-AZ traffic charges for FSx for ONTAP Multi-AZ | Time |
-| Whether a read of a cold file waits for the whole file (EFS), and how bytes read map to billed requests (FSx for ONTAP) | Cost (needs a billed test environment and large data) |
+| EFS billed amounts (access charges and tiering charges), and how bytes read map to billed requests (FSx for ONTAP) | Time (billing takes days to appear) |
 | Comparison of file access auditing | Time (the relevant AWS page could not be retrieved as body text on 2026-12-25) |
 
 ---

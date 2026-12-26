@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="537" viewBox="0 0 880 537" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<title id="t">取得ポリシー default の Auto は、読んだ 64 KiB の位置だけが SSD の速さに戻り、隣は冷えたまま</title>
+<desc id="d">64 KiB の読みの中央値。初回は 85.9 ms と 80.4 ms、同じ位置の再読みは 4.8 ms と 2.4 ms、64 KiB 先、1 MiB 先、8 MiB 先は 67.2 から 93.2 ms。</desc>
+<rect width="880" height="537" fill="#232F3E"/>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">取得ポリシー default の Auto は、読んだ 64 KiB の位置だけが SSD の速さに戻り、</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">隣は冷えたまま</text>
+<text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">64 KiB の読みの中央値（ms）。各 10 か所、2 回の測定</text>
+<rect x="20.0" y="91.0" width="14.0" height="14.0" fill="#6CB6FF"/>
+<text x="42.0" y="104.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">1 回目の測定</text>
+<rect x="158.6" y="91.0" width="14.0" height="14.0" fill="#FFA94D"/>
+<text x="180.6" y="104.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">2 回目の測定（別のオフセット）</text>
+<line x1="182.0" y1="124.0" x2="182.0" y2="449.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="182.0" y="469.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">0</text>
+<line x1="307.8" y1="124.0" x2="307.8" y2="449.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="307.8" y="469.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">20</text>
+<line x1="433.6" y1="124.0" x2="433.6" y2="449.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="433.6" y="469.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">40</text>
+<line x1="559.3" y1="124.0" x2="559.3" y2="449.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="559.3" y="469.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">60</text>
+<line x1="685.1" y1="124.0" x2="685.1" y2="449.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="685.1" y="469.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">80</text>
+<line x1="810.9" y1="124.0" x2="810.9" y2="449.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="810.9" y="469.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">100</text>
+<line x1="182.0" y1="124.0" x2="182.0" y2="449.0" stroke="#8B97A6" stroke-width="1.5"/>
+<text x="170.0" y="161.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">初回の読み</text>
+<rect x="182.0" y="130.0" width="540.2" height="22.0" fill="#6CB6FF"/>
+<text x="730.2" y="147.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">85.9</text>
+<rect x="182.0" y="157.0" width="505.6" height="22.0" fill="#FFA94D"/>
+<text x="695.6" y="174.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">80.4</text>
+<text x="170.0" y="226.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">同じ位置の再読み</text>
+<rect x="182.0" y="195.0" width="30.2" height="22.0" fill="#6CB6FF"/>
+<text x="220.2" y="212.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">4.8</text>
+<rect x="182.0" y="222.0" width="15.1" height="22.0" fill="#FFA94D"/>
+<text x="205.1" y="239.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">2.4</text>
+<text x="170.0" y="291.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">64 KiB 先</text>
+<rect x="182.0" y="260.0" width="522.0" height="22.0" fill="#6CB6FF"/>
+<text x="712.0" y="277.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">83.0</text>
+<rect x="182.0" y="287.0" width="555.9" height="22.0" fill="#FFA94D"/>
+<text x="745.9" y="304.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">88.4</text>
+<text x="170.0" y="356.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">1 MiB 先</text>
+<rect x="182.0" y="325.0" width="586.1" height="22.0" fill="#6CB6FF"/>
+<text x="776.1" y="342.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">93.2</text>
+<rect x="182.0" y="352.0" width="422.6" height="22.0" fill="#FFA94D"/>
+<text x="612.6" y="369.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">67.2</text>
+<text x="170.0" y="421.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">8 MiB 先</text>
+<rect x="182.0" y="390.0" width="561.0" height="22.0" fill="#6CB6FF"/>
+<text x="751.0" y="407.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">89.2</text>
+<rect x="182.0" y="417.0" width="534.5" height="22.0" fill="#FFA94D"/>
+<text x="724.5" y="434.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">85.0</text>
+<text x="20.0" y="497.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">東京、FSx for ONTAP 第 1 世代 Single-AZ、ONTAP 9.19.1P4D3、Auto と取得ポリシー default。再読みの</text>
+<text x="20.0" y="517.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">前に、ファイルサーバーのキャッシュを追い出した。</text>
+</svg>

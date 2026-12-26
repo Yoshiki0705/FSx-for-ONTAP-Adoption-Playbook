@@ -38,6 +38,8 @@
 | 11 | Tokenomics という業界標準はいま何を定義しようとしているか | [Tokenomics が定義しようとしているもの](notes/finops-for-ai-adjacent-cost.md#tokenomics-が定義しようとしているもの) |
 | 12 | プロトコルや接続サービスごとにアクセス性・性能・コストはどう変わるか | [AI のアクセス経路別のコストと性能](notes/access-path-cost-and-performance-by-service.md) |
 | 13 | 冷えたデータの保管料は、Amazon EFS、FSx for ONTAP、FSx for Windows でどう違うか。FSx for Windows に階層化がないと何が変わるか | [ファイルストレージの階層化とコスト](../../reference/comparison/file-storage-tiering-and-cost.md) |
+| 14 | EFS の IA と Archive へは何時間で移り、読んだときの応答と層の戻りはどうなるか。128 KiB 未満のファイルは保存量にどう現れるか | [EFS の階層移行と読み書きの測定](notes/efs-tiering-transition-and-read-behavior-measured.md) |
+| 15 | FSx for ONTAP の階層化ポリシー All と Auto、取得ポリシーは、冷えたデータの読みをどう変えるか | [FSx for ONTAP の階層化ポリシーと取得ポリシーの測定](notes/fsx-ontap-tiering-and-retrieval-policy-measured.md) |
 
 ---
 

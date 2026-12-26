@@ -124,7 +124,7 @@ lang: ja
 | 同時に I/O を出すと | EFS の文書にある範囲 | キュー深度に比例して IOPS が伸びた（73 から 7,893 IOPS） | SSD は SSD IOPS で止まる。HDD は約 160 IOPS で止まり、深度を増やしても伸びなかった |
 | ファイル単位かブロック単位か | ファイルごとに移る | ブロックごとに移る。読んだブロックだけを SSD に戻せる（`Auto`） | 区分なし |
 
-HDD と階層化ポリシー `All` の値は、東京リージョンで、SSD と同じテストを流した測定です（[検証済みのノート](../../domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md)）。各 1 回の測定で、一般的な上限ではありません。**ファイルかブロックかの違いが読み取りの待ちをどう変えるかは、EFS の階層移行の測定がまとまってから、検証済みのノートへのリンクを足します。**
+HDD と階層化ポリシー `All` の値は、東京リージョンで、SSD と同じテストを流した測定です（[検証済みのノート](../../domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md)）。各 1 回の測定で、一般的な上限ではありません。**ファイルかブロックかの違いは、測定で次のように現れました。** EFS は、初回アクセス時に戻す設定だと 1 MiB の部分読みでもファイル全体が Standard へ戻り、戻さない設定では IA と Archive に残りました。FSx for ONTAP の `Auto`（取得ポリシー `default`）は、64 KiB を読んだ位置だけが SSD の速さに戻り、隣は冷えたままでした。各 1〜2 回の測定です（[EFS の測定](../../domains/cost/notes/efs-tiering-transition-and-read-behavior-measured.md)、[FSx for ONTAP の測定](../../domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md)）。
 
 ---
 
@@ -155,9 +155,9 @@ HDD と階層化ポリシー `All` の値は、東京リージョンで、SSD �
 
 ## 測っていないこと
 
-- EFS の階層移行と、冷えたファイルの部分読みの待ち（理由: 時間。測定中）
+- EFS の請求額（アクセス料と階層化の料金）と、Standard へ戻ったファイルが再び IA へ移る時間（理由: 時間。測定した範囲は検証済みのノートにあります）
 - 重複排除による削減率（理由: 範囲外。ユーザーガイドの値を引用しました）
-- 冷えたデータを読むときの FSx for ONTAP のリクエスト数と課金（理由: 範囲外。別の検証が扱います）
+- 冷えたデータを読むときの FSx for ONTAP の capacity pool の操作数と、請求されるリクエスト数の対応（理由: 時間。操作数は検証済みのノートにあり、請求の反映には日数がかかります）
 - データ転送とバックアップの費用（理由: 範囲外。試算に含めていません）
 - FSx for ONTAP の第 2 世代と第 3 世代、FSx for Windows の Single-AZ の月額（理由: 範囲外。単価だけ載せました）
 
