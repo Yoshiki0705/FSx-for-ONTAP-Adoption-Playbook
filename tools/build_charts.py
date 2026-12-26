@@ -245,6 +245,12 @@ def tr(spec_field, lang):
     return spec_field
 
 
+def stext(series: dict, lang: str) -> list[str]:
+    """Display text of a series: a list, or {ja: [...], en: [...]} when the unit is a word."""
+    t = series["text"]
+    return t[lang] if isinstance(t, dict) else t
+
+
 def render_hbar(spec: dict, lang: str, theme: dict) -> str:
     cats = [tr(c, lang) for c in spec["categories"]]
     series = spec["series"]
@@ -267,7 +273,7 @@ def render_hbar(spec: dict, lang: str, theme: dict) -> str:
     )
     if len(series) > 1:
         y = legend(svg, names, y)
-    val_w = max(text_width(t) for s in series for t in s["text"]) + 12
+    val_w = max(text_width(t) for s in series for t in stext(s, lang)) + 12
     x0 = MARGIN + label_w + 12
     x1 = WIDTH - MARGIN - val_w
     bar_h, bar_gap, grp_gap = 22, 5, 16
@@ -324,10 +330,12 @@ def render_hbar(spec: dict, lang: str, theme: dict) -> str:
             by = cy + si * (bar_h + bar_gap)
             col = theme["series"][si % len(theme["series"])]
             if v is None:
-                svg.text(x0 + 8, by + bar_h - 5, s["text"][ci], FONT, fill=theme["sub"])
+                svg.text(
+                    x0 + 8, by + bar_h - 5, stext(s, lang)[ci], FONT, fill=theme["sub"]
+                )
                 continue
             svg.rect(x0, by, sx(v) - x0, bar_h, col)
-            svg.text(sx(v) + 8, by + bar_h - 5, s["text"][ci], FONT)
+            svg.text(sx(v) + 8, by + bar_h - 5, stext(s, lang)[ci], FONT)
         cy += grp_h + grp_gap
     y = top + body_h + FONT + 12
     notes = [tr(spec["caption"], lang)] if spec.get("caption") else []
@@ -387,7 +395,7 @@ def render_stack(spec: dict, lang: str, theme: dict) -> str:
                 svg.rect(
                     sx(acc), by, sx(acc + v) - sx(acc), bar_h, col, stroke=theme["bg"]
                 )
-                seg = s["text"][ci]
+                seg = stext(s, lang)[ci]
                 if sx(acc + v) - sx(acc) > text_width(seg) + 10:
                     fg = (
                         "#FFFFFF"
@@ -429,7 +437,7 @@ def render_line(spec: dict, lang: str, theme: dict) -> str:
     ph = spec.get("height", 280)
     top = y + 6
     xlab = [tr(v, lang) if isinstance(v, dict) else str(v) for v in spec["x_labels"]]
-    xmin, xmax = min(xs), max(xs)
+    xmin, xmax = spec.get("x_min", min(xs)), spec.get("x_max", max(xs))
 
     def sx(v):
         return px0 + (v - xmin) / (xmax - xmin or 1) * (px1 - px0)
@@ -453,6 +461,15 @@ def render_line(spec: dict, lang: str, theme: dict) -> str:
                 anchor="middle",
                 fill=theme["sub"],
             )
+    for tv in spec.get("x_ticks", []):
+        svg.text(
+            sx(tv),
+            top + ph + FONT + 6,
+            str(tv),
+            FONT,
+            anchor="middle",
+            fill=theme["sub"],
+        )
     for ev in spec.get("events", []):
         ex = sx(ev["x"])
         svg.line(ex, top, ex, top + ph, theme["axis"], 1.5, dash="5 4")
@@ -507,7 +524,8 @@ def texts_of(spec: dict) -> list[str]:
     out: list[str] = []
     for s in spec["series"]:
         if s.get("check", True):
-            out += [t for t in s.get("text", [])]
+            t = s.get("text", [])
+            out += [x for v in (t.values() if isinstance(t, dict) else [t]) for x in v]
         out += [lab["text"] for lab in s.get("labels", [])]
     out += spec.get("total_text", [])
     return [t for t in out if t]
@@ -516,6 +534,12 @@ def texts_of(spec: dict) -> list[str]:
 def check_docs(spec: dict) -> list[str]:
     """Every display text of the chart must appear in each document the spec names."""
     errs = []
+    if spec.get("blog_only"):
+        # Values live in a blog article whose test record is not in the Hub yet. Say which, and
+        # move the chart to a Hub table when the record moves.
+        if spec.get("docs") or not spec.get("article"):
+            errs.append(f"{spec['id']}: blog_only needs `article` and an empty `docs`")
+        return errs
     for rel in spec.get("docs", []):
         p = ROOT / rel
         if not p.is_file():

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="298" viewBox="0 0 880 298" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<title id="t">ログオン時間も FSLogix の読み込み時間も、FSx for ONTAP のほうが短かった</title>
+<desc id="d">ログオン時間の平均は FSx for ONTAP が 1,965 ms、FSx for Windows が 2,591 ms。FSLogix の読み込み時間は 483 ms と 1,085 ms。</desc>
+<rect width="880" height="298" fill="#FFFFFF"/>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">ログオン時間も FSLogix の読み込み時間も、FSx for ONTAP のほうが短かった</text>
+<text x="20.0" y="52.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">同じ利用者が 10 回ログオンした平均（ms、小さいほど速い）。1 回目のコンテナーの作成は除く</text>
+<rect x="20.0" y="67.0" width="14.0" height="14.0" fill="#0972D3"/>
+<text x="42.0" y="80.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for ONTAP</text>
+<rect x="180.6" y="67.0" width="14.0" height="14.0" fill="#C25400"/>
+<text x="202.6" y="80.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for Windows</text>
+<line x1="332.0" y1="100.0" x2="332.0" y2="230.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="332.0" y="250.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">0</text>
+<line x1="479.3" y1="100.0" x2="479.3" y2="230.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="479.3" y="250.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">1,000</text>
+<line x1="626.5" y1="100.0" x2="626.5" y2="230.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="626.5" y="250.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">2,000</text>
+<line x1="773.8" y1="100.0" x2="773.8" y2="230.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="773.8" y="250.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">3,000</text>
+<line x1="332.0" y1="100.0" x2="332.0" y2="230.0" stroke="#7D8998" stroke-width="1.5"/>
+<text x="320.0" y="137.0" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">ログオン時間</text>
+<rect x="332.0" y="106.0" width="289.4" height="22.0" fill="#0972D3"/>
+<text x="629.4" y="123.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">1,965 ms</text>
+<rect x="332.0" y="133.0" width="381.5" height="22.0" fill="#C25400"/>
+<text x="721.5" y="150.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">2,591 ms</text>
+<text x="320.0" y="192.5" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">FSLogix の読み込み時間（loadProfile</text>
+<text x="320.0" y="211.5" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">time）</text>
+<rect x="332.0" y="171.0" width="71.1" height="22.0" fill="#0972D3"/>
+<text x="411.1" y="188.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">483 ms</text>
+<rect x="332.0" y="198.0" width="159.8" height="22.0" fill="#C25400"/>
+<text x="499.8" y="215.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">1,085 ms</text>
+<text x="20.0" y="278.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">2026-12-13、ap-northeast-1、スループット容量 512 MBps。記事の表の秒を ms に換算した。</text>
+</svg>

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="496" viewBox="0 0 880 496" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<title id="t">While one client wrote with the cache, the idle second client&#x27;s IOPS also fell and recovered about 6 minutes later</title>
+<desc id="d">Time series of the second client&#x27;s IOPS: about 3,200 before the write, down to 385 during it, about 1,850 after it ended, and back to 3,211 about 6 minutes later.</desc>
+<rect width="880" height="496" fill="#FFFFFF"/>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">While one client wrote with the cache, the idle second client&#x27;s IOPS</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">also fell and recovered about 6 minutes later</text>
+<text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">IOPS of the second client&#x27;s 8 KiB random write-through I/O, a 30-second run every 36</text>
+<text x="20.0" y="96.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">seconds</text>
+<circle cx="27.0" cy="119.0" r="5" fill="#0972D3"/>
+<text x="42.0" y="124.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">Second client IOPS</text>
+<line x1="90.0" y1="404.0" x2="830.0" y2="404.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="82.0" y="409.0" font-size="16" text-anchor="end" fill="#4A5565" font-weight="normal">0</text>
+<line x1="90.0" y1="339.0" x2="830.0" y2="339.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="82.0" y="344.0" font-size="16" text-anchor="end" fill="#4A5565" font-weight="normal">1,000</text>
+<line x1="90.0" y1="274.0" x2="830.0" y2="274.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="82.0" y="279.0" font-size="16" text-anchor="end" fill="#4A5565" font-weight="normal">2,000</text>
+<line x1="90.0" y1="209.0" x2="830.0" y2="209.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="82.0" y="214.0" font-size="16" text-anchor="end" fill="#4A5565" font-weight="normal">3,000</text>
+<line x1="90.0" y1="144.0" x2="830.0" y2="144.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="82.0" y="149.0" font-size="16" text-anchor="end" fill="#4A5565" font-weight="normal">4,000</text>
+<line x1="90.0" y1="144.0" x2="90.0" y2="404.0" stroke="#7D8998" stroke-width="1.5"/>
+<line x1="90.0" y1="404.0" x2="830.0" y2="404.0" stroke="#7D8998" stroke-width="1.5"/>
+<text x="90.0" y="426.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">0</text>
+<text x="213.3" y="426.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">2</text>
+<text x="336.7" y="426.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">4</text>
+<text x="460.0" y="426.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">6</text>
+<text x="583.3" y="426.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">8</text>
+<text x="706.7" y="426.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">10</text>
+<text x="830.0" y="426.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">12</text>
+<line x1="258.4" y1="144.0" x2="258.4" y2="404.0" stroke="#7D8998" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="264.4" y="160.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">write starts</text>
+<line x1="381.7" y1="144.0" x2="381.7" y2="404.0" stroke="#7D8998" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="387.7" y="160.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">ends</text>
+<polyline points="102.3,195.4 139.3,195.6 176.3,195.3 213.3,195.1 250.3,315.6 287.3,379.0 324.3,376.3 361.3,373.0 398.3,281.9 435.3,285.6 472.3,282.5 509.3,283.3 546.3,283.2 583.3,284.5 620.3,285.4 657.3,288.2 694.3,283.3 731.3,247.0 768.3,195.3 805.3,195.3" fill="none" stroke="#0972D3" stroke-width="2.5"/>
+<circle cx="102.3" cy="195.4" r="5" fill="#0972D3"/>
+<circle cx="139.3" cy="195.6" r="5" fill="#0972D3"/>
+<circle cx="176.3" cy="195.3" r="5" fill="#0972D3"/>
+<circle cx="213.3" cy="195.1" r="5" fill="#0972D3"/>
+<circle cx="250.3" cy="315.6" r="5" fill="#0972D3"/>
+<circle cx="287.3" cy="379.0" r="5" fill="#0972D3"/>
+<circle cx="324.3" cy="376.3" r="5" fill="#0972D3"/>
+<circle cx="361.3" cy="373.0" r="5" fill="#0972D3"/>
+<circle cx="398.3" cy="281.9" r="5" fill="#0972D3"/>
+<circle cx="435.3" cy="285.6" r="5" fill="#0972D3"/>
+<circle cx="472.3" cy="282.5" r="5" fill="#0972D3"/>
+<circle cx="509.3" cy="283.3" r="5" fill="#0972D3"/>
+<circle cx="546.3" cy="283.2" r="5" fill="#0972D3"/>
+<circle cx="583.3" cy="284.5" r="5" fill="#0972D3"/>
+<circle cx="620.3" cy="285.4" r="5" fill="#0972D3"/>
+<circle cx="657.3" cy="288.2" r="5" fill="#0972D3"/>
+<circle cx="694.3" cy="283.3" r="5" fill="#0972D3"/>
+<circle cx="731.3" cy="247.0" r="5" fill="#0972D3"/>
+<circle cx="768.3" cy="195.3" r="5" fill="#0972D3"/>
+<circle cx="805.3" cy="195.3" r="5" fill="#0972D3"/>
+<text x="287.3" y="405.0" font-size="16" text-anchor="middle" fill="#232F3E" font-weight="normal">385</text>
+<text x="102.3" y="183.4" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">3,209</text>
+<text x="546.3" y="271.2" font-size="16" text-anchor="middle" fill="#232F3E" font-weight="normal">1,858</text>
+<text x="460.0" y="450.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">Elapsed minutes from 11:10. Dashed lines mark the first client&#x27;s write start (11:12:44) and end (11:14:44)</text>
+<text x="20.0" y="476.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">The first client wrote the same file with the cache on for 120 seconds. One run.</text>
+</svg>
