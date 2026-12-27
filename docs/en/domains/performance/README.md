@@ -46,6 +46,7 @@ Covers throughput design, latency, caching, and shared-bandwidth behavior. Alway
 | 19 | How FSx for ONTAP with tiering policy None compares with FSx for Windows SSD on the same tests | [FSx for ONTAP with tiering policy None gave more IOPS than FSx for Windows SSD on the same 21 tests and showed no drop right after a write-back write](../../../ja/domains/performance/notes/tiering-none-and-windows-ssd-same-tests.md) (日本語) |
 | 20 | How to split the latency of a slow read or write into columns such as disk, capacity pool and the QoS ceiling | [ONTAP's `qos statistics volume latency show` splits a slow read or write into columns such as disk, capacity pool and the QoS ceiling](../../../ja/domains/performance/notes/layered-latency-triage-with-ontap-statistics.md) (日本語) |
 | 21 | `CapacityPoolReadOperations` stayed 0 for more than 7 hours of reads on a tiering policy All volume (one observation). How do you tell whether reads come from the capacity pool? | [On a volume with tiering policy All, capacity pool reads stayed at 0 for more than 7 hours: one observation and how to read it](../../../ja/domains/performance/notes/tiering-local-cache-hides-capacity-pool-reads.md) (日本語) |
+| 22 | When SMB performance is low, which ONTAP-side settings to read, and what to check on macOS | [When SMB performance is low, read Large MTU, Multichannel and credits on the ONTAP side, and check signing and change notification on macOS](../../../ja/domains/performance/notes/smb-server-options-for-throughput-and-mac-clients.md) (日本語) |
 
 ---
 

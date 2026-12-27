@@ -46,6 +46,7 @@
 | 19 | 階層化ポリシー None の FSx for ONTAP と FSx for Windows の SSD を、同じテストで比べるとどうなるか | [階層化ポリシー None の FSx for ONTAP は、同じ 21 本のテストで FSx for Windows の SSD より多くの IOPS を出し、書き込みキャッシュの直後の低下は出なかった](notes/tiering-none-and-windows-ssd-same-tests.md) |
 | 20 | 遅い読み書きの遅延を、ディスク、capacity pool、QoS の上限などの列に分けて読むには、どのコマンドを使うか | [遅い読み書きは、ONTAP の qos statistics volume latency show で、ディスク、capacity pool、QoS の上限などの列に分けて読める](notes/layered-latency-triage-with-ontap-statistics.md) |
 | 21 | 階層化ポリシー All のボリュームで、書き込みから 7 時間以上読んでも `CapacityPoolReadOperations` が 0 のままだった（1 回の観測）。読み取りが容量プール層から出ているかをどう見分けるか | [階層化ポリシー All のボリュームで、capacity pool の読み取りが 7 時間以上 0 のままだった観測と、その読み方](notes/tiering-local-cache-hides-capacity-pool-reads.md) |
+| 22 | SMB の性能が出ないとき、ONTAP 側のどの設定を読むか。macOS では何を疑うか | [SMB の性能が出ないときは、ONTAP 側で Large MTU、Multichannel、クレジットの 3 つを読み、macOS では署名と変更通知も疑う](notes/smb-server-options-for-throughput-and-mac-clients.md) |
 
 ---
 
