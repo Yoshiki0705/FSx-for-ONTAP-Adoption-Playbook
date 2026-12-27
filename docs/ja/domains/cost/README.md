@@ -41,6 +41,8 @@
 | 14 | EFS の IA と Archive へは何時間で移り、読んだときの応答と層の戻りはどうなるか。128 KiB 未満のファイルは保存量にどう現れるか | [EFS の階層移行と読み書きの測定](notes/efs-tiering-transition-and-read-behavior-measured.md) |
 | 15 | FSx for ONTAP の階層化ポリシー All と Auto、取得ポリシーは、コールドデータの読みをどう変えるか | [FSx for ONTAP の階層化ポリシーと取得ポリシーの測定](notes/fsx-ontap-tiering-and-retrieval-policy-measured.md) |
 | 16 | 1 つの FSx for ONTAP で、ボリュームごとに階層化ポリシーを使い分けるとどうなるか（設計案） | [FSx for ONTAP は 1 つのファイルシステムの中でボリュームごとに階層化ポリシーを分けられる。FSx for Windows の「全共有が同じ層」にない配置の設計案（未検証の組み合わせ）](notes/fsx-ontap-per-volume-tiering-hybrid-design.md) |
+| 17 | コンソールが効率化を Disabled と表示するのはなぜか。後処理の圧縮は何をすれば有効になるか | [効率化の既定と、コンソールの Enabled / Disabled の意味](notes/storage-efficiency-defaults-and-console-status.md) |
+| 18 | ONTAP の df、volume show-footprint、論理容量の表示は、それぞれ何を数えるか | [ONTAP の容量は df が空きを、volume show-footprint が階層ごとの使用量を数え、論理容量の表示が used と空きの基準を変える](notes/capacity-commands-df-footprint-and-logical-reporting.md) |
 
 ---
 
