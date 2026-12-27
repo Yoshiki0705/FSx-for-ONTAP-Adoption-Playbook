@@ -175,6 +175,7 @@ AWS Storage Blog が公開している事例では、2 段が順序を持って�
 - [請求が想定より高いとき](../../../reference/decision-trees/cost-higher-than-expected.md): 確保と消費のどちらで課金されているか
 - [移行方式の選択](../../../reference/decision-trees/migration-method.md): 移行手段が移行元で決まる順序
 - [階層化ポリシーの比較](../../../reference/comparison/tiering-policies.md): 段 2 の選択肢
+- [階層化ポリシー All へ移すと、流入が階層化の速さを上回ったときに SSD 層が埋まって書き込みが止まる](../../../playbooks/03-migrate/notes/tiering-all-migration-stalls-when-inflow-exceeds-tiering.md): 移行中に階層化が追いつかないときの対処
 - [業種別リソースマップ: 製造](../../../reference/industry-resource-map.md#製造): 同じ事例の別の入口
 - [知見の分類ポリシー](../../../evidence-policy.md)
 
