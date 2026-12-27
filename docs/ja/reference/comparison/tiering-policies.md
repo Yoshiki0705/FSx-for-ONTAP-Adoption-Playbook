@@ -247,6 +247,7 @@ FlexGroup では、階層化ポリシーは FlexGroup の単位で設定し、�
 
 - [比較マトリクス](README.md) — このディレクトリのハブ
 - [階層化の既定値は作成方法で違う](../../playbooks/06-optimize/notes/tiering-defaults-differ-by-creation-method.md) — 既定値の差と変更順序
+- [階層化ポリシー All で capacity pool の読み取りが 7 時間以上 0 のままだった観測](../../domains/performance/notes/tiering-local-cache-hides-capacity-pool-reads.md) — `All` のボリュームで、capacity pool の読み取りが 0 のままだった観測と、`CapacityPoolReadOperations` による見分け方
 - [課金は「確保した量」と「使った量」に分かれる](../../domains/cost/notes/provisioned-versus-consumed.md) — リクエスト課金の位置づけ
 - [ファイルストレージの階層化とコスト](file-storage-tiering-and-cost.md) — Amazon EFS と FSx for Windows を含めた、階層化の有無と月額の動き
 - [監視は平均値で失敗する](../../playbooks/05-operate/notes/monitoring-fails-on-averages.md) — SSD 利用率の帯域
