@@ -150,7 +150,7 @@
 32	docs/ja/reference/gcp-to-fsx-ontap-peering-and-replication-open-items.md
 4	docs/ja/reference/limits/README.md
 1	docs/ja/reference/ontap-commands-and-apis.md
-82	docs/ja/reference/ontap-release-features-and-fsx-for-ontap.md
+74	docs/ja/reference/ontap-release-features-and-fsx-for-ontap.md
 14	docs/ja/reference/performance-evidence-map.md
 1	docs/ja/reference/recent-updates.md
 3	docs/ja/reference/verification-evidence-locator.md

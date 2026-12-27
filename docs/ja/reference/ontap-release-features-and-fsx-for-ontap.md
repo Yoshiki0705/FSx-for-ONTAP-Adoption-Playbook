@@ -22,7 +22,10 @@ NetApp の What's new in ONTAP に載る機能のうち、Amazon FSx for NetApp 
 
 - 出典は NetApp の What's new in ONTAP の 4 ページ（[9.17.1](https://docs.netapp.com/us-en/ontap/release-notes/whats-new-9171.html)、[9.18.1](https://docs.netapp.com/us-en/ontap/release-notes/whats-new-9181.html)、[9.19.1](https://docs.netapp.com/us-en/ontap/release-notes/whats-new-9191.html)、[9.20.1](https://docs.netapp.com/us-en/ontap/release-notes/index.html)）です。2026-11-23 に 4 ページとも全文を読みました。
 - 「条件」の列は、リリースノートが書く対象製品や構成を写したものです。空欄は、条件の記載がないことを表します。
-- 「状態」が「未確認」の行は、確かめていません。「確認」の行は、環境（世代、ONTAP の完全な版、日付）をリンク先のノートに記録しています。
+- 「状態」が「未確認」の行は、確かめていません（確かめる条件は[測っていないこと](#測っていないこと)の表）。「確認」の行は、環境（世代、ONTAP の完全な版、日付）をリンク先のノートに記録しています。
+- 「状態」が「非対応（AWS の文書）」の行は、AWS のユーザーガイドが非対応と書いている行です。実機では確かめていません（確かめる条件は[測っていないこと](#測っていないこと)の表）。リリースノートに載っていることが根拠にならないのと同じく、AWS の文書の記述も実機の結果ではありません。
+- 2026-12-27 に、AWS のユーザーガイドの [Replicating your data using NetApp SnapMirror](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/scheduled-replication.html) を全文で読み直しました。ページは、SnapMirror のレプリケーションにボリュームレベルの SnapMirror と SVM Disaster Recovery（SVMDR）の 2 種類があるとしたうえで、FSx for ONTAP がサポートするのはボリュームレベルの SnapMirror のレプリケーションだけで、StrictSync を含む同期型の SnapMirror はサポートされないと書いています。
+- SnapMirror active sync は、NetApp の [SnapMirror active sync](https://docs.netapp.com/us-en/ontap/snapmirror-active-sync/index.html)（2026-12-27 に読んだ）が AFF、ASA、ASA r2 を対応するクラスターとして挙げています。このページは FSx for ONTAP を名指ししていません。
 - 確認した環境は、ap-northeast-1 の第 1 世代（`SINGLE_AZ_1`）の ONTAP 9.19.1P4 が中心です。第 2 世代と第 3 世代は、まだ確かめていません。
 - 9.20.1 を FSx for ONTAP が提供しているかは、確認していません。
 - 取り直しの手順は、[ファイルシステムを作り直すたびの世代と版の確認](../playbooks/04-build/checklists/rebuild-version-and-generation-checks.md)にあります。
@@ -45,7 +48,7 @@ NetApp の What's new in ONTAP に載る機能のうち、Amazon FSx for NetApp 
 | セキュリティ | SAML の IdP として Entra を使う、IdP のグループをロールに対応づける | | 同上 | 未確認 |
 | セキュリティ | クロスクラスターの要求を、実行側のクラスターでも監査する | ピア接続したクラスター | SnapMirror のピアで監査ログを取れるか | 未確認 |
 | セキュリティ | OpenStack Barbican の鍵管理サービスに対応 | NVE の鍵 | OpenStack を使わない構成では対象外の可能性が高い。FSx for ONTAP の外部鍵管理の選択肢を確認する | 未確認 |
-| データ保護 | SnapMirror active sync の NVMe アクセス、ONTAP Cloud Mediator | 2 ノードのクラスター | FSx for ONTAP が SnapMirror active sync を提供するか | 未確認 |
+| データ保護 | SnapMirror active sync の NVMe アクセス、ONTAP Cloud Mediator | 2 ノードのクラスター | AWS のユーザーガイドは同期型の SnapMirror を非対応と書くが、SnapMirror active sync は名指ししていない。NetApp の active sync の文書の対応系統（AFF、ASA、ASA r2）に FSx for ONTAP は挙がっていない（2026-12-27 に読んだ）。確かめる条件は[測っていないこと](#測っていないこと)の表 | 未確認 |
 | ストレージ管理 | 新規 SVM の新規ボリュームで File System Analytics（FSA）が既定で有効になる | NAS プロトコル用のクラスター | 新規ボリュームの FSA の有無を読み取る | 未確認 |
 | ストレージ管理 | `volume file async-delete show` がクライアント起点の非同期削除を表示する | FlexGroup | FlexGroup で表示を確認する | 未確認 |
 
@@ -63,7 +66,7 @@ NetApp の What's new in ONTAP に載る機能のうち、Amazon FSx for NetApp 
 | セキュリティ | 新規ボリュームで ARP/AI が 12 時間の猶予後に既定で有効になる | AFF A、AFF C、ASA、ASA r2。FSx for ONTAP は記載にない | 新規ボリュームの ARP/AI の状態を読み取る | 確認。第 1 世代の 9.19.1P4 で `disabled`。[ノート](../domains/data-protection/notes/new-volumes-start-with-arp-disabled-on-first-generation.md) |
 | ストレージ管理 | FabricPool のスキャナーを動的な熱追跡に置き換え、大きなアグリゲートで負荷を下げる | FabricPool | FSx for ONTAP のキャパシティプールで挙動が変わるか | 未確認 |
 | ストレージ管理 | SVM とその配下のボリュームに同時に QoS ポリシーを割り当てる（2 階層） | | `fsxadmin` から設定できるか | 未確認 |
-| ストレージ管理 | SVM-DR の関係にあるオリジンボリュームの SVM FlexCache を作成する | | FSx for ONTAP で SVM-DR を使えるか | 未確認 |
+| ストレージ管理 | SVM-DR の関係にあるオリジンボリュームの SVM FlexCache を作成する | | AWS のユーザーガイドは SVM-DR（SVMDR）を非対応と書き、FSx for ONTAP がサポートするのはボリュームレベルの SnapMirror のレプリケーションだけとする（[SnapMirror のページ](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/scheduled-replication.html)、2026-12-27 に読んだ） | 非対応（AWS の文書） |
 | ストレージ管理 | `storage aggregate show-space` の論理参照容量の数え方が変わる | | `fsxadmin` が実行できるコマンドかを確認する | 未確認 |
 | データ保護 | MetroCluster の FlexGroup に対する SnapMirror cloud | MetroCluster | FSx for ONTAP に MetroCluster の構成はないため、対象外の可能性が高い | 未確認 |
 
@@ -81,12 +84,12 @@ NetApp の What's new in ONTAP に載る機能のうち、Amazon FSx for NetApp 
 | S3 | S3 ユーザーに 2 本目のアクセスキーを発行する | ONTAP S3 | 同上 | 未確認 |
 | セキュリティ | NFS over TLS（TLS 1.3）、LIF ごとの相互 TLS 認証 | | 有効化できるか | 確認。`fsxadmin` から使えない（9.19.1P4、権限 `none`） |
 | セキュリティ | TLS オフロード | 対応する Ethernet カード | FSx for ONTAP が該当のカードを備えるか | 未確認 |
-| セキュリティ | ARP/AI が SnapMirror synchronous と SnapMirror active sync に対応する | FAS、AFF、AFX、ASA r2 | FSx for ONTAP が SnapMirror synchronous を提供するか | 未確認 |
+| セキュリティ | ARP/AI が SnapMirror synchronous と SnapMirror active sync に対応する | FAS、AFF、AFX、ASA r2 | SnapMirror synchronous は、AWS のユーザーガイドが同期型を非対応と書く（[SnapMirror のページ](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/scheduled-replication.html)、2026-12-27 に読んだ）。SnapMirror active sync は AWS の文書が名指ししておらず、NetApp の active sync の文書の対応系統（AFF、ASA、ASA r2）に FSx for ONTAP は挙がっていない。確かめる条件は[測っていないこと](#測っていないこと)の表 | 未確認 |
 | セキュリティ | System Manager が ARP のワークロード特性（基準値と急増の統計）を表示しなくなる | CLI と REST では引き続き参照できる | 画面の変更なので、FSx for ONTAP では CLI と REST で参照できるかを確認する | 未確認 |
 | セキュリティ | WebAuthn の `-rp-domains` | System Manager の多要素認証 | 設定できるか | 未確認 |
-| データ保護 | SnapMirror synchronous でタンパープルーフスナップショットのロック、スケジュールスナップショットの複製 | | 提供の有無。ロックは取り消せないため、使い捨ての環境で、保持期間を人が指定してから行う | 未確認 |
+| データ保護 | SnapMirror synchronous でタンパープルーフスナップショットのロック、スケジュールスナップショットの複製 | | AWS のユーザーガイドが StrictSync を含む同期型を非対応と書く（[SnapMirror のページ](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/scheduled-replication.html)、2026-12-27 に読んだ）。ロックは取り消せないため、使い捨ての環境で、保持期間を人が指定してから行う | 非対応（AWS の文書） |
 | データ保護 | SnapMirror cloud が 100 個の S3 バケットまで対応する | | FSx for ONTAP が SnapMirror cloud を提供するか | 未確認 |
-| データ保護 | SnapMirror active sync の NAS 対応、AIX の透過フェイルオーバー | AFF の 2 ノード、AFX の 4 ノード | 提供の有無 | 未確認 |
+| データ保護 | SnapMirror active sync の NAS 対応、AIX の透過フェイルオーバー | AFF の 2 ノード、AFX の 4 ノード | AWS のユーザーガイドは同期型の SnapMirror を非対応と書くが、SnapMirror active sync は名指ししていない。NetApp の active sync の文書の対応系統（AFF、ASA、ASA r2）に FSx for ONTAP は挙がっていない（2026-12-27 に読んだ）。確かめる条件は[測っていないこと](#測っていないこと)の表 | 未確認 |
 | ストレージ管理 | `volume show-space` の出力にディレクトリが加わる | | 出力を比べる | 確認。項目 `dir-l0-blk-cnt` が返る（9.19.1P4） |
 | ストレージ管理 | QoS の自動上限引き上げの既定値を変更できる | 9.18.1 以前では変更できない | `fsxadmin` が変更できるか | 確認（9.19.1P2）。[ノート](../domains/performance/notes/qos-burst-defaults-are-user-modifiable.md) |
 | System Manager | SVM 管理者向けのダッシュボード | | FSx for ONTAP が System Manager を公開するか | 未確認 |
@@ -114,8 +117,8 @@ NetApp の What's new in ONTAP に載る機能のうち、Amazon FSx for NetApp 
 | セキュリティ | SNMPv3 の SHA-512 認証 | | SNMPv3 を設定できるか | 未確認 |
 | セキュリティ | 管理接続の洪水に備えた、送信元 IP ごとの公平なキューイング | 既定で無効 | 管理エンドポイントの設定を読み取る | 未確認 |
 | データ保護 | SnapMirror cloud が元のボリュームにその場で復元する | FlexVol | 提供の有無 | 未確認 |
-| データ保護 | SnapMirror active sync の上限を HA ペアあたり 600 ボリュームに増やす、NAS でタンパープルーフスナップショットを使える | | 提供の有無。ロックを伴う操作は、使い捨ての環境で、保持期間を人が指定してから行う | 未確認 |
-| データ保護 | SVM-DR の宛先ボリュームで、一部の volume modify を管理者権限で行える。FlexGroup の構成要素で Quick Resync を使える | | SVM-DR の提供の有無 | 未確認 |
+| データ保護 | SnapMirror active sync の上限を HA ペアあたり 600 ボリュームに増やす、NAS でタンパープルーフスナップショットを使える | | AWS のユーザーガイドは同期型の SnapMirror を非対応と書くが、SnapMirror active sync は名指ししていない。NetApp の active sync の文書の対応系統（AFF、ASA、ASA r2）に FSx for ONTAP は挙がっていない（2026-12-27 に読んだ）。ロックを伴う操作は、使い捨ての環境で、保持期間を人が指定してから行う。確かめる条件は[測っていないこと](#測っていないこと)の表 | 未確認 |
+| データ保護 | SVM-DR の宛先ボリュームで、一部の volume modify を管理者権限で行える。FlexGroup の構成要素で Quick Resync を使える | | AWS のユーザーガイドは SVM-DR（SVMDR）を非対応と書き、FSx for ONTAP がサポートするのはボリュームレベルの SnapMirror のレプリケーションだけとする（[SnapMirror のページ](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/scheduled-replication.html)、2026-12-27 に読んだ） | 非対応（AWS の文書） |
 | データ保護 | 非 SnapLock のソースから SnapLock for SnapVault の宛先へ複製する | | SnapLock は削除できなくなる機能。人が保持期間を指定するまで試さない | 未確認 |
 | データ保護 | FC 経由の SnapMirror 複製、Broadcom の HBA の FC-SP-3 | FC、AFF と FAS | FSx for ONTAP に FC 接続はないため、対象外の可能性が高い | 未確認 |
 | ストレージ効率 | データ削減率を、削減可能なデータだけで計算する | 9.19.1 以前は削減不可のデータも含む | 同じボリュームの表示値が、版の違いで変わるかを比べる | 未確認 |
@@ -132,6 +135,16 @@ NetApp の What's new in ONTAP に載る機能のうち、Amazon FSx for NetApp 
 | ストレージ管理 | MetroCluster IP の SVM 容量制限 | MetroCluster | FSx for ONTAP に MetroCluster の構成はないため、対象外の可能性が高い | 未確認 |
 | SAN | SCSI-3 永続予約の登録数を LUN あたり 182 から 256 に増やす、コピーオフロードの性能向上、ASA r2 から ASA または AFF への SVM 移行 | ASA r2、ASA、AFF | 前 2 つは FSx for ONTAP の SAN で確認する。SVM 移行は対象外の可能性が高い | 未確認 |
 | System Manager | 証明書とパスワードの期限切れ警告、AutoSupport の警告 | | 画面の変更なので、FSx for ONTAP では対象外の可能性がある | 未確認 |
+
+## 測っていないこと
+
+次の項目は、2026-12-27 の時点で実機での結果がありません。実機で読み取れた事実は、東京リージョン、FSx for ONTAP 第 1 世代 Single-AZ、ONTAP 9.19.1P4D3、共有の検証用ファイルシステム、1 回の確認（読み取りのみ）です。`snapmirror policy show -fields type` に、組み込みのポリシーが 19 件表示されました。同期型の `Sync`（sync-mirror）、`StrictSync`（strict-sync-mirror）、`SequentialSync`、`SequentialStrictSync`、`SnapCenterSync` と、`AutomatedFailOver`（automated-failover）、`AutomatedFailOverDuplex` がその中にあります。ポリシーが一覧に表示されることと、AWS の文書が同期型を非対応と書くことは、別の事実です。一覧に見えるポリシーが使えるとは限りません。
+
+| 項目 | 理由の分類 | 確かめる条件 | 確かめる手順 |
+|---|---|---|---|
+| 同期型のポリシーで SnapMirror の関係を作れるか（AWS の文書が非対応と書く内容の実機での確認） | 範囲外（変更操作のため、この作業では行わない） | 検証用の 2 つ目のファイルシステム、または同一ファイルシステム内の 2 つのボリュームで、関係の作成と削除をしてよいという承認 | `snapmirror create -source-path <svm>:<src-vol> -destination-path <svm>:<dst-vol> -policy Sync` を `fsxadmin` で実行し、結果を `snapmirror show` で読む。確認後に関係を削除する |
+| SVM-DR の関係を作れるか（AWS の文書が非対応と書く内容の実機での確認） | 範囲外（変更操作のため、この作業では行わない） | 検証用の SVM 2 つ（宛先は `-subtype dp-destination`）の作成と、関係の作成と削除をしてよいという承認 | `snapmirror create -source-path <svm>: -destination-path <dst-svm>: -identity-preserve true` を実行し、結果を読む。確認後に関係と宛先 SVM を削除する |
+| FSx for ONTAP での SnapMirror active sync の提供 | 対象外（AWS が active sync の対応を公開していないため、観測する手段がない） | AWS のユーザーガイドが SnapMirror active sync の対応を公開すること | AWS の SnapMirror のページを読み直し、active sync の記載を探す。記載が出たら、`automated-failover` の種類のポリシーを使う関係を、検証用のボリュームで作る |
 
 ---
 
