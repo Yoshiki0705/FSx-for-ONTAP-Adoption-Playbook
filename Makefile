@@ -5,7 +5,7 @@ PY ?= python3
 # directories, so an undeclared target sharing one of those names makes make print
 # "up to date" and skip the recipe entirely — a gate that reports success without
 # running. scripts/tests/test_makefile_phony.py fails when a target is missing.
-.PHONY: sweep-probes entry-points allow-budget llms-length workflow-observability supply-chain-copy supply-chain-copy-external help lint i18n-status i18n-check switcher-check ja-markers switcher-write audit links links-external anchors pr-verify hooks all \
+.PHONY: unverified-conditions sweep-probes entry-points allow-budget llms-length unverified-conditions workflow-observability supply-chain-copy supply-chain-copy-external help lint i18n-status i18n-check switcher-check ja-markers switcher-write audit links links-external anchors pr-verify hooks all \
         frontmatter markdown headings python powershell format-python new-note stats drift test secrets clean \
         diagrams diagrams-check diagram-fonts diagram-flow diagram-overlaps charts charts-check cfn shell cross-repo cross-repo-external \
         source-freshness source-freshness-external \
@@ -327,6 +327,9 @@ allow-budget: ## Check that the set of audit allow markers has not grown
 	@$(PY) tools/check_allow_budget.py --selftest >/dev/null
 	@$(PY) tools/check_allow_budget.py
 
+unverified-conditions: ## Check that every "not verified" claim names the condition that would verify it, and the count has not grown
+	@$(PY) tools/check_unverified_conditions.py --selftest >/dev/null
+	@$(PY) tools/check_unverified_conditions.py
 llms-length: ## Check that llms.txt entries stay within the line budget and listed long entries have not grown
 	@$(PY) tools/check_llms_length.py --selftest
 	@$(PY) tools/check_llms_length.py
