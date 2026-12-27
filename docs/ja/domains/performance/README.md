@@ -44,6 +44,7 @@
 | 17 | 1 つのファイルへの I/O を測るとき、何が値を変えるか | [1 つのファイルへの I/O の値はファイルの数と直前の書き込みのキャッシュの扱いで変わる](notes/single-file-io-depends-on-file-count-and-prior-caching.md) |
 | 18 | 階層化ポリシー All と FSx for Windows の HDD は、SSD と同じテストでどう違うか | [階層化ポリシー All のデータは読み取りの遅延の中央値が 25〜30 ms の水準になり、FSx for Windows の HDD は約 160 IOPS で止まった](notes/tiering-all-and-hdd-compared-with-ssd.md) |
 | 19 | 階層化ポリシー None の FSx for ONTAP と FSx for Windows の SSD を、同じテストで比べるとどうなるか | [階層化ポリシー None の FSx for ONTAP は、同じ 21 本のテストで FSx for Windows の SSD より多くの IOPS を出し、書き込みキャッシュの直後の低下は出なかった](notes/tiering-none-and-windows-ssd-same-tests.md) |
+| 20 | SMB の性能が出ないとき、ONTAP 側のどの設定を確かめるか | [SMB の性能が出ないときは、ONTAP 側で Large MTU、Multichannel、クレジットの 3 つを確かめる](notes/smb-server-options-for-throughput-and-mac-clients.md) |
 
 ---
 

@@ -39,6 +39,7 @@ below is a table of contents; this is the entry point.
 | 7 | Which routes exist for showing data in a browser | [Four routes reach end users (日本語)](../../../ja/playbooks/02-design/notes/how-end-users-reach-the-data.md) |
 | 8 | Can the iPhone Files app open a DFS namespace folder | [The iPhone Files app cannot follow DFS folders](notes/ios-files-app-and-dfs-namespaces.md) |
 | 9 | How do you stop using a DFS namespace and reach an SVM share through an alias path | [Moving from a DFS namespace to direct share paths on FSx for ONTAP](notes/leaving-dfs-for-direct-share-paths.md) |
+| 10 | Which ONTAP-side settings to check when SMB performance from a Mac or Windows endpoint is low | [When SMB performance is low, check Large MTU, Multichannel and credits on the ONTAP side (日本語)](../../../ja/domains/performance/notes/smb-server-options-for-throughput-and-mac-clients.md) |
 
 Notes are written in Japanese, marked (日本語) above, unless an English version is linked. The English tree carries the module hubs.
 
