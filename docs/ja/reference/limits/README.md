@@ -463,6 +463,29 @@ default ratio being applied to post-reserve capacity **at every size**, rather t
 
 ---
 
+## FSx for ONTAP — ボリュームの論理データの上限 / Logical data limit per volume
+
+**AWS の Quotas のページに、この上限の数値は記載がありません。** 実機で表示された値だけを載せます。
+ボリュームのサイズの上限（FlexVol 300 TiB など）とは別の軸です。
+
+The AWS Quotas page gives no value for this limit, so only values displayed on a real file system are
+recorded. It is a different axis from the volume size limit (300 TiB for a FlexVol, for example).
+
+| 項目 | 値 | 出典 | 検証日 | 備考 |
+|---|---|---|---|---|
+| FlexVol の `logical-data-limit`（5 本） | 1.25PB | 実測 | 2026-12-27 | ONTAP 9.19.1P4D3、第 1 世代 Single-AZ、1 回の観測。`volume efficiency show -fields logical-data-limit` |
+| FlexGroup（構成ボリューム 2 つ）の `logical-data-limit` | 2.50PB | 実測 | 2026-12-27 | 同上。1.25PB の 2 倍に見えるが、1 つの例からの観測で一般化しない |
+
+2023 年の NetApp の資料は、単一ボリュームの論理データの上限を 640 TB と記載しています。実機の値と一致しません。ONTAP のバージョンによる変更と見られますが、確かめていません（確かめる条件は[測っていないこと](../../domains/performance/notes/split-volumes-or-flexgroup-and-the-logical-data-limit.md#測っていないこと)の表）。
+
+The 2023 NetApp deck gives 640 TB for a single volume; the displayed value does not match it. Where the
+two sit relative to each other is explained in
+[the note](../../domains/performance/notes/split-volumes-or-flexgroup-and-the-logical-data-limit.md).
+
+検証環境 / Environment: `ap-northeast-1`、共有の検証用ファイルシステム 1 台、`fsxadmin`、読み取りのみ。
+
+---
+
 ## FSx for ONTAP — 既定値の実測 / Measured defaults
 
 同じ検証環境で読み取り専用に観測した既定値です。**いずれもドキュメントの記載と一致しました。**
