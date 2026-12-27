@@ -34,6 +34,7 @@ the table of contents; this is the entry point.
 | 9 | How to run an inventory of local users | [No last-logon attribute exists; the inventory has to come from audit logs](../../domains/multiprotocol-identity/notes/local-user-inventory-without-last-logon.md) |
 | 10 | Which route to monitor through | [Monitoring route decision tree](../../../ja/reference/decision-trees/observability-route.md) (日本語) / [Route selection checklist](../../../ja/domains/observability/checklists/route-selection.md) (日本語) |
 | 11 | What operational risk monitoring itself introduces | [The number of monitored targets sets the blast radius of a lockout](../../../ja/domains/observability/notes/harvest-has-no-remote-write.md#ロック時の影響範囲を決める収集対象数) (日本語) |
+| 12 | How to limit capacity and file count per qtree, and whether a threshold crossing can be learned through EMS | [Quota rules, activation and resize set a per-qtree limit, and the FSx for ONTAP event catalog lists EMS messages for soft-limit crossings](../../../ja/playbooks/05-operate/notes/qtree-quota-setup-and-ems-soft-limit-events.md) (日本語) |
 
 ---
 
