@@ -46,7 +46,7 @@ Snapshot、SnapMirror、SnapLock、バックアップ、ランサムウェア対
 | 17 | バックアップコピーは、どの規模で常時起動の宛先より高くなるか。10 TB のリストアは何時間かかるか | [バックアップコピーの月額は約 4.8 TB で常時起動の宛先より高くなる](notes/cross-region-backup-copy-cost-model-and-recovery-details.md) |
 | 17 | アクセス頻度の低いファイルを S3 Glacier 系へ移して取り除いたとき、Snapshot、SnapMirror の宛先、バックアップに何が残り、どう戻すか | [S3 Glacier 系へ移して取り除く用途と連携先](../data-utilization/notes/archive-use-cases-and-integrations.md) |
 | 18 | ARP/AI の検知だけをメールなどで通知できるか。検知をどう試すか | [ARP/AI の検知は callhome.arw.activity.seen で通知する](notes/arp-detection-is-notified-by-callhome-arw-activity-seen.md)。通知が到達する範囲は [EMS 通知は優先サブネットの外へ直接は出ない](../observability/notes/ems-notifications-stay-in-the-preferred-subnet.md) |
-| 19 | Snapshot を削除すると何が戻るか。autodelete はいつ動くか。`.snapshot` は誰に見えるか | [Snapshot を削除して戻る容量は削除前に compute-reclaimable で確かめられ、autodelete の volume トリガーはボリュームの使用率 85〜98% で動く](notes/snapshot-reclaimable-space-autodelete-and-visibility.md) |
+| 19 | Snapshot を削除すると何が戻るか。autodelete はいつ動くか。`.snapshot` を見せる設定、隠す設定、アクセスを止める設定は何が違うか | [Snapshot の削除で戻る容量は事前に確かめられ、autodelete の volume トリガーは予約を超え、かつ使用率がしきい値に達すると動く](notes/snapshot-reclaimable-space-autodelete-and-visibility.md) |
 
 ---
 
