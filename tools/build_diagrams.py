@@ -769,14 +769,14 @@ LABELS: dict[str, dict[str, str]] = {
         "ja": (
             "<b>手順</b><br><br>"
             "1. 現状の確認<br>2. SVM に別名を作る<br>　（NetBIOS 別名、CNAME、SPN）<br>"
-            "3. グループポリシーの<br>　接続先を別名へ<br>4. 別名の使用を確認<br>"
+            "3. グループポリシーを<br>　別名へ書き換える<br>4. 別名の使用と DFS の<br>　不使用の確認<br>"
             "5. DFS のフォルダーを削除<br>6. DFS のルートを削除<br><br>"
             "<b>確認した端末</b><br>Windows 1 台<br>iPhone 1 台<br>（AWS Client VPN<br>で VPC に接続）"
         ),
         "en": (
             "<b>Steps</b><br><br>"
-            "1. Inventory the current state<br>2. Create an SVM alias<br>&nbsp;&nbsp;(NetBIOS alias, CNAME, SPN)<br>"
-            "3. Point Group Policy<br>&nbsp;&nbsp;at the alias<br>4. Confirm the alias is used<br>"
+            "1. Check the current state<br>2. Create an alias for the SVM<br>&nbsp;&nbsp;(NetBIOS alias, CNAME, SPN)<br>"
+            "3. Rewrite Group Policy<br>&nbsp;&nbsp;to the alias<br>4. Confirm alias use and<br>&nbsp;&nbsp;DFS non-use<br>"
             "5. Delete the DFS folder<br>6. Delete the DFS root<br><br>"
             "<b>Devices checked</b><br>One Windows PC<br>One iPhone<br>(joined to the VPC<br>by AWS Client VPN)"
         ),
