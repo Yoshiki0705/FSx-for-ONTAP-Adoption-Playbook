@@ -463,6 +463,31 @@ default ratio being applied to post-reserve capacity **at every size**, rather t
 
 ---
 
+## FSx for ONTAP — ボリュームの論理データの上限 / Logical data limit per volume
+
+**AWS の Quotas のページに、この上限の数値は記載がありません。** 実機で表示された値だけを載せます。
+論理データは、重複排除や圧縮の前のデータの量です（NetApp の資料『Amazon FSx for NetApp ONTAP Tech Deep Dive』Rev 3.0（2023 年 3 月。以下、Tech Deep Dive）の 130 ページの記述）。
+ボリュームのサイズの上限（FlexVol 300 TiB など）とは別の軸です。
+
+The AWS Quotas page gives no value for this limit, so only values displayed on a real file system are
+recorded. Logical data is the amount of data before deduplication and compression (as described on page 130 of
+NetApp's "Amazon FSx for NetApp ONTAP Tech Deep Dive" Rev 3.0). It is a different axis from the volume size limit
+(300 TiB for a FlexVol, for example).
+
+| 項目 | 値 | 出典 | 検証日 | 備考 |
+|---|---|---|---|---|
+| 読み書きできる FlexVol（6 本。うち 1 本は効率化が `Disabled`）の `logical-data-limit` | 1.25PB | 実測 | 2026-12-27 | ONTAP 9.19.1P4D3、第 1 世代 Single-AZ、1 回の観測。`volume efficiency show -fields logical-data-limit`。PB は ONTAP の表示のとおり（10 進か 2 進かは、文書から決められない） |
+| FlexGroup（構成ボリューム 2 つ）の `logical-data-limit` | 2.50PB | 実測 | 2026-12-27 | 同上。1.25PB の 2 倍に見えるが、1 つの例からの観測で一般化しない |
+| DP ボリューム（1 本）の `logical-data-limit` | 4KB | 実測 | 2026-12-27 | 同上。効率化が `Disabled`、効率化のポリシーなし。理由は分かっていない |
+
+Tech Deep Dive は、単一ボリュームの論理データの上限を 640 TB と記載しています。この検証用ファイルシステムの値と一致しません。差の理由は分かっていません。NetApp の KB『重複排除とデータ圧縮がアクティブに機能していることを確認するコマンドはありますか』（2026-12-27 に読みました）に、FSx for ONTAP を対象としない ONTAP 9 の出力例があり、2021 年の日付の例は 640TB、2025 年 1 月の日付の例は 1.25PB です。KB は版番号もプラットフォームも書いていないので、版の違いによる変更かは決められません（確かめる条件は[測っていないこと](../../domains/performance/notes/split-volumes-or-flexgroup-and-the-logical-data-limit.md#測っていないこと)の表）。
+
+The 2023 Tech Deep Dive gives 640 TB for a single volume, and the displayed value does not match it. A NetApp KB shows 640TB in a 2021-dated ONTAP 9 output example and 1.25PB in a January 2025 one, without naming a version or platform, so the cause of the difference is not known. The conditions for checking it are in the note's 測っていないこと table.
+
+検証環境 / Environment: `ap-northeast-1`、東京リージョンの検証用ファイルシステム 1 台（第 1 世代 Single-AZ、他の検証と共用）、`fsxadmin`、読み取りのみ。
+
+---
+
 ## FSx for ONTAP — 既定値の実測 / Measured defaults
 
 同じ検証環境で読み取り専用に観測した既定値です。**いずれもドキュメントの記載と一致しました。**

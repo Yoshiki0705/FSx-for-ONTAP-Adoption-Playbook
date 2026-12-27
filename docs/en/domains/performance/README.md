@@ -47,6 +47,7 @@ Covers throughput design, latency, caching, and shared-bandwidth behavior. Alway
 | 20 | How to split the latency of a slow read or write into columns such as disk, capacity pool and the QoS ceiling | [ONTAP's `qos statistics volume latency show` splits a slow read or write into columns such as disk, capacity pool and the QoS ceiling](../../../ja/domains/performance/notes/layered-latency-triage-with-ontap-statistics.md) (日本語) |
 | 21 | `CapacityPoolReadOperations` stayed 0 for more than 7 hours of reads on a tiering policy All volume (one observation). How do you tell whether reads come from the capacity pool? | [On a volume with tiering policy All, capacity pool reads stayed at 0 for more than 7 hours: one observation and how to read it](../../../ja/domains/performance/notes/tiering-local-cache-hides-capacity-pool-reads.md) (日本語) |
 | 22 | When SMB performance is low, which ONTAP-side settings to read, and what to check on macOS | [When SMB performance is low, read Large MTU, Multichannel and credits on the ONTAP side, and check signing and change notification on macOS](../../../ja/domains/performance/notes/smb-server-options-for-throughput-and-mac-clients.md) (日本語) |
+| 23 | Whether to put everything in one volume, split it into volumes, or use a FlexGroup, and what the volume logical data limit is (1.25PB shown on one file system) | [Volume size, logical data, file count and volume count are separate limits](../../../ja/domains/performance/notes/split-volumes-or-flexgroup-and-the-logical-data-limit.md) (日本語) |
 
 ---
 
