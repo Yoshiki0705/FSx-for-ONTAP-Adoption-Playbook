@@ -19,7 +19,7 @@ Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）で、Amazon CloudWatch の
 ## このノートが答えないこと
 
 - N-Blade、D-Blade、Network などの列の値を、ネットワークのどの区間の遅延かに結びつけること。NetApp のコマンドリファレンスは列の定義だけを書いており、対応づける根拠がないためです
-- `statistics show-periodic` の `total recv`、`disk read`、`data sent` から、capacity pool と SSD のどちらから読んでいるかを判定する方法。階層化ポリシーを `All` にしたあとのローカルキャッシュからの読み取りの扱いは、ノート「階層化ポリシー All のボリュームで、capacity pool の読み取りが 7 時間以上 0 のままだった観測と、その読み方」（別の PR で追加。マージ後にリンクにする）の範囲です
+- `statistics show-periodic` の `total recv`、`disk read`、`data sent` から、capacity pool と SSD のどちらから読んでいるかを判定する方法。階層化ポリシーを `All` にしたあとのローカルキャッシュからの読み取りの扱いは、ノート「[階層化ポリシー All のボリュームで、capacity pool の読み取りが 7 時間以上 0 のままだった観測と、その読み方](tiering-local-cache-hides-capacity-pool-reads.md)」の範囲です
 - 各列の値の大小から性能の良し悪しを決める基準（負荷をかけた測定をしていないため）
 
 ## 前提レベル
