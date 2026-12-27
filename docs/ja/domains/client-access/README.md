@@ -38,6 +38,7 @@
 | 9 | DFS の名前空間をやめて、SVM の共有を別名の直接のパスで使うにはどうするか | [DFS の名前空間から FSx for ONTAP の共有への直接パスへ移す手順](notes/leaving-dfs-for-direct-share-paths.md) |
 | 10 | DFS-R で FSx for ONTAP や FSx for Windows の共有を複製できるか | [DFS-R のレプリケーショングループには FSx for ONTAP の SVM も FSx for Windows の Multi-AZ も追加できなかった](notes/dfs-replication-cannot-include-fsx-file-systems.md) |
 | 11 | FSLogix のコンテナーを継続的可用性（CA）の共有に置くと、切断と切り替えでプロファイルはどうなるか | [CA の共有に置いた FSLogix のコンテナーは 30 秒の切断と切り替えで I/O エラーにならなかった](notes/fslogix-containers-on-continuously-available-shares.md) |
+| 12 | フェイルオーバーのとき、NFS と SMB のクライアントに何が見えるか | [フェイルオーバーのとき、NFS と SMB のクライアントには何が見えるか](notes/failover-looks-different-to-nfs-and-smb-clients.md) |
 
 ---
 
