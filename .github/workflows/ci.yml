@@ -115,6 +115,8 @@ jobs:
 
       - name: Check llms.txt entry length
         run: make llms-length
+      - name: Check unverified claims name their condition
+        run: make unverified-conditions
       - name: Check internal links
         run: make links
 
