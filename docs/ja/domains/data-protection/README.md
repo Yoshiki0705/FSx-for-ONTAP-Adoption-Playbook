@@ -46,6 +46,7 @@ Snapshot、SnapMirror、SnapLock、バックアップ、ランサムウェア対
 | 17 | バックアップコピーは、どの規模で常時起動の宛先より高くなるか。10 TB のリストアは何時間かかるか | [バックアップコピーの月額は約 4.8 TB で常時起動の宛先より高くなる](notes/cross-region-backup-copy-cost-model-and-recovery-details.md) |
 | 17 | アクセス頻度の低いファイルを S3 Glacier 系へ移して取り除いたとき、Snapshot、SnapMirror の宛先、バックアップに何が残り、どう戻すか | [S3 Glacier 系へ移して取り除く用途と連携先](../data-utilization/notes/archive-use-cases-and-integrations.md) |
 | 18 | ARP/AI の検知だけをメールなどで通知できるか。検知をどう試すか | [ARP/AI の検知は callhome.arw.activity.seen で通知する](notes/arp-detection-is-notified-by-callhome-arw-activity-seen.md)。通知が到達する範囲は [EMS 通知は優先サブネットの外へ直接は出ない](../observability/notes/ems-notifications-stay-in-the-preferred-subnet.md) |
+| 19 | SnapMirror で転送するとき、重複排除と圧縮の削減は保たれるか。帯域はどう制限するか | [SnapMirror は送り元の削減を保って転送し、帯域の制限は 2 通りある](notes/snapmirror-keeps-source-savings-and-has-two-throttles.md) |
 
 ---
 
