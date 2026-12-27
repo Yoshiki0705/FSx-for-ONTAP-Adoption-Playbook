@@ -44,6 +44,7 @@ Covers throughput design, latency, caching, and shared-bandwidth behavior. Alway
 | 17 | What changes the value when you measure I/O to one file | [One-file I/O changes with the number of files and how the preceding write used the cache](../../../ja/domains/performance/notes/single-file-io-depends-on-file-count-and-prior-caching.md) (日本語) |
 | 18 | How tiering policy All and FSx for Windows HDD differ from SSD in the same tests | [Tiering policy All gave a median read latency of 25 to 30 ms and FSx for Windows HDD stopped at about 160 IOPS](../../../ja/domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md) (日本語) |
 | 19 | How FSx for ONTAP with tiering policy None compares with FSx for Windows SSD on the same tests | [FSx for ONTAP with tiering policy None gave more IOPS than FSx for Windows SSD on the same 21 tests and showed no drop right after a write-back write](../../../ja/domains/performance/notes/tiering-none-and-windows-ssd-same-tests.md) (日本語) |
+| 20 | How to tell which layer a slow read or write spends its latency in: network, disk, cloud, or the QoS ceiling | [ONTAP's qos statistics volume latency show splits a slow read or write by the layer that spends the time](../../../ja/domains/performance/notes/layered-latency-triage-with-ontap-statistics.md) (日本語) |
 
 ---
 
