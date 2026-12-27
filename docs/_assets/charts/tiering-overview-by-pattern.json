@@ -6,12 +6,12 @@
     "docs/ja/domains/performance/notes/tiering-none-and-windows-ssd-same-tests.md"
   ],
   "title": {
-    "ja": "5 つのパターンの代表のテストで、FSx for ONTAP の階層化ポリシー None が最も高く、HDD が最も低かった",
-    "en": "On five representative tests, FSx for ONTAP tiering policy None gave the highest IOPS and HDD the lowest"
+    "ja": "5 つのテストの IOPS は、FSx for ONTAP の階層化ポリシー None が最も高く、FSx for Windows の HDD が最も低かった",
+    "en": "On five tests, IOPS was highest on FSx for ONTAP tiering policy None and lowest on FSx for Windows HDD"
   },
   "unit": {
-    "ja": "IOPS（読み取りと書き込みの合計）。書き込みキャッシュの直後の行だけ 300 秒、ほかは 60 秒の測定を各 1 回",
-    "en": "IOPS (reads plus writes). 300 seconds for the right-after-write-back row, 60 seconds for the others, one run each"
+    "ja": "IOPS（読み取りと書き込みの合計。4 KiB の行だけは書き込みのみ）。書き込みキャッシュの直後の行だけ 300 秒、ほかは 60 秒の測定を各 1 回（対数軸）",
+    "en": "IOPS (reads plus writes; the 4 KiB row is writes only). 300 seconds for the right-after-write-back row, 60 seconds for the others, one run each (log axis)"
   },
   "categories": [
     {
@@ -38,8 +38,8 @@
   "series": [
     {
       "name": {
-        "ja": "FSx for Windows の SSD（12-26）",
-        "en": "FSx for Windows SSD (12-26)"
+        "ja": "FSx for Windows の SSD（測定 E）",
+        "en": "FSx for Windows SSD (measurement E)"
       },
       "values": [
         3124,
@@ -58,8 +58,8 @@
     },
     {
       "name": {
-        "ja": "FSx for Windows の SSD（12-21）",
-        "en": "FSx for Windows SSD (12-21)"
+        "ja": "FSx for Windows の SSD（測定 C）",
+        "en": "FSx for Windows SSD (measurement C)"
       },
       "values": [
         3122,
@@ -138,11 +138,11 @@
     }
   ],
   "caption": {
-    "ja": "構成: FSx for ONTAP は第 1 世代 Multi-AZ、SSD 1,024 GiB、階層化ポリシー None（12-26）または All（12-25）。FSx for Windows は Multi-AZ で、SSD 1,024 GiB（12-26 と 12-21）または HDD 2,000 GiB（12-25）。すべて 256 MBps。FSx for ONTAP の値は、512 MBps、300 秒の測定とは大きく違う（本文の表）。",
-    "en": "Setup: FSx for ONTAP is first generation Multi-AZ, SSD 1,024 GiB, tiering policy None (12-26) or All (12-25). FSx for Windows is Multi-AZ with SSD 1,024 GiB (12-26 and 12-21) or HDD 2,000 GiB (12-25). All 256 MBps. FSx for ONTAP values differ a lot from a 512 MBps, 300-second run (see the table in the text)."
+    "ja": "構成: FSx for ONTAP は第 1 世代 Multi-AZ、SSD 1,024 GiB、階層化ポリシー None（測定 E）または All（測定 D）。FSx for Windows は Multi-AZ で、SSD 1,024 GiB（測定 E と C）または HDD 2,000 GiB（測定 D）。すべて 256 MBps。FSx for ONTAP の値は、512 MBps、300 秒の測定とは大きく違う（本文の表）。",
+    "en": "Setup: FSx for ONTAP is first generation Multi-AZ, SSD 1,024 GiB, tiering policy None (measurement E) or All (measurement D). FSx for Windows is Multi-AZ with SSD 1,024 GiB (measurements E and C) or HDD 2,000 GiB (measurement D). All 256 MBps. FSx for ONTAP values differ a lot from a 512 MBps, 300-second run (see the table in the text)."
   },
   "alt": {
-    "ja": "5 つのテストの IOPS（対数軸）。80 ファイルは階層化ポリシー None が 46,416、FSx for Windows の SSD が約 3,100、階層化ポリシー All が 3,502、HDD が 159。1 ファイルのキューの深さ 8 は SSD が 12-26 の測定で 917、12-21 の測定で 3,117。",
-    "en": "IOPS of five tests on a log axis. On 80 files, tiering policy None gives 46,416, FSx for Windows SSD about 3,100, tiering policy All 3,502 and HDD 159. At queue depth 8 on one file, SSD gives 917 in the 12-26 run and 3,117 in the 12-21 run."
+    "ja": "5 つのテストの IOPS（対数軸）。80 ファイルは階層化ポリシー None が 46,416、FSx for Windows の SSD が約 3,100、階層化ポリシー All が 3,502、HDD が 159。1 ファイルのキューの深さ 8 は SSD が 測定 Eで 917、測定 Cで 3,117。",
+    "en": "IOPS of five tests on a log axis. On 80 files, tiering policy None gives 46,416, FSx for Windows SSD about 3,100, tiering policy All 3,502 and HDD 159. At queue depth 8 on one file, SSD gives 917 in measurement E and 3,117 in measurement C."
   }
 }

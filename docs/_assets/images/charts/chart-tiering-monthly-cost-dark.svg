@@ -1,59 +1,70 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="468" viewBox="0 0 880 468" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
-<title id="t">コールドデータ 80% を安い層へ置いても、FSx for Windows の月額は下がらない</title>
-<desc id="d">5 構成の月額の積み上げ棒。EFS は約 1,243 ドル、FSx for ONTAP のコールドデータ 80% を capacity pool へ置く構成は約 1,351 ドル、階層化ポリシー None の全量 SSD は約 4,033 ドル、FSx for Windows の SSD は約 3,489 ドル、HDD は約 970 ドル。FSx for Windows は階層がないので、コールドデータの割合で変わらない。</desc>
-<rect width="880" height="468" fill="#232F3E"/>
-<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">コールドデータ 80% を安い層へ置いても、FSx for Windows の月額は下がらない</text>
-<text x="20.0" y="52.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">10 TiB の月額（USD、導出値）。コールドデータの割合 80%、東京、単価は 2026-12-22 公開の版</text>
-<rect x="20.0" y="67.0" width="14.0" height="14.0" fill="#6CB6FF"/>
-<text x="42.0" y="80.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">高速な層の保管（FSx for Windows は全データ）</text>
-<rect x="432.5" y="67.0" width="14.0" height="14.0" fill="#FFA94D"/>
-<text x="454.5" y="80.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">コールドデータの層の保管</text>
-<rect x="20.0" y="93.0" width="14.0" height="14.0" fill="#7BD66B"/>
-<text x="42.0" y="106.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">スループットの確保、読み書き</text>
-<line x1="332.0" y1="126.0" x2="332.0" y2="380.0" stroke="#3F4B5C" stroke-width="1"/>
-<text x="332.0" y="400.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">0</text>
-<line x1="424.1" y1="126.0" x2="424.1" y2="380.0" stroke="#3F4B5C" stroke-width="1"/>
-<text x="424.1" y="400.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">1,000</text>
-<line x1="516.1" y1="126.0" x2="516.1" y2="380.0" stroke="#3F4B5C" stroke-width="1"/>
-<text x="516.1" y="400.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">2,000</text>
-<line x1="608.2" y1="126.0" x2="608.2" y2="380.0" stroke="#3F4B5C" stroke-width="1"/>
-<text x="608.2" y="400.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">3,000</text>
-<line x1="700.3" y1="126.0" x2="700.3" y2="380.0" stroke="#3F4B5C" stroke-width="1"/>
-<text x="700.3" y="400.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">4,000</text>
-<line x1="792.3" y1="126.0" x2="792.3" y2="380.0" stroke="#3F4B5C" stroke-width="1"/>
-<text x="792.3" y="400.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">5,000</text>
-<line x1="332.0" y1="126.0" x2="332.0" y2="380.0" stroke="#8B97A6" stroke-width="1.5"/>
-<text x="320.0" y="153.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">Amazon EFS（コールドデータの層は IA）</text>
-<rect x="332.0" y="132.0" width="67.9" height="30.0" fill="#6CB6FF" stroke="#232F3E" stroke-width="1"/>
-<text x="365.9" y="154.0" font-size="16" text-anchor="middle" fill="#000000" font-weight="normal">$737</text>
-<rect x="399.9" y="132.0" width="15.1" height="30.0" fill="#FFA94D" stroke="#232F3E" stroke-width="1"/>
-<rect x="414.9" y="132.0" width="31.5" height="30.0" fill="#7BD66B" stroke="#232F3E" stroke-width="1"/>
-<text x="454.4" y="154.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="bold">$1,243</text>
-<text x="320.0" y="194.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">FSx for ONTAP 第 1 世代（capacity</text>
-<text x="320.0" y="213.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">pool）</text>
-<rect x="332.0" y="182.0" width="70.7" height="30.0" fill="#6CB6FF" stroke="#232F3E" stroke-width="1"/>
-<text x="367.4" y="204.0" font-size="16" text-anchor="middle" fill="#000000" font-weight="normal">$768</text>
-<rect x="402.7" y="182.0" width="35.9" height="30.0" fill="#FFA94D" stroke="#232F3E" stroke-width="1"/>
-<rect x="438.6" y="182.0" width="17.8" height="30.0" fill="#7BD66B" stroke="#232F3E" stroke-width="1"/>
-<text x="464.4" y="204.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="bold">$1,351</text>
-<text x="320.0" y="248.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">FSx for ONTAP 第 1 世代（階層化ポ</text>
-<text x="320.0" y="267.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">リシー None、全量 SSD）</text>
-<rect x="332.0" y="236.0" width="353.5" height="30.0" fill="#6CB6FF" stroke="#232F3E" stroke-width="1"/>
-<text x="508.8" y="258.0" font-size="16" text-anchor="middle" fill="#000000" font-weight="normal">$3,840</text>
-<rect x="685.5" y="236.0" width="17.8" height="30.0" fill="#7BD66B" stroke="#232F3E" stroke-width="1"/>
-<text x="711.3" y="258.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="bold">$4,033</text>
-<text x="320.0" y="307.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">FSx for Windows（SSD、階層なし）</text>
-<rect x="332.0" y="286.0" width="260.2" height="30.0" fill="#6CB6FF" stroke="#232F3E" stroke-width="1"/>
-<text x="462.1" y="308.0" font-size="16" text-anchor="middle" fill="#000000" font-weight="normal">$2,826</text>
-<rect x="592.2" y="286.0" width="60.9" height="30.0" fill="#7BD66B" stroke="#232F3E" stroke-width="1"/>
-<text x="622.6" y="308.0" font-size="16" text-anchor="middle" fill="#000000" font-weight="normal">$662</text>
-<text x="661.1" y="308.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="bold">$3,489</text>
-<text x="320.0" y="348.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">FSx for Windows（HDD、全データが</text>
-<text x="320.0" y="367.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">HDD）</text>
-<rect x="332.0" y="336.0" width="28.3" height="30.0" fill="#6CB6FF" stroke="#232F3E" stroke-width="1"/>
-<rect x="360.3" y="336.0" width="60.9" height="30.0" fill="#7BD66B" stroke="#232F3E" stroke-width="1"/>
-<text x="390.7" y="358.0" font-size="16" text-anchor="middle" fill="#000000" font-weight="normal">$662</text>
-<text x="429.2" y="358.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="bold">$970</text>
-<text x="20.0" y="428.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">FSx for ONTAP と FSx for Windows のスループットは 128 MBps。FSx for Windows の SSD は、推奨の最</text>
-<text x="20.0" y="448.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">小（512 MBps）だと約 $5,476。 階層化ポリシー None の行は、コールドデータも SSD に置く構成。</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="629" viewBox="0 0 880 629" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<title id="t">10 TiB の月額（導出値）は、コールドデータを安い層へ置くと EFS と FSx for ONTAP で下がり、階層化の機能のない FSx for Windows は HDD に全データを置く構成だけが安い</title>
+<desc id="d">6 構成の月額の積み上げ棒。EFS は約 1,243 ドル、FSx for ONTAP のコールドデータ 80% を capacity pool へ置く構成は約 1,351 ドル、階層化ポリシー None の全量 SSD は約 4,033 ドル、FSx for Windows の SSD は約 3,489 ドル、HDD は約 970 ドル、FSx for ONTAP の階層化ポリシー All で全データを capacity pool に置く構成は約 988 ドル。</desc>
+<rect width="880" height="629" fill="#232F3E"/>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">10 TiB の月額（導出値）は、コールドデータを安い層へ置くと EFS と FSx for ONTAP</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">で下がり、階層化の機能のない FSx for Windows は HDD に全データを置く構成だけが安</text>
+<text x="20.0" y="72.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">い</text>
+<text x="20.0" y="100.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">10 TiB の月額（USD、導出値、capacity pool のリクエスト課金を除く）。東京、単価は 2026-12-22 公開の</text>
+<text x="20.0" y="120.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">版</text>
+<rect x="20.0" y="135.0" width="14.0" height="14.0" fill="#6CB6FF"/>
+<text x="42.0" y="148.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">高速な層の保管（FSx for Windows は全データ）</text>
+<rect x="432.5" y="135.0" width="14.0" height="14.0" fill="#FFA94D"/>
+<text x="454.5" y="148.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">コールドデータの層の保管</text>
+<rect x="20.0" y="161.0" width="14.0" height="14.0" fill="#7BD66B"/>
+<text x="42.0" y="174.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">スループットの確保、読み書き</text>
+<line x1="332.0" y1="194.0" x2="332.0" y2="521.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="332.0" y="541.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">0</text>
+<line x1="424.1" y1="194.0" x2="424.1" y2="521.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="424.1" y="541.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">1,000</text>
+<line x1="516.1" y1="194.0" x2="516.1" y2="521.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="516.1" y="541.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">2,000</text>
+<line x1="608.2" y1="194.0" x2="608.2" y2="521.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="608.2" y="541.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">3,000</text>
+<line x1="700.3" y1="194.0" x2="700.3" y2="521.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="700.3" y="541.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">4,000</text>
+<line x1="792.3" y1="194.0" x2="792.3" y2="521.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="792.3" y="541.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">5,000</text>
+<line x1="332.0" y1="194.0" x2="332.0" y2="521.0" stroke="#8B97A6" stroke-width="1.5"/>
+<text x="320.0" y="221.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">Amazon EFS（コールドデータの層は IA）</text>
+<rect x="332.0" y="200.0" width="67.9" height="30.0" fill="#6CB6FF" stroke="#232F3E" stroke-width="1"/>
+<text x="365.9" y="222.0" font-size="16" text-anchor="middle" fill="#000000" font-weight="normal">$737</text>
+<rect x="399.9" y="200.0" width="15.1" height="30.0" fill="#FFA94D" stroke="#232F3E" stroke-width="1"/>
+<rect x="414.9" y="200.0" width="31.5" height="30.0" fill="#7BD66B" stroke="#232F3E" stroke-width="1"/>
+<text x="454.4" y="222.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="bold">$1,243</text>
+<text x="320.0" y="262.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">FSx for ONTAP 第 1 世代（capacity</text>
+<text x="320.0" y="281.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">pool）</text>
+<rect x="332.0" y="250.0" width="70.7" height="30.0" fill="#6CB6FF" stroke="#232F3E" stroke-width="1"/>
+<text x="367.4" y="272.0" font-size="16" text-anchor="middle" fill="#000000" font-weight="normal">$768</text>
+<rect x="402.7" y="250.0" width="35.9" height="30.0" fill="#FFA94D" stroke="#232F3E" stroke-width="1"/>
+<rect x="438.6" y="250.0" width="17.8" height="30.0" fill="#7BD66B" stroke="#232F3E" stroke-width="1"/>
+<text x="464.4" y="272.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="bold">$1,351</text>
+<text x="320.0" y="316.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">FSx for ONTAP 第 1 世代（階層化ポ</text>
+<text x="320.0" y="335.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">リシー None、全量 SSD）</text>
+<rect x="332.0" y="304.0" width="353.5" height="30.0" fill="#6CB6FF" stroke="#232F3E" stroke-width="1"/>
+<text x="508.8" y="326.0" font-size="16" text-anchor="middle" fill="#000000" font-weight="normal">$3,840</text>
+<rect x="685.5" y="304.0" width="17.8" height="30.0" fill="#7BD66B" stroke="#232F3E" stroke-width="1"/>
+<text x="711.3" y="326.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="bold">$4,033</text>
+<text x="320.0" y="375.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">FSx for Windows（SSD、階層なし）</text>
+<rect x="332.0" y="354.0" width="260.2" height="30.0" fill="#6CB6FF" stroke="#232F3E" stroke-width="1"/>
+<text x="462.1" y="376.0" font-size="16" text-anchor="middle" fill="#000000" font-weight="normal">$2,826</text>
+<rect x="592.2" y="354.0" width="60.9" height="30.0" fill="#7BD66B" stroke="#232F3E" stroke-width="1"/>
+<text x="622.6" y="376.0" font-size="16" text-anchor="middle" fill="#000000" font-weight="normal">$662</text>
+<text x="661.1" y="376.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="bold">$3,489</text>
+<text x="320.0" y="416.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">FSx for Windows（HDD、全データが</text>
+<text x="320.0" y="435.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">HDD）</text>
+<rect x="332.0" y="404.0" width="28.3" height="30.0" fill="#6CB6FF" stroke="#232F3E" stroke-width="1"/>
+<rect x="360.3" y="404.0" width="60.9" height="30.0" fill="#7BD66B" stroke="#232F3E" stroke-width="1"/>
+<text x="390.7" y="426.0" font-size="16" text-anchor="middle" fill="#000000" font-weight="normal">$662</text>
+<text x="429.2" y="426.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="bold">$970</text>
+<text x="320.0" y="470.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">FSx for ONTAP 第 1 世代（階層化ポ</text>
+<text x="320.0" y="489.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">リシー All、全データを capacity</text>
+<text x="320.0" y="508.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">pool）</text>
+<rect x="332.0" y="467.5" width="28.3" height="30.0" fill="#6CB6FF" stroke="#232F3E" stroke-width="1"/>
+<rect x="360.3" y="467.5" width="44.8" height="30.0" fill="#FFA94D" stroke="#232F3E" stroke-width="1"/>
+<rect x="405.1" y="467.5" width="17.8" height="30.0" fill="#7BD66B" stroke="#232F3E" stroke-width="1"/>
+<text x="430.9" y="489.5" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="bold">$988</text>
+<text x="20.0" y="569.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">FSx for ONTAP と FSx for Windows のスループットは 128 MBps。FSx for Windows の SSD は、推奨の最</text>
+<text x="20.0" y="589.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">小（512 MBps）だと約 $5,476。 全データを安い層に置く構成どうしは、HDD の行と階層化ポリシー All の行。</text>
+<text x="20.0" y="609.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">All にリクエスト課金を足すと、測った大きさで約 $1,013（順次）〜 $1,386（8 KiB のランダム）。</text>
 </svg>

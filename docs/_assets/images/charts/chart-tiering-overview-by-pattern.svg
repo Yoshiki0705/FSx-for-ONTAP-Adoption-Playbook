@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="1054" viewBox="0 0 880 1054" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
-<title id="t">5 つのパターンの代表のテストで、FSx for ONTAP の階層化ポリシー None が最も高く、HDD が最も低かった</title>
-<desc id="d">5 つのテストの IOPS（対数軸）。80 ファイルは階層化ポリシー None が 46,416、FSx for Windows の SSD が約 3,100、階層化ポリシー All が 3,502、HDD が 159。1 ファイルのキューの深さ 8 は SSD が 12-26 の測定で 917、12-21 の測定で 3,117。</desc>
-<rect width="880" height="1054" fill="#FFFFFF"/>
-<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">5 つのパターンの代表のテストで、FSx for ONTAP の階層化ポリシー None が最も高く、</text>
-<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">HDD が最も低かった</text>
-<text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">IOPS（読み取りと書き込みの合計）。書き込みキャッシュの直後の行だけ 300 秒、ほかは 60 秒の測定を各 1 回</text>
-<text x="20.0" y="96.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">（対数軸）</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="1034" viewBox="0 0 880 1034" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<title id="t">5 つのテストの IOPS は、FSx for ONTAP の階層化ポリシー None が最も高く、FSx for Windows の HDD が最も低かった</title>
+<desc id="d">5 つのテストの IOPS（対数軸）。80 ファイルは階層化ポリシー None が 46,416、FSx for Windows の SSD が約 3,100、階層化ポリシー All が 3,502、HDD が 159。1 ファイルのキューの深さ 8 は SSD が 測定 Eで 917、測定 Cで 3,117。</desc>
+<rect width="880" height="1034" fill="#FFFFFF"/>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">5 つのテストの IOPS は、FSx for ONTAP の階層化ポリシー None が最も高く、FSx</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">for Windows の HDD が最も低かった</text>
+<text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">IOPS（読み取りと書き込みの合計。4 KiB の行だけは書き込みのみ）。書き込みキャッシュの直後の行だけ 300</text>
+<text x="20.0" y="96.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">秒、ほかは 60 秒の測定を各 1 回（対数軸）（対数軸）</text>
 <rect x="20.0" y="111.0" width="14.0" height="14.0" fill="#0972D3"/>
-<text x="42.0" y="124.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for Windows の SSD（12-26）</text>
-<rect x="340.0" y="111.0" width="14.0" height="14.0" fill="#C25400"/>
-<text x="362.0" y="124.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for Windows の SSD（12-21）</text>
+<text x="42.0" y="124.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for Windows の SSD（測定 E）</text>
+<rect x="344.2" y="111.0" width="14.0" height="14.0" fill="#C25400"/>
+<text x="366.2" y="124.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for Windows の SSD（測定 C）</text>
 <rect x="20.0" y="137.0" width="14.0" height="14.0" fill="#1D8102"/>
 <text x="42.0" y="150.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for ONTAP の階層化ポリシー None</text>
 <rect x="364.3" y="137.0" width="14.0" height="14.0" fill="#A0267B"/>
@@ -85,8 +85,7 @@
 <text x="672.3" y="884.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">16,275 IOPS</text>
 <rect x="332.0" y="894.0" width="125.4" height="22.0" fill="#5F6B7A"/>
 <text x="465.4" y="911.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">163 IOPS</text>
-<text x="20.0" y="974.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">構成: FSx for ONTAP は第 1 世代 Multi-AZ、SSD 1,024 GiB、階層化ポリシー None（12-26）または All</text>
-<text x="20.0" y="994.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">（12-25）。FSx for Windows は Multi-AZ で、SSD 1,024 GiB（12-26 と 12-21）または HDD 2,000</text>
-<text x="20.0" y="1014.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">GiB（12-25）。すべて 256 MBps。FSx for ONTAP の値は、512 MBps、300 秒の測定とは大きく違う（本文の</text>
-<text x="20.0" y="1034.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">表）。</text>
+<text x="20.0" y="974.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">構成: FSx for ONTAP は第 1 世代 Multi-AZ、SSD 1,024 GiB、階層化ポリシー None（測定 E）または All</text>
+<text x="20.0" y="994.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">（測定 D）。FSx for Windows は Multi-AZ で、SSD 1,024 GiB（測定 E と C）または HDD 2,000 GiB（測</text>
+<text x="20.0" y="1014.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">定 D）。すべて 256 MBps。FSx for ONTAP の値は、512 MBps、300 秒の測定とは大きく違う（本文の表）。</text>
 </svg>

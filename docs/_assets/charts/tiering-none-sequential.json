@@ -5,8 +5,8 @@
     "docs/ja/domains/performance/notes/tiering-none-and-windows-ssd-same-tests.md"
   ],
   "title": {
-    "ja": "順次の書き込みは、階層化ポリシー None が 482 と 494 MB/s で、SSD の 12-26 の測定（219 と 363）を上回った",
-    "en": "On sequential writes, tiering policy None gave 482 and 494 MB/s, above the 12-26 SSD run (219 and 363)"
+    "ja": "1 MiB の順次の書き込み（書き込みスルー）は、階層化ポリシー None が 482 MB/s で FSx for Windows の SSD（測定 E）の 219 MB/s を上回り、書き込みキャッシュありでは SSD（測定 C）が 644 MB/s で最も高かった",
+    "en": "On 1 MiB sequential writes (write-through), tiering policy None gave 482 MB/s, above 219 MB/s on FSx for Windows SSD (measurement E); with write-back, SSD (measurement C) gave the highest, 644 MB/s"
   },
   "unit": {
     "ja": "MB/s（1 MiB の順次 I/O、60 秒の測定を各 1 回）。「中断」と「I/O 0 件」は値なし",
@@ -14,39 +14,47 @@
   },
   "categories": [
     {
-      "ja": "順次の読み取り（sr1m）",
-      "en": "Sequential read (sr1m)"
+      "ja": "順次の読み取り",
+      "en": "Sequential read"
     },
     {
-      "ja": "順次の書き込み（sw1m）",
-      "en": "Sequential write (sw1m)"
+      "ja": "順次の書き込み",
+      "en": "Sequential write"
     },
     {
-      "ja": "書き込みキャッシュありの順次の書き込み（sw1m-cached）",
-      "en": "Write-back sequential write (sw1m-cached)"
+      "ja": "書き込みキャッシュありの順次の書き込み",
+      "en": "Write-back sequential write"
     }
   ],
   "series": [
     {
       "name": {
-        "ja": "FSx for Windows の SSD（12-26）",
-        "en": "FSx for Windows SSD (12-26)"
+        "ja": "FSx for Windows の SSD（測定 E）",
+        "en": "FSx for Windows SSD (measurement E)"
       },
       "values": [
         null,
         219,
         363
       ],
-      "text": [
-        "中断",
-        "219 MB/s",
-        "363 MB/s"
-      ]
+      "text": {
+        "ja": [
+          "中断",
+          "219 MB/s",
+          "363 MB/s"
+        ],
+        "en": [
+          "Interrupted",
+          "219 MB/s",
+          "363 MB/s"
+        ]
+      },
+      "check": false
     },
     {
       "name": {
-        "ja": "FSx for Windows の SSD（12-21）",
-        "en": "FSx for Windows SSD (12-21)"
+        "ja": "FSx for Windows の SSD（測定 C）",
+        "en": "FSx for Windows SSD (measurement C)"
       },
       "values": [
         9,
@@ -101,19 +109,27 @@
         null,
         117
       ],
-      "text": [
-        "6 MB/s",
-        "I/O 0 件",
-        "117 MB/s"
-      ]
+      "text": {
+        "ja": [
+          "6 MB/s",
+          "I/O 0 件",
+          "117 MB/s"
+        ],
+        "en": [
+          "6 MB/s",
+          "0 I/Os",
+          "117 MB/s"
+        ]
+      },
+      "check": false
     }
   ],
   "caption": {
-    "ja": "構成: FSx for ONTAP は第 1 世代 Multi-AZ、SSD 1,024 GiB で、階層化ポリシーは None（SSD のみ）または All（キャパシティプール）。FSx for Windows は Multi-AZ で、SSD 1,024 GiB または HDD 2,000 GiB。すべて 256 MBps、各テスト 60 秒（準備運転 15 秒）を各 1 回。FSx for Windows の SSD は 12-26 と 12-21、階層化ポリシー None は 12-26、階層化ポリシー All と HDD は 12-25 の測定。",
-    "en": "Setup: FSx for ONTAP is first generation Multi-AZ with SSD 1,024 GiB and tiering policy None (SSD only) or All (capacity pool). FSx for Windows is Multi-AZ with SSD 1,024 GiB or HDD 2,000 GiB. All 256 MBps, each test 60 seconds (15-second warm-up), once. FSx for Windows SSD was measured on 12-26 and 12-21, tiering policy None on 12-26, tiering policy All and HDD on 12-25."
+    "ja": "構成: FSx for ONTAP は第 1 世代 Multi-AZ、SSD 1,024 GiB で、階層化ポリシーは None（SSD のみ）または All（キャパシティプール）。FSx for Windows は Multi-AZ で、SSD 1,024 GiB または HDD 2,000 GiB。すべて 256 MBps、各テスト 60 秒（準備運転 15 秒）を各 1 回。FSx for Windows の SSD は測定 E と C、階層化ポリシー None は測定 E、階層化ポリシー All と HDD は測定 D。",
+    "en": "Setup: FSx for ONTAP is first generation Multi-AZ with SSD 1,024 GiB and tiering policy None (SSD only) or All (capacity pool). FSx for Windows is Multi-AZ with SSD 1,024 GiB or HDD 2,000 GiB. All 256 MBps, each test 60 seconds (15-second warm-up), once. FSx for Windows SSD is measurements E and C, tiering policy None is measurement E, tiering policy All and HDD are measurement D."
   },
   "alt": {
-    "ja": "1 MiB の順次 I/O の MB/s。階層化ポリシー None は 248、482、494。FSx for Windows の SSD は 12-26 の測定で、読み取りが中断、書き込みが 219、書き込みキャッシュありが 363。",
-    "en": "MB/s of 1 MiB sequential I/O. Tiering policy None gives 248, 482 and 494. FSx for Windows SSD in the 12-26 run was interrupted on the read, then 219 for the write and 363 for the write-back write."
+    "ja": "1 MiB の順次 I/O の MB/s。階層化ポリシー None は 248、482、494。FSx for Windows の SSD は 測定 Eで、読み取りが中断、書き込みが 219、書き込みキャッシュありが 363。",
+    "en": "MB/s of 1 MiB sequential I/O. Tiering policy None gives 248, 482 and 494. FSx for Windows SSD in measurement E was interrupted on the read, then 219 for the write and 363 for the write-back write."
   }
 }

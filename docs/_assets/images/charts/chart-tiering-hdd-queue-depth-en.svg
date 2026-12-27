@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="528" viewBox="0 0 880 528" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
-<title id="t">With deeper queues, tiering policy All scales, HDD does not, and SSD stops at its IOPS limit</title>
+<title id="t">With deeper queues, IOPS rises on tiering policy All, stays flat on HDD, and stops at its IOPS limit on SSD</title>
 <desc id="d">IOPS at queue depths 1, 8 and 32. SSD stays near 3,100, tiering policy All grows from 73 to 1,695 to 7,893, and HDD stays near 165.</desc>
 <rect width="880" height="528" fill="#FFFFFF"/>
-<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">With deeper queues, tiering policy All scales, HDD does not, and SSD</text>
-<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">stops at its IOPS limit</text>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">With deeper queues, IOPS rises on tiering policy All, stays flat on</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">HDD, and stops at its IOPS limit on SSD</text>
 <text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">8 KiB random IOPS (reads plus writes, one 60-second run each)</text>
 <rect x="20.0" y="91.0" width="14.0" height="14.0" fill="#0972D3"/>
 <text x="42.0" y="104.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for Windows SSD</text>
@@ -45,6 +45,6 @@
 <text x="202.0" y="385.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">167 IOPS</text>
 <text x="20.0" y="448.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">Setup: FSx for ONTAP uses tiering policy All (SSD 1,024 GiB, data in the capacity pool);</text>
 <text x="20.0" y="468.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">FSx for Windows uses HDD 2,000 GiB and SSD 1,024 GiB. All Multi-AZ, 256 MBps, each 60</text>
-<text x="20.0" y="488.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">seconds (15-second warm-up), once. Tiering policy All and HDD were measured on</text>
-<text x="20.0" y="508.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">2026-12-25, SSD on 12-21.</text>
+<text x="20.0" y="488.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">seconds (15-second warm-up), once. Tiering policy All and HDD are measurement D, SSD is</text>
+<text x="20.0" y="508.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">measurement C.</text>
 </svg>

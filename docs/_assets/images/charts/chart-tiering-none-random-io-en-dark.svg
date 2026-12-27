@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="908" viewBox="0 0 880 908" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
-<title id="t">On all four random I/O tests, tiering policy None exceeded the 12-26 FSx for Windows SSD run</title>
-<desc id="d">IOPS of four random I/O tests on a log axis. Tiering policy None gives 16,394, 3,491, 34,185 and 20,636. FSx for Windows SSD in the 12-26 run gives 3,112, 2,157, 963 and 9.</desc>
+<title id="t">On all four random I/O tests, IOPS on tiering policy None exceeded FSx for Windows SSD (measurement E)</title>
+<desc id="d">IOPS of four random I/O tests on a log axis. Tiering policy None gives 16,394, 3,491, 34,185 and 20,636. FSx for Windows SSD in measurement E gives 3,112, 2,157, 963 and 9.</desc>
 <rect width="880" height="908" fill="#232F3E"/>
-<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">On all four random I/O tests, tiering policy None exceeded the 12-26</text>
-<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">FSx for Windows SSD run</text>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">On all four random I/O tests, IOPS on tiering policy None exceeded FSx</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">for Windows SSD (measurement E)</text>
 <text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">IOPS (reads plus writes, one 60-second run each) (log scale)</text>
 <rect x="20.0" y="91.0" width="14.0" height="14.0" fill="#6CB6FF"/>
-<text x="42.0" y="104.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows SSD (12-26)</text>
-<rect x="310.6" y="91.0" width="14.0" height="14.0" fill="#FFA94D"/>
-<text x="332.6" y="104.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows SSD (12-21)</text>
+<text x="42.0" y="104.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows SSD (measurement E)</text>
+<rect x="384.8" y="91.0" width="14.0" height="14.0" fill="#FFA94D"/>
+<text x="406.8" y="104.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows SSD (measurement C)</text>
 <rect x="20.0" y="117.0" width="14.0" height="14.0" fill="#7BD66B"/>
 <text x="42.0" y="130.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for ONTAP tiering policy None</text>
 <rect x="366.2" y="117.0" width="14.0" height="14.0" fill="#F28CC4"/>
@@ -48,7 +48,7 @@
 <text x="615.8" y="399.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,491 IOPS</text>
 <rect x="272.0" y="409.0" width="123.3" height="22.0" fill="#F28CC4"/>
 <text x="403.3" y="426.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">20 IOPS</text>
-<text x="280.0" y="453.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">中断</text>
+<text x="280.0" y="453.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">Interrupted</text>
 <text x="260.0" y="545.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">8 KiB 70% reads (mix70)</text>
 <rect x="272.0" y="474.0" width="282.8" height="22.0" fill="#6CB6FF"/>
 <text x="562.8" y="491.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">963 IOPS</text>
@@ -58,7 +58,7 @@
 <text x="709.7" y="545.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">34,185 IOPS</text>
 <rect x="272.0" y="555.0" width="325.8" height="22.0" fill="#F28CC4"/>
 <text x="605.8" y="572.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">2,735 IOPS</text>
-<text x="280.0" y="599.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">中断</text>
+<text x="280.0" y="599.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">Interrupted</text>
 <text x="260.0" y="691.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">8 KiB 30% reads (mix30)</text>
 <rect x="272.0" y="620.0" width="90.4" height="22.0" fill="#6CB6FF"/>
 <text x="370.4" y="637.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">9 IOPS</text>
@@ -68,10 +68,10 @@
 <text x="689.0" y="691.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">20,636 IOPS</text>
 <rect x="272.0" y="701.0" width="340.6" height="22.0" fill="#F28CC4"/>
 <text x="620.6" y="718.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,922 IOPS</text>
-<text x="280.0" y="745.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">中断</text>
+<text x="280.0" y="745.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">Interrupted</text>
 <text x="20.0" y="808.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">Setup: FSx for ONTAP is first generation Multi-AZ with SSD 1,024 GiB and tiering policy</text>
 <text x="20.0" y="828.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">None (SSD only) or All (capacity pool). FSx for Windows is Multi-AZ with SSD 1,024 GiB or</text>
 <text x="20.0" y="848.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">HDD 2,000 GiB. All 256 MBps, each test 60 seconds (15-second warm-up), once. FSx for</text>
-<text x="20.0" y="868.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">Windows SSD was measured on 12-26 and 12-21, tiering policy None on 12-26, tiering policy</text>
-<text x="20.0" y="888.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">All and HDD on 12-25.</text>
+<text x="20.0" y="868.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">Windows SSD is measurements E and C, tiering policy None is measurement E, tiering policy</text>
+<text x="20.0" y="888.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">All and HDD are measurement D.</text>
 </svg>

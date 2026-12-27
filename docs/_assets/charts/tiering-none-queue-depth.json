@@ -5,32 +5,32 @@
     "docs/ja/domains/performance/notes/tiering-none-and-windows-ssd-same-tests.md"
   ],
   "title": {
-    "ja": "キュー深度を上げると、階層化ポリシー None は 3,170 から 4,154 へ伸び、SSD の 12-26 の測定は約 920 で止まった",
-    "en": "With deeper queues, tiering policy None rises from 3,170 to 4,154, and the 12-26 SSD run stayed near 920"
+    "ja": "キューの深さを 1 から 32 に上げたときの 1 ファイルの IOPS は、FSx for ONTAP の階層化ポリシー None が 3,170 から 4,154 で、FSx for Windows の SSD は測定 E で約 920、測定 C で約 3,100 のまま変わらなかった",
+    "en": "IOPS on one file as queue depth rises from 1 to 32: 3,170 to 4,154 on FSx for ONTAP tiering policy None, and flat on FSx for Windows SSD at about 920 (measurement E) and about 3,100 (measurement C)"
   },
   "unit": {
-    "ja": "8 KiB ランダムの IOPS（読み取りと書き込みの合計、60 秒の測定を各 1 回）",
-    "en": "8 KiB random IOPS (reads plus writes, one 60-second run each)"
+    "ja": "8 KiB ランダム（読み取り 70%、書き込みスルー、20 GiB の 1 ファイル、4 スレッド）の IOPS。60 秒の測定を各 1 回",
+    "en": "IOPS for 8 KiB random I/O (70% reads, write-through, one 20 GiB file, 4 threads). One 60-second run each"
   },
   "categories": [
     {
-      "ja": "キュー深度 1",
+      "ja": "キューの深さ 1",
       "en": "Queue depth 1"
     },
     {
-      "ja": "キュー深度 8",
+      "ja": "キューの深さ 8",
       "en": "Queue depth 8"
     },
     {
-      "ja": "キュー深度 32",
+      "ja": "キューの深さ 32",
       "en": "Queue depth 32"
     }
   ],
   "series": [
     {
       "name": {
-        "ja": "FSx for Windows の SSD（12-26）",
-        "en": "FSx for Windows SSD (12-26)"
+        "ja": "FSx for Windows の SSD（測定 E）",
+        "en": "FSx for Windows SSD (measurement E)"
       },
       "values": [
         930,
@@ -45,8 +45,8 @@
     },
     {
       "name": {
-        "ja": "FSx for Windows の SSD（12-21）",
-        "en": "FSx for Windows SSD (12-21)"
+        "ja": "FSx for Windows の SSD（測定 C）",
+        "en": "FSx for Windows SSD (measurement C)"
       },
       "values": [
         3147,
@@ -109,11 +109,11 @@
     }
   ],
   "caption": {
-    "ja": "構成: FSx for ONTAP は第 1 世代 Multi-AZ、SSD 1,024 GiB で、階層化ポリシーは None（SSD のみ）または All（キャパシティプール）。FSx for Windows は Multi-AZ で、SSD 1,024 GiB または HDD 2,000 GiB。すべて 256 MBps、各テスト 60 秒（準備運転 15 秒）を各 1 回。FSx for Windows の SSD は 12-26 と 12-21、階層化ポリシー None は 12-26、階層化ポリシー All と HDD は 12-25 の測定。",
-    "en": "Setup: FSx for ONTAP is first generation Multi-AZ with SSD 1,024 GiB and tiering policy None (SSD only) or All (capacity pool). FSx for Windows is Multi-AZ with SSD 1,024 GiB or HDD 2,000 GiB. All 256 MBps, each test 60 seconds (15-second warm-up), once. FSx for Windows SSD was measured on 12-26 and 12-21, tiering policy None on 12-26, tiering policy All and HDD on 12-25."
+    "ja": "構成: FSx for ONTAP は第 1 世代 Multi-AZ、SSD 1,024 GiB で、階層化ポリシーは None（SSD のみ）または All（キャパシティプール）。FSx for Windows は Multi-AZ で、SSD 1,024 GiB または HDD 2,000 GiB。すべて 256 MBps、各テスト 60 秒（準備運転 15 秒）を各 1 回。FSx for Windows の SSD は測定 E と C、階層化ポリシー None は測定 E、階層化ポリシー All と HDD は測定 D。",
+    "en": "Setup: FSx for ONTAP is first generation Multi-AZ with SSD 1,024 GiB and tiering policy None (SSD only) or All (capacity pool). FSx for Windows is Multi-AZ with SSD 1,024 GiB or HDD 2,000 GiB. All 256 MBps, each test 60 seconds (15-second warm-up), once. FSx for Windows SSD is measurements E and C, tiering policy None is measurement E, tiering policy All and HDD are measurement D."
   },
   "alt": {
-    "ja": "キュー深度 1、8、32 の IOPS。FSx for Windows の SSD は 12-26 の測定で約 920 で一定、12-21 の測定で約 3,100 で一定。階層化ポリシー None は 3,170、3,793、4,154。階層化ポリシー All は 73、1,695、7,893。HDD は約 165 で一定。",
-    "en": "IOPS at queue depths 1, 8 and 32. FSx for Windows SSD stays near 920 in the 12-26 run and near 3,100 in the 12-21 run. Tiering policy None gives 3,170, 3,793 and 4,154. Tiering policy All gives 73, 1,695 and 7,893. HDD stays near 165."
+    "ja": "キューの深さ 1、8、32 の IOPS。FSx for Windows の SSD は 測定 Eで約 920 で一定、測定 Cで約 3,100 で一定。階層化ポリシー None は 3,170、3,793、4,154。階層化ポリシー All は 73、1,695、7,893。HDD は約 165 で一定。",
+    "en": "IOPS at queue depths 1, 8 and 32. FSx for Windows SSD stays near 920 in measurement E and near 3,100 in measurement C. Tiering policy None gives 3,170, 3,793 and 4,154. Tiering policy All gives 73, 1,695 and 7,893. HDD stays near 165."
   }
 }
