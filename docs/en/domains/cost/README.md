@@ -38,6 +38,7 @@ the table of contents; this is the entry point.
 | 13 | How FSx for ONTAP tiering policies All and Auto and the cloud retrieval policy change reads of cold data | [FSx for ONTAP tiering and retrieval policy measurements](../../../ja/domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md) (日本語) |
 | 14 | What changes when one FSx for ONTAP file system uses a different tiering policy per volume (design sketch) | [FSx for ONTAP can set a tiering policy per volume in one file system, a placement FSx for Windows lacks (design sketch, untested combination)](../../../ja/domains/cost/notes/fsx-ontap-per-volume-tiering-hybrid-design.md) (日本語) |
 | 15 | Why the console reports storage efficiency as Disabled, and what turns on post-process compression | [Storage efficiency defaults and what the console's Enabled and Disabled mean](../../../ja/domains/cost/notes/storage-efficiency-defaults-and-console-status.md) (日本語) |
+| 16 | What ONTAP `df`, `volume show-footprint` and logical space reporting each count | [What ONTAP df, volume show-footprint and logical space reporting count](../../../ja/domains/cost/notes/capacity-commands-df-footprint-and-logical-reporting.md) (日本語) |
 
 ---
 

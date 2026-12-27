@@ -289,4 +289,5 @@ ssh <svm-management-endpoint> storage aggregate show -fields size,usedsize
 
 ## Read next
 
-[パスはフェイルオーバーの仕組みそのものか？](paths-are-the-failover-mechanism.md)
+- [パスはフェイルオーバーの仕組みそのものか？](paths-are-the-failover-mechanism.md)
+- [ONTAP の容量は df が空きを、volume show-footprint が階層ごとの使用量を数え、論理容量の表示が used と空きの基準を変える](../../cost/notes/capacity-commands-df-footprint-and-logical-reporting.md)
