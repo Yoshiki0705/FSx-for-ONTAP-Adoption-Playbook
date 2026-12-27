@@ -40,6 +40,7 @@ below is a table of contents; this is the entry point.
 | 8 | Can the iPhone Files app open a DFS namespace folder | [The iPhone Files app cannot follow DFS folders](notes/ios-files-app-and-dfs-namespaces.md) |
 | 9 | How do you stop using a DFS namespace and reach an SVM share through an alias path | [Moving from a DFS namespace to direct share paths on FSx for ONTAP](notes/leaving-dfs-for-direct-share-paths.md) |
 | 10 | Which ONTAP-side settings to read when SMB performance from a Mac or Windows endpoint is low | [When SMB performance is low, read Large MTU, Multichannel and credits on the ONTAP side, and check signing and change notification on macOS](../../../ja/domains/performance/notes/smb-server-options-for-throughput-and-mac-clients.md) (日本語) |
+| 12 | What NFS and SMB clients see during a failover | [During a failover, NetApp's 2023 deck says NFS I/O stalls and SMB drops the connection, while AWS says both are transparent](../../../ja/domains/client-access/notes/failover-looks-different-to-nfs-and-smb-clients.md) (日本語) |
 
 Notes are written in Japanese, marked (日本語) above, unless an English version is linked. The English tree carries the module hubs.
 

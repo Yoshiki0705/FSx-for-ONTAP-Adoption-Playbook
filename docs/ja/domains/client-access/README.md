@@ -39,6 +39,7 @@
 | 10 | DFS-R で FSx for ONTAP や FSx for Windows の共有を複製できるか | [DFS-R のレプリケーショングループには FSx for ONTAP の SVM も FSx for Windows の Multi-AZ も追加できなかった](notes/dfs-replication-cannot-include-fsx-file-systems.md) |
 | 11 | FSLogix のコンテナーを継続的可用性（CA）の共有に置くと、切断と切り替えでプロファイルはどうなるか | [CA の共有に置いた FSLogix のコンテナーは 30 秒の切断と切り替えで I/O エラーにならなかった](notes/fslogix-containers-on-continuously-available-shares.md) |
 | 12 | Mac や Windows の端末から見た SMB の性能が出ないとき、ONTAP 側のどの設定を読むか | [SMB の性能が出ないときは、ONTAP 側で Large MTU、Multichannel、クレジットの 3 つを読み、macOS では署名と変更通知も疑う](../performance/notes/smb-server-options-for-throughput-and-mac-clients.md) |
+| 13 | フェイルオーバーのとき、NFS と SMB のクライアントに何が見えるか | [フェイルオーバーで NFS は I/O が止まり、SMB は接続が切れると NetApp の 2023 年の資料は書く。AWS の文書は両方とも透過的と書く](notes/failover-looks-different-to-nfs-and-smb-clients.md) |
 
 ---
 
