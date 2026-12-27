@@ -680,6 +680,7 @@ version needs to know what changed. **Record demotions of an `evidence` tier her
 
 ### Added
 
+- **A note on storage efficiency defaults and the console's Enabled and Disabled (Japanese only).** Per AWS documentation, the console reports Enabled only when the ONTAP volume settings match four settings. On one Tokyo test file system, an Enabled volume had post-process compression off, and the AWS ONTAP CLI procedure sets it on. Volumes changed through ONTAP or moved from on premises report Disabled. The note gives restore steps.
 - **A new migration note (Japanese only) explains why a large migration into tiering policy `All` stalls.** New data is written to the SSD tier first and tiered in the background. When data arrives faster than it is tiered, the SSD tier fills. AWS documents 80% SSD use as the ceiling, 90% as the point where cold reads stop returning to SSD, and 98% as the point where tiering stops and writes fail. A 2023 NetApp document gives four responses.
 - **A note records one observation on a tiering policy `All` volume and how to tell where reads come from (Japanese only).** On 2026-12-26 (Tokyo, first-generation Single-AZ, 128 MBps, ONTAP 9.19.1P4D3), `CapacityPoolReadOperations` stayed at 0 over more than 7 hours of reads. The reads came from SSD blocks or the file server's memory cache, and the note could not tell which. It gives two ways to check: the CloudWatch metric, and `statistics show-periodic` at advanced privilege.
 
