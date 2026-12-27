@@ -188,6 +188,7 @@ AWS の文書は、取得ポリシーの 4 つの値（`default`、`on-read`、`
 - [ファイルストレージの階層化とコスト](../../../reference/comparison/file-storage-tiering-and-cost.md): Amazon EFS、FSx for ONTAP、FSx for Windows の比較
 - [Amazon EFS の階層移行と読み書きの測定](efs-tiering-transition-and-read-behavior-measured.md): 同じ検証の Amazon EFS 側
 - [課金は「確保した量」と「使った量」に分かれる](provisioned-versus-consumed.md)
+- [階層化したあとも SSD に残ったブロックが読まれる](../../performance/notes/tiering-local-cache-hides-capacity-pool-reads.md): コールドデータの読みを測るときは、`CapacityPoolReadOperations` が 0 でないことを確かめる
 - [知見の分類ポリシー](../../../evidence-policy.md)
 
 ---
