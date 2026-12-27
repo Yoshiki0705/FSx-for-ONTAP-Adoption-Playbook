@@ -642,8 +642,8 @@ LABELS: dict[str, dict[str, str]] = {
     },
     "vdi_loadgen": {"ja": "Amazon EC2<br>（DiskSpd）", "en": "Amazon EC2<br>(DiskSpd)"},
     "vdi_storage_frame": {
-        "ja": "Multi-AZ、SSD 1,024 GiB、512 MBps（両方同じ）",
-        "en": "Multi-AZ, SSD 1,024 GiB, 512 MBps (both the same)",
+        "ja": "Multi-AZ、SSD 1,024 GiB（256 または 512 MBps）",
+        "en": "Multi-AZ, SSD 1,024 GiB (256 or 512 MBps)",
     },
     "vdi_fsx_ontap": {
         "ja": "Amazon FSx for<br>NetApp ONTAP",
@@ -738,6 +738,47 @@ LABELS: dict[str, dict[str, str]] = {
             "<b>Auto</b><br>Moves cold data<br>past the cooling<br>period once SSD<br>use exceeds 50%<br><br>"
             "<b>All</b><br>Moves written data<br>to the capacity pool<br><br>"
             "<b>FSx for Windows</b><br>Cannot split tiers<br>by folder"
+        ),
+    },
+    # --- Leaving a DFS namespace for an alias path (ios-dfs-exit) ---
+    "ios_client": {"ja": "iPhone<br>（ファイル App）", "en": "iPhone<br>(Files app)"},
+    "ios_dfs_ec2": {
+        "ja": "Amazon EC2<br>（DFS 名前空間サーバー）",
+        "en": "Amazon EC2<br>(DFS namespace server)",
+    },
+    "ios_fsx_before": {
+        "ja": "Amazon FSx for<br>NetApp ONTAP<br>（SVM）",
+        "en": "Amazon FSx for<br>NetApp ONTAP<br>(SVM)",
+    },
+    "ios_fsx_after": {
+        "ja": "Amazon FSx for<br>NetApp ONTAP<br>（SVM、別名つき）",
+        "en": "Amazon FSx for<br>NetApp ONTAP<br>(SVM with alias)",
+    },
+    "ios_frame_before": {
+        "ja": "変更前: DFS のパスで接続（iPhone は共有の中のフォルダーが開けない）",
+        "en": "Before: connect by DFS path (iPhone cannot open the folder)",
+    },
+    "ios_frame_after": {
+        "ja": "変更後: SVM の別名のパスで接続（DFS は削除）",
+        "en": "After: connect by SVM alias path (DFS removed)",
+    },
+    "ios_edge_dfs": {"ja": "SMB（DFS のパス）", "en": "SMB (DFS path)"},
+    "ios_edge_refer": {"ja": "参照先の共有", "en": "Target share"},
+    "ios_edge_alias": {"ja": "SMB（別名のパス）", "en": "SMB (alias path)"},
+    "ios_notes": {
+        "ja": (
+            "<b>手順</b><br><br>"
+            "1. 現状の確認<br>2. SVM に別名を作る<br>　（NetBIOS 別名、CNAME、SPN）<br>"
+            "3. グループポリシーの<br>　接続先を別名へ<br>4. 別名の使用を確認<br>"
+            "5. DFS のフォルダーを削除<br>6. DFS のルートを削除<br><br>"
+            "<b>確認した端末</b><br>Windows 1 台<br>iPhone 1 台<br>（AWS Client VPN<br>で VPC に接続）"
+        ),
+        "en": (
+            "<b>Steps</b><br><br>"
+            "1. Inventory the current state<br>2. Create an SVM alias<br>&nbsp;&nbsp;(NetBIOS alias, CNAME, SPN)<br>"
+            "3. Point Group Policy<br>&nbsp;&nbsp;at the alias<br>4. Confirm the alias is used<br>"
+            "5. Delete the DFS folder<br>6. Delete the DFS root<br><br>"
+            "<b>Devices checked</b><br>One Windows PC<br>One iPhone<br>(joined to the VPC<br>by AWS Client VPN)"
         ),
     },
     # --- EMS notification paths (ems-notification-paths, ems-notification-unreachable) ---
@@ -4555,6 +4596,75 @@ def _fsx_tiering_per_volume() -> Diagram:
     )
 
 
+def _ios_dfs_exit() -> Diagram:
+    """Before and after of leaving a DFS namespace for an SVM alias path.
+    Top frame: the iPhone opens a DFS path, the namespace server answers with the target share, and
+    the Files app shows "Content Unavailable". Bottom frame: the iPhone connects to the SVM by its
+    alias and the folder opens. The six steps and the devices checked are in the notes column.
+    """
+    return Diagram(
+        name="ios-dfs-exit",
+        diagram_id="ios-dfs-exit",
+        width=1010,
+        height=680,
+        groups=(
+            Group("aws_cloud", "aws_cloud", 30, 30, 720, 620),
+            Group(
+                "region",
+                "region_apne1",
+                50,
+                75,
+                680,
+                555,
+                gr_icon="group_region",
+                kind="region",
+                dashed=True,
+            ),
+        ),
+        frames=(
+            Frame("before", "ios_frame_before", 70, 130, 640, 220),
+            Frame("after", "ios_frame_after", 70, 380, 640, 240),
+        ),
+        notes=(Note("notes", "ios_notes", 770, 30, 220, 620),),
+        nodes=(
+            Node("client_b", "client", "ios_client", 125, 190),
+            Node("dfs", "ec2", "ios_dfs_ec2", 330, 175),
+            Node("fsx_b", "fsx_ontap", "ios_fsx_before", 560, 175),
+            Node("client_a", "client", "ios_client", 125, 460),
+            Node("fsx_a", "fsx_ontap", "ios_fsx_after", 560, 445),
+        ),
+        edges=(
+            Edge(
+                "e_dfs",
+                "client_b",
+                "dfs",
+                "ios_edge_dfs",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -22),
+            ),
+            Edge(
+                "e_refer",
+                "dfs",
+                "fsx_b",
+                "ios_edge_refer",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -22),
+            ),
+            Edge(
+                "e_alias",
+                "client_a",
+                "fsx_a",
+                "ios_edge_alias",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -22),
+            ),
+        ),
+    )
+
+
 def _ems_notification_paths() -> Diagram:
     """Where an EMS notification (mail, syslog, webhook) can travel from FSx for ONTAP.
 
@@ -5862,6 +5972,7 @@ DIAGRAMS = (
     _ebs_adaptive_volumes_trim_check(),
     _vdi_fslogix_file_servers(),
     _fsx_tiering_per_volume(),
+    _ios_dfs_exit(),
     _ems_notification_paths(),
     _ems_notification_unreachable(),
     _cc_overview(),

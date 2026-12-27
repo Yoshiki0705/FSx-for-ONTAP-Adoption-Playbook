@@ -1,67 +1,69 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="762" viewBox="0 0 880 762" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
-<title id="t">With deeper queues, tiering policy None rises from 3,170 to 4,154, and the 12-26 SSD run stayed near 920</title>
-<desc id="d">IOPS at queue depths 1, 8 and 32. FSx for Windows SSD stays near 920 in the 12-26 run and near 3,100 in the 12-21 run. Tiering policy None gives 3,170, 3,793 and 4,154. Tiering policy All gives 73, 1,695 and 7,893. HDD stays near 165.</desc>
-<rect width="880" height="762" fill="#232F3E"/>
-<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">With deeper queues, tiering policy None rises from 3,170 to 4,154, and</text>
-<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">the 12-26 SSD run stayed near 920</text>
-<text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">8 KiB random IOPS (reads plus writes, one 60-second run each)</text>
-<rect x="20.0" y="91.0" width="14.0" height="14.0" fill="#6CB6FF"/>
-<text x="42.0" y="104.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows SSD (12-26)</text>
-<rect x="310.6" y="91.0" width="14.0" height="14.0" fill="#FFA94D"/>
-<text x="332.6" y="104.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows SSD (12-21)</text>
-<rect x="20.0" y="117.0" width="14.0" height="14.0" fill="#7BD66B"/>
-<text x="42.0" y="130.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for ONTAP tiering policy None</text>
-<rect x="366.2" y="117.0" width="14.0" height="14.0" fill="#F28CC4"/>
-<text x="388.2" y="130.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for ONTAP tiering policy All</text>
-<rect x="20.0" y="143.0" width="14.0" height="14.0" fill="#B4BEC9"/>
-<text x="42.0" y="156.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows HDD</text>
-<line x1="182.0" y1="176.0" x2="182.0" y2="614.0" stroke="#3F4B5C" stroke-width="1"/>
-<text x="182.0" y="634.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">0</text>
-<line x1="325.3" y1="176.0" x2="325.3" y2="614.0" stroke="#3F4B5C" stroke-width="1"/>
-<text x="325.3" y="634.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">2,000</text>
-<line x1="468.6" y1="176.0" x2="468.6" y2="614.0" stroke="#3F4B5C" stroke-width="1"/>
-<text x="468.6" y="634.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">4,000</text>
-<line x1="611.9" y1="176.0" x2="611.9" y2="614.0" stroke="#3F4B5C" stroke-width="1"/>
-<text x="611.9" y="634.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">6,000</text>
-<line x1="755.2" y1="176.0" x2="755.2" y2="614.0" stroke="#3F4B5C" stroke-width="1"/>
-<text x="755.2" y="634.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">8,000</text>
-<line x1="182.0" y1="176.0" x2="182.0" y2="614.0" stroke="#8B97A6" stroke-width="1.5"/>
-<text x="170.0" y="253.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">Queue depth 1</text>
-<rect x="182.0" y="182.0" width="66.6" height="22.0" fill="#6CB6FF"/>
-<text x="256.6" y="199.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">930 IOPS</text>
-<rect x="182.0" y="209.0" width="225.5" height="22.0" fill="#FFA94D"/>
-<text x="415.5" y="226.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,147 IOPS</text>
-<rect x="182.0" y="236.0" width="227.1" height="22.0" fill="#7BD66B"/>
-<text x="417.1" y="253.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,170 IOPS</text>
-<rect x="182.0" y="263.0" width="5.2" height="22.0" fill="#F28CC4"/>
-<text x="195.2" y="280.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">73 IOPS</text>
-<rect x="182.0" y="290.0" width="11.6" height="22.0" fill="#B4BEC9"/>
-<text x="201.6" y="307.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">162 IOPS</text>
-<text x="170.0" y="399.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">Queue depth 8</text>
-<rect x="182.0" y="328.0" width="65.7" height="22.0" fill="#6CB6FF"/>
-<text x="255.7" y="345.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">917 IOPS</text>
-<rect x="182.0" y="355.0" width="223.3" height="22.0" fill="#FFA94D"/>
-<text x="413.3" y="372.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,117 IOPS</text>
-<rect x="182.0" y="382.0" width="271.8" height="22.0" fill="#7BD66B"/>
-<text x="461.8" y="399.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,793 IOPS</text>
-<rect x="182.0" y="409.0" width="121.4" height="22.0" fill="#F28CC4"/>
-<text x="311.4" y="426.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">1,695 IOPS</text>
-<rect x="182.0" y="436.0" width="11.8" height="22.0" fill="#B4BEC9"/>
-<text x="201.8" y="453.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">165 IOPS</text>
-<text x="170.0" y="545.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">Queue depth 32</text>
-<rect x="182.0" y="474.0" width="65.8" height="22.0" fill="#6CB6FF"/>
-<text x="255.8" y="491.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">919 IOPS</text>
-<rect x="182.0" y="501.0" width="223.3" height="22.0" fill="#FFA94D"/>
-<text x="413.3" y="518.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,116 IOPS</text>
-<rect x="182.0" y="528.0" width="297.6" height="22.0" fill="#7BD66B"/>
-<text x="487.6" y="545.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">4,154 IOPS</text>
-<rect x="182.0" y="555.0" width="565.5" height="22.0" fill="#F28CC4"/>
-<text x="755.5" y="572.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">7,893 IOPS</text>
-<rect x="182.0" y="582.0" width="12.0" height="22.0" fill="#B4BEC9"/>
-<text x="202.0" y="599.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">167 IOPS</text>
-<text x="20.0" y="662.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">Setup: FSx for ONTAP is first generation Multi-AZ with SSD 1,024 GiB and tiering policy</text>
-<text x="20.0" y="682.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">None (SSD only) or All (capacity pool). FSx for Windows is Multi-AZ with SSD 1,024 GiB or</text>
-<text x="20.0" y="702.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">HDD 2,000 GiB. All 256 MBps, each test 60 seconds (15-second warm-up), once. FSx for</text>
-<text x="20.0" y="722.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">Windows SSD was measured on 12-26 and 12-21, tiering policy None on 12-26, tiering policy</text>
-<text x="20.0" y="742.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">All and HDD on 12-25.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="806" viewBox="0 0 880 806" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<title id="t">IOPS on one file as queue depth rises from 1 to 32: 3,170 to 4,154 on FSx for ONTAP tiering policy None, and flat on FSx for Windows SSD at about 920 (measurement E) and about 3,100 (measurement C)</title>
+<desc id="d">IOPS at queue depths 1, 8 and 32. FSx for Windows SSD stays near 920 in measurement E and near 3,100 in measurement C. Tiering policy None gives 3,170, 3,793 and 4,154. Tiering policy All gives 73, 1,695 and 7,893. HDD stays near 165.</desc>
+<rect width="880" height="806" fill="#232F3E"/>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">IOPS on one file as queue depth rises from 1 to 32: 3,170 to 4,154 on</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">FSx for ONTAP tiering policy None, and flat on FSx for Windows SSD at</text>
+<text x="20.0" y="72.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">about 920 (measurement E) and about 3,100 (measurement C)</text>
+<text x="20.0" y="100.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">IOPS for 8 KiB random I/O (70% reads, write-through, one 20 GiB file, 4 threads). One</text>
+<text x="20.0" y="120.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">60-second run each</text>
+<rect x="20.0" y="135.0" width="14.0" height="14.0" fill="#6CB6FF"/>
+<text x="42.0" y="148.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows SSD (measurement E)</text>
+<rect x="384.8" y="135.0" width="14.0" height="14.0" fill="#FFA94D"/>
+<text x="406.8" y="148.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows SSD (measurement C)</text>
+<rect x="20.0" y="161.0" width="14.0" height="14.0" fill="#7BD66B"/>
+<text x="42.0" y="174.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for ONTAP tiering policy None</text>
+<rect x="366.2" y="161.0" width="14.0" height="14.0" fill="#F28CC4"/>
+<text x="388.2" y="174.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for ONTAP tiering policy All</text>
+<rect x="20.0" y="187.0" width="14.0" height="14.0" fill="#B4BEC9"/>
+<text x="42.0" y="200.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows HDD</text>
+<line x1="182.0" y1="220.0" x2="182.0" y2="658.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="182.0" y="678.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">0</text>
+<line x1="325.3" y1="220.0" x2="325.3" y2="658.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="325.3" y="678.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">2,000</text>
+<line x1="468.6" y1="220.0" x2="468.6" y2="658.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="468.6" y="678.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">4,000</text>
+<line x1="611.9" y1="220.0" x2="611.9" y2="658.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="611.9" y="678.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">6,000</text>
+<line x1="755.2" y1="220.0" x2="755.2" y2="658.0" stroke="#3F4B5C" stroke-width="1"/>
+<text x="755.2" y="678.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">8,000</text>
+<line x1="182.0" y1="220.0" x2="182.0" y2="658.0" stroke="#8B97A6" stroke-width="1.5"/>
+<text x="170.0" y="297.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">Queue depth 1</text>
+<rect x="182.0" y="226.0" width="66.6" height="22.0" fill="#6CB6FF"/>
+<text x="256.6" y="243.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">930 IOPS</text>
+<rect x="182.0" y="253.0" width="225.5" height="22.0" fill="#FFA94D"/>
+<text x="415.5" y="270.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,147 IOPS</text>
+<rect x="182.0" y="280.0" width="227.1" height="22.0" fill="#7BD66B"/>
+<text x="417.1" y="297.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,170 IOPS</text>
+<rect x="182.0" y="307.0" width="5.2" height="22.0" fill="#F28CC4"/>
+<text x="195.2" y="324.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">73 IOPS</text>
+<rect x="182.0" y="334.0" width="11.6" height="22.0" fill="#B4BEC9"/>
+<text x="201.6" y="351.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">162 IOPS</text>
+<text x="170.0" y="443.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">Queue depth 8</text>
+<rect x="182.0" y="372.0" width="65.7" height="22.0" fill="#6CB6FF"/>
+<text x="255.7" y="389.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">917 IOPS</text>
+<rect x="182.0" y="399.0" width="223.3" height="22.0" fill="#FFA94D"/>
+<text x="413.3" y="416.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,117 IOPS</text>
+<rect x="182.0" y="426.0" width="271.8" height="22.0" fill="#7BD66B"/>
+<text x="461.8" y="443.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,793 IOPS</text>
+<rect x="182.0" y="453.0" width="121.4" height="22.0" fill="#F28CC4"/>
+<text x="311.4" y="470.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">1,695 IOPS</text>
+<rect x="182.0" y="480.0" width="11.8" height="22.0" fill="#B4BEC9"/>
+<text x="201.8" y="497.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">165 IOPS</text>
+<text x="170.0" y="589.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">Queue depth 32</text>
+<rect x="182.0" y="518.0" width="65.8" height="22.0" fill="#6CB6FF"/>
+<text x="255.8" y="535.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">919 IOPS</text>
+<rect x="182.0" y="545.0" width="223.3" height="22.0" fill="#FFA94D"/>
+<text x="413.3" y="562.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,116 IOPS</text>
+<rect x="182.0" y="572.0" width="297.6" height="22.0" fill="#7BD66B"/>
+<text x="487.6" y="589.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">4,154 IOPS</text>
+<rect x="182.0" y="599.0" width="565.5" height="22.0" fill="#F28CC4"/>
+<text x="755.5" y="616.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">7,893 IOPS</text>
+<rect x="182.0" y="626.0" width="12.0" height="22.0" fill="#B4BEC9"/>
+<text x="202.0" y="643.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">167 IOPS</text>
+<text x="20.0" y="706.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">Setup: FSx for ONTAP is first generation Multi-AZ with SSD 1,024 GiB and tiering policy</text>
+<text x="20.0" y="726.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">None (SSD only) or All (capacity pool). FSx for Windows is Multi-AZ with SSD 1,024 GiB or</text>
+<text x="20.0" y="746.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">HDD 2,000 GiB. All 256 MBps, each test 60 seconds (15-second warm-up), once. FSx for</text>
+<text x="20.0" y="766.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">Windows SSD is measurements E and C, tiering policy None is measurement E, tiering policy</text>
+<text x="20.0" y="786.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">All and HDD are measurement D.</text>
 </svg>

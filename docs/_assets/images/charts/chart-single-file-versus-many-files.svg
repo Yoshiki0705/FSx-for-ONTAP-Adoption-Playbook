@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="362" viewBox="0 0 880 362" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
-<title id="t">1 つのファイルでは FSx for ONTAP が約 84 倍、80 ファイルでは約 1.5 倍で、上限に達する場所が入れ替わる</title>
+<title id="t">IOPS は、1 つのファイルでは FSx for ONTAP が FSx for Windows の約 84 倍、80 ファイルでは約 1.5 倍で、上限に達する場所が入れ替わる</title>
 <desc id="d">1 ファイルでは FSx for ONTAP が 77,912、FSx for Windows が 924。80 ファイルでは 4,636 と 3,093。</desc>
 <rect width="880" height="362" fill="#FFFFFF"/>
-<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">1 つのファイルでは FSx for ONTAP が約 84 倍、80 ファイルでは約 1.5 倍で、上限に</text>
-<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">達する場所が入れ替わる</text>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">IOPS は、1 つのファイルでは FSx for ONTAP が FSx for Windows の約 84 倍、80</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">ファイルでは約 1.5 倍で、上限に達する場所が入れ替わる</text>
 <text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">8 KiB ランダムの IOPS（3 回の平均、書き込みスルー）</text>
 <rect x="20.0" y="91.0" width="14.0" height="14.0" fill="#0972D3"/>
-<text x="42.0" y="104.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for ONTAP</text>
-<rect x="180.6" y="91.0" width="14.0" height="14.0" fill="#C25400"/>
-<text x="202.6" y="104.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for Windows</text>
+<text x="42.0" y="104.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for ONTAP（階層化ポリシー None、測定 A）</text>
+<rect x="437.6" y="91.0" width="14.0" height="14.0" fill="#C25400"/>
+<text x="459.6" y="104.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for Windows（SSD、測定 A）</text>
 <line x1="255.7" y1="124.0" x2="255.7" y2="254.0" stroke="#D5DBDB" stroke-width="1"/>
 <text x="255.7" y="274.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">0</text>
 <line x1="389.8" y1="124.0" x2="389.8" y2="254.0" stroke="#D5DBDB" stroke-width="1"/>

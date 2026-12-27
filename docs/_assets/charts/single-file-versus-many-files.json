@@ -5,8 +5,8 @@
     "docs/ja/domains/performance/notes/single-file-io-depends-on-file-count-and-prior-caching.md"
   ],
   "title": {
-    "ja": "1 つのファイルでは FSx for ONTAP が約 84 倍、80 ファイルでは約 1.5 倍で、上限に達する場所が入れ替わる",
-    "en": "On one file FSx for ONTAP is about 84 times higher, on 80 files about 1.5 times, and the limit moves"
+    "ja": "IOPS は、1 つのファイルでは FSx for ONTAP が FSx for Windows の約 84 倍、80 ファイルでは約 1.5 倍で、上限に達する場所が入れ替わる",
+    "en": "IOPS on FSx for ONTAP was about 84 times that of FSx for Windows on one file and about 1.5 times on 80 files, so the limit moves"
   },
   "unit": {
     "ja": "8 KiB ランダムの IOPS（3 回の平均、書き込みスルー）",
@@ -25,8 +25,8 @@
   "series": [
     {
       "name": {
-        "ja": "FSx for ONTAP",
-        "en": "FSx for ONTAP"
+        "ja": "FSx for ONTAP（階層化ポリシー None、測定 A）",
+        "en": "FSx for ONTAP (tiering policy None, measurement A)"
       },
       "values": [
         77912,
@@ -39,8 +39,8 @@
     },
     {
       "name": {
-        "ja": "FSx for Windows",
-        "en": "FSx for Windows"
+        "ja": "FSx for Windows（SSD、測定 A）",
+        "en": "FSx for Windows (SSD, measurement A)"
       },
       "values": [
         924,

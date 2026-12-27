@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="516" viewBox="0 0 880 516" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
-<title id="t">As the frequently read share shrinks, EFS and FSx for ONTAP fall and FSx for Windows stays flat</title>
+<title id="t">As the hot data share shrinks, the monthly cost of EFS and FSx for ONTAP falls and that of FSx for Windows stays flat</title>
 <desc id="d">Monthly cost lines when the share read often is 100%, 50%, 20% and 5%. EFS falls from $5,339 to $475 and FSx for ONTAP from $4,033 to $964. FSx for Windows stays at $3,489 on SSD and $970 on HDD.</desc>
 <rect width="880" height="516" fill="#FFFFFF"/>
-<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">As the frequently read share shrinks, EFS and FSx for ONTAP fall and</text>
-<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">FSx for Windows stays flat</text>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">As the hot data share shrinks, the monthly cost of EFS and FSx for</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">ONTAP falls and that of FSx for Windows stays flat</text>
 <text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">Monthly cost of 10 TiB (USD, derived). The x axis is the share read often</text>
 <circle cx="27.0" cy="99.0" r="5" fill="#0972D3"/>
 <text x="42.0" y="104.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">Amazon EFS</text>

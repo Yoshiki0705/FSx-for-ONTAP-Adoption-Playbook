@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="528" viewBox="0 0 880 528" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
-<title id="t">書き込みキャッシュを通した書き込みの直後に、FSx for Windows は下がり、FSx for ONTAP は変わらない</title>
+<title id="t">書き込みキャッシュを通した書き込みの直後に、FSx for Windows の IOPS は下がり、FSx for ONTAP の IOPS は変わらない</title>
 <desc id="d">3 つの条件での IOPS。FSx for Windows の SSD は、書き込みキャッシュの直後だけ 953 に下がる。FSx for ONTAP は約 1,500 から 1,950 で変わらない。HDD は 164、97、166。</desc>
 <rect width="880" height="528" fill="#232F3E"/>
-<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">書き込みキャッシュを通した書き込みの直後に、FSx for Windows は下がり、FSx for</text>
-<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">ONTAP は変わらない</text>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">書き込みキャッシュを通した書き込みの直後に、FSx for Windows の IOPS は下がり、</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">FSx for ONTAP の IOPS は変わらない</text>
 <text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">同じファイルへの 8 KiB ランダム（書き込み 30%）の IOPS。300 秒の測定を各 1 回</text>
 <rect x="20.0" y="91.0" width="14.0" height="14.0" fill="#6CB6FF"/>
 <text x="42.0" y="104.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows の SSD</text>
@@ -44,8 +44,8 @@
 <text x="546.5" y="358.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">1,952 IOPS</text>
 <rect x="332.0" y="368.0" width="17.6" height="22.0" fill="#7BD66B"/>
 <text x="357.6" y="385.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">166 IOPS</text>
-<text x="20.0" y="448.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">構成: FSx for Windows の SSD（1,024 GiB）は 2026-12-21、FSx for ONTAP の階層化ポリシー All と</text>
-<text x="20.0" y="468.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">HDD（2,000 GiB）は 12-25。すべて Multi-AZ、256 MBps。同じファイルに 2 つのテストを続けて実行（各</text>
-<text x="20.0" y="488.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">300 秒、準備運転 60 秒、各 1 回）。 HDD は何も実行しない状態でも上限に近いので、書き込みキャッシュの影</text>
-<text x="20.0" y="508.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">響と書き出しの待ちは分けられない。</text>
+<text x="20.0" y="448.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">構成: FSx for Windows の SSD（1,024 GiB）は測定 C、FSx for ONTAP の階層化ポリシー All と FSx</text>
+<text x="20.0" y="468.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">for Windows の HDD（2,000 GiB）は測定 D。すべて Multi-AZ、256 MBps。同じファイルに 2 つのテストを</text>
+<text x="20.0" y="488.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">続けて実行（各 300 秒、準備運転 60 秒、各 1 回）。 HDD は何も実行しない状態でも上限に近いので、書き込</text>
+<text x="20.0" y="508.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">みキャッシュの影響と書き出しの待ちは分けられない。</text>
 </svg>

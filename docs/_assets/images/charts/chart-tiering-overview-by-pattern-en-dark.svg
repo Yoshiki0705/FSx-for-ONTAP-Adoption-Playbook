@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="1054" viewBox="0 0 880 1054" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
-<title id="t">On five representative tests, FSx for ONTAP tiering policy None gave the highest IOPS and HDD the lowest</title>
-<desc id="d">IOPS of five tests on a log axis. On 80 files, tiering policy None gives 46,416, FSx for Windows SSD about 3,100, tiering policy All 3,502 and HDD 159. At queue depth 8 on one file, SSD gives 917 in the 12-26 run and 3,117 in the 12-21 run.</desc>
+<title id="t">On five tests, IOPS was highest on FSx for ONTAP tiering policy None and lowest on FSx for Windows HDD</title>
+<desc id="d">IOPS of five tests on a log axis. On 80 files, tiering policy None gives 46,416, FSx for Windows SSD about 3,100, tiering policy All 3,502 and HDD 159. At queue depth 8 on one file, SSD gives 917 in measurement E and 3,117 in measurement C.</desc>
 <rect width="880" height="1054" fill="#232F3E"/>
-<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">On five representative tests, FSx for ONTAP tiering policy None gave</text>
-<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">the highest IOPS and HDD the lowest</text>
-<text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">IOPS (reads plus writes). 300 seconds for the right-after-write-back row, 60 seconds for</text>
-<text x="20.0" y="96.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">the others, one run each (log scale)</text>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">On five tests, IOPS was highest on FSx for ONTAP tiering policy None</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">and lowest on FSx for Windows HDD</text>
+<text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">IOPS (reads plus writes; the 4 KiB row is writes only). 300 seconds for the</text>
+<text x="20.0" y="96.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">right-after-write-back row, 60 seconds for the others, one run each (log axis) (log scale)</text>
 <rect x="20.0" y="111.0" width="14.0" height="14.0" fill="#6CB6FF"/>
-<text x="42.0" y="124.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows SSD (12-26)</text>
-<rect x="310.6" y="111.0" width="14.0" height="14.0" fill="#FFA94D"/>
-<text x="332.6" y="124.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows SSD (12-21)</text>
+<text x="42.0" y="124.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows SSD (measurement E)</text>
+<rect x="384.8" y="111.0" width="14.0" height="14.0" fill="#FFA94D"/>
+<text x="406.8" y="124.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows SSD (measurement C)</text>
 <rect x="20.0" y="137.0" width="14.0" height="14.0" fill="#7BD66B"/>
 <text x="42.0" y="150.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for ONTAP tiering policy None</text>
 <rect x="366.2" y="137.0" width="14.0" height="14.0" fill="#F28CC4"/>
@@ -86,7 +86,7 @@
 <rect x="332.0" y="894.0" width="125.4" height="22.0" fill="#B4BEC9"/>
 <text x="465.4" y="911.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">163 IOPS</text>
 <text x="20.0" y="974.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">Setup: FSx for ONTAP is first generation Multi-AZ, SSD 1,024 GiB, tiering policy None</text>
-<text x="20.0" y="994.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">(12-26) or All (12-25). FSx for Windows is Multi-AZ with SSD 1,024 GiB (12-26 and 12-21)</text>
-<text x="20.0" y="1014.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">or HDD 2,000 GiB (12-25). All 256 MBps. FSx for ONTAP values differ a lot from a 512</text>
-<text x="20.0" y="1034.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">MBps, 300-second run (see the table in the text).</text>
+<text x="20.0" y="994.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">(measurement E) or All (measurement D). FSx for Windows is Multi-AZ with SSD 1,024 GiB</text>
+<text x="20.0" y="1014.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">(measurements E and C) or HDD 2,000 GiB (measurement D). All 256 MBps. FSx for ONTAP</text>
+<text x="20.0" y="1034.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">values differ a lot from a 512 MBps, 300-second run (see the table in the text).</text>
 </svg>

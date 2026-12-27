@@ -6,8 +6,8 @@
     "docs/en/reference/comparison/file-storage-tiering-and-cost.md"
   ],
   "title": {
-    "ja": "コールドデータ 80% を安い層へ置いても、FSx for Windows の月額は下がらない",
-    "en": "Moving the cold 80% to a cheaper tier does not lower the FSx for Windows bill"
+    "ja": "10 TiB の月額（導出値）は、コールドデータ 80% を安い層へ置くと EFS と FSx for ONTAP で下がり、階層のない FSx for Windows では下がらない",
+    "en": "Derived monthly cost of 10 TiB: it falls on EFS and FSx for ONTAP when the cold 80% moves to a cheaper tier, and does not on FSx for Windows, which has no tiers"
   },
   "unit": {
     "ja": "10 TiB の月額（USD、導出値）。コールドデータの割合 80%、東京、単価は 2026-12-22 公開の版",
