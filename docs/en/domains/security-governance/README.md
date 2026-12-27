@@ -36,7 +36,7 @@ the table of contents; this is the entry point.
 | 11 | How far antivirus can be applied, and what is settled before the product | [The antivirus choice is settled before the vendor](notes/vscan-scope-is-bounded-before-the-vendor.md) |
 | 12 | In what order to decide how far antivirus scanning applies | [How far antivirus scanning applies](../../reference/decision-trees/vscan-antivirus-scope.md) |
 | 13 | Which controls protect the admin plane, and how far they are configurable on FSx for ONTAP | [Admin-plane protection is not one setting but a combination of several controls](notes/admin-plane-protection-depends-on-several-controls.md) |
-| 14 | How file-system administration and SVM administration are separated, and how to list the commands `fsxadmin` can run | [File-system and SVM administration use separate endpoints and users, and the commands fsxadmin can run are listed by security login role show](../../../ja/domains/security-governance/notes/vsadmin-vserver-context-and-role-command-lists.md) (日本語) |
+| 14 | How file-system administration and SVM administration are separated, and how to list the commands `fsxadmin` can run | [fsxadmin and vsadmin use different endpoints; list the fsxadmin commands with security login role show](../../../ja/domains/security-governance/notes/vsadmin-vserver-context-and-role-command-lists.md) (日本語) |
 
 ---
 
