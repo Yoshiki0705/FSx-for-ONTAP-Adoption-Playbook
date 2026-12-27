@@ -32,7 +32,7 @@ the table of contents; this is the entry point.
 | 6 | What to settle before choosing a method when the source is SaaS / cloud storage | [Migrating from SaaS starts with classifying the source](notes/saas-source-migration-scoping.md) |
 | 7 | With AWS Transform, which step needs how much capacity | [AWS Transform's Finalize is not cleanup - it is where physical capacity peaks](../../../ja/playbooks/03-migrate/notes/atx-finalize-flexclone-capacity.md) (日本語) |
 | 8 | How to sort multiple paths into containers or a modernized runtime | [The migration path to containers or a modernized runtime splits three ways](notes/migration-paths-to-containers.md) |
-| 12 | Why a large migration into tiering policy All stalls, and how to size the destination | [Moving data into tiering policy All stalls when the inflow outruns tiering and the SSD tier fills](../../../ja/playbooks/03-migrate/notes/tiering-all-migration-stalls-when-inflow-exceeds-tiering.md) (日本語) |
+| 12 | Why a large migration into tiering policy All stalls, and the four responses in a 2023 NetApp document | [A large migration into tiering policy All stalls when data arrives faster than it is tiered and the SSD tier fills](../../../ja/playbooks/03-migrate/notes/tiering-all-migration-stalls-when-inflow-exceeds-tiering.md) (日本語) |
 
 ---
 

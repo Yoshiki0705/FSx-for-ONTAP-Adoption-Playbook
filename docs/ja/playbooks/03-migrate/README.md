@@ -34,7 +34,7 @@
 | 9 | 同じファイルシステム内で LUN やファイルを別の SVM へコピーするとき、LUN copy・file copy と AWS DataSync などをどう使い分けるか | [LUN copy と file copy は同じファイルシステム内の SVM 間コピーで、SnapMirror の機能ではない](notes/lun-copy-and-file-copy-stay-inside-one-file-system.md) |
 | 10 | rsync、robocopy、DataSync でコピーしたとき、何が保たれ、どの終了コードで失敗が見えなくなるか | [rsync、robocopy、DataSync で FSx for ONTAP へコピーしたとき、何が保たれるか](notes/robocopy-rsync-datasync-into-fsx-for-ontap.md) |
 | 11 | FSx for Windows から SMB でコピーするとき、DataSync と robocopy は所有者・DACL・SACL をどこまで保つか | [FSx for Windows から FSx for ONTAP へ SMB でコピーすると、何が保たれるか](notes/datasync-and-robocopy-keep-ntfs-metadata-into-fsx-for-ontap.md) |
-| 12 | 階層化ポリシー All へ大量のデータを移すと止まるのはなぜか、移行先をどう決めるか | [階層化ポリシー All へ移すと、流入が階層化の速さを上回ったときに SSD 層が埋まって書き込みが止まる](notes/tiering-all-migration-stalls-when-inflow-exceeds-tiering.md) |
+| 12 | 階層化ポリシー All へ大量のデータを移すと止まるのはなぜか、2023 年の NetApp の資料が挙げる 4 つの対処はどれか | [階層化ポリシー All へ大量に移すと、書き込みの量が階層化の速さを上回った時点で SSD 層が埋まって止まる](notes/tiering-all-migration-stalls-when-inflow-exceeds-tiering.md) |
 
 ---
 
