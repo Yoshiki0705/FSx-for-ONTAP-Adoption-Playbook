@@ -177,9 +177,9 @@ FlexGroup では、階層化ポリシーは FlexGroup の単位で設定し、�
 | 条件 | 記載（ONTAP 一般） | 出典 |
 |---|---|---|
 | 定期的に全件を読む | **どんなアクセスもヒートマップをリセットします。** データベースの全表走査や、元ファイルを読むバックアップがあると、cooling period に届かず階層化されません | TR-4695「FabricPool and database workloads」 |
-| ログを切り詰めるデータベース | Microsoft SQL Server のようにバックアップ時にトランザクションログを切り詰める場合、アクティブなファイルシステムに冷えたログがほとんど残らないため、ログに `Auto` は役に立たないとしています。`Snapshot-Only` で容量を減らせる場合があります | TR-4695「Log archiving」 |
+| ログを切り詰めるデータベース | Microsoft SQL Server のようにバックアップ時にトランザクションログを切り詰める場合、アクティブなファイルシステムにコールドなログがほとんど残らないため、ログに `Auto` は役に立たないとしています。`Snapshot-Only` で容量を減らせる場合があります | TR-4695「Log archiving」 |
 | SAN で容量層に届かなくなる | 容量層に 2 分届かないとホストに読み取りエラーが返ります。`Auto` と `All` はアクティブな LUN のデータを階層化するため、可用性に影響しえます | TR-4695「Object store access interruptions」 |
-| 冷えたデータを頻繁に書き換える | オブジェクトストレージはトランザクショナルではないため、短すぎる cooling period で変更が続くと、オブジェクトの断片化と読み取り性能の低下を招きます | TR-4598「Volume tiering policies」 |
+| コールドデータを頻繁に書き換える | オブジェクトストレージはトランザクショナルではないため、短すぎる cooling period で変更が続くと、オブジェクトの断片化と読み取り性能の低下を招きます | TR-4598「Volume tiering policies」 |
 
 **SAN の行が、AWS が管理する FSx for ONTAP の容量プールに当てはまるかは未確認です。**
 
@@ -210,8 +210,8 @@ FlexGroup では、階層化ポリシーは FlexGroup の単位で設定し、�
 | ポリシー変更には停止が伴う | 無停止で変更できます |
 | Cache を階層化アグリゲートに置けば Cache も階層化される | **Cache ボリューム自体は階層化できません。** 配置と階層化は別です |
 | FabricPool 上の Origin は Cache できない | **ONTAP 9.7 以降は Cache を作れます。** Cache 自体が階層化できないこととは別の事実です |
-| cooling period は長いほど安全 | ローカル層に残るデータが増え、読み戻したデータが再び冷えるのも遅れます。TR-4598 は 60〜180 日をベストプラクティスとしていません |
-| `AUTO` なら全件を読むワークロードでも冷えたデータは移る | どんなアクセスもヒートマップをリセットします。定期的な全件走査があると cooling period に届きません（TR-4695） |
+| cooling period は長いほど安全 | ローカル層に残るデータが増え、読み戻したデータが再びコールドになるのも遅れます。TR-4598 は 60〜180 日をベストプラクティスとしていません |
+| `AUTO` なら全件を読むワークロードでもコールドデータは移る | どんなアクセスもヒートマップをリセットします。定期的な全件走査があると cooling period に届きません（TR-4695） |
 
 ---
 
@@ -247,6 +247,7 @@ FlexGroup では、階層化ポリシーは FlexGroup の単位で設定し、�
 
 - [比較マトリクス](README.md) — このディレクトリのハブ
 - [階層化の既定値は作成方法で違う](../../playbooks/06-optimize/notes/tiering-defaults-differ-by-creation-method.md) — 既定値の差と変更順序
+- [階層化ポリシー All で capacity pool の読み取りが 7 時間以上 0 のままだった観測](../../domains/performance/notes/tiering-local-cache-hides-capacity-pool-reads.md) — `All` のボリュームで、capacity pool の読み取りが 0 のままだった観測と、`CapacityPoolReadOperations` による見分け方
 - [課金は「確保した量」と「使った量」に分かれる](../../domains/cost/notes/provisioned-versus-consumed.md) — リクエスト課金の位置づけ
 - [ファイルストレージの階層化とコスト](file-storage-tiering-and-cost.md) — Amazon EFS と FSx for Windows を含めた、階層化の有無と月額の動き
 - [監視は平均値で失敗する](../../playbooks/05-operate/notes/monitoring-fails-on-averages.md) — SSD 利用率の帯域

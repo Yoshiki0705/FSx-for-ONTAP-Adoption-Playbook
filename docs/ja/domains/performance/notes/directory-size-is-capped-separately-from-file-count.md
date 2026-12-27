@@ -121,7 +121,7 @@ FlexVol の 1 つのホットなディレクトリは、ノードを増やして
 
 出典: TR、ページ「[Directory indexing in ONTAP](https://docs.netapp.com/us-en/ontap-technical-reports/high-file-count-workloads/high-file-count-workloads-04-maxdirsize-indexing.html)」の節「Why directory indexing exists」「What indexing does not change」、ページ「[Impact of maxdir-size](https://docs.netapp.com/us-en/ontap-technical-reports/high-file-count-workloads/high-file-count-workloads-05-maxdirsize-impact.html)」の節「Performance impact」、ページ「[Volume considerations](https://docs.netapp.com/us-en/ontap-technical-reports/high-file-count-workloads/high-file-count-workloads-06-maxdirsize-volume-types.html)」の節「FlexVol volumes」。
 
-> **性能に関する補足**: TR は、逐次の帯域の試験ではこの挙動を予測できないと書いています。測るなら作成・検索・stat・改名・削除・列挙を、キャッシュの冷えた状態と温まった状態で分けて測ります（TR の推奨事項のページの節「Test metadata operations, not only throughput」）。
+> **性能に関する補足**: TR は、逐次の帯域の試験ではこの挙動を予測できないと書いています。測るなら作成・検索・stat・改名・削除・列挙を、キャッシュのコールドの状態とウォームの状態で分けて測ります（TR の推奨事項のページの節「Test metadata operations, not only throughput」）。
 
 ---
 

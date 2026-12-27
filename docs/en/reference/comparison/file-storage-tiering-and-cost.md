@@ -81,12 +81,22 @@ The breakdown of configuration B (USD) is as follows. The row for tiering policy
 | FSx for ONTAP (first generation, tiering policy `None`, all on SSD) | $3,840 | $0 | $193 | About $4,033 |
 | FSx for Windows (SSD) | $2,826 | $0 | $662 | About $3,489 |
 | FSx for Windows (HDD) | $307 | $0 | $662 | About $970 |
+| FSx for ONTAP (first generation, tiering policy `All`, all data in the capacity pool) | $307 | $487 | $193 | About $988 |
 
-![Stacked bars of the monthly cost of five configurations: about $1,243 for EFS, $1,351 for FSx for ONTAP with the cold 80% in the capacity pool, $4,033 for FSx for ONTAP tiering policy None with everything on SSD, $3,489 for FSx for Windows SSD and $970 for HDD. FSx for Windows has no tiers, so the cold share does not change it.](../../../_assets/images/charts/chart-tiering-monthly-cost-en.svg)
+![Stacked bars of the monthly cost of six configurations: about $1,243 for EFS, $1,351 for FSx for ONTAP with the cold 80% in the capacity pool, $4,033 for FSx for ONTAP tiering policy None with everything on SSD, $3,489 for FSx for Windows SSD, $970 for HDD, and $988 for FSx for ONTAP tiering policy All with all data in the capacity pool.](../../../_assets/images/charts/chart-tiering-monthly-cost-en.svg)
 
 The figure carries the same numbers as the table above ([dark theme](../../../_assets/images/charts/chart-tiering-monthly-cost-en-dark.svg), [Japanese](../../../_assets/images/charts/chart-tiering-monthly-cost.svg)).
 
 **With 512 MBps, FSx for Windows SSD costs about $5,476.** Built at the User Guide's recommended minimum throughput, even configuration A exceeds FSx for ONTAP and EFS. The FSx for Windows bill is the sum of provisioned storage and provisioned throughput.
+
+**To compare configurations that keep all data on the cheaper tier, read the FSx for Windows HDD row next to the FSx for ONTAP tiering policy `All` row.** The `All` row uses the first-generation minimum SSD of 1,024 GiB (about 10% of the 10 TiB) and puts all 10,240 GiB in the capacity pool (1,024 GiB × $0.300 + 10,240 GiB × $0.0476 + 128 MBps × $1.511). The 80%-cold row provisions 2,560 GiB of SSD to keep the hot 20% on SSD; `All` does not need that.
+
+The about $988 excludes capacity pool request charges. Under `All`, reads and writes of hot data also reach the capacity pool. The size of one request comes from CloudWatch (`CapacityPoolReadBytes` ÷ `CapacityPoolReadOperations`) in the `All` measurement of the [VDI test](../../../ja/domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md) (日本語) (2026-12-25, Tokyo, first generation Multi-AZ, 256 MBps, one 60-second run per test): about 8 KiB for 8 KiB random reads, about 130 KiB for 1 MiB sequential reads, and about 4 MiB for writes. This assumes billed requests equal the CloudWatch operation counts (not checked against a bill). Adding them from the unit prices under the same assumptions (2 TiB read 4 times a month, 0.2 TiB written) gives the following. FSx for Windows HDD has no read or write charge.
+
+| Shape of the hot-data reads | Reads (8,192 GiB) | Writes (204.8 GiB, about 4 MiB each) | `All` monthly total |
+|---|---|---|---|
+| 8 KiB random (about 8 KiB per request) | About $397 | About $0.25 | About $1,386 |
+| Sequential (about 130 KiB per request, computed at 128 KiB) | About $25 | About $0.25 | About $1,013 |
 
 **The HDD column assumes all data is on HDD.** You cannot put only cold data on HDD. The HDD row holds only when all data accepts HDD performance. The HDD IOPS I measured stopped at about 160 ([verified note](../../../ja/domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md) (日本語)).
 

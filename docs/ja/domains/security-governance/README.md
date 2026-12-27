@@ -38,6 +38,7 @@
 | 13 | ウイルス対策をどの範囲に適用できるか。製品を選ぶ前に何が決まるか | [ウイルス対策の選択はベンダーより前に決まる](notes/vscan-scope-is-bounded-before-the-vendor.md) |
 | 14 | ウイルス対策の適用範囲をどの順で決めるか | [ウイルス対策の適用範囲をどこまでにするか](../../reference/decision-trees/vscan-antivirus-scope.md) |
 | 15 | 管理面はどの制御で守られ、FSx for ONTAP でどこまで設定できるか | [管理面の保護は 1 つの設定ではなく複数の制御の組み合わせで決まる](notes/admin-plane-protection-depends-on-several-controls.md) |
+| 16 | ファイルシステムの管理と SVM の管理はどう分かれるか。`fsxadmin` が実行できるコマンドをどう一覧するか | [fsxadmin と vsadmin は接続先が別で、fsxadmin が使えるコマンドは security login role show で読める](notes/vsadmin-vserver-context-and-role-command-lists.md) |
 
 ---
 

@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="635" viewBox="0 0 880 635" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
-<title id="t">Right after a write-back write, FSx for Windows SSD dropped to 923 IOPS while tiering policy None gave 4,345</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="655" viewBox="0 0 880 655" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Right after a write-back write, IOPS dropped to 923 on FSx for Windows SSD and was 4,345 on tiering policy None</title>
 <desc id="d">IOPS under three conditions. FSx for Windows SSD gives 3,118, 923 and 3,118. Tiering policy None gives 5,303, 4,345 and 3,931. Tiering policy All gives 1,515, 1,951 and 1,952. HDD gives 164, 97 and 166.</desc>
-<rect width="880" height="635" fill="#232F3E"/>
-<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">Right after a write-back write, FSx for Windows SSD dropped to 923 IOPS</text>
-<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">while tiering policy None gave 4,345</text>
+<rect width="880" height="655" fill="#232F3E"/>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">Right after a write-back write, IOPS dropped to 923 on FSx for Windows</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">SSD and was 4,345 on tiering policy None</text>
 <text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">IOPS of 8 KiB random I/O (30% writes, queue depth 8, 4 threads, write-through). One</text>
 <text x="20.0" y="96.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">300-second run each</text>
 <rect x="20.0" y="111.0" width="14.0" height="14.0" fill="#6CB6FF"/>
-<text x="42.0" y="124.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows SSD (12-26)</text>
-<rect x="310.6" y="111.0" width="14.0" height="14.0" fill="#FFA94D"/>
-<text x="332.6" y="124.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for ONTAP tiering policy None</text>
+<text x="42.0" y="124.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for Windows SSD (measurement E)</text>
+<rect x="384.8" y="111.0" width="14.0" height="14.0" fill="#FFA94D"/>
+<text x="406.8" y="124.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for ONTAP tiering policy None</text>
 <rect x="20.0" y="137.0" width="14.0" height="14.0" fill="#7BD66B"/>
 <text x="42.0" y="150.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">FSx for ONTAP tiering policy All</text>
 <rect x="357.0" y="137.0" width="14.0" height="14.0" fill="#F28CC4"/>
@@ -51,7 +51,8 @@
 <text x="477.7" y="485.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">1,952 IOPS</text>
 <rect x="332.0" y="495.0" width="11.7" height="22.0" fill="#F28CC4"/>
 <text x="351.7" y="512.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">166 IOPS</text>
-<text x="20.0" y="575.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">Setup: FSx for ONTAP uses tiering policy None (SSD 1,024 GiB, 12-26) or All (12-25); FSx</text>
-<text x="20.0" y="595.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">for Windows uses SSD 1,024 GiB (12-26) or HDD 2,000 GiB (12-25). All Multi-AZ, 256 MBps.</text>
-<text x="20.0" y="615.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">Two tests run in a row on the same file (300 seconds each, 60-second warm-up, once).</text>
+<text x="20.0" y="575.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">Setup: FSx for ONTAP uses tiering policy None (SSD 1,024 GiB, measurement E) or All</text>
+<text x="20.0" y="595.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">(measurement D); FSx for Windows uses SSD 1,024 GiB (measurement E) or HDD 2,000 GiB</text>
+<text x="20.0" y="615.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">(measurement D). All Multi-AZ, 256 MBps. Two tests run in a row on the same file (300</text>
+<text x="20.0" y="635.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">seconds each, 60-second warm-up, once).</text>
 </svg>

@@ -18,7 +18,7 @@ lang: ja
 
 **入り方は、いちばん気になっている点で 3 つに分かれます。**
 
-- **データの量・形・置き場所が気になるなら** → [データの形と配置](#データの形と配置)。小さなファイルが大量にある NAS、大量の並列書き込み、多数のクライアントや拠点からの読み取り、冷えたデータの容量コスト
+- **データの量・形・置き場所が気になるなら** → [データの形と配置](#データの形と配置)。小さなファイルが大量にある NAS、大量の並列書き込み、多数のクライアントや拠点からの読み取り、コールドデータの容量コスト
 - **クライアントがどの経路で読み書きするかが気になるなら** → [プロトコルとアクセス経路](#プロトコルとアクセス経路)。SMB、NFS、S3 Access Points
 - **壊されたときの戻し方と、誰が何をできるかが気になるなら** → [保護と統制](#保護と統制)。SnapMirror の宛先の使い方、ランサムウェア対策、管理面の統制と監査
 
@@ -39,7 +39,7 @@ lang: ja
 | 小さなファイルが大量にある NAS（ホームディレクトリ、ソースツリー、EDA の作業領域など） | [容量が余っていても書けなくなる — 使い切ったときの挙動](../playbooks/01-assess/notes/counting-bytes-is-not-counting-files.md#使い切ったときの挙動) / [詰まり始める平均ファイルサイズ](../playbooks/01-assess/notes/counting-bytes-is-not-counting-files.md#詰まり始める平均ファイルサイズ) | [ディレクトリ単位の上限 — 上限に達したときの挙動](../domains/performance/notes/directory-size-is-capped-separately-from-file-count.md#上限に達したときの挙動) / [FSx for ONTAP 側の記載と未確認の範囲](../domains/performance/notes/directory-size-is-capped-separately-from-file-count.md#fsx-for-ontap-側の記載と未確認の範囲) / [高ファイル数への適合 — 判断の前に揃える見積もり](../playbooks/01-assess/notes/file-count-fit-depends-on-namespace-shape.md#判断の前に揃える-4-つの見積もり) | 容量が余っているのに新しいファイルを作れなくなる。ボリューム全体より先に、特定のディレクトリだけが詰まる |
 | 大量の並列書き込み（ingest） | [FlexGroup — 作成時に決まる ingest の分散](../domains/performance/notes/flexgroup-balances-at-file-creation-not-afterward.md#作成時に決まる-ingest-の分散) / [FlexVol からの変換で再配置されないデータ](../domains/performance/notes/flexgroup-balances-at-file-creation-not-afterward.md#flexvol-からの変換で再配置されないデータ) | [FSx for ONTAP 側の記載と未確認の範囲](../domains/performance/notes/flexgroup-balances-at-file-creation-not-afterward.md#fsx-for-ontap-側の記載と未確認の範囲) | 後から構成を変えても既存データの偏りが残り、一部のメンバーだけが先に埋まる |
 | 多数のクライアントや拠点からの読み取り（Origin と FlexCache） | [FlexCache が効く条件](../domains/data-utilization/notes/reaching-data-without-copies.md#flexcache-が効く条件) / [FlexCache の無効化と整合](../domains/data-utilization/notes/reaching-data-without-copies.md#flexcache-の無効化と整合) | [属性キャッシュの扱いと未確認の範囲](../domains/data-utilization/notes/reaching-data-without-copies.md#属性キャッシュの扱いと未確認の範囲) | 効かない読み方のデータにキャッシュを置く。キャッシュが古い内容を返さない仕組みを、時間で期限切れにする方式だと取り違える |
-| 冷えたデータの容量コスト（階層化） | [判断の分かれ目 — 読んだときに戻るか](comparison/tiering-policies.md#判断の分かれ目--読んだときに戻るか) / [AUTO が向かないワークロードの条件](comparison/tiering-policies.md#auto-が向かないワークロードの条件) | [cooling period と読み戻しの挙動](comparison/tiering-policies.md#cooling-period-と読み戻しの挙動) / [SnapMirror の宛先での階層化](comparison/tiering-policies.md#snapmirror-の宛先での階層化) | 定期的な全件読み取りでデータが冷えず、見込んだ容量削減が起きない。複製先の書き込み先を送り元と同じだと思い込む |
+| コールドデータの容量コスト（階層化） | [判断の分かれ目 — 読んだときに戻るか](comparison/tiering-policies.md#判断の分かれ目--読んだときに戻るか) / [AUTO が向かないワークロードの条件](comparison/tiering-policies.md#auto-が向かないワークロードの条件) | [cooling period と読み戻しの挙動](comparison/tiering-policies.md#cooling-period-と読み戻しの挙動) / [SnapMirror の宛先での階層化](comparison/tiering-policies.md#snapmirror-の宛先での階層化) | 定期的な全件読み取りでデータが冷えず、見込んだ容量削減が起きない。複製先の書き込み先を送り元と同じだと思い込む |
 
 ### プロトコルとアクセス経路
 

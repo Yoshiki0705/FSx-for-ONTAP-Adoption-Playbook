@@ -247,7 +247,7 @@ The calculation assumes the same reads can be served at 128 MBps or 384 MBps, wh
 | Same (64 KiB) | ($0.375 − $0.0476) ÷ $0.00606 / GiB | About 54 |
 | Same (1 MiB) | ($0.375 − $0.0476) ÷ $0.00038 / GiB | About 864 |
 
-**The FSx for ONTAP rows change by two orders of magnitude with the assumed data size per request.** The mapping between bytes read and billed requests was not measured in this repository, and I found no statement of it in the AWS documentation. The SSD price is $0.300 ÷ 0.8 = $0.375 / GiB because utilization of 80% or less is recommended. With `Auto`, blocks that return to SSD are not billed per request on later reads, so read the counts in the table as counts of first reads. The EFS rows exclude the throughput and latency difference (Standard in under a millisecond, IA in tens of milliseconds).
+**The FSx for ONTAP rows change by two orders of magnitude with the assumed data size per request.** I found no statement of the size of one request in the AWS documentation. In CloudWatch for the `All` measurement of the [VDI test](../../../ja/domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md) (日本語) (2026-12-25, Tokyo, first generation Multi-AZ, 256 MBps), one read request was about 8 KiB for 8 KiB random reads and about 130 KiB for 1 MiB sequential reads (assuming billed requests equal the CloudWatch operation counts; not checked against a bill). The SSD price is $0.300 ÷ 0.8 = $0.375 / GiB because utilization of 80% or less is recommended. With `Auto`, blocks that return to SSD are not billed per request on later reads, so read the counts in the table as counts of first reads. The EFS rows exclude the throughput and latency difference (Standard in under a millisecond, IA in tens of milliseconds).
 
 **Three things follow.**
 
@@ -335,7 +335,7 @@ flowchart TD
 | Reconciling the monthly estimate with actual bills | Cost |
 | Real behavior of putting EFS into Bedrock Knowledge Bases through a custom data source | Out of scope |
 | Cross-AZ traffic charges for FSx for ONTAP Multi-AZ | Time |
-| EFS billed amounts (access charges and tiering charges), and how bytes read map to billed requests (FSx for ONTAP) | Time (billing takes days to appear) |
+| EFS billed amounts (access charges and tiering charges), and whether FSx for ONTAP billed requests match the CloudWatch operation counts | Time (billing takes days to appear) |
 | Comparison of file access auditing | Time (the relevant AWS page could not be retrieved as body text on 2026-12-25) |
 
 ---
