@@ -44,7 +44,7 @@ Covers throughput design, latency, caching, and shared-bandwidth behavior. Alway
 | 17 | What changes the value when you measure I/O to one file | [One-file I/O changes with the number of files and how the preceding write used the cache](../../../ja/domains/performance/notes/single-file-io-depends-on-file-count-and-prior-caching.md) (日本語) |
 | 18 | How tiering policy All and FSx for Windows HDD differ from SSD in the same tests | [Tiering policy All gave a median read latency of 25 to 30 ms and FSx for Windows HDD stopped at about 160 IOPS](../../../ja/domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md) (日本語) |
 | 19 | How FSx for ONTAP with tiering policy None compares with FSx for Windows SSD on the same tests | [FSx for ONTAP with tiering policy None gave more IOPS than FSx for Windows SSD on the same 21 tests and showed no drop right after a write-back write](../../../ja/domains/performance/notes/tiering-none-and-windows-ssd-same-tests.md) (日本語) |
-| 20 | When SMB performance is low, which ONTAP-side settings to check | [When SMB performance is low, check Large MTU, Multichannel and credits on the ONTAP side](../../../ja/domains/performance/notes/smb-server-options-for-throughput-and-mac-clients.md) (日本語) |
+| 20 | When SMB performance is low, which ONTAP-side settings to read, and what to check on macOS | [When SMB performance is low, read Large MTU, Multichannel and credits on the ONTAP side, and check signing and change notification on macOS](../../../ja/domains/performance/notes/smb-server-options-for-throughput-and-mac-clients.md) (日本語) |
 
 ---
 
