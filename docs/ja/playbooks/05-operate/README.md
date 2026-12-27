@@ -33,6 +33,8 @@
 | 9 | ローカルユーザーの棚卸しをどう回すか | [最終ログオン属性は無い。監査ログから起こすしかない](../../domains/multiprotocol-identity/notes/local-user-inventory-without-last-logon.md) |
 | 10 | どの経路で監視するかを決めたい | [監視経路の選択 決定木](../../reference/decision-trees/observability-route.md) / [経路選定チェックリスト](../../domains/observability/checklists/route-selection.md) |
 | 11 | 監視の導入が管理面に持ち込むリスクは何か | [ロック時の影響範囲を決める収集対象数](../../domains/observability/notes/harvest-has-no-remote-write.md#ロック時の影響範囲を決める収集対象数) |
+| 12 | フェイルオーバーのとき、NFS と SMB のクライアントに何が見えるか | [フェイルオーバーで NFS は I/O が止まり、SMB は接続が切れると NetApp の 2023 年の資料は書く。AWS の文書は両方とも透過的と書く](../../domains/client-access/notes/failover-looks-different-to-nfs-and-smb-clients.md) |
+| 13 | qtree 単位で容量とファイル数を制限するにはどうするか。しきい値の超過を EMS で知れるか | [qtree の Quota はポリシー、ルール、有効化の順に設定し、soft limit 超過の EMS メッセージは FSx for ONTAP のイベントカタログにある](notes/qtree-quota-setup-and-ems-soft-limit-events.md) |
 
 ---
 
