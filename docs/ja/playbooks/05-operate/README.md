@@ -33,7 +33,7 @@
 | 9 | ローカルユーザーの棚卸しをどう回すか | [最終ログオン属性は無い。監査ログから起こすしかない](../../domains/multiprotocol-identity/notes/local-user-inventory-without-last-logon.md) |
 | 10 | どの経路で監視するかを決めたい | [監視経路の選択 決定木](../../reference/decision-trees/observability-route.md) / [経路選定チェックリスト](../../domains/observability/checklists/route-selection.md) |
 | 11 | 監視の導入が管理面に持ち込むリスクは何か | [ロック時の影響範囲を決める収集対象数](../../domains/observability/notes/harvest-has-no-remote-write.md#ロック時の影響範囲を決める収集対象数) |
-| 12 | qtree 単位で容量とファイル数を制限するにはどうするか。しきい値の超過を EMS で知れるか | [qtree 単位の容量制限は Quota のルール作成、有効化、resize の順で設定し、FSx for ONTAP のイベントカタログには soft limit 超過の EMS メッセージがある](notes/qtree-quota-setup-and-ems-soft-limit-events.md) |
+| 12 | qtree 単位で容量とファイル数を制限するにはどうするか。しきい値の超過を EMS で知れるか | [qtree の Quota はポリシー、ルール、有効化の順に設定し、soft limit 超過の EMS メッセージは FSx for ONTAP のイベントカタログにある](notes/qtree-quota-setup-and-ems-soft-limit-events.md) |
 
 ---
 
