@@ -208,6 +208,8 @@ ICONS = {
     "server": "Resource-Icons_{d}/Res_General-Icons/Res_48_{v}/Res_Server_48_{v}.svg",
     "client": "Resource-Icons_{d}/Res_General-Icons/Res_48_{v}/Res_Client_48_{v}.svg",
     "internet": "Resource-Icons_{d}/Res_General-Icons/Res_48_{v}/Res_Internet_48_{v}.svg",
+    "efs": "Architecture-Service-Icons_{d}/Arch_Storage/64/Arch_Amazon-EFS_64.svg",
+    "athena": "Architecture-Service-Icons_{d}/Arch_Analytics/64/Arch_Amazon-Athena_64.svg",
 }
 
 # Google Cloud icons come from the official product-icon packages. Cloud VPN and Cloud Router are
@@ -278,6 +280,8 @@ ICON_SIZE = {
     "server": 48,
     "client": 48,
     "internet": 48,
+    "efs": 80,
+    "athena": 80,
 }
 
 # --- styles --------------------------------------------------------------------------------------
@@ -5944,6 +5948,136 @@ def _aws_context_paths() -> Diagram:
     )
 
 
+# --- tiering use cases and integrations (tiering-use-cases-map) ---
+LABELS.update(
+    {
+        "tum_fsx_frame": {
+            "ja": "FSx for ONTAP: ブロック単位で移す",
+            "en": "FSx for ONTAP: moves blocks",
+        },
+        "tum_s3_frame": {
+            "ja": "同じボリュームを S3 API で読む（資料の記述）",
+            "en": "Same volume via the S3 API (documented)",
+        },
+        "tum_efs_frame": {
+            "ja": "Amazon EFS: ファイル単位で移す",
+            "en": "Amazon EFS: moves whole files",
+        },
+        "tum_onprem": {
+            "ja": "オンプレミスの<br>NetApp ONTAP<br>（SnapMirror で複製）",
+            "en": "On-premises<br>NetApp ONTAP<br>(replicated by SnapMirror)",
+        },
+        "tum_tier_edge": {
+            "ja": "階層化ポリシーで<br>移動",
+            "en": "Moved by the<br>tiering policy",
+        },
+        "tum_pool": {
+            "ja": "capacity pool<br>（コールドブロック）",
+            "en": "Capacity pool<br>(cold blocks)",
+        },
+        "tum_kb": {
+            "ja": "Amazon Bedrock<br>Knowledge Bases",
+            "en": "Amazon Bedrock<br>Knowledge Bases",
+        },
+        "tum_athena": {"ja": "Amazon Athena", "en": "Amazon Athena"},
+        "tum_ec2": {
+            "ja": "Amazon EC2<br>（NFS）",
+            "en": "Amazon EC2<br>(NFS)",
+        },
+        "tum_efs": {
+            "ja": "Amazon Elastic<br>File System",
+            "en": "Amazon Elastic<br>File System",
+        },
+        "tum_efs_ia": {
+            "ja": "IA / Archive<br>（コールドデータ）",
+            "en": "IA / Archive<br>(cold files)",
+        },
+        "tum_efs_edge": {
+            "ja": "ポリシーで<br>自動移動",
+            "en": "Moved by the<br>lifecycle policy",
+        },
+    }
+)
+
+
+def _tiering_use_cases_map() -> Diagram:
+    """Block-level tiering on FSx for ONTAP, the S3 API on the same volume, and file-level tiering on EFS.
+
+    The on-premises ONTAP is a named Box, not an AWS icon. FSx for ONTAP appears twice, once per
+    frame, so that the capacity pool branch and the S3 Access Points branch never share an edge
+    that would cross a label. Every edge runs right or down. Used as the blog cover.
+    """
+    return Diagram(
+        name="tiering-use-cases-map",
+        diagram_id="tiering-use-cases-map",
+        width=1000,
+        height=815,
+        groups=(Group("aws_cloud", "aws_cloud", 210, 20, 770, 775),),
+        frames=(
+            Frame("f_fsx", "tum_fsx_frame", 230, 65, 730, 170),
+            Frame("f_s3", "tum_s3_frame", 230, 250, 730, 300),
+            Frame("f_efs", "tum_efs_frame", 230, 565, 730, 205),
+        ),
+        boxes=(Box("onprem", "tum_onprem", 20, 70, 170, 110),),
+        nodes=(
+            Node("fsx_a", "fsx_ontap", "fsx_copy_volume", 280, 85),
+            Node("pool", "disk", "tum_pool", 736, 101),
+            Node("fsx_b", "fsx_ontap", "fsx_copy_volume", 280, 292),
+            Node("ap", "s3_access_point", "s3ap_copy", 500, 308),
+            Node("kb", "bedrock", "tum_kb", 730, 292),
+            Node("athena", "athena", "tum_athena", 730, 430),
+            Node("ec2", "ec2", "tum_ec2", 280, 625),
+            Node("efs", "efs", "tum_efs", 440, 625),
+            Node("efs_ia", "disk", "tum_efs_ia", 736, 641),
+        ),
+        edges=(
+            Edge(
+                "e_mig",
+                "onprem",
+                "fsx_a",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, -22),
+            ),
+            Edge(
+                "e_tier",
+                "fsx_a",
+                "pool",
+                "tum_tier_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(0, 34),
+            ),
+            Edge("e_ap", "fsx_b", "ap", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge(
+                "e_kb",
+                "ap",
+                "kb",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+            ),
+            Edge(
+                "e_athena",
+                "ap",
+                "athena",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                points=((620, 332), (620, 470)),
+            ),
+            Edge("e_ec2", "ec2", "efs", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge(
+                "e_efs",
+                "efs",
+                "efs_ia",
+                "tum_efs_edge",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.5),
+                label_offset=(10, 34),
+            ),
+        ),
+    )
+
+
 DIAGRAMS = (
     _backup_copy(),
     _qos_two_plane(),
@@ -5987,6 +6121,7 @@ DIAGRAMS = (
     _kiro_cloud_session_vpc(),
     _kiro_rag_sync_and_query(),
     _aws_context_paths(),
+    _tiering_use_cases_map(),
 )
 
 
