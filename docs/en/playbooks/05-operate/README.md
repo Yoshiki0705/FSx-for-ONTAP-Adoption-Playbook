@@ -34,7 +34,7 @@ the table of contents; this is the entry point.
 | 9 | How to run an inventory of local users | [No last-logon attribute exists; the inventory has to come from audit logs](../../domains/multiprotocol-identity/notes/local-user-inventory-without-last-logon.md) |
 | 10 | Which route to monitor through | [Monitoring route decision tree](../../../ja/reference/decision-trees/observability-route.md) (日本語) / [Route selection checklist](../../../ja/domains/observability/checklists/route-selection.md) (日本語) |
 | 11 | What operational risk monitoring itself introduces | [The number of monitored targets sets the blast radius of a lockout](../../../ja/domains/observability/notes/harvest-has-no-remote-write.md#ロック時の影響範囲を決める収集対象数) (日本語) |
-| 12 | What NFS and SMB clients see during a failover | [What NFS and SMB clients see during a failover](../../../ja/domains/client-access/notes/failover-looks-different-to-nfs-and-smb-clients.md) (日本語) |
+| 12 | What NFS and SMB clients see during a failover | [During a failover, NetApp's 2023 deck says NFS I/O stalls and SMB drops the connection, while AWS says both are transparent](../../../ja/domains/client-access/notes/failover-looks-different-to-nfs-and-smb-clients.md) (日本語) |
 
 ---
 

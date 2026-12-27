@@ -39,7 +39,7 @@ below is a table of contents; this is the entry point.
 | 7 | Which routes exist for showing data in a browser | [Four routes reach end users (日本語)](../../../ja/playbooks/02-design/notes/how-end-users-reach-the-data.md) |
 | 8 | Can the iPhone Files app open a DFS namespace folder | [The iPhone Files app cannot follow DFS folders](notes/ios-files-app-and-dfs-namespaces.md) |
 | 9 | How do you stop using a DFS namespace and reach an SVM share through an alias path | [Moving from a DFS namespace to direct share paths on FSx for ONTAP](notes/leaving-dfs-for-direct-share-paths.md) |
-| 12 | What NFS and SMB clients see during a failover | [What NFS and SMB clients see during a failover (日本語)](../../../ja/domains/client-access/notes/failover-looks-different-to-nfs-and-smb-clients.md) |
+| 12 | What NFS and SMB clients see during a failover | [During a failover, NetApp's 2023 deck says NFS I/O stalls and SMB drops the connection, while AWS says both are transparent](../../../ja/domains/client-access/notes/failover-looks-different-to-nfs-and-smb-clients.md) (日本語) |
 
 Notes are written in Japanese, marked (日本語) above, unless an English version is linked. The English tree carries the module hubs.
 
