@@ -59,6 +59,7 @@
 ## 関連
 
 - [テーマ軸で探す](../../navigation.md#テーマ軸--domains)
+- [効率化の既定と、コンソールの Enabled / Disabled の意味](../../domains/cost/notes/storage-efficiency-defaults-and-console-status.md)
 - [移行方式 決定ツリー](../../reference/decision-trees/migration-method.md)
 - [ナビゲーションガイド](../../navigation.md)
 - [用語集](../../reference/glossary/)
