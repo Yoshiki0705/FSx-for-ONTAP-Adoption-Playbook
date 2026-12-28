@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="516" viewBox="0 0 880 516" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
-<title id="t">階層化ポリシー All は書き込みの直後に約 96% を capacity pool へ移し、Auto は動かない</title>
+<title id="t">階層化ポリシー All は書き込みの直後に約 96% を capacity pool へ移し、冷却期間 2 日の Auto はまだ移らない</title>
 <desc id="d">14:35 から 15:30 JST の capacity pool の割合。All は 0.0%、72.7%、96.3%、95.9%、95.6% と上がって止まり、Auto は 0.0% のまま。</desc>
 <rect width="880" height="516" fill="#232F3E"/>
-<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">階層化ポリシー All は書き込みの直後に約 96% を capacity pool へ移し、Auto は動</text>
-<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">かない</text>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">階層化ポリシー All は書き込みの直後に約 96% を capacity pool へ移し、冷却期間</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">2 日の Auto はまだ移らない</text>
 <text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">ボリュームの使用量に占める capacity pool の割合（%）。5 分粒度、各 1 ボリューム</text>
 <circle cx="27.0" cy="99.0" r="5" fill="#6CB6FF"/>
 <text x="42.0" y="104.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">階層化ポリシー All</text>
@@ -45,6 +45,6 @@
 <rect x="825.0" y="399.0" width="10" height="10" fill="#FFA94D"/>
 <text x="830.0" y="392.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">0.0%</text>
 <text x="460.0" y="450.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">時刻（JST、書き込みの完了は 14:44）</text>
-<text x="20.0" y="476.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">東京、FSx for ONTAP 第 1 世代 Single-AZ、ONTAP 9.19.1P4D3。SSD 使用率は 6.7% で、Auto が動き出</text>
-<text x="20.0" y="496.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">す 50% を下回る。</text>
+<text x="20.0" y="476.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">東京、FSx for ONTAP 第 1 世代 Single-AZ、ONTAP 9.19.1P4D3。Auto は冷却期間 2 日。24 時間後はまだ</text>
+<text x="20.0" y="496.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">移る時点でなく、SSD 使用率 6.7% も Auto が移す 50% 超を下回る。</text>
 </svg>
