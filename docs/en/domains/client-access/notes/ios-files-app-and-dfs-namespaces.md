@@ -104,6 +104,18 @@ In this measurement Client VPN handed the directory's DNS to the device, so a di
 - The 2026-12-20 first failure (a share list, then "Content Unavailable" on opening the share) and this one show the same screen. The conditions differ (a first connection versus right after a VPN reconnect), so I cannot say the cause is the same, and I have not identified it
 - I did not try ejecting the entries and force-quitting separately, so I cannot say which one fixed it. Every iPhone session observed was NTLMv2
 
+![Four iPhone Files app screens with the VPN off: the alias nippo folder stuck on LOADING at 23:00, Content Unavailable at 23:00, the share list after reconnecting to the alias at 23:01, and a share list for a non-existent host name at 23:08.](../../../../_assets/images/ios-files-app-2026-12-27-vpn-off-en.png)
+
+*Figure: with the VPN off, the share list is built even for a non-existent name; opening the share stays on LOADING and ends in Content Unavailable. Server names are masked.*
+
+![Four iPhone screens: Content Unavailable on trial 2 at 23:20, Browse > Shared with 5 server entries at 23:20, 4 entries after ejecting the alias at 23:21, and the documents opening on trial 3 at 23:24.](../../../../_assets/images/ios-files-app-2026-12-27-stale-entries-en.png)
+
+*Figure: after the VPN reconnect, trial 2 fails, the Shared list holds 5 entries, and trial 3 succeeds after the Files app is force-quit. Server names and a tag name are masked.*
+
+![Three iPhone screens: the VPN disconnect confirmation at 23:27, the VPN profile showing DISCONNECTED at 23:27, and a new connection at 23:28 failing with "Socket is not connected".](../../../../_assets/images/ios-files-app-2026-12-27-socket-en.png)
+
+*Figure: a fresh connection one minute after the VPN was cut fails with "Socket is not connected". VPN endpoint and server names are masked.*
+
 So neither a share list nor "Content Unavailable" is evidence of whether the device reached the server.
 
 ---
