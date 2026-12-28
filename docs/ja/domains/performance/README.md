@@ -48,8 +48,8 @@
 | 21 | 階層化ポリシー All のボリュームで、書き込みから 7 時間以上読んでも `CapacityPoolReadOperations` が 0 のままだった（1 回の観測）。読み取りが容量プール層から出ているかをどう見分けるか | [階層化ポリシー All のボリュームで、capacity pool の読み取りが 7 時間以上 0 のままだった観測と、その読み方](notes/tiering-local-cache-hides-capacity-pool-reads.md) |
 | 22 | SMB の性能が出ないとき、ONTAP 側のどの設定を読むか。macOS では何を疑うか | [SMB の性能が出ないときは、ONTAP 側で Large MTU、Multichannel、クレジットの 3 つを読み、macOS では署名と変更通知も疑う](notes/smb-server-options-for-throughput-and-mac-clients.md) |
 | 23 | 1 つのボリュームに詰め込むか、ボリュームを分けるか FlexGroup にするか。ボリュームの論理データの上限はいくつか | [ボリュームのサイズ、論理データ、ファイル数、本数は別々の上限で、FlexVol の論理データの上限は ONTAP 9.19.1 で 1.25PB と表示された](notes/split-volumes-or-flexgroup-and-the-logical-data-limit.md) |
-| 24 | EFS の IA・Archive、FSx for ONTAP の capacity pool、S3 標準を、同じ読み方で読むと時間はどう違うか。このリポジトリのどの測定どうしなら並べてよいか | [同じ 7 つの読み方で EFS の IA・Archive、FSx for ONTAP の capacity pool、S3 標準を読んだ時間は、読み方ごとに順序が入れ替わった](notes/cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md) |
-| 25 | Windows の 1 台から SMB、S3 Access Points、S3 標準を同じサイズのファイルで読むと、1 回の読みの時間と MB/s はどう違うか。SMB の小さいファイルで、どのセルを比較から外すか | [Windows の 1 台から 8 KiB〜1 MiB のファイルを 1 つずつ初めて読むと、中央値は SMB が 6.2〜13.6 ms、S3 Access Points が 40.8〜49.9 ms、S3 標準が 34.9〜77.7 ms だった](notes/smb-s3-access-points-and-s3-standard-first-read-from-one-windows-client.md) |
+| 24 | EFS の IA・Archive、FSx for ONTAP の capacity pool、S3 Standard を、同じ読み方で読むと時間はどう違うか。このリポジトリのどの測定どうしなら並べてよいか | [同じ 7 つの読み方で EFS の IA・Archive、FSx for ONTAP の capacity pool、S3 Standard を読んだ時間は、読み方ごとに順序が入れ替わった](notes/cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md) |
+| 25 | Windows の 1 台から SMB、S3 Access Points、S3 Standard を同じサイズのファイルで読むと、1 回の読みの時間と MB/s はどう違うか。SMB の小さいファイルで、どのセルを比較から外すか | [Windows の 1 台から 8 KiB〜1 MiB のファイルを 1 つずつ初めて読むと、中央値は SMB が 6.2〜13.6 ms、S3 Access Points が 40.8〜49.9 ms、S3 Standard が 34.9〜77.7 ms だった](notes/smb-s3-access-points-and-s3-standard-first-read-from-one-windows-client.md) |
 
 ---
 

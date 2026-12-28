@@ -1,6 +1,6 @@
 ---
 
-title: Windows の 1 台から 8 KiB〜1 MiB のファイルを 1 つずつ初めて読むと、中央値は SMB が 6.2〜13.6 ms、S3 Access Points が 40.8〜49.9 ms、S3 標準が 34.9〜77.7 ms だった
+title: Windows の 1 台から 8 KiB〜1 MiB のファイルを 1 つずつ初めて読むと、中央値は SMB が 6.2〜13.6 ms、S3 Access Points が 40.8〜49.9 ms、S3 Standard が 34.9〜77.7 ms だった
 lifecycle: [design, optimize]
 domains: [performance, client-access]
 evidence: verified
@@ -11,7 +11,7 @@ lang: ja
 
 ---
 
-# Windows の 1 台から 8 KiB〜1 MiB のファイルを 1 つずつ初めて読むと、中央値は SMB が 6.2〜13.6 ms、S3 Access Points が 40.8〜49.9 ms、S3 標準が 34.9〜77.7 ms だった
+# Windows の 1 台から 8 KiB〜1 MiB のファイルを 1 つずつ初めて読むと、中央値は SMB が 6.2〜13.6 ms、S3 Access Points が 40.8〜49.9 ms、S3 Standard が 34.9〜77.7 ms だった
 
 [🏠 リポジトリトップ](../../../../../README.md) | [Domain — 性能](../README.md)
 
@@ -19,19 +19,19 @@ lang: ja
 
 ## 結論
 
-同じ Windows クライアント 1 台から、同じ日に、同じバイト列の 8 KiB、64 KiB、1 MiB のファイルを 1 つずつ読みました。読み先は、Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）の同じ NTFS ボリュームを SMB で読む経路、同じボリュームを FSx for ONTAP の S3 Access Points で読む経路、Amazon S3 の汎用バケットの S3 Standard（以下 S3 標準）の 3 つです。読み取りの並列度（同時に出す読みの数）が 1 のとき、一度も読んでいないファイルの 1 回目の読みの中央値（3 回の繰り返しの p50 の中央値）は次のとおりでした。
+同じ Windows クライアント 1 台から、同じ日に、同じバイト列の 8 KiB、64 KiB、1 MiB のファイルを 1 つずつ読みました。読み先は、Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）の同じ NTFS ボリュームを SMB で読む経路、同じボリュームを FSx for ONTAP の S3 Access Points で読む経路、Amazon S3 の汎用バケットの S3 Standard（以下 S3 Standard）の 3 つです。読み取りの並列度（同時に出す読みの数）が 1 のとき、一度も読んでいないファイルの 1 回目の読みの中央値（3 回の繰り返しの p50 の中央値）は次のとおりでした。
 
-| サイズ | SMB | S3 Access Points | S3 標準 |
+| サイズ | SMB | S3 Access Points | S3 Standard |
 |---|---|---|---|
 | 8 KiB | 6.2 ms | 40.8 ms | 34.9 ms |
 | 64 KiB | 8.0 ms | 41.8 ms | 52.6 ms |
 | 1 MiB | 13.6 ms | 49.9 ms | 77.7 ms |
 
-- 並列度 1 では、3 サイズとも SMB の中央値が最も短く、S3 側（S3 Access Points と S3 標準）の約 1/4〜1/7 でした。SMB の値は「ファイルを開く、全部読む、閉じる」の時間で、S3 側は `GetObject` の開始から本文の読み終わりまでです。測っている区間が違うので、この差は経路の差だけではありません（[読み 1 回の定義](#読み-1-回の定義)）。
-- 並列度 32 の 1 MiB は、3 つとも 113.0〜132.7 ms の範囲でした（SMB 132.7 ms、S3 Access Points 120.8 ms、S3 標準 113.0 ms）。スループットは SMB が 247.8 MB/s、S3 Access Points が 203.2 MB/s、S3 標準が 209.4 MB/s でした。
+- 並列度 1 では、3 サイズとも SMB の中央値が最も短く、S3 側（S3 Access Points と S3 Standard）の約 1/4〜1/7 でした。SMB の値は「ファイルを開く、全部読む、閉じる」の時間で、S3 側は `GetObject` の開始から本文の読み終わりまでです。測っている区間が違うので、この差は経路の差だけではありません（[読み 1 回の定義](#読み-1-回の定義)）。
+- 並列度 32 の 1 MiB は、3 つとも 113.0〜132.7 ms の範囲でした（SMB 132.7 ms、S3 Access Points 120.8 ms、S3 Standard 113.0 ms）。スループットは SMB が 247.8 MB/s、S3 Access Points が 203.2 MB/s、S3 Standard が 209.4 MB/s でした。
 - 並列度 32 以上の SMB の 8 KiB と 64 KiB は、比較に使いません。ハーネスの SMB の IOPS が DiskSpd の 0.8〜1.25 倍に入った対照が 4 組中 2 組だけで、これらのセルは読み取り/秒が横ばいになったためです（[比較から除外したセル](#比較から除外したセル)、[対照 C1 の結果](#対照-c1-の結果)）。
-- S3 Access Points と S3 標準の差は、サイズで向きが変わりました。並列度 1 で、8 KiB は S3 Access Points が 5.9 ms 長く、64 KiB と 1 MiB は S3 Access Points が 10.8 ms と 27.8 ms 短い値でした。
-- 同じ日の午前に、別のクライアント 1 台（同じ型、同じサブネット）で S3 標準と S3 Standard-IA を測った値は、[別の表](#午前の-s3-標準と-s3-standard-ia)にあります。S3 標準の値は、午後の測定と 6 セルすべてで p50 が 1.3 ms 以内で一致しました。
+- S3 Access Points と S3 Standard の差は、サイズで向きが変わりました。並列度 1 で、8 KiB は S3 Access Points が 5.9 ms 長く、64 KiB と 1 MiB は S3 Access Points が 10.8 ms と 27.8 ms 短い値でした。
+- 同じ日の午前に、別のクライアント 1 台（同じ型、同じサブネット）で S3 Standard と S3 Standard-IA を測った値は、[別の表](#午前の-s3-standard-と-s3-standard-ia)にあります。S3 Standard の値は、午後の測定と 6 セルすべてで p50 が 1.3 ms 以内で一致しました。
 
 > **区分**: `verified`。東京リージョン（ap-northeast-1）の 1 つのファイルシステムで、2026-12-28 に 1 日だけ測りました。各セルは 3 回の繰り返しです。一般的なサービスの上限や保証値ではありません。優劣の判定でもありません。SMB のユーザーごとのアクセス権と、S3 Access Points のファイルシステムユーザー 1 つによる認可は、形が違い、この測定は認可の違いを測っていません。 確かめる条件は[測っていないこと](#測っていないこと)の表にあります。
 
@@ -41,10 +41,10 @@ lang: ja
 
 読み取り性能の測定は、すでにこのリポジトリと [S3-Burst-on-ONTAP-Files](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files) にあります。この測定が足すのは、次の組み合わせです。
 
-- **同じ Windows クライアント、同じバイト列、同じ日に、SMB と S3 Access Points と S3 標準を並べた値。** S3-Burst-on-ONTAP-Files の [S3 Access Points と S3 バケットの比較](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/verification/throughput-iops-concurrency.md)は、Linux 1 台から S3 Access Points と S3 バケットを同じコードと同じ時計で測った記録で、SMB を含みません。同じ S3-Burst-on-ONTAP-Files の [SMB の測定](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/verification/perf-matrix-results.md)は、Windows と VDBENCH のスループットと IOPS で、S3 を含みません。このリポジトリの [FSLogix の構築例](../../../../../examples/vdi-fslogix/README.md)の DiskSpd による測定も SMB だけです。
+- **同じ Windows クライアント、同じバイト列、同じ日に、SMB と S3 Access Points と S3 Standard を並べた値。** S3-Burst-on-ONTAP-Files の [S3 Access Points と S3 バケットの比較](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/verification/throughput-iops-concurrency.md)は、Linux 1 台から S3 Access Points と S3 バケットを同じコードと同じ時計で測った記録で、SMB を含みません。同じ S3-Burst-on-ONTAP-Files の [SMB の測定](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/verification/perf-matrix-results.md)は、Windows と VDBENCH のスループットと IOPS で、S3 を含みません。このリポジトリの [FSLogix の構築例](../../../../../examples/vdi-fslogix/README.md)の DiskSpd による測定も SMB だけです。
 - **8 KiB と 64 KiB のファイルを 1 つずつ読む時間。** 既存の S3 Access Points の読み取りの記録は、1 MiB 以上のオブジェクトか、並列度を上げたスループットと IOPS が中心です。
 - **Active Directory に参加した SVM の NTFS ボリュームで、WINDOWS の識別をもつ S3 Access Points の読み取り時間。** 同じ構成のエラーの挙動は [AD の DC に届かないときの S3 Access Points のエラー](../../multiprotocol-identity/notes/ad-unreachable-s3-access-point-errors.md)にあります。遅延の値はありませんでした。
-- **[Linux の 1 台から S3 標準を NFS と同じ 7 つの読み方で読んだ測定](cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md)とは、クライアントも読み方も違います。** この測定は Windows で、1 ファイル 1 オブジェクトの読みと、1 つの大きなファイルの中のランダム読みです。両者の値は並べません。
+- **[Linux の 1 台から S3 Standard を NFS と同じ 7 つの読み方で読んだ測定](cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md)とは、クライアントも読み方も違います。** この測定は Windows で、1 ファイル 1 オブジェクトの読みと、1 つの大きなファイルの中のランダム読みです。両者の値は並べません。
 
 この測定が答えないことは、書き込み、capacity pool に置いたデータの読み取り、Multi-AZ、インターネット経由のクライアント、FSLogix のプロファイルコンテナ（VHDx）の動作です。FSLogix の VHDx は SMB で使い、S3 から使えません。この測定で読んだのは、同じ共有に置いた通常のファイルです。
 
@@ -60,16 +60,16 @@ lang: ja
 | SVM | Active Directory のドメインに参加した SVM。ONTAP の S3 サーバーも FPolicy もない（[SVM の事前確認](#svm-の事前確認)） |
 | SMB | SMB 3.1.1、署名なし、暗号化なし |
 | S3 Access Points | WINDOWS の識別（SMB の測定と同じドメインユーザー）、ネットワーク起点は VPC。`Bucket` にはアクセスポイントの ARN を指定した |
-| S3 標準 | 東京の汎用バケット 1 つ、SSE-S3、バージョニングなし。S3 のゲートウェイ型 VPC エンドポイント経由 |
+| S3 Standard | 東京の汎用バケット 1 つ、SSE-S3、バージョニングなし。S3 のゲートウェイ型 VPC エンドポイント経由 |
 | クライアント | EC2 m6i.xlarge（4 vCPU）1 台、ファイルシステムと同じ AZ とサブネット、Windows Server 2022、ドメイン参加 |
 | 測定のユーザー | 非特権のドメインユーザー `s3ab_reader`（Domain Users のみ）。SMB と S3 Access Points で同じ。Domain Admins のメンバーは権限評価の一部を迂回するので使わない（S3-Burst-on-ONTAP-Files の[記録](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/verification/perf-matrix-results.md)に従った） |
 | ハーネス | Python 3.12.8、boto3 1.35.99、1 プロセス（[examples/smb-s3-read/](../../../../../examples/smb-s3-read/README.md)）。リトライ無効、接続プールの数は並列度、`time.perf_counter` で計測、パーセンタイルは nearest-rank。SMB は `CreateFileW` に `FILE_FLAG_NO_BUFFERING`（クライアントのキャッシュを使わない）を付けて開く |
 | データ（トラック W） | 1 ファイル 1 オブジェクト。8 KiB、64 KiB、1 MiB を各 12,000 個。中身は非圧縮の乱数で、3 つの読み先で同一のバイト列。SMB と S3 Access Points は同じボリュームの別のファイル（重ならない範囲）を読む。ボリュームのファイルは S3 Access Points の `PutObject` で書いた |
 | データ（トラック R） | 1 GiB のファイル 20 個から、サイズの境界にそろえたランダムなオフセットを読む（固定の乱数の種）。SMB と S3 Access Points のみ |
-| 並列度 | 1、4、32、80（S3 標準は 1 と 32 のみ） |
+| 並列度 | 1、4、32、80（S3 Standard は 1 と 32 のみ） |
 | 1 セルの読み | トラック W は 1,000 回、トラック R は並列度 32 で 2,000 回、並列度 1 で 500 回（1 回の繰り返しのみ） |
-| 読みの回 | 1 回目（そのセルの 1,000 個を初めて読む）と 2 回目（直後に同じ 1,000 個を読む）。S3 標準は 1 回目のみ |
-| 繰り返しと順序 | 3 回。トラック W の読み先の順序は、1 回目と 3 回目が SMB、S3 標準、S3 Access Points、2 回目が S3 Access Points、SMB、S3 標準。各ブロックの前に 150 秒の読まない時間を置いた |
+| 読みの回 | 1 回目（そのセルの 1,000 個を初めて読む）と 2 回目（直後に同じ 1,000 個を読む）。S3 Standard は 1 回目のみ |
+| 繰り返しと順序 | 3 回。トラック W の読み先の順序は、1 回目と 3 回目が SMB、S3 Standard、S3 Access Points、2 回目が S3 Access Points、SMB、S3 Standard。各ブロックの前に 150 秒の読まない時間を置いた |
 | 統計 | セルごとの p50、p90、MB/s、読み取り/秒。表には 3 回の繰り返しの中央値を示す。n=3 なので平均や標準偏差は出さない。n=1,000 の p99 は上から 10 番目の値で、表に載せない |
 | エラー | 全 186 セルで 0（HTTP 503 の `SlowDown` も 0） |
 | 照合 | 読み先ごとに 600 個の SHA-256 が一致。トラック R の `Range` 読みは、SMB と S3 Access Points で 30 か所が一致 |
@@ -80,7 +80,7 @@ lang: ja
 ### 読み 1 回の定義
 
 - **SMB（トラック W）**: ファイルを開き、全バイトを 1 回で読み、閉じるまで。開閉の時間を含む。
-- **S3 Access Points と S3 標準（トラック W）**: `get_object` の開始から、本文（`Body.read()`）を読み終えるまで。TLS と署名の時間を含み、接続は再利用される。
+- **S3 Access Points と S3 Standard（トラック W）**: `get_object` の開始から、本文（`Body.read()`）を読み終えるまで。TLS と署名の時間を含み、接続は再利用される。
 - **トラック R**: SMB はファイルを開いたまま `ReadFile` した時間（開閉を含まない）。S3 は `Range` 付きの `get_object`。
 - 先頭バイトまでの時間も記録したが、定義が読み先で違うので、読み先どうしの比較には使わない。
 
@@ -88,9 +88,9 @@ lang: ja
 
 | 測定 | 時間帯（UTC） | 内容 |
 |---|---|---|
-| 午後のトラック W（1 ファイル 1 オブジェクト） | 11:28〜12:25 | 3 回の繰り返し。SMB、S3 Access Points、S3 標準（並列度 1 と 32、1 回目のみ） |
+| 午後のトラック W（1 ファイル 1 オブジェクト） | 11:28〜12:25 | 3 回の繰り返し。SMB、S3 Access Points、S3 Standard（並列度 1 と 32、1 回目のみ） |
 | 午後のトラック R（1 つの大きなファイルの中のランダム読み） | 14:22〜14:38 | 3 回の繰り返し。SMB と S3 Access Points |
-| 午前の測定（別のクライアント、別のバケット） | 08:52〜09:39 | S3 標準と S3 Standard-IA の 2 つ（[午前の S3 標準と S3 Standard-IA](#午前の-s3-標準と-s3-standard-ia)） |
+| 午前の測定（別のクライアント、別のバケット） | 08:52〜09:39 | S3 Standard と S3 Standard-IA の 2 つ（[午前の S3 Standard と S3 Standard-IA](#午前の-s3-standard-と-s3-standard-ia)） |
 
 ---
 
@@ -98,7 +98,7 @@ lang: ja
 
 条件: 上の検証環境のトラック W。一度も読んでいないファイルを、1 セル 1,000 個、3 回繰り返した。表の p50 と p90 は 3 回の中央値、MB/s は 10^6 バイト/秒。†は比較に使わないセル（[比較から除外したセル](#比較から除外したセル)）。
 
-| サイズ | 並列度 | SMB p50 / p90（ms） | SMB MB/s | S3 Access Points p50 / p90（ms） | S3 Access Points MB/s | S3 標準 p50 / p90（ms） | S3 標準 MB/s |
+| サイズ | 並列度 | SMB p50 / p90（ms） | SMB MB/s | S3 Access Points p50 / p90（ms） | S3 Access Points MB/s | S3 Standard p50 / p90（ms） | S3 Standard MB/s |
 |---|---|---|---|---|---|---|---|
 | 8 KiB | 1 | 6.2 / 6.8 | 1.2 | 40.8 / 45.6 | 0.2 | 34.9 / 51.8 | 0.2 |
 | 8 KiB | 4 | 9.1 / 10.1 | 3.3 | 41.9 / 47.4 | 0.7 | 測定なし | 測定なし |
@@ -113,7 +113,7 @@ lang: ja
 | 1 MiB | 32 | 132.7 / 163.9 | 247.8 | 120.8 / 146.6 | 203.2 | 113.0 / 140.0 | 209.4 |
 | 1 MiB | 80 | 341.5 / 390.1 | 239.6 | 300.7 / 1,171.7 † | 124.8 † | 測定なし | 測定なし |
 
-並列度 1 の p50 は、3 回の繰り返しの最小〜最大で次の範囲でした。SMB は 6.2〜6.3 ms（8 KiB）、8.0〜8.1 ms（64 KiB）、13.2〜14.2 ms（1 MiB）。S3 Access Points は 40.7〜42.7、40.3〜41.9、49.6〜51.9 ms。S3 標準は 34.4〜35.3、52.0〜53.6、74.9〜78.9 ms です。
+並列度 1 の p50 は、3 回の繰り返しの最小〜最大で次の範囲でした。SMB は 6.2〜6.3 ms（8 KiB）、8.0〜8.1 ms（64 KiB）、13.2〜14.2 ms（1 MiB）。S3 Access Points は 40.7〜42.7、40.3〜41.9、49.6〜51.9 ms。S3 Standard は 34.4〜35.3、52.0〜53.6、74.9〜78.9 ms です。
 
 観測:
 
@@ -123,7 +123,7 @@ lang: ja
 
 ### 2 回目の読み
 
-条件: 1 回目の全セルの直後に、同じ 1,000 個を同じ順で読んだ。S3 標準は 2 回目を測っていない。†は比較に使わないセル。 確かめる条件は[測っていないこと](#測っていないこと)の表にあります。
+条件: 1 回目の全セルの直後に、同じ 1,000 個を同じ順で読んだ。S3 Standard は 2 回目を測っていない。†は比較に使わないセル。 確かめる条件は[測っていないこと](#測っていないこと)の表にあります。
 
 | サイズ | 並列度 | SMB p50 / p90（ms） | SMB MB/s | S3 Access Points p50 / p90（ms） | S3 Access Points MB/s |
 |---|---|---|---|---|---|
@@ -222,13 +222,13 @@ ONTAP のサーバー側のメモリは制御できません。そこで、ブ�
 
 ---
 
-## 午前の S3 標準と S3 Standard-IA
+## 午前の S3 Standard と S3 Standard-IA
 
-午後の測定とは別のクライアント（同じ型、同じサブネット、同じ構成の別の EC2 1 台）、別のバケット、別の時間帯（08:52〜09:39 UTC）の測定です。S3 標準と S3 Standard-IA を交互に測りました（この実行では SMB と S3 Access Points を測れなかった。理由は[SVM の事前確認](#svm-の事前確認)）。**午後の値と同じ表には並べません。** S3 標準の再現性の確認と、S3 Standard-IA の値のために載せます。
+午後の測定とは別のクライアント（同じ型、同じサブネット、同じ構成の別の EC2 1 台）、別のバケット、別の時間帯（08:52〜09:39 UTC）の測定です。S3 Standard と S3 Standard-IA を交互に測りました（この実行では SMB と S3 Access Points を測れなかった。理由は[SVM の事前確認](#svm-の事前確認)）。**午後の値と同じ表には並べません。** S3 Standard の再現性の確認と、S3 Standard-IA の値のために載せます。
 
 条件: トラック W の 1 回目、3 回の繰り返しの中央値。S3 Standard-IA は、PUT 時にストレージクラスを指定し、`head-object` で確認した。
 
-| サイズ | 並列度 | S3 標準 p50 / p90（ms） | S3 標準 MB/s | S3 Standard-IA p50 / p90（ms） | S3 Standard-IA MB/s |
+| サイズ | 並列度 | S3 Standard p50 / p90（ms） | S3 Standard MB/s | S3 Standard-IA p50 / p90（ms） | S3 Standard-IA MB/s |
 |---|---|---|---|---|---|
 | 8 KiB | 1 | 36.1 / 54.4 | 0.2 | 36.5 / 55.0 | 0.2 |
 | 8 KiB | 32 | 47.4 / 73.6 | 2.7 | 48.7 / 75.1 | 3.1 |
@@ -237,16 +237,16 @@ ONTAP のサーバー側のメモリは制御できません。そこで、ブ�
 | 1 MiB | 1 | 77.0 / 94.3 | 13.0 | 86.9 / 105.2 | 11.7 |
 | 1 MiB | 32 | 111.7 / 140.1 | 214.9 | 113.9 / 147.5 | 211.9 |
 
-- 午前と午後の S3 標準の p50 は、6 セルすべてで 1.3 ms 以内でした（8 KiB・並列度 1 で 36.1 と 34.9 ms、64 KiB で 52.2 と 52.6 ms、1 MiB で 77.0 と 77.7 ms）。MB/s は、8 KiB と 64 KiB の並列度 32 で 11% の差、ほかの 4 セルは 3% 以内でした。別のインスタンス、別の時間帯、別のバケットで再現しています。
-- 64 KiB・並列度 1 の S3 標準は、午前も午後も 8 KiB（約 35 ms）より約 17 ms 長い値でした。午前は S3 Standard-IA が 37.3 ms で、S3 標準より 14.9 ms 短い値でした。2 回の測定で同じ向きに出ましたが、原因は分かっていません。
-- S3 標準と S3 Standard-IA の p50 の差は、並列度 1 で 0.4〜14.9 ms（64 KiB を除くと 0.4〜9.9 ms）でした。S3 Standard-IA には、30 日の最小保存期間と取り出しの料金があります。時間の差とは別に、料金の項目で比べる必要があります（[ファイルストレージの階層化と費用](../../../reference/comparison/file-storage-tiering-and-cost.md)）。
-- 午前の 2 回目の読みは、並列度 1 で 8 KiB が約 28 ms（1 回目より約 8 ms 短い）、S3 標準の 64 KiB が 27.2 ms（1 回目の 52.2 ms の約半分）でした。S3 には、クライアントのキャッシュがありません。短くなった原因が、S3 の内部か、接続の再利用や名前解決などクライアントの側かは分けられていません。
+- 午前と午後の S3 Standard の p50 は、6 セルすべてで 1.3 ms 以内でした（8 KiB・並列度 1 で 36.1 と 34.9 ms、64 KiB で 52.2 と 52.6 ms、1 MiB で 77.0 と 77.7 ms）。MB/s は、8 KiB と 64 KiB の並列度 32 で 11% の差、ほかの 4 セルは 3% 以内でした。別のインスタンス、別の時間帯、別のバケットで再現しています。
+- 64 KiB・並列度 1 の S3 Standard は、午前も午後も 8 KiB（約 35 ms）より約 17 ms 長い値でした。午前は S3 Standard-IA が 37.3 ms で、S3 Standard より 14.9 ms 短い値でした。2 回の測定で同じ向きに出ましたが、原因は分かっていません。
+- S3 Standard と S3 Standard-IA の p50 の差は、並列度 1 で 0.4〜14.9 ms（64 KiB を除くと 0.4〜9.9 ms）でした。S3 Standard-IA には、30 日の最小保存期間と取り出しの料金があります。時間の差とは別に、料金の項目で比べる必要があります（[ファイルストレージの階層化と費用](../../../reference/comparison/file-storage-tiering-and-cost.md)）。
+- 午前の 2 回目の読みは、並列度 1 で 8 KiB が約 28 ms（1 回目より約 8 ms 短い）、S3 Standard の 64 KiB が 27.2 ms（1 回目の 52.2 ms の約半分）でした。S3 には、クライアントのキャッシュがありません。短くなった原因が、S3 の内部か、接続の再利用や名前解決などクライアントの側かは分けられていません。
 
 ---
 
 ## SVM の事前確認
 
-**午前の実行は、読み先の 2 つ（SMB と S3 Access Points）が作れず、S3 標準と S3 Standard-IA だけの測定になりました。** 同じ検証用ファイルシステムの別の SVM（以下 SVM-A）に、次の既存の設定があったためです。測定を始める前に読み取りで確かめる項目として、読者の環境でも使えます。
+**午前の実行は、読み先の 2 つ（SMB と S3 Access Points）が作れず、S3 Standard と S3 Standard-IA だけの測定になりました。** 同じ検証用ファイルシステムの別の SVM（以下 SVM-A）に、次の既存の設定があったためです。測定を始める前に読み取りで確かめる項目として、読者の環境でも使えます。
 
 | 事実 | 観測 | 確かめる方法 |
 |---|---|---|
@@ -282,8 +282,8 @@ ONTAP のサーバー側のメモリは制御できません。そこで、ブ�
 
 | 項目 | 理由の分類 | 確かめる条件 | 確かめる手順 |
 |---|---|---|---|
-| 午後の測定の S3 Standard-IA | 範囲外 | 午後に承認された測定は SMB、S3 Access Points、S3 標準の 3 つ。S3 Standard-IA は午前の測定にある | 午後と同じクライアントとボリュームで、S3 Standard-IA の並列度 1 と 32 を同じ日に測る |
-| S3 標準の 2 回目の読み、並列度 4 と 80、トラック R | 時間 | SMB と S3 Access Points の 2 回目と並列度 4・80 を優先した。S3 標準にも同じ日の時間を確保できること | 同じハーネスで、S3 標準の残りのセルを同じ順序で実行する |
+| 午後の測定の S3 Standard-IA | 範囲外 | 午後に承認された測定は SMB、S3 Access Points、S3 Standard の 3 つ。S3 Standard-IA は午前の測定にある | 午後と同じクライアントとボリュームで、S3 Standard-IA の並列度 1 と 32 を同じ日に測る |
+| S3 Standard の 2 回目の読み、並列度 4 と 80、トラック R | 時間 | SMB と S3 Access Points の 2 回目と並列度 4・80 を優先した。S3 Standard にも同じ日の時間を確保できること | 同じハーネスで、S3 Standard の残りのセルを同じ順序で実行する |
 | SMB の 8 KiB と 64 KiB の並列度 32 以上 | 技術的に難しい | 1 ファイル 1 回ずつ開閉する形で、ハーネスが DiskSpd と同じ回数の読みを出せること（C1 の合格が 4 組中 2 組だったため） | DiskSpd で 8 KiB のファイルを多数開閉する形を再現できるか確かめる。できなければ、ハーネスを複数プロセスにして並列度を上げる |
 | ブロックの中の 1 回目と 2 回目のキャッシュの分類 | 技術的に難しい | FSx for ONTAP の CloudWatch 指標が 1 分粒度で、SMB の 2 つの読みが 2 分以内に終わる。粒度の細かい指標を取得できること | 1 回目と 2 回目を別のブロックにして、それぞれ分類する |
 | S3 のリクエスト指標との突き合わせ | 範囲外 | S3 のリクエスト指標を有効にすること。月額換算で費用がかかる | バケットにフィルターを付け、測定後 30 分待ってから `FirstByteLatency` と `TotalRequestLatency` を取得する |
@@ -314,10 +314,10 @@ ONTAP のサーバー側のメモリは制御できません。そこで、ブ�
 - [S3-Burst-on-ONTAP-Files: S3 Access Points と S3 バケットの比較（Linux）](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/verification/throughput-iops-concurrency.md): 同じコードと時計で S3 Access Points と S3 バケットを測った記録。書き込みの上限もここ
 - [S3-Burst-on-ONTAP-Files: SMB の測定（Windows）](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/verification/perf-matrix-results.md): スループットと IOPS、非特権ユーザーで測る理由
 - [S3-Burst-on-ONTAP-Files: 階層化の遅延の記録](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/verification/fsx-ontap-tier-latency-in-vpc-measured.md): `CapacityPoolReadOperations` で読んだ層を分類する方針
-- [同じ 7 つの読み方で EFS・FSx for ONTAP・S3 標準を読んだ測定](cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md): Linux の t3.micro、NFS と S3 API
+- [同じ 7 つの読み方で EFS・FSx for ONTAP・S3 Standard を読んだ測定](cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md): Linux の t3.micro、NFS と S3 API
 - [階層化のローカルキャッシュ](tiering-local-cache-hides-capacity-pool-reads.md): キャッシュが読み取りの層の指標を隠すこと
 - [iPhone のファイルアプリと DFS 名前空間](../../client-access/notes/ios-files-app-and-dfs-namespaces.md): SMB と S3 Access Points の両方で公開する構成
-- [ファイルストレージの階層化と費用](../../../reference/comparison/file-storage-tiering-and-cost.md): S3 標準と S3 Standard-IA の料金
+- [ファイルストレージの階層化と費用](../../../reference/comparison/file-storage-tiering-and-cost.md): S3 Standard と S3 Standard-IA の料金
 - [測定用ハーネス](../../../../../examples/smb-s3-read/README.md)
 - [知見の分類ポリシー](../../../evidence-policy.md)
 

@@ -54,7 +54,7 @@
 
 | 決めた構成 | 費用構造の所在 | そこにあるもの |
 |---|---|---|
-| **S3 で集めて、ファイルプロトコルで読む** | [FinOps — S3 標準と FSx for ONTAP S3 AP](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/reference/comparison/finops-s3-vs-s3ap.md) | **課金次元の対応**と 3 つの構造的な違い。「同じデータを繰り返し読むか、1 回だけか」で向く選択が変わります |
+| **S3 で集めて、ファイルプロトコルで読む** | [FinOps — S3 Standard と FSx for ONTAP S3 AP](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/reference/comparison/finops-s3-vs-s3ap.md) | **課金次元の対応**と 3 つの構造的な違い。「同じデータを繰り返し読むか、1 回だけか」で向く選択が変わります |
 | **性能試験をこれから回す** | [FinOps — 性能試験のパターン別費用](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/reference/comparison/finops-performance-test-patterns.md) | **測定環境そのものの費用**。何が時間課金で何が従量課金か、消し忘れると何が起きるか |
 | **監視経路を選ぶ** | [コストモデル — Direct Send / Collector / Firehose](https://github.com/Yoshiki0705/FSx-for-ONTAP-Observability-integrations/blob/main/docs/ja/cost-model.md) | 3 経路の月額の比較と、**見積りに必要な入力値の一覧** |
 | **監視を動かしたあと、見積りが合っているか** | [コスト検証](https://github.com/Yoshiki0705/FSx-for-ONTAP-Observability-integrations/blob/main/docs/ja/cost-validation.md) | 見積りと**実際の請求データの突き合わせ**の手順 |
