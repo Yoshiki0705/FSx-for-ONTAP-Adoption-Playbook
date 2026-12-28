@@ -167,7 +167,7 @@ lang: ja
 3. **移行の途中で SSD が足りなくなりそう**: FSx for ONTAP の Cloud Write の条件（NFS、All、9.14.1P5 以上）を確かめます。
 4. **S3 を入口にするサービスで同じデータを使いたい**: FSx for ONTAP は S3 Access Points で対応します。EFS のデータを S3 API で読むには、S3 へのコピー（DataSync など。スケジュール実行は最短 1 時間）が要ります。S3 Files は、S3 バケットを正本にしてファイルとして読む仕組みで、向きが逆です。出典と測定値は [Amazon EFS と FSx for ONTAP の選び分け](efs-and-fsx-for-ontap-selection.md) の鮮度の節にあります。鮮度の違いは [Amazon EFS と FSx for ONTAP の選び分け](efs-and-fsx-for-ontap-selection.md) にあります。
 5. **SAN のデータをパブリックなオブジェクトストアへ移す**: 停止したときに許容できるかを、先に決めます。
-6. **FSx for ONTAP が要らない場合**: NFSv4 系の Linux だけで足り、ONTAP の機能（SnapMirror、FlexClone、ONTAP のスナップショット）を使わず、コールドデータの割合が大きいときは、Amazon EFS の月額が低くなります。[ファイルストレージの階層化とコスト](file-storage-tiering-and-cost.md) の試算では、頻繁に読まれる割合が 20% 以下で EFS が低く（約 $1,243 と約 $1,351）、50% 以上で FSx for ONTAP が低くなりました（50% で FSx for ONTAP が約 $2,357、EFS が約 $2,779）。前提は 10 TiB、東京、Multi-AZ の単価（EFS は Regional）、頻繁に読まれる部分を月に 4 回すべて読むことで、読み書きの量は仮置きです。遅延の測定は Single-AZ 第 1 世代で行ったので、この試算の構成とは別です。
+6. **FSx for ONTAP が要らない場合**: NFSv4 系の Linux だけで足り、ONTAP の機能（SnapMirror、FlexClone、ONTAP のスナップショット）を使わず、コールドデータの割合が大きいときは、Amazon EFS の月額が低くなります。[ファイルストレージの階層化とコスト](file-storage-tiering-and-cost.md) の試算では、頻繁に読まれる割合が 20% 以下で EFS が低く（20% で約 $1,372 と約 $1,467）、50% 以上で FSx for ONTAP が低くなりました（50% で FSx for ONTAP が約 $2,472、EFS が約 $2,908）。前提は 10 TiB、東京、Multi-AZ の単価（EFS は Regional）、頻繁に読まれる部分を月に 4 回すべて読むことで、読み書きの量は仮置きです。遅延の測定は Single-AZ 第 1 世代で行ったので、この試算の構成とは別です。
 
 **どの選択肢にも制約があります。** FSx for ONTAP は、SSD の最小の確保量（1,024 GiB）、取得ポリシーの設定、SSD 使用率のしきい値を設計に含める必要があります。EFS は、戻り方の設定（最初のアクセスで戻す、戻さない）が月額と遅延の両方を動かし、128 KiB 未満のファイルは 128 KiB として課金されます。
 

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="472" viewBox="0 0 880 472" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
+<title id="t">10 TiB、Multi-AZ の月額（試算）は、使い方で EFS と FSx for ONTAP の順序が入れ替わる</title>
+<desc id="d">10 TiB、Multi-AZ のパターンごとの月額の横棒。A は EFS（参考）$1,372、FSx for ONTAP $1,469。B は EFS $1,880、FSx for ONTAP $1,489。C は EFS $475、FSx for ONTAP $964。D は EFS $3,369、FSx for ONTAP $2,383。</desc>
+<rect width="880" height="472" fill="#FFFFFF"/>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">10 TiB、Multi-AZ の月額（試算）は、使い方で EFS と FSx for ONTAP の順序が入れ</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">替わる</text>
+<text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">月額（USD、東京の単価からの導出値。請求額ではない）</text>
+<rect x="20.0" y="91.0" width="14.0" height="14.0" fill="#0972D3"/>
+<text x="42.0" y="104.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">Amazon EFS（A は NFS の場合の参考値）</text>
+<rect x="377.8" y="91.0" width="14.0" height="14.0" fill="#C25400"/>
+<text x="399.8" y="104.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">FSx for ONTAP</text>
+<line x1="242.2" y1="124.0" x2="242.2" y2="384.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="242.2" y="404.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">0</text>
+<line x1="379.8" y1="124.0" x2="379.8" y2="384.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="379.8" y="404.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">1,000</text>
+<line x1="517.3" y1="124.0" x2="517.3" y2="384.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="517.3" y="404.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">2,000</text>
+<line x1="654.8" y1="124.0" x2="654.8" y2="384.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="654.8" y="404.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">3,000</text>
+<line x1="792.3" y1="124.0" x2="792.3" y2="384.0" stroke="#D5DBDB" stroke-width="1"/>
+<text x="792.3" y="404.0" font-size="16" text-anchor="middle" fill="#4A5565" font-weight="normal">4,000</text>
+<line x1="242.2" y1="124.0" x2="242.2" y2="384.0" stroke="#7D8998" stroke-width="1.5"/>
+<text x="230.2" y="161.0" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">A. 部門のファイル共有</text>
+<rect x="242.2" y="130.0" width="188.7" height="22.0" fill="#0972D3"/>
+<text x="438.9" y="147.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">$1,372</text>
+<rect x="242.2" y="157.0" width="202.0" height="22.0" fill="#C25400"/>
+<text x="452.3" y="174.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">$1,469</text>
+<text x="230.2" y="226.0" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">B. 分析と RAG の全件読み</text>
+<rect x="242.2" y="195.0" width="258.5" height="22.0" fill="#0972D3"/>
+<text x="508.8" y="212.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">$1,880</text>
+<rect x="242.2" y="222.0" width="204.8" height="22.0" fill="#C25400"/>
+<text x="455.0" y="239.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">$1,489</text>
+<text x="230.2" y="291.0" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">C. 保管が中心</text>
+<rect x="242.2" y="260.0" width="65.3" height="22.0" fill="#0972D3"/>
+<text x="315.6" y="277.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">$475</text>
+<rect x="242.2" y="287.0" width="132.6" height="22.0" fill="#C25400"/>
+<text x="382.8" y="304.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">$964</text>
+<text x="230.2" y="356.0" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">D. 大きなファイル</text>
+<rect x="242.2" y="325.0" width="463.3" height="22.0" fill="#0972D3"/>
+<text x="713.5" y="342.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">$3,369</text>
+<rect x="242.2" y="352.0" width="327.7" height="22.0" fill="#C25400"/>
+<text x="578.0" y="369.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">$2,383</text>
+<text x="20.0" y="432.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">FSx for ONTAP の SSD は、よく読む量とメタデータ（データの 3%）を使用率 80% 以下に収める大きさ。B の</text>
+<text x="20.0" y="452.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">FSx for ONTAP は、capacity pool の読み取りが約 160 KB / 回の値。A の FSx for Windows は表にある。</text>
+</svg>

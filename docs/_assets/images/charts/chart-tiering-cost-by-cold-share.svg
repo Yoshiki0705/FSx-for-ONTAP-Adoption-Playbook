@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="496" viewBox="0 0 880 496" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
 <title id="t">ホットデータの割合が減ると、EFS と FSx for ONTAP の月額は下がり、FSx for Windows の月額は動かない</title>
-<desc id="d">ホットデータの割合が 100%、50%、20%、5% のときの月額の折れ線。EFS は 5,468 ドルから 604 ドルへ、FSx for ONTAP は 4,033 ドルから 964 ドルへ下がる。FSx for Windows の SSD は 3,489 ドル、HDD は 970 ドルで動かない。</desc>
+<desc id="d">ホットデータの割合が 100%、50%、20%、5% のときの月額の折れ線。EFS は 5,468 ドルから 604 ドルへ、FSx for ONTAP は 4,149 ドルから 964 ドルへ下がる。FSx for Windows の SSD は 3,489 ドル、HDD は 970 ドルで動かない。</desc>
 <rect width="880" height="496" fill="#FFFFFF"/>
 <text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">ホットデータの割合が減ると、EFS と FSx for ONTAP の月額は下がり、FSx for</text>
 <text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">Windows の月額は動かない</text>
@@ -34,10 +34,10 @@
 <circle cx="830.0" cy="375.8" r="5" fill="#0972D3"/>
 <text x="90.0" y="136.8" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">$5,468</text>
 <text x="830.0" y="391.8" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">$604</text>
-<polyline points="90.0,215.8 336.7,294.0 583.3,341.0 830.0,359.0" fill="none" stroke="#C25400" stroke-width="2.5"/>
-<rect x="85.0" y="210.8" width="10" height="10" fill="#C25400"/>
-<rect x="331.7" y="289.0" width="10" height="10" fill="#C25400"/>
-<rect x="578.3" y="336.0" width="10" height="10" fill="#C25400"/>
+<polyline points="90.0,210.4 336.7,288.6 583.3,335.5 830.0,359.0" fill="none" stroke="#C25400" stroke-width="2.5"/>
+<rect x="85.0" y="205.4" width="10" height="10" fill="#C25400"/>
+<rect x="331.7" y="283.6" width="10" height="10" fill="#C25400"/>
+<rect x="578.3" y="330.5" width="10" height="10" fill="#C25400"/>
 <rect x="825.0" y="354.0" width="10" height="10" fill="#C25400"/>
 <text x="830.0" y="345.0" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">$964</text>
 <polyline points="90.0,241.2 336.7,241.2 583.3,241.2 830.0,241.2" fill="none" stroke="#1D8102" stroke-width="2.5"/>
