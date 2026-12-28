@@ -122,7 +122,7 @@ lang: ja
 
 **AWS Partner の事例が 1 件あります。** テレコム向けの SaaS を提供するパートナーが、運用データを NFS で書く EKS 上のサービスと、Athena で照会する分析で、同じボリュームを S3 Access Points で共有し、分析用の S3 バケットの複製をなくして、分析用のストレージの量を 20% 減らしたと書いています（[AWS Storage Blog](https://aws.amazon.com/blogs/storage/how-mycom-optimized-its-saas-data-fabric-with-amazon-s3-access-points-and-amazon-fsx-for-netapp-ontap/)）。この事例のアクセスポイントは VPC に限定されており、読む側（AWS Glue のクローラー）は、ファイルシステムと同じサブネットの VPC 接続を通します。Athena がこの構成でどう読むかは、事例のブログに書かれていません。上の Athena のチュートリアルの前提（internet のアクセスポイント）と合わせて、自分の構成で確かめます。1 事例の構成なので、マルチテナントの設計へは一般化していません。
 
-> **階層化との関係**: capacity pool に移ったデータを S3 Access Points から読むときの遅延と課金は、読んだ資料に書かれていません。調べた Spoke（FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns、FSx-for-ONTAP-Cyber-Resilience-Patterns）にも、この組み合わせの記録は見つかりませんでした。測っていない理由は「[測っていないこと](#測っていないこと)」にあります。<!-- spoke-checked: aws-service -->
+> **階層化との関係**: capacity pool に移ったデータを S3 Access Points から読むときの遅延と課金は、読んだ資料に書かれていません。調べた Spoke（FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns、FSx-for-ONTAP-Cyber-Resilience-Patterns）にも、この組み合わせの記録は見つかりませんでした。そこで、遅延を、測定のためだけに作った東京リージョンのファイルシステム（第 1 世代 Single-AZ、128 MBps）で 2026-12-28 に 1 回測りました。capacity pool から読んだことを `CapacityPoolReadBytes` で確かめた値は、64 KiB の範囲指定 `GetObject` の遅延の平均が 114 ms（SSD 上の同じデータは 50 ms）、40 MiB の `GetObject` の速度の平均が 72 MB/s（SSD 上は 94 MB/s）でした（20 オブジェクトずつ。[測定の条件](../../domains/performance/notes/tiering-local-cache-hides-capacity-pool-reads.md#新しいファイルシステムでの測定)）。課金は測っていません。理由は「[測っていないこと](#測っていないこと)」にあります。<!-- spoke-checked: aws-service -->
 
 ---
 
@@ -159,8 +159,7 @@ lang: ja
 
 | 項目 | 理由の分類 | 確かめる条件 | 確かめる手順 |
 |---|---|---|---|
-| capacity pool のデータを S3 Access Points から読むときの遅延 | 予算 | 専用の FSx for ONTAP ファイルシステム（SSD 1,024 GiB 以上）と、SSD 層の容量分の書き込みの費用の承認。共用のファイルシステムでは、他の利用者のボリュームに影響する | 測りたいデータを `All` のボリュームに書き、別のデータで SSD 層の容量分を上書きしてから、`CapacityPoolReadOperations` が 0 でないことを確かめつつ、S3 Access Points と NFS で読む。2026-12-26 に共用のファイルシステムで試したときは、7 時間以上 capacity pool を読まずに返った（[階層化のローカルキャッシュ](../../domains/performance/notes/tiering-local-cache-hides-capacity-pool-reads.md)） |
-| 上の読みの課金と、capacity pool の読み出し操作数との対応 | 技術的に難しい | 請求の明細が、ファイルシステムとボリュームの単位で、時刻つきで出ること。今の請求は日次でアカウント全体の値 | 専用のアカウントで 1 日に 1 種類の読みだけを行い、Cost Explorer の使用量と CloudWatch の操作数を比べる |
+| capacity pool のデータを S3 Access Points から読んだときの課金と、capacity pool の読み出し操作数との対応 | 技術的に難しい | 請求の明細が、ファイルシステムとボリュームの単位で、時刻つきで出ること。今の請求は日次でアカウント全体の値 | 専用のアカウントで 1 日に 1 種類の読みだけを行い、Cost Explorer の使用量と CloudWatch の操作数を比べる |
 | EFS の IA・Archive と、FSx for ONTAP の capacity pool の暗号化 | 範囲外 | この文書は階層化の動作を扱う。暗号化を比べる文書を別に作ること | 各サービスのユーザーガイドの暗号化のページを読む |
 | 上の事例の削減率と移行時間の再現 | 範囲外 | 事例と同じ規模と条件（ファイル数、ネットワーク）を用意できること | 事例のブログの条件で、移行の時間と削減率を測る |
 | AWS Partner や SaaS 製品ごとの連携結果 | 対象外の製品 | 製品ごとに、連携を試す環境と利用の許諾があること | 製品のドキュメントの手順で、S3 Access Points のエイリアスを接続先にして読む |
