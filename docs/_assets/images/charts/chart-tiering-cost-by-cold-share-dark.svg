@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="496" viewBox="0 0 880 496" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
 <title id="t">ホットデータの割合が減ると、EFS と FSx for ONTAP の月額は下がり、FSx for Windows の月額は動かない</title>
-<desc id="d">ホットデータの割合が 100%、50%、20%、5% のときの月額の折れ線。EFS は 5,339 ドルから 475 ドルへ、FSx for ONTAP は 4,033 ドルから 964 ドルへ下がる。FSx for Windows の SSD は 3,489 ドル、HDD は 970 ドルで動かない。</desc>
+<desc id="d">ホットデータの割合が 100%、50%、20%、5% のときの月額の折れ線。EFS は 5,468 ドルから 604 ドルへ、FSx for ONTAP は 4,033 ドルから 964 ドルへ下がる。FSx for Windows の SSD は 3,489 ドル、HDD は 970 ドルで動かない。</desc>
 <rect width="880" height="496" fill="#232F3E"/>
 <text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">ホットデータの割合が減ると、EFS と FSx for ONTAP の月額は下がり、FSx for</text>
 <text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">Windows の月額は動かない</text>
@@ -27,13 +27,13 @@
 <text x="336.7" y="426.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">50%</text>
 <text x="583.3" y="426.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">20%</text>
 <text x="830.0" y="426.0" font-size="16" text-anchor="middle" fill="#C6CDD5" font-weight="normal">5%</text>
-<polyline points="90.0,154.8 336.7,274.3 583.3,346.0 830.0,381.8" fill="none" stroke="#6CB6FF" stroke-width="2.5"/>
-<circle cx="90.0" cy="154.8" r="5" fill="#6CB6FF"/>
-<circle cx="336.7" cy="274.3" r="5" fill="#6CB6FF"/>
-<circle cx="583.3" cy="346.0" r="5" fill="#6CB6FF"/>
-<circle cx="830.0" cy="381.8" r="5" fill="#6CB6FF"/>
-<text x="90.0" y="142.8" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">$5,339</text>
-<text x="830.0" y="397.8" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">$475</text>
+<polyline points="90.0,148.8 336.7,268.3 583.3,340.0 830.0,375.8" fill="none" stroke="#6CB6FF" stroke-width="2.5"/>
+<circle cx="90.0" cy="148.8" r="5" fill="#6CB6FF"/>
+<circle cx="336.7" cy="268.3" r="5" fill="#6CB6FF"/>
+<circle cx="583.3" cy="340.0" r="5" fill="#6CB6FF"/>
+<circle cx="830.0" cy="375.8" r="5" fill="#6CB6FF"/>
+<text x="90.0" y="136.8" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">$5,468</text>
+<text x="830.0" y="391.8" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">$604</text>
 <polyline points="90.0,215.8 336.7,294.0 583.3,341.0 830.0,359.0" fill="none" stroke="#FFA94D" stroke-width="2.5"/>
 <rect x="85.0" y="210.8" width="10" height="10" fill="#FFA94D"/>
 <rect x="331.7" y="289.0" width="10" height="10" fill="#FFA94D"/>

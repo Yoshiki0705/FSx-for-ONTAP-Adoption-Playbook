@@ -63,28 +63,28 @@ lang: ja
 
 **同じ 10 TiB（10,240 GiB）を置いたときの月額を、単価から組み立てた導出値です。** 請求額ではなく、課金の形の違いを見るための計算です。前提は、[Amazon EFS と FSx for ONTAP の選び分け](efs-and-fsx-for-ontap-selection.md#月額の試算)と同じです。
 
-- 前提: 東京、Multi-AZ（EFS は Regional）、オンデマンド。読み書きの量は出典のない仮置きで、データ全体の 20%（2 TiB）が頻繁に読まれ、その 2 TiB を月に 4 回すべて読み、月に 0.2 TiB（204.8 GB）を書きます。コールドデータ 80% は読みません
+- 前提: 東京、Multi-AZ（EFS は Regional）、オンデマンド。読み書きの量は出典のない仮置きで、データ全体の 20%（2 TiB）が頻繁に読まれ、その 2 TiB を月に 4 回すべて読み、月に 2 TiB（2,048 GB）を書きます（[構成パターン別の月額](#構成パターン別の月額)の A と同じ）。コールドデータ 80% は読みません
 - FSx for Windows の単価は、AWS Price List API が返した 2026-12-22 公開（適用開始 2026-12-01）の版です。SSD $0.276、HDD $0.030 / GB-月、スループット $5.175 / MBps-月、バックアップ $0.050 / GB-月です。Single-AZ は、SSD $0.156、HDD $0.016、スループット $2.53 です
 - スループット容量は、FSx for ONTAP の第 1 世代の最小（128 MBps）にそろえて、FSx for Windows も 128 MBps にしました。ユーザーガイドが勧める最小は、10 TiB の SSD で 512 MBps、10 TiB の HDD で 128 MBps です
-- 含めない費目: データ転送、バックアップの容量、重複排除による削減、EFS の計測の端数。性能が同等という前提は置いていません
+- 含めない費目: データ転送、バックアップの容量、重複排除による削減、EFS の計測の端数、FSx for ONTAP の capacity pool へのリクエスト課金（構成 B の書き込みで月約 $2）。性能が同等という前提は置いていません
 
 | 構成 | EFS | FSx for ONTAP（第 1 世代） | FSx for Windows（SSD） | FSx for Windows（HDD） |
 |---|---|---|---|---|
-| A. 全量をすぐ読める場所に置く | 約 $4,028 | 約 $4,033 | 約 $3,489 | 約 $970 |
-| B. コールドデータ 80% を安い層へ置く | 約 $1,243 | 約 $1,351 | 約 $3,489（階層がないので A と同じ） | 約 $970（A と同じ） |
+| A. 全量をすぐ読める場所に置く | 約 $4,157 | 約 $4,033 | 約 $3,489 | 約 $970 |
+| B. コールドデータ 80% を安い層へ置く | 約 $1,372 | 約 $1,351 | 約 $3,489（階層がないので A と同じ） | 約 $970（A と同じ） |
 
 構成 B の内訳（USD）は次のとおりです。階層化ポリシー `None` の行は、コールドデータも SSD に置く構成（構成 A）で、SSD は使用率 80% 以下の運用のため 12,800 GiB を確保した値です。
 
 | 構成 | 高速な層の保管 | コールドデータの層の保管 | スループットの確保、読み書き | 合計 |
 |---|---|---|---|---|
-| EFS | $737 | $164 | $342 | 約 $1,243 |
+| EFS | $737 | $164 | $471 | 約 $1,372 |
 | FSx for ONTAP（第 1 世代） | $768 | $390 | $193 | 約 $1,351 |
 | FSx for ONTAP（第 1 世代、階層化ポリシー `None`、全量 SSD） | $3,840 | $0 | $193 | 約 $4,033 |
 | FSx for Windows（SSD） | $2,826 | $0 | $662 | 約 $3,489 |
 | FSx for Windows（HDD） | $307 | $0 | $662 | 約 $970 |
 | FSx for ONTAP（第 1 世代、階層化ポリシー `All`、全データを capacity pool） | $307 | $487 | $193 | 約 $988 |
 
-![6 構成の月額の積み上げ棒。EFS は約 1,243 ドル、FSx for ONTAP のコールドデータ 80% を capacity pool へ置く構成は約 1,351 ドル、階層化ポリシー None の全量 SSD は約 4,033 ドル、FSx for Windows の SSD は約 3,489 ドル、HDD は約 970 ドル、FSx for ONTAP の階層化ポリシー All で全データを capacity pool に置く構成は約 988 ドル。](../../../_assets/images/charts/chart-tiering-monthly-cost.svg)
+![6 構成の月額の積み上げ棒。EFS は約 1,372 ドル、FSx for ONTAP のコールドデータ 80% を capacity pool へ置く構成は約 1,351 ドル、階層化ポリシー None の全量 SSD は約 4,033 ドル、FSx for Windows の SSD は約 3,489 ドル、HDD は約 970 ドル、FSx for ONTAP の階層化ポリシー All で全データを capacity pool に置く構成は約 988 ドル。](../../../_assets/images/charts/chart-tiering-monthly-cost.svg)
 
 図の数値は、上の表と同じです（[暗い背景の版](../../../_assets/images/charts/chart-tiering-monthly-cost-dark.svg)、[English](../../../_assets/images/charts/chart-tiering-monthly-cost-en.svg)）。
 
@@ -92,12 +92,12 @@ lang: ja
 
 **全データを安い層に置く構成どうしで比べるなら、FSx for Windows の HDD の行と、FSx for ONTAP の階層化ポリシー `All` の行を並べます。** `All` の行は、SSD を第 1 世代の最小の 1,024 GiB（データ 10 TiB の約 10%）にし、10,240 GiB をすべて capacity pool に置いた値です（1,024 GiB × $0.300 + 10,240 GiB × $0.0476 + 128 MBps × $1.511）。コールドデータ 80% の行が SSD を 2,560 GiB 確保するのは、ホットデータ 20% を SSD に置くためで、`All` では要りません。
 
-この約 $988 には、capacity pool へのリクエスト課金を含めていません。`All` では、ホットデータの読み書きも capacity pool に行きます。1 回のリクエストの大きさは、[VDI の検証](../../domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md)の `All` の測定（2026-12-25、東京、第 1 世代 Multi-AZ、256 MBps、各 60 秒を 1 回）の CloudWatch の値（`CapacityPoolReadBytes` ÷ `CapacityPoolReadOperations`）で、8 KiB のランダムな読み取りが約 8 KiB、1 MiB の順次の読み取りが約 130 KiB、書き込みが約 4 MiB でした。課金されるリクエストの数は CloudWatch の操作数と同じと仮定しています（請求とは突き合わせていません）。同じ前提（2 TiB を月に 4 回読む、0.2 TiB を書く）で単価から足すと、次のとおりです。FSx for Windows の HDD には、読み書きの課金がありません。
+この約 $988 には、capacity pool へのリクエスト課金を含めていません。`All` では、ホットデータの読み書きも capacity pool に行きます。1 回のリクエストの大きさは、[VDI の検証](../../domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md)の `All` の測定（2026-12-25、東京、第 1 世代 Multi-AZ、256 MBps、各 60 秒を 1 回）の CloudWatch の値（`CapacityPoolReadBytes` ÷ `CapacityPoolReadOperations`）で、8 KiB のランダムな読み取りが約 8 KiB、1 MiB の順次の読み取りが約 130 KiB、書き込みが約 4 MiB でした。課金されるリクエストの数は CloudWatch の操作数と同じと仮定しています（請求とは突き合わせていません）。同じ前提（2 TiB を月に 4 回読む、2 TiB を書く）で単価から足すと、次のとおりです。FSx for Windows の HDD には、読み書きの課金がありません。
 
-| ホットデータの読み取りの形 | 読み取り（8,192 GiB） | 書き込み（204.8 GiB、約 4 MiB / 回） | `All` の月額の合計 |
+| ホットデータの読み取りの形 | 読み取り（8,192 GiB） | 書き込み（2,048 GiB、約 4 MiB / 回） | `All` の月額の合計 |
 |---|---|---|---|
-| 8 KiB のランダム（約 8 KiB / 回） | 約 $397 | 約 $0.25 | 約 $1,386 |
-| 順次（約 130 KiB / 回、128 KiB で計算） | 約 $25 | 約 $0.25 | 約 $1,013 |
+| 8 KiB のランダム（約 8 KiB / 回） | 約 $397 | 約 $2.46 | 約 $1,388 |
+| 順次（約 130 KiB / 回、128 KiB で計算） | 約 $25 | 約 $2.46 | 約 $1,015 |
 
 **この読み取り $0.00037、書き込み $0.0047 / 1,000 リクエストの単価は、S3 汎用バケットの S3 Standard の GET と PUT の単価と同額です。** 東京、AWS Price List API（`AmazonFSx` の `APN1-Requests.MAZ:CPoolStdRd` と `CPoolStdWr`、`AmazonS3` の `APN1-Requests-Tier2` と `APN1-Requests-Tier1`）を 2026-12-28 に読んだ値です。FSx for ONTAP の S3 Access Points で読むときの S3 リクエストの単価は、確認していません。確かめる条件は、S3 の料金ページの該当行を読むか、S3 Access Points で読んだ月の請求を見ることです。
 
@@ -105,16 +105,16 @@ lang: ja
 
 ### 参考: S3 汎用バケットに 10 TiB を置いた月額
 
-**S3 は SMB で読めません。** S3 API で読む別の保管先なので、SMB のクライアントや FSLogix の VHDX を置く先の選択肢ではなく、課金の形を見る参考行です。同じ前提（10,240 GiB、2 TiB を月に 4 回すべて読む、月に 0.2 TiB を書く、コールドデータは読まない）で、東京の S3 Standard $0.025、S3 Standard-IA $0.0138 / GB-月、GET $0.00000037、PUT $0.0000047 / リクエスト（Standard-IA の GET は $0.000001）から計算した導出値です（Price List API、2026-12-28）。リクエスト数は、読み書きの量を 1 オブジェクトの大きさで割った仮置きです。データ転送は含めません。
+**S3 は SMB で読めません。** S3 API で読む別の保管先なので、SMB のクライアントや FSLogix の VHDX を置く先の選択肢ではなく、課金の形を見る参考行です。同じ前提（10,240 GiB、2 TiB を月に 4 回すべて読む、月に 2 TiB を書く、コールドデータは読まない）で、東京の S3 Standard $0.025、S3 Standard-IA $0.0138 / GB-月、GET $0.00000037、PUT $0.0000047 / リクエスト（Standard-IA の GET は $0.000001）から計算した導出値です（Price List API、2026-12-28）。リクエスト数は、読み書きの量を 1 オブジェクトの大きさで割った仮置きです。データ転送は含めません。
 
 | 構成 | オブジェクトの大きさ | 保管 | リクエスト | 合計 |
 |---|---|---|---|---|
-| S3 Standard に全量 | 1 MiB | $256 | $4.09 | 約 $260 |
-| S3 Standard に全量 | 128 KiB | $256 | $32.72 | 約 $289 |
-| コールドデータ 80% を S3 Standard-IA へ | 1 MiB | $164 | $4.09 | 約 $168 |
-| コールドデータ 80% を S3 Standard-IA へ | 128 KiB | $164 | $32.72 | 約 $197 |
+| S3 Standard に全量 | 1 MiB | $256 | $12.96 | 約 $269 |
+| S3 Standard に全量 | 128 KiB | $256 | $103.68 | 約 $360 |
+| コールドデータ 80% を S3 Standard-IA へ | 1 MiB | $164 | $12.96 | 約 $177 |
+| コールドデータ 80% を S3 Standard-IA へ | 128 KiB | $164 | $103.68 | 約 $268 |
 
-- スループット容量の課金はありません。ホットデータの読み書きのリクエスト課金（128 KiB で $32.72）が、1 MiB の約 8 倍になる点が、表の他の行と違う形です
+- スループット容量の課金はありません。ホットデータの読み書きのリクエスト課金（128 KiB で $103.68）が、1 MiB の約 8 倍になる点が、表の他の行と違う形です
 - S3 Standard-IA には、30 日の最小保管期間と 128 KB の最小課金サイズがあり、読んだ量に取り出し料金（$0.01 / GB）がかかります。コールドデータを読まない前提なので、取り出し料金は 0 です。128 KiB のオブジェクトは最小課金サイズの境界です
 - Standard から Standard-IA へ移すライフサイクルの遷移リクエスト（$0.00001 / リクエスト）は含めていません。コールドデータ 8,192 GiB を移す 1 回の費用は、1 MiB で約 $84、128 KiB で約 $671 です
 
@@ -126,16 +126,16 @@ lang: ja
 
 | ホットデータの割合 | EFS（IA へ移した場合） | FSx for ONTAP（capacity pool へ移した場合） | FSx for Windows（SSD） | FSx for Windows（HDD） |
 |---|---|---|---|---|
-| 100% | 約 $5,339 | 約 $4,033 | 約 $3,489 | 約 $970 |
-| 50% | 約 $2,779 | 約 $2,357 | 約 $3,489 | 約 $970 |
-| 20% | 約 $1,243 | 約 $1,351 | 約 $3,489 | 約 $970 |
-| 5% | 約 $475 | 約 $964 | 約 $3,489 | 約 $970 |
+| 100% | 約 $5,468 | 約 $4,033 | 約 $3,489 | 約 $970 |
+| 50% | 約 $2,908 | 約 $2,357 | 約 $3,489 | 約 $970 |
+| 20% | 約 $1,372 | 約 $1,351 | 約 $3,489 | 約 $970 |
+| 5% | 約 $604 | 約 $964 | 約 $3,489 | 約 $970 |
 
 - EFS のホットデータの割合が 100% の行が高いのは、全量を月に 4 回読む前提で、Elastic スループットの読み取り課金（$0.04 / GB）が乗るためです
 - FSx for ONTAP は、ホットデータを、SSD の使用率 80% 以下に収まる大きさ（頻繁に読まれる量 ÷ 0.8）で確保した値です。スループットの確保（約 $193）は、割合に関係なく乗ります
 - 5% の行は、ホットデータが 512 GiB で、SSD は最小の 1,024 GiB を確保します（使用率 80% 以下の運用なら 640 GiB で足りますが、最小に満たないため）。このため、FSx for ONTAP は EFS との差が開きます
 
-![ホットデータの割合が 100%、50%、20%、5% のときの月額の折れ線。EFS は 5,339 ドルから 475 ドルへ、FSx for ONTAP は 4,033 ドルから 964 ドルへ下がる。FSx for Windows の SSD は 3,489 ドル、HDD は 970 ドルで動かない。](../../../_assets/images/charts/chart-tiering-cost-by-cold-share.svg)
+![ホットデータの割合が 100%、50%、20%、5% のときの月額の折れ線。EFS は 5,468 ドルから 604 ドルへ、FSx for ONTAP は 4,033 ドルから 964 ドルへ下がる。FSx for Windows の SSD は 3,489 ドル、HDD は 970 ドルで動かない。](../../../_assets/images/charts/chart-tiering-cost-by-cold-share.svg)
 
 図の数値は、上の表と同じです（[暗い背景の版](../../../_assets/images/charts/chart-tiering-cost-by-cold-share-dark.svg)、[English](../../../_assets/images/charts/chart-tiering-cost-by-cold-share-en.svg)）。
 

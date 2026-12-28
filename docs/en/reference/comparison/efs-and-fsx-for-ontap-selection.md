@@ -183,23 +183,23 @@ For FSx for ONTAP Single-AZ, SSD is $0.150 and the capacity pool is $0.0238 / GB
 
 **This is a derived monthly amount for storing the same 10 TiB (10,240 GiB), built from the unit prices.** It is not a billed amount; it shows how the billing shapes differ.
 
-- Assumptions: Tokyo, Multi-AZ (Regional for EFS), the prices above. The read and write volumes are unsourced placeholders. 20% of the data (2 TiB) is read often: all of it is read 4 times a month (8,192 GB), and 0.2 TiB (204.8 GB) is written per month. The cold 80% is not read
+- Assumptions: Tokyo, Multi-AZ (Regional for EFS), the prices above. The read and write volumes are unsourced placeholders. 20% of the data (2 TiB) is read often: all of it is read 4 times a month (8,192 GB), and 2 TiB (2,048 GB) is written per month. The cold 80% is not read
 - Not included: data transfer, backup and snapshot capacity, request charges to the FSx for ONTAP capacity pool, savings from deduplication and compression, EFS metering rounding
 - No equal-performance assumption is made. 128 MBps (first generation) and 384 MBps (second generation) are each generation's minimum throughput
 
 | Configuration | EFS | FSx for ONTAP (first generation / second generation) |
 |---|---|---|
-| A. Keep everything where it can be read quickly | Standard 10,240 GiB at $3,686 + reads and writes $342 = about $4,028 | SSD of 12,800 GiB, since utilization of 80% or less is recommended, at $3,840 + throughput $193 / $1,209 = about $4,033 / $5,049 |
-| B. Put the cold 80% on a cheaper tier | Standard 2,048 GiB and IA 8,192 GiB (Elastic) at $901 + reads and writes $342 = about $1,243 | SSD 2,560 GiB at $768 + capacity pool 8,192 GiB at $390 + throughput $193 / $1,209 = about $1,351 / $2,367 |
+| A. Keep everything where it can be read quickly | Standard 10,240 GiB at $3,686 + reads and writes $471 = about $4,157 | SSD of 12,800 GiB, since utilization of 80% or less is recommended, at $3,840 + throughput $193 / $1,209 = about $4,033 / $5,049 |
+| B. Put the cold 80% on a cheaper tier | Standard 2,048 GiB and IA 8,192 GiB (Elastic) at $901 + reads and writes $471 = about $1,372 | SSD 2,560 GiB at $768 + capacity pool 8,192 GiB at $390 + throughput $193 / $1,209 = about $1,351 / $2,367 |
 
-**Two things can be read from the table.** First, when the stored volume is small and reads and writes are few, EFS is lower because it has no minimum size. Second, EFS read and write charges scale with volume, while FSx for ONTAP throughput is set by what you provision. For configuration A, the monthly read volume at which the EFS total exceeds FSx for ONTAP when only reads grow is as follows.
+**Two things can be read from the table.** First, in configuration B, EFS and first-generation FSx for ONTAP come to about the same (about $21 apart), and with less than about 1.7 TiB of writes a month, EFS, which has no minimum size, is lower. Second, EFS read and write charges scale with volume, while FSx for ONTAP throughput is set by what you provision. For configuration A, the monthly read volume at which the EFS total exceeds FSx for ONTAP when only reads grow is as follows.
 
 | Compared against | Calculation | Monthly read volume |
 |---|---|---|
-| First generation (128 MBps) | ($4,033 − $3,686) ÷ $0.04 / GB | About 8,675 GB (about 8.5 TiB) |
-| Second generation (384 MBps) | ($5,049 − $3,686) ÷ $0.04 / GB | About 34,061 GB (about 33 TiB) |
+| First generation (128 MBps) | ($4,033 − $3,686 − $143) ÷ $0.04 / GB | About 5,091 GB (about 5.0 TiB) |
+| Second generation (384 MBps) | ($5,049 − $3,686 − $143) ÷ $0.04 / GB | About 30,476 GB (about 30 TiB) |
 
-The calculation assumes the same reads can be served at 128 MBps or 384 MBps, which was not measured. It also leaves out the savings when compression and deduplication shrink the stored volume. Substitute your own efficiency ratio and access pattern into the same formula.
+$143 is the charge for 2 TiB of writes a month. The calculation assumes the same reads can be served at 128 MBps or 384 MBps, which was not measured. It also leaves out the savings when compression and deduplication shrink the stored volume. Substitute your own efficiency ratio and access pattern into the same formula.
 
 **This estimate covers a normal month only.** A reprocessing month that reads all cold data and a month with a large restore need separate estimates. For example, reading all 8,192 GiB of cold data once adds, on EFS IA, 8,192 GB × $0.012 in access charges plus 8,192 GB × $0.04 of Elastic reads (about $426). The FSx for ONTAP capacity pool bills by request count. If data is reprocessed often, reconsider placing it on a cold tier.
 

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="649" viewBox="0 0 880 649" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
 <title id="t">Derived monthly cost of 10 TiB: EFS and FSx for ONTAP fall when cold data moves to a cheaper tier; FSx for Windows, with no tiering, is cheap only with all data on HDD</title>
-<desc id="d">Stacked bars of the monthly cost of six configurations: about $1,243 for EFS, $1,351 for FSx for ONTAP with the cold 80% in the capacity pool, $4,033 for tiering policy None with everything on SSD, $3,489 for FSx for Windows SSD, $970 for HDD, and $988 for FSx for ONTAP tiering policy All with all data in the capacity pool.</desc>
+<desc id="d">Stacked bars of the monthly cost of six configurations: about $1,372 for EFS, $1,351 for FSx for ONTAP with the cold 80% in the capacity pool, $4,033 for tiering policy None with everything on SSD, $3,489 for FSx for Windows SSD, $970 for HDD, and $988 for FSx for ONTAP tiering policy All with all data in the capacity pool.</desc>
 <rect width="880" height="649" fill="#FFFFFF"/>
 <text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">Derived monthly cost of 10 TiB: EFS and FSx for ONTAP fall when cold</text>
 <text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">data moves to a cheaper tier; FSx for Windows, with no tiering, is</text>
@@ -30,8 +30,8 @@
 <rect x="332.0" y="200.0" width="67.9" height="30.0" fill="#0972D3" stroke="#FFFFFF" stroke-width="1"/>
 <text x="365.9" y="222.0" font-size="16" text-anchor="middle" fill="#FFFFFF" font-weight="normal">$737</text>
 <rect x="399.9" y="200.0" width="15.1" height="30.0" fill="#C25400" stroke="#FFFFFF" stroke-width="1"/>
-<rect x="414.9" y="200.0" width="31.5" height="30.0" fill="#1D8102" stroke="#FFFFFF" stroke-width="1"/>
-<text x="454.4" y="222.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="bold">$1,243</text>
+<rect x="414.9" y="200.0" width="43.4" height="30.0" fill="#1D8102" stroke="#FFFFFF" stroke-width="1"/>
+<text x="466.3" y="222.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="bold">$1,372</text>
 <text x="320.0" y="262.0" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">FSx for ONTAP gen 1 (capacity</text>
 <text x="320.0" y="281.0" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">pool)</text>
 <rect x="332.0" y="250.0" width="70.7" height="30.0" fill="#0972D3" stroke="#FFFFFF" stroke-width="1"/>
@@ -67,5 +67,5 @@
 <text x="20.0" y="569.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">Throughput is 128 MBps on FSx for ONTAP and FSx for Windows. FSx for Windows SSD costs</text>
 <text x="20.0" y="589.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">about $5,476 at the recommended minimum (512 MBps). Compare the HDD row with the tiering</text>
 <text x="20.0" y="609.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">policy All row for all data on the cheaper tier. With request charges at the measured</text>
-<text x="20.0" y="629.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">request sizes, All is about $1,013 (sequential) to $1,386 (8 KiB random).</text>
+<text x="20.0" y="629.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">request sizes, All is about $1,015 (sequential) to $1,388 (8 KiB random).</text>
 </svg>

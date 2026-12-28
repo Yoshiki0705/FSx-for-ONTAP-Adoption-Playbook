@@ -63,28 +63,28 @@ lang: en
 
 **This is the monthly cost of holding the same 10 TiB (10,240 GiB), built from unit prices (derived values).** It shows the shape of the billing, not an invoice. The assumptions match [Choosing between Amazon EFS and FSx for ONTAP](efs-and-fsx-for-ontap-selection.md#monthly-cost-estimate).
 
-- Assumptions: Tokyo, Multi-AZ (EFS is Regional), on demand. The read and write volumes are unsourced placeholders. 20% of the data (2 TiB) is read often, that 2 TiB is read in full 4 times a month, and 0.2 TiB (204.8 GB) is written per month
+- Assumptions: Tokyo, Multi-AZ (EFS is Regional), on demand. The read and write volumes are unsourced placeholders. 20% of the data (2 TiB) is read often, that 2 TiB is read in full 4 times a month, and 2 TiB (2,048 GB) is written per month (the same as A in [Monthly cost by sample pattern](#monthly-cost-by-sample-pattern))
 - FSx for Windows prices come from the AWS Price List API version published 2026-12-22 (effective 2026-12-01): SSD $0.276, HDD $0.030 per GB-month, throughput $5.175 per MBps-month, backup $0.050 per GB-month. Single-AZ: SSD $0.156, HDD $0.016, throughput $2.53
 - Throughput capacity is 128 MBps for FSx for Windows too, matching the minimum of first-generation FSx for ONTAP. The User Guide's recommended minimum is 512 MBps for 10 TiB of SSD and 128 MBps for 10 TiB of HDD
-- Not included: data transfer, backup capacity, savings from deduplication, EFS metering rounding. No equal-performance assumption is made
+- Not included: data transfer, backup capacity, savings from deduplication, EFS metering rounding, FSx for ONTAP capacity pool request charges (about $2 a month for the writes in configuration B). No equal-performance assumption is made
 
 | Configuration | EFS | FSx for ONTAP (first generation) | FSx for Windows (SSD) | FSx for Windows (HDD) |
 |---|---|---|---|---|
-| A. Keep everything where it reads fast | About $4,028 | About $4,033 | About $3,489 | About $970 |
-| B. Move the cold 80% to a cheaper tier | About $1,243 | About $1,351 | About $3,489 (no tier, so same as A) | About $970 (same as A) |
+| A. Keep everything where it reads fast | About $4,157 | About $4,033 | About $3,489 | About $970 |
+| B. Move the cold 80% to a cheaper tier | About $1,372 | About $1,351 | About $3,489 (no tier, so same as A) | About $970 (same as A) |
 
 The breakdown of configuration B (USD) is as follows. The row for tiering policy `None` is configuration A, with the cold data on SSD too; it uses 12,800 GiB of SSD because the guide recommends keeping usage at 80% or less.
 
 | Configuration | Fast tier storage | Cold tier storage | Provisioned throughput, reads and writes | Total |
 |---|---|---|---|---|
-| EFS | $737 | $164 | $342 | About $1,243 |
+| EFS | $737 | $164 | $471 | About $1,372 |
 | FSx for ONTAP (first generation) | $768 | $390 | $193 | About $1,351 |
 | FSx for ONTAP (first generation, tiering policy `None`, all on SSD) | $3,840 | $0 | $193 | About $4,033 |
 | FSx for Windows (SSD) | $2,826 | $0 | $662 | About $3,489 |
 | FSx for Windows (HDD) | $307 | $0 | $662 | About $970 |
 | FSx for ONTAP (first generation, tiering policy `All`, all data in the capacity pool) | $307 | $487 | $193 | About $988 |
 
-![Stacked bars of the monthly cost of six configurations: about $1,243 for EFS, $1,351 for FSx for ONTAP with the cold 80% in the capacity pool, $4,033 for FSx for ONTAP tiering policy None with everything on SSD, $3,489 for FSx for Windows SSD, $970 for HDD, and $988 for FSx for ONTAP tiering policy All with all data in the capacity pool.](../../../_assets/images/charts/chart-tiering-monthly-cost-en.svg)
+![Stacked bars of the monthly cost of six configurations: about $1,372 for EFS, $1,351 for FSx for ONTAP with the cold 80% in the capacity pool, $4,033 for FSx for ONTAP tiering policy None with everything on SSD, $3,489 for FSx for Windows SSD, $970 for HDD, and $988 for FSx for ONTAP tiering policy All with all data in the capacity pool.](../../../_assets/images/charts/chart-tiering-monthly-cost-en.svg)
 
 The figure carries the same numbers as the table above ([dark theme](../../../_assets/images/charts/chart-tiering-monthly-cost-en-dark.svg), [Japanese](../../../_assets/images/charts/chart-tiering-monthly-cost.svg)).
 
@@ -92,12 +92,12 @@ The figure carries the same numbers as the table above ([dark theme](../../../_a
 
 **To compare configurations that keep all data on the cheaper tier, read the FSx for Windows HDD row next to the FSx for ONTAP tiering policy `All` row.** The `All` row uses the first-generation minimum SSD of 1,024 GiB (about 10% of the 10 TiB) and puts all 10,240 GiB in the capacity pool (1,024 GiB × $0.300 + 10,240 GiB × $0.0476 + 128 MBps × $1.511). The 80%-cold row provisions 2,560 GiB of SSD to keep the hot 20% on SSD; `All` does not need that.
 
-The about $988 excludes capacity pool request charges. Under `All`, reads and writes of hot data also reach the capacity pool. The size of one request comes from CloudWatch (`CapacityPoolReadBytes` ÷ `CapacityPoolReadOperations`) in the `All` measurement of the [VDI test](../../../ja/domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md) (日本語) (2026-12-25, Tokyo, first generation Multi-AZ, 256 MBps, one 60-second run per test): about 8 KiB for 8 KiB random reads, about 130 KiB for 1 MiB sequential reads, and about 4 MiB for writes. This assumes billed requests equal the CloudWatch operation counts (not checked against a bill). Adding them from the unit prices under the same assumptions (2 TiB read 4 times a month, 0.2 TiB written) gives the following. FSx for Windows HDD has no read or write charge.
+The about $988 excludes capacity pool request charges. Under `All`, reads and writes of hot data also reach the capacity pool. The size of one request comes from CloudWatch (`CapacityPoolReadBytes` ÷ `CapacityPoolReadOperations`) in the `All` measurement of the [VDI test](../../../ja/domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md) (日本語) (2026-12-25, Tokyo, first generation Multi-AZ, 256 MBps, one 60-second run per test): about 8 KiB for 8 KiB random reads, about 130 KiB for 1 MiB sequential reads, and about 4 MiB for writes. This assumes billed requests equal the CloudWatch operation counts (not checked against a bill). Adding them from the unit prices under the same assumptions (2 TiB read 4 times a month, 2 TiB written) gives the following. FSx for Windows HDD has no read or write charge.
 
-| Shape of the hot-data reads | Reads (8,192 GiB) | Writes (204.8 GiB, about 4 MiB each) | `All` monthly total |
+| Shape of the hot-data reads | Reads (8,192 GiB) | Writes (2,048 GiB, about 4 MiB each) | `All` monthly total |
 |---|---|---|---|
-| 8 KiB random (about 8 KiB per request) | About $397 | About $0.25 | About $1,386 |
-| Sequential (about 130 KiB per request, computed at 128 KiB) | About $25 | About $0.25 | About $1,013 |
+| 8 KiB random (about 8 KiB per request) | About $397 | About $2.46 | About $1,388 |
+| Sequential (about 130 KiB per request, computed at 128 KiB) | About $25 | About $2.46 | About $1,015 |
 
 **These unit prices ($0.00037 per 1,000 read requests, $0.0047 per 1,000 write requests) equal the S3 Standard GET and PUT prices of an S3 general purpose bucket.** Tokyo, read from the AWS Price List API on 2026-12-28 (`AmazonFSx` `APN1-Requests.MAZ:CPoolStdRd` and `CPoolStdWr`; `AmazonS3` `APN1-Requests-Tier2` and `APN1-Requests-Tier1`). I have not checked the S3 request price that applies when you read through FSx for ONTAP S3 Access Points. To check it, read the matching row of the S3 pricing page or look at the bill for a month in which you read through S3 Access Points.
 
@@ -105,16 +105,16 @@ The about $988 excludes capacity pool request charges. Under `All`, reads and wr
 
 ### Reference: monthly cost of 10 TiB in an S3 general purpose bucket
 
-**S3 cannot be read over SMB.** It is a separate store read through the S3 API, so it is not an option for SMB clients or for FSLogix VHDX files. These rows show the shape of the bill only. They use the same assumptions (10,240 GiB, 2 TiB read in full 4 times a month, 0.2 TiB written per month, cold data not read) with Tokyo prices of S3 Standard $0.025 and S3 Standard-IA $0.0138 per GB-month, GET $0.00000037 and PUT $0.0000047 per request (Standard-IA GET $0.000001), read from the Price List API on 2026-12-28. Derived values. The request counts are placeholders: the read and write volume divided by the object size. Data transfer is not included.
+**S3 cannot be read over SMB.** It is a separate store read through the S3 API, so it is not an option for SMB clients or for FSLogix VHDX files. These rows show the shape of the bill only. They use the same assumptions (10,240 GiB, 2 TiB read in full 4 times a month, 2 TiB written per month, cold data not read) with Tokyo prices of S3 Standard $0.025 and S3 Standard-IA $0.0138 per GB-month, GET $0.00000037 and PUT $0.0000047 per request (Standard-IA GET $0.000001), read from the Price List API on 2026-12-28. Derived values. The request counts are placeholders: the read and write volume divided by the object size. Data transfer is not included.
 
 | Configuration | Object size | Storage | Requests | Total |
 |---|---|---|---|---|
-| All data in S3 Standard | 1 MiB | $256 | $4.09 | About $260 |
-| All data in S3 Standard | 128 KiB | $256 | $32.72 | About $289 |
-| Cold 80% in S3 Standard-IA | 1 MiB | $164 | $4.09 | About $168 |
-| Cold 80% in S3 Standard-IA | 128 KiB | $164 | $32.72 | About $197 |
+| All data in S3 Standard | 1 MiB | $256 | $12.96 | About $269 |
+| All data in S3 Standard | 128 KiB | $256 | $103.68 | About $360 |
+| Cold 80% in S3 Standard-IA | 1 MiB | $164 | $12.96 | About $177 |
+| Cold 80% in S3 Standard-IA | 128 KiB | $164 | $103.68 | About $268 |
 
-- There is no throughput capacity charge. Request charges for the hot data (about 8 times higher at 128 KiB, $32.72, than at 1 MiB) are the shape that differs from the other rows
+- There is no throughput capacity charge. Request charges for the hot data (about 8 times higher at 128 KiB, $103.68, than at 1 MiB) are the shape that differs from the other rows
 - S3 Standard-IA has a 30-day minimum storage duration and a 128 KB minimum billable object size, and charges $0.01 per GB retrieved. Cold data is not read here, so retrieval is $0. A 128 KiB object sits at the minimum billable size boundary
 - The lifecycle transition requests from Standard to Standard-IA ($0.00001 per request) are not included. Moving the 8,192 GiB of cold data once costs about $84 at 1 MiB and about $671 at 128 KiB
 
@@ -126,16 +126,16 @@ The about $988 excludes capacity pool request charges. Under `All`, reads and wr
 
 | Share read often | EFS (cold part in IA) | FSx for ONTAP (cold part in the capacity pool) | FSx for Windows (SSD) | FSx for Windows (HDD) |
 |---|---|---|---|---|
-| 100% | About $5,339 | About $4,033 | About $3,489 | About $970 |
-| 50% | About $2,779 | About $2,357 | About $3,489 | About $970 |
-| 20% | About $1,243 | About $1,351 | About $3,489 | About $970 |
-| 5% | About $475 | About $964 | About $3,489 | About $970 |
+| 100% | About $5,468 | About $4,033 | About $3,489 | About $970 |
+| 50% | About $2,908 | About $2,357 | About $3,489 | About $970 |
+| 20% | About $1,372 | About $1,351 | About $3,489 | About $970 |
+| 5% | About $604 | About $964 | About $3,489 | About $970 |
 
 - The 100% EFS row is high because the whole volume is read 4 times a month, adding the Elastic throughput read charge ($0.04 per GB)
 - FSx for ONTAP sizes SSD so the frequently read part stays at or under 80% usage (frequently read amount ÷ 0.8). The throughput commitment (about $193) applies at any share
 - In the 5% row the frequently read part is 512 GiB, and SSD is the 1,024 GiB minimum (an 80% usage setup would need 640 GiB, below the minimum). That widens the gap between FSx for ONTAP and EFS
 
-![Monthly cost lines when the share read often is 100%, 50%, 20% and 5%. EFS falls from $5,339 to $475 and FSx for ONTAP from $4,033 to $964. FSx for Windows stays at $3,489 on SSD and $970 on HDD.](../../../_assets/images/charts/chart-tiering-cost-by-cold-share-en.svg)
+![Monthly cost lines when the share read often is 100%, 50%, 20% and 5%. EFS falls from $5,468 to $604 and FSx for ONTAP from $4,033 to $964. FSx for Windows stays at $3,489 on SSD and $970 on HDD.](../../../_assets/images/charts/chart-tiering-cost-by-cold-share-en.svg)
 
 The figure carries the same numbers as the table above ([dark theme](../../../_assets/images/charts/chart-tiering-cost-by-cold-share-en-dark.svg), [Japanese](../../../_assets/images/charts/chart-tiering-cost-by-cold-share.svg)).
 
