@@ -1,5 +1,5 @@
 ---
-title: 階層化の使いどころと連携先 — オンプレミスの ONTAP、FSx for ONTAP、Amazon EFS で、コールドデータを移す目的と、その先に置く AWS サービスは違う
+title: 階層化の使いどころと連携先 — オンプレミスの ONTAP、FSx for ONTAP、Amazon EFS は、コールドデータを移す目的、読んだデータを高速な層へ戻す範囲、つなげる AWS サービスが違う
 lifecycle: [assess, design, migrate, optimize]
 domains: [cost, data-utilization, performance]
 evidence: documented
@@ -15,9 +15,9 @@ lang: ja
 
 ## 結論
 
-**コールドデータを安い層へ移す仕組みは、オンプレミスの ONTAP（FabricPool）、Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）の capacity pool、Amazon EFS の IA と Archive のどれにもあります。移す単位と、移したあとに読んだときの戻り方が違います。** この文書は、どの場面で使われているか、どの AWS サービスと組み合わせるかを、公開資料から整理します。
+**コールドデータを安い層へ移す仕組みは、オンプレミスの ONTAP（FabricPool）、Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）の capacity pool、Amazon EFS の IA と Archive のどれにもあります。移す単位と、読んだデータを高速な層（EFS は Standard、FSx for ONTAP は SSD）へ戻す範囲が違います。** 高速な層へ戻すと、次からの読み取りは速くなり、戻した分は高速な層の保管料になります。 この文書は、どの場面で使われているか、どの AWS サービスと組み合わせるかを、公開資料から整理します。
 
-| 仕組み | 移す単位 | 資料が挙げる用途 | 読んだときの戻り方 |
+| 仕組み | 移す単位 | 資料が挙げる用途 | 読んだデータを高速な層へ戻す範囲 |
 |---|---|---|---|
 | オンプレミスの ONTAP の FabricPool | 4 KB のブロックを集めた 4 MB のオブジェクト | フラッシュの容量回収（スナップショット、VM バックアップ、VM テンプレート）、保管用のボリューム | ランダムな読みは該当ブロックだけが戻り、順次の読みはコールドのまま |
 | FSx for ONTAP の capacity pool | ブロック（ONTAP の階層化。capacity pool への書き込み 1 回の平均は 2.93〜4.23 MB と測定。NetApp の文書は 4 MB のオブジェクト） | 移行時の SSD 不足の回避、SSD 容量の見積もり、ストレージ効率が高いワークロード、拠点のファイル共有 | Auto と取得ポリシー default では、測定した範囲で読んだ部分だけが戻りました。All と never は戻りません。測定値は [下記](#このリポジトリの測定値との対応) |
@@ -123,6 +123,19 @@ lang: ja
 **AWS Partner の事例が 1 件あります。** テレコム向けの SaaS を提供するパートナーが、運用データを NFS で書く EKS 上のサービスと、Athena で照会する分析で、同じボリュームを S3 Access Points で共有し、分析用の S3 バケットの複製をなくして、分析用のストレージの量を 20% 減らしたと書いています（[AWS Storage Blog](https://aws.amazon.com/blogs/storage/how-mycom-optimized-its-saas-data-fabric-with-amazon-s3-access-points-and-amazon-fsx-for-netapp-ontap/)）。この事例のアクセスポイントは VPC に限定されており、読む側（AWS Glue のクローラー）は、ファイルシステムと同じサブネットの VPC 接続を通します。Athena がこの構成でどう読むかは、事例のブログに書かれていません。上の Athena のチュートリアルの前提（internet のアクセスポイント）と合わせて、自分の構成で確かめます。1 事例の構成なので、マルチテナントの設計へは一般化していません。
 
 > **階層化との関係**: capacity pool に移ったデータを S3 Access Points から読むときの遅延と課金は、読んだ資料に書かれていません。調べた Spoke（FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns、FSx-for-ONTAP-Cyber-Resilience-Patterns）にも、この組み合わせの記録は見つかりませんでした。そこで、遅延を、測定のためだけに作った東京リージョンのファイルシステム（第 1 世代 Single-AZ、128 MBps）で 2026-12-28 に 1 回測りました。capacity pool から読んだことを `CapacityPoolReadBytes` で確かめた値は、64 KiB の範囲指定 `GetObject` の遅延の平均が 114 ms（SSD 上の同じデータは 50 ms）、40 MiB の `GetObject` の速度の平均が 72 MB/s（SSD 上は 94 MB/s）でした（20 オブジェクトずつ。[測定の条件](../../domains/performance/notes/tiering-local-cache-hides-capacity-pool-reads.md#新しいファイルシステムでの測定)）。課金は測っていません。理由は「[測っていないこと](#測っていないこと)」にあります。<!-- spoke-checked: aws-service -->
+
+### EFS に置いたデータを AI と分析のサービスで使う手段
+
+**Amazon EFS には、FSx for ONTAP の S3 Access Points のように、ファイルシステムのファイルを S3 API で読み書きさせる機能はありません。** EFS のユーザーガイド、Amazon Bedrock Knowledge Bases のデータソースの一覧（[Create a managed knowledge base](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-create.html)）、AWS の What's New を、2026-12-28 に探した範囲です。EFS の「アクセスポイント」は、NFS でマウントするときの入口で、S3 API の入口ではありません。取れる手段は次の 4 つです。
+
+| 手段 | できること | 代償 |
+|---|---|---|
+| EFS をマウントできるサービスから読む | AWS Lambda、Amazon ECS、Amazon EKS、Amazon SageMaker の学習ジョブ（[FileSystemDataSource](https://docs.aws.amazon.com/sagemaker/latest/APIReference/API_FileSystemDataSource.html)）、Amazon Bedrock AgentCore の Runtime（EFS のアクセスポイントを指定してマウントする。[What's New](https://aws.amazon.com/about-aws/whats-new/2026/05/amazon-bedrock-agentcore-runtime/)） | S3 を入口にするサービス（Athena、Bedrock Knowledge Bases の S3 データソースなど）からは読めない |
+| AWS DataSync で S3 バケットへコピーする | S3 を入口にするサービスで使える（[DataSync で EFS から S3 へ転送する手順](https://repost.aws/knowledge-center/datasync-transfer-efs-s3)） | データが 2 か所になる。コピー先の保管料と DataSync の料金、反映までの遅れ、権限を 2 か所で管理する手間 |
+| データの正本を S3 に移し、ファイルとしては Amazon S3 Files で使う | 同じデータを S3 API とファイルの両方で使える。S3 Files は EFS の技術で作られ、S3 のバケットをファイルシステムとしてマウントする（[What's New](https://aws.amazon.com/about-aws/whats-new/2026/04/amazon-s3-files/)） | データの移行が要る。ファイルとして書いた内容が S3 に反映されるまでの時間と、S3 Files の課金がかかる（[S3 Files と S3 Access Points の比較](../../domains/data-utilization/notes/s3-files-and-access-points-bridged-by-copy.md)） |
+| Bedrock Knowledge Bases のカスタムコネクターで取り込む | EFS の文書を、API で知識ベースへ直接取り込む | 取り込みの処理を自分で作り、ファイルの更新を追う |
+
+データを 2 か所に置かずに、NFS（または SMB）と S3 API の両方で同じファイルを使いたい場合は、データを FSx for ONTAP へ移して S3 Access Points を付ける手段もあります。この場合は、移行の作業と、FSx for ONTAP の最小構成の月額（SSD 1,024 GiB とスループット容量）がかかります。どれを選ぶかは、S3 API で読むサービスがどれだけあるか、コピーの反映の遅れを許せるか、データを移せるかで決まります。
 
 ---
 

@@ -21,6 +21,7 @@ lang: en
 | Does cold data move to a cheaper tier | Yes (per file) | Yes (per block) | No |
 | What the storage bill follows | Used amount in each tier | Provisioned SSD, and used amount in the capacity pool | Provisioned storage (SSD or HDD) |
 | Read/write charges | Yes (proportional to volume) | Capacity pool reads are billed per request | None |
+| Throughput charges | Elastic bills data read and written, Provisioned bills what you provision ([Throughput and IOPS billing](#throughput-and-iops-billing)) | Provisioned throughput capacity | Provisioned throughput capacity |
 | Ways to lower the bill later | Change the lifecycle policy | Change the tiering policy (per volume) | Deduplication, or rebuild from SSD to HDD |
 
 **Without this difference in mind, people assume that AWS file storage gets cheaper by itself for cold data, and underestimate FSx for Windows.** The sections below cover the estimate and the difference in how each service feels in use.
@@ -125,6 +126,43 @@ The figure carries the same numbers as the table above ([dark theme](../../../_a
 
 ---
 
+## Throughput and IOPS billing
+
+**Choosing on capacity unit prices and access frequency alone can miss throughput billing, which can reverse the order of the monthly cost.** EFS and FSx for ONTAP bill throughput in different ways. Unit prices are the AWS Price List API values for the Tokyo Region (EFS effective 2026-11-01, FSx for ONTAP effective 2026-12-01, retrieved 2026-12-28).
+
+| Item | Amazon EFS | FSx for ONTAP |
+|---|---|---|
+| How throughput is billed | Choose one of three modes. Elastic bills data read and written, Provisioned bills what you provision, Bursting has no extra charge | Provisioned throughput capacity, billed whether used or not |
+| Throughput unit price | Elastic: reads $0.04 / GB, writes $0.07 / GB. Provisioned: $7.20 / MiBps-month | First-generation Single-AZ $0.906, first-generation Multi-AZ $1.511, second-generation Multi-AZ $3.148 / MBps-month |
+| IOPS billing | None (counted in throughput metering) | Up to 3 IOPS per GiB of SSD at no extra charge; above that Single-AZ $0.0204, Multi-AZ $0.0408 / IOPS-month |
+| Reads and writes on the cold tier | IA reads and writes $0.012 / GB, Archive reads and writes (including moving data into the tier) $0.036 / GB. With Elastic, the throughput charge is added | Capacity pool reads $0.00037, writes $0.0047 / 1,000 requests |
+
+The EFS user guide ([Amazon EFS performance specifications](https://docs.aws.amazon.com/efs/latest/ug/performance.html), read in full on 2026-12-28) states the following about billing and performance.
+
+- Elastic bills the amount of data and metadata read and written. Each NFS request counts toward throughput as 4 KB or its actual size, whichever is larger
+- The Bursting baseline is 50 KiBps per GiB stored in Standard. Data in IA and Archive does not count toward it
+- Provisioned bills the provisioned throughput above the baseline that the Standard data provides
+- The guide recommends Elastic for spiky workloads with an average-to-peak ratio of 5% or less, and Provisioned for 5% or more
+
+**Monthly data read or written and the throughput charge (derived from unit prices).** The FSx for ONTAP column is the first-generation Multi-AZ minimum of 128 MBps (128 × $1.511, about $193), the same whatever is read or written.
+
+| Data read or written per month | EFS Elastic (all reads) | EFS Elastic (all writes) | FSx for ONTAP 128 MBps |
+|---|---|---|---|
+| 1 TiB | about $41 | about $72 | about $193 |
+| 5 TiB | about $205 | about $358 | about $193 |
+| 20 TiB | about $819 | about $1,434 | about $193 |
+| 100 TiB | about $4,096 | about $7,168 | about $193 |
+
+- The EFS Elastic read charge passes about $193 at about 4,835 GB (about 4.7 TiB) read per month; for writes, at about 2,763 GB
+- 100 TiB per month averages about 42 MiB/s over the month. FSx for ONTAP's 128 MBps is set by the peak demand, not the average. If the peak exceeds 128 MBps, raise the throughput capacity and pay for it (the second-generation Multi-AZ minimum for one HA pair is 384 MBps, about $1,209)
+- Reading from EFS IA adds the $0.012 / GB IA charge to the $0.04 / GB Elastic charge, for $0.052 / GB
+
+**On EFS, moving more data to IA changes the Bursting and Provisioned throughput terms.** With 95% of 10 TiB in IA, Standard holds 0.5 TiB and the Bursting baseline is 25 MiBps (500 MiBps when everything is in Standard). Provisioning 128 MiBps then bills the 103 MiBps above the baseline, about $742 per month (103 × $7.20). With everything in Standard the baseline exceeds 128 MiBps, so no such charge applies. Storage cost goes down, and the shape of the throughput cost changes.
+
+On FSx for ONTAP, throughput capacity is shared by every volume on the file system, and capacity pool reads fall within it. Changing the share of cold data does not change the throughput capacity charge.
+
+---
+
 ## How each service feels in use
 
 **The wait for cold data and the number of I/Os you can issue at once differ by service.**
@@ -189,7 +227,7 @@ The figure carries the same numbers as the table in the [verified note](../../..
 
 1. **Cold share**: take the distribution of last access dates from the file server audit logs or access times. Without a share, you cannot estimate the tiering effect
 2. **How often and how much cold data is read**: reprocessing, embedding generation, full antivirus scans. EFS bills GB read, FSx for ONTAP bills requests, FSx for Windows bills 0
-3. **Required throughput capacity**: FSx for Windows and FSx for ONTAP bill what you provision. EFS Elastic bills what you use
+3. **Required throughput and how it is billed**: FSx for Windows and FSx for ONTAP bill what you provision. EFS Elastic bills data read and written (reads $0.04 / GB, writes $0.07 / GB). Estimate monthly data read and written and the peak demand, and look them up in [Throughput and IOPS billing](#throughput-and-iops-billing). On EFS, moving much data to IA lowers the Bursting and Provisioned baseline
 4. **Performance floor**: FSx for Windows HDD has 12 baseline and 80 burst IOPS per TiB. When burst credits run out it drops to baseline, so a share with many concurrent I/Os needs SSD
 5. **Capacity changes**: FSx for Windows cannot reduce capacity. Before provisioning generously, check how fast you can add (10% or more per step, 6 hours apart)
 
