@@ -151,10 +151,10 @@ lang: ja
 | FSx for ONTAP の All で capacity pool へ移る割合 | 書いた直後 72.7%、続けて 96.3%（Auto の対照は 100% SSD のまま） | [FSx for ONTAP の測定](../../domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md) |
 | FSx for ONTAP でコールドデータの 64 KiB を読む遅延（Single-AZ 第 1 世代、128 MBps、Auto、取得ポリシー default） | 80〜86 ms（2 回）。キャッシュを捨てたあとの再読み込みは 2.4〜4.8 ms | 同上 |
 
-上の表の行は、それぞれ別の測定の値です。このリポジトリの階層化の読み取りの測定は 5 組あり、クライアントと読み方が組ごとに違います。同じデータ、同じ種類のクライアント、同じ 7 つの読み方で、EFS の IA と Archive、FSx for ONTAP の capacity pool、S3 標準を並べた値と、どの組どうしなら並べてよいかは、[同じ 7 つの読み方での比較](../../domains/performance/notes/cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md)にあります。その比較では、時間の順序が読み方ごとに入れ替わりました。
+上の表の行は、それぞれ別の測定の値です。このリポジトリの階層化の読み取りの測定は 5 組あり、クライアントと読み方が組ごとに違います。同じデータ、同じ種類のクライアント、同じ 7 つの読み方で、EFS の IA と Archive、FSx for ONTAP の capacity pool、S3 Standard を並べた値と、どの組どうしなら並べてよいかは、[同じ 7 つの読み方での比較](../../domains/performance/notes/cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md)にあります。その比較では、時間の順序が読み方ごとに入れ替わりました。
 
-- 52.8 MB の CSV の中ほどを 8 MiB 読む: EFS の IA と Archive が 155.7〜158.3 ms、S3 標準が 281.1 ms、FSx for ONTAP が 810.2 ms
-- 小さな文書 500 個を 1 個ずつ読む: 1 個あたり FSx for ONTAP が 22.4 ms、S3 標準が 37.8 ms、EFS の IA と Archive が 42.9〜44.5 ms
+- 52.8 MB の CSV の中ほどを 8 MiB 読む: EFS の IA と Archive が 155.7〜158.3 ms、S3 Standard が 281.1 ms、FSx for ONTAP が 810.2 ms
+- 小さな文書 500 個を 1 個ずつ読む: 1 個あたり FSx for ONTAP が 22.4 ms、S3 Standard が 37.8 ms、EFS の IA と Archive が 42.9〜44.5 ms
 
 ---
 

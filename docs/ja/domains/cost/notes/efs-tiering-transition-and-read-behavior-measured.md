@@ -175,7 +175,7 @@ lang: ja
 - **FS-A と FS-B の Standard は、7 つの操作の間、170.0 MB のままでした。** 読んだだけでは層が変わりません
 - **応答時間は、3 台でほぼ同じでした。** FS-C は、戻す設定でも 1 回目の読みは IA の速さです。戻るのは読んだあとで、その読み自体は速くなりません
 - 右端の FSx for ONTAP は、階層化ポリシー `All` のボリュームで、ファイルサーバーのキャッシュを追い出す操作の後の 1 回の測定です。画像の行を除く 6 つは、capacity pool の読み出しがあったことを CloudWatch で確かめています（[FSx for ONTAP の測定](fsx-ontap-tiering-and-retrieval-policy-measured.md)）。サービスもキャッシュの条件も違うので、優劣ではなく、同じ読み方で何秒かかったかの参考値です。画像の行の FSx for ONTAP の 313.2 ms は、capacity pool からの読みではありません。その操作の 1 分間、ボリュームの `CapacityPoolReadOperations` が 0 で、ファイルサーバーのキャッシュから読んでいました（[FSx for ONTAP の測定](fsx-ontap-tiering-and-retrieval-policy-measured.md) の注）。コールドデータの読みの比較には使いません。小さなファイルの個数に応じて EFS の IA と Archive の応答が積み上がる形で、小さな文書 500 個では 20.8〜22.2 秒と 11.2 秒でした
-- この表の 3 台の EFS と FSx for ONTAP は、同じクライアント（t3.micro 1 台）、同じデータ、同じスクリプトで測りました。同じ 7 つの操作を S3 標準で読んだ値と、このリポジトリのどの測定どうしなら並べてよいかは、[同じ 7 つの読み方での比較](../../performance/notes/cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md)にあります。前の節の先頭の 1 バイトまでの時間は、別の読み方の測定なので、この表の値とは並べません
+- この表の 3 台の EFS と FSx for ONTAP は、同じクライアント（t3.micro 1 台）、同じデータ、同じスクリプトで測りました。同じ 7 つの操作を S3 Standard で読んだ値と、このリポジトリのどの測定どうしなら並べてよいかは、[同じ 7 つの読み方での比較](../../performance/notes/cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md)にあります。前の節の先頭の 1 バイトまでの時間は、別の読み方の測定なので、この表の値とは並べません
 - 実際の請求は、IA と Archive の読み取りのアクセス料と、Standard へ戻す移動の料金が加わります。課金の項目は次の節にあります
 
 ---

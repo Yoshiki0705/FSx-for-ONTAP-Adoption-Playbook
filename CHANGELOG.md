@@ -9,6 +9,7 @@ version needs to know what changed. **Record demotions of an `evidence` tier her
 
 ### Fixed
 
+- **Japanese notes write the storage class as S3 Standard instead of translating it.** AWS names the class "S3 Standard"; eleven notes and comparisons used a translated form. Text quoted from other repositories in the cross-repo index is unchanged.
 - **The tiering and cost comparison (JA and EN) notes that the FSx for ONTAP capacity pool request prices equal S3 Standard GET and PUT prices, and adds a separate reference table for 10 TiB in an S3 general purpose bucket (not readable over SMB).** Tokyo, Price List API read 2026-12-28; derived values with 128 KiB and 1 MiB objects. The S3 Access Points request price is listed as not checked. No heading was renamed.
 
 - **The iOS Files app note shows the 2026-12-27 iPhone screens as three masked figures (VPN off, stale Shared entries, "Socket is not connected"), Japanese and English.** Server names, VPN endpoint IDs, IP addresses and a personal tag name are masked. No heading was renamed.

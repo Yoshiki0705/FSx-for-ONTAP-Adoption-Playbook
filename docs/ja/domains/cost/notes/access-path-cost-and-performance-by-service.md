@@ -54,7 +54,7 @@ intermediate
 
 | アクセス経路 | 届く接続サービスの例 | アクセス性の前提 |
 |---|---|---|
-| **S3 Access Points** | Amazon Bedrock Knowledge Bases（S3 を要求）、Athena / Glue、SageMaker の S3 入力 | **同一アカウント・同一リージョンが前提。ネットワーク origin は呼び出し元で決まり、作成後に変更できません。** Bedrock Knowledge Bases、Athena、Glue のように VPC の外で動くサービスは Internet origin が要り、VPC origin では拒否されます。VPC 内のコンピュートは VPC origin と S3 の Gateway エンドポイントで使えます（[ネットワークの設定](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/configuring-network-access-for-s3-access-points.html)）。S3 標準のすべての操作が通るわけではありません（メタデータ操作の一部が失敗します） |
+| **S3 Access Points** | Amazon Bedrock Knowledge Bases（S3 を要求）、Athena / Glue、SageMaker の S3 入力 | **同一アカウント・同一リージョンが前提。ネットワーク origin は呼び出し元で決まり、作成後に変更できません。** Bedrock Knowledge Bases、Athena、Glue のように VPC の外で動くサービスは Internet origin が要り、VPC origin では拒否されます。VPC 内のコンピュートは VPC origin と S3 の Gateway エンドポイントで使えます（[ネットワークの設定](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/configuring-network-access-for-s3-access-points.html)）。S3 Standard のすべての操作が通るわけではありません（メタデータ操作の一部が失敗します） |
 | **NFS** | EC2 / EKS 上の推論・学習、SageMaker の NFS マウント、HPC | POSIX 共有が要るワークロード。マウント先からの到達性 |
 | **SMB** | Windows ベースの推論・前処理、ファイルポータル | AD 参加または NTFS ACL。Windows クライアント |
 | **ブロック（iSCSI / NVMe/TCP）** | 単一ホストのデータベース・ベクトルストア | 単一アタッチが基本。共有は設計が要る |
@@ -93,7 +93,7 @@ intermediate
 | **ブロック** | SSD 容量・スループット・IOPS は確保 | 同上 | 単一ホストで占有。他ワークロードと分け合わない |
 | **FlexCache 経由** | Cache 側の SSD は確保、Origin との同期は内部 | Origin が容量プール上ならミス時に乗る | **キャッシュヒットで Origin への呼び出しが消える。繰り返し読むほど下がる** |
 
-**S3 Access Points の課金は「繰り返し読むか 1 回だけか」で逆転します。** 繰り返し読むデータを容量プールに置くと読み取りのリクエスト課金が積み上がるため、FlexCache や SSD の方が cost per call で有利になる場合があります。S3 標準と S3 Access Points の課金次元の対応は [FinOps — S3 標準と FSx for ONTAP S3 AP](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/reference/comparison/finops-s3-vs-s3ap.md) にあります。
+**S3 Access Points の課金は「繰り返し読むか 1 回だけか」で逆転します。** 繰り返し読むデータを容量プールに置くと読み取りのリクエスト課金が積み上がるため、FlexCache や SSD の方が cost per call で有利になる場合があります。S3 Standard と S3 Access Points の課金次元の対応は [FinOps — S3 Standard と FSx for ONTAP S3 AP](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/reference/comparison/finops-s3-vs-s3ap.md) にあります。
 
 **単価そのものは [AWS の料金ページ](https://aws.amazon.com/fsx/netapp-ontap/pricing/) です。** ここには固定値を置きません。改定されるためです。
 
@@ -105,7 +105,7 @@ intermediate
 
 | 知りたいこと | 所在 | そこにあるもの |
 |---|---|---|
-| S3 標準と S3 Access Points の費用構造の対応 | [FinOps — S3 標準と FSx for ONTAP S3 AP](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/reference/comparison/finops-s3-vs-s3ap.md) | 課金次元の対応。繰り返し読むか 1 回かで向く選択が変わる |
+| S3 Standard と S3 Access Points の費用構造の対応 | [FinOps — S3 Standard と FSx for ONTAP S3 AP](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/reference/comparison/finops-s3-vs-s3ap.md) | 課金次元の対応。繰り返し読むか 1 回かで向く選択が変わる |
 | S3 Access Points のコスト実測手順 | [コスト計測](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/blob/main/docs/ja/cost-measurement.md) | Cost Explorer から実測する手順。見積りではない |
 | FlexCache のキャッシュ再利用の実測 | [S3 Burst on ONTAP Files](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files) | S3 で集めて FlexCache の NFS/SMB で利用。反映 p50 8 ms |
 | ファイルプロトコルの単一接続スループット | [性能実測の所在マップ](../../../reference/performance-evidence-map.md) | NFS / SMB の単一接続が当たっている上限 |
@@ -118,7 +118,7 @@ intermediate
 
 | 誤解 | 実際 |
 |---|---|
-| S3 Access Points なら S3 標準と同じに使える | 同一アカウント・同一リージョンが前提で、メタデータ操作の一部が失敗します |
+| S3 Access Points なら S3 Standard と同じに使える | 同一アカウント・同一リージョンが前提で、メタデータ操作の一部が失敗します |
 | Bedrock Knowledge Bases はどの経路のデータでも読める | S3 を要求します。S3 Access Points 経由にする場合は前提を満たす必要があります |
 | 単一接続のスループットがストレージの上限だ | EC2 の 1 フロー上限を測っている場合があります |
 | 繰り返し読むデータは容量プールに落とせば安い | 読み取りのリクエスト課金が積み上がります。FlexCache か SSD が向きます |
