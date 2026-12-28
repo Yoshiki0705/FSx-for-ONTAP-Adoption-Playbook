@@ -182,16 +182,20 @@ On FSx for ONTAP, throughput capacity is shared by every volume on the file syst
 
 ## Monthly cost by sample pattern
 
-**EFS and FSx for ONTAP estimated for four uses, combining storage, throughput billing and access to cold data.** Unit prices are the same Tokyo values as in [Throughput and IOPS billing](#throughput-and-iops-billing) and [Monthly cost estimate](#monthly-cost-estimate); the figures are derived, not invoices.
+**Four uses estimated, combining storage, throughput billing and access to cold data.** A is a share that Windows clients use over SMB, so it compares FSx for ONTAP with FSx for Windows and shows EFS only for reference. B to D compare EFS with FSx for ONTAP. Unit prices are the same Tokyo values as in [Throughput and IOPS billing](#throughput-and-iops-billing) and [Monthly cost estimate](#monthly-cost-estimate); the figures are derived, not invoices.
 
 - Assumptions: 10 TiB of data (computed with 1 TiB = 1,024 GB). EFS is Regional with Elastic throughput, cold data in IA. FSx for ONTAP is first-generation Multi-AZ, cold data in the capacity pool, SSD sized to keep the often-read data at 80% usage or less (minimum 1,024 GiB)
 - Capacity pool requests are included only for B and D, where they reach $1 or more. Reads in B are computed with two sizes per capacity pool read: about 160 KB (sequential reads on the dedicated file system) and about 56 KB (large reads on the shared file system)
+- FSx for Windows is Multi-AZ at the same unit prices as [Monthly cost estimate](#monthly-cost-estimate) (SSD $0.276, HDD $0.030 / GB-month, throughput capacity $5.175 / MBps-month). Storage capacity is provisioned at the same size as the data
+- Savings from deduplication and compression are not in this table. Values for A with those savings are in [Monthly cost of A with storage efficiency](#monthly-cost-of-a-with-storage-efficiency)
 - Not included: data transfer, backups, and migration costs such as AWS DataSync
 
 | Pattern | Layout and reads | Configuration | Fast tier | Cold tier | Throughput | Access to cold data | Total |
 |---|---|---|---|---|---|---|---|
-| A. Department file share | The 2 TiB read often is read 4 times a month; 0.2 TiB written; peak 128 MBps | EFS Elastic | $737 | $164 | $342 | $0 | about $1,243 |
-| | | FSx for ONTAP 128 MBps | $768 | $390 | $193 | $0 | about $1,351 |
+| A. Department file share (Windows clients, SMB) | The 2 TiB read often is read 4 times a month; 0.2 TiB written; peak 128 MBps | FSx for ONTAP 128 MBps | $768 | $390 | $193 | $0 | about $1,351 |
+| | | FSx for Windows, SSD, 128 MBps | SSD $2,826 (all data) | — | $662 | $0 | about $3,489 |
+| | | FSx for Windows, HDD, 128 MBps | HDD $307 (all data) | — | $662 | $0 | about $970 |
+| | | (Reference) EFS Elastic, when Linux and macOS clients use it over NFS | $737 | $164 | $342 | $0 | about $1,243 |
 | B. Full reads for analytics and RAG | A plus reading all 10 TiB once a month | EFS Elastic | $737 | $164 | $752 | $98 | about $1,751 |
 | | | FSx for ONTAP 128 MBps | $768 | $390 | $193 | $20 to 57 | about $1,371 to $1,408 |
 | C. Mostly storage | The 0.5 TiB read often is read 4 times a month; 0.2 TiB written | EFS Elastic, IA | $184 | $195 | $96 | $0 | about $475 |
@@ -202,7 +206,10 @@ On FSx for ONTAP, throughput capacity is shared by every volume on the file syst
 | | | EFS Provisioned 512 MiBps | $1,106 | $143 | $2,606 | $0 | about $3,856 |
 | | | FSx for ONTAP 512 MBps | $1,152 | $341 | $774 | $1 | about $2,268 |
 
-- **B**: reads from EFS IA add the IA charge of $0.012 / GB to Elastic's $0.04 / GB. Reading 10 TiB takes about 24 hours at FSx for ONTAP's 128 MBps and about 6 hours at 512 MBps. Raising to 512 MBps for that day costs about $19 when the monthly difference (about $580) is prorated by day. Throughput capacity, SSD capacity and IOPS can be updated up to four times in 24 hours combined ([Managing throughput capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-throughput-capacity.html))
+- **A**: A department share of Office documents, PDFs and mail is commonly opened by Windows clients over SMB, with Active Directory authentication and NTFS ACLs for permissions
+- **A**: The AWS [comparison page](https://aws.amazon.com/compare/efs-and-fsx-for-windows/) lists Windows file shares as a use for FSx for Windows. The [EFS quotas page](https://docs.aws.amazon.com/efs/latest/ug/limits.html) states that using EFS with Microsoft Windows isn't supported
+- **A**: Without storage-efficiency savings, FSx for Windows on HDD is the lowest. AWS describes HDD as [designed for workloads including user and departmental shares and home directories](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html); its disk IOPS are 12 baseline and 80 burst per TiB. FSx for Windows on SSD comes to about $5,476 at the 512 MBps minimum the user guide recommends
+- **B**: The EFS rows are for data placed over NFS. To read every file in the same Windows share as A, the option to compare against is FSx for Windows. Reads from EFS IA add the IA charge of $0.012 / GB to Elastic's $0.04 / GB. Reading 10 TiB takes about 24 hours at FSx for ONTAP's 128 MBps and about 6 hours at 512 MBps. Raising to 512 MBps for that day costs about $19 when the monthly difference (about $580) is prorated by day. Throughput capacity, SSD capacity and IOPS can be updated up to four times in 24 hours combined ([Managing throughput capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-throughput-capacity.html))
 - **C**: EFS Provisioned bills the 103 MiBps above the 25 MiBps baseline set by 0.5 TiB in Standard. Archive is used with Elastic throughput
 - **D**: EFS Provisioned at 512 MiBps bills the 362 MiBps above the 150 MiBps baseline set by 3 TiB in Standard. FSx for ONTAP's 512 MBps is shared by every volume on the file system
 
@@ -216,11 +223,14 @@ For read times, look up the rows that resemble each pattern in [the same-seven-r
 - The Price List has no capacity pool row specific to second-generation Multi-AZ, so it is computed at the first-generation Multi-AZ price of $0.0476 / GB-month
 - The default EFS Provisioned quota in Tokyo is 3 GiBps read and 1 GiBps write ([Amazon EFS quotas](https://docs.aws.amazon.com/efs/latest/ug/limits.html), checked 2026-12-28). D's 5,120 MiBps exceeds it
 - C (mostly storage) also shows the case where the peak demand does not grow (stays at 128 MBps)
+- One FSx for Windows file system holds up to 64 TiB of storage ([Quotas](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/limits.html), checked 2026-12-28). 100 TiB is split into two file systems of 51,200 GiB and 1,024 MBps each. Throughput capacity totals 2,048 MBps, the same cost as one file system
 
 | Pattern | Configuration | Fast tier | Cold tier | Throughput | Access to cold data | Total |
 |---|---|---|---|---|---|---|
-| A. Department file share | EFS Elastic | $7,373 | $1,638 | $3,420 | $0 | about $12,431 |
-| | FSx for ONTAP first generation 2,048 MBps | $7,680 | $3,899 | $3,095 | $2 | about $14,676 |
+| A. Department file share (Windows clients, SMB) | FSx for ONTAP first generation 2,048 MBps | $7,680 | $3,899 | $3,095 | $2 | about $14,676 |
+| | FSx for Windows, SSD, 2,048 MBps (two file systems at 1,024 MBps) | SSD $28,262 (all data) | — | $10,598 | $0 | about $38,861 |
+| | FSx for Windows, HDD, 2,048 MBps (two file systems at 1,024 MBps) | HDD $3,072 (all data) | — | $10,598 | $0 | about $13,670 |
+| | (Reference) EFS Elastic, for NFS clients | $7,373 | $1,638 | $3,420 | $0 | about $12,431 |
 | B. Full reads for analytics and RAG | EFS Elastic | $7,373 | $1,638 | $7,516 | $983 | about $17,510 |
 | | FSx for ONTAP first generation 2,048 MBps | $7,680 | $3,899 | $3,095 | $201 to 570 | about $14,875 to $15,244 |
 | C. Mostly storage | EFS Elastic, IA | $1,843 | $1,946 | $963 | $0 | about $4,751 |
@@ -232,12 +242,40 @@ For read times, look up the rows that resemble each pattern in [the same-seven-r
 
 Between 10 TiB and 100 TiB, the lower-cost option changes only for D.
 
-- **A**: EFS is about $108 lower at 10 TiB and about $2,245 lower at 100 TiB. To meet the 1,280 MBps peak, FSx for ONTAP throughput capacity goes from 128 MBps to 2,048 MBps, 16 times. If the peak stays at 1,024 MBps or less, it is about $13,128
+- **A**: Without storage-efficiency savings, FSx for Windows on HDD is the lowest at both 10 TiB and 100 TiB, about $381 and about $1,006 below FSx for ONTAP
+- **A**: FSx for Windows HDD disk throughput is 12 MBps baseline per TiB, up to 1 GBps per file system ([FSx for Windows File Server performance](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/performance.html)). Reads of data not in cache are bounded by that value
+- **A**: To meet the 1,280 MBps peak, FSx for ONTAP throughput capacity goes from 128 MBps to 2,048 MBps, 16 times. If the peak stays at 1,024 MBps or less, it is about $13,128
 - **B**: FSx for ONTAP is lower at both sizes. EFS bills in proportion to the amount read each month (180 TiB at 100 TiB). Reading 100 TiB at FSx for ONTAP's 2,048 MBps takes about 15 hours
 - **C**: EFS is lower at both sizes. On FSx for ONTAP, SSD for the data read often (6,400 GiB at 100 TiB) and capacity pool storage cost more per GB than EFS IA and Archive. Provisioning 1,280 MiBps on EFS comes to about $11,205 (the 5 TiB in Standard sets a 250 MiBps baseline)
 - **D**: FSx for ONTAP is about $1,101 lower at 10 TiB, and at 100 TiB EFS is about $596 lower, so the two are close. FSx for ONTAP exceeds the first-generation limit in Tokyo and moves to the second generation, whose throughput price is about twice as high. EFS exceeds the default Provisioned quota, so it uses Elastic
 
 On EFS almost every line grows tenfold with the amount. On FSx for ONTAP, storage grows with the amount, but throughput capacity rises in steps, and above the first-generation limit it moves to the second-generation price. When sizing, decide first which tier the peak demand falls into, not only the amount of data. Additional SSD IOPS (above 3 IOPS per GiB of SSD) are not included.
+
+### Monthly cost of A with storage efficiency
+
+**FSx for ONTAP and FSx for Windows can reduce the capacity data consumes with deduplication and compression.** The typical savings AWS documents for general-purpose file shares are:
+
+- FSx for ONTAP: 65% from compression, deduplication and compaction ([Managing storage capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-storage-capacity.html), checked 2026-12-28)
+- FSx for Windows: 50 to 60% from deduplication; 30 to 50% for Office documents, photos, music and videos ([FSx for Windows File Server pricing](https://aws.amazon.com/fsx/windows/pricing/), checked 2026-12-28)
+
+The table below uses 65% for FSx for ONTAP and 50% for FSx for Windows. Other assumptions and unit prices are the same as in the 10 TiB and 100 TiB tables.
+
+- FSx for ONTAP: SSD and capacity pool consumption multiplied by 0.35. SSD is sized to keep the often-read data, after savings, at 80% usage or less (minimum 1,024 GiB)
+- FSx for Windows: provisioned storage capacity halved. Storage capacity cannot be decreased later, so if savings turn out smaller than assumed, capacity has to be increased
+- Deduplication needs memory, which depends on throughput capacity ([FSx for Windows File Server performance](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/performance.html))
+
+| Data | Configuration | No savings | With savings |
+|---|---|---|---|
+| 10 TiB | FSx for ONTAP 128 MBps | about $1,351 | about $637 |
+| | FSx for Windows, SSD, 128 MBps | about $3,489 | about $2,076 |
+| | FSx for Windows, HDD, 128 MBps | about $970 | about $816 |
+| 100 TiB | FSx for ONTAP first generation 2,048 MBps | about $14,676 | about $7,149 |
+| | FSx for Windows, SSD, 2,048 MBps | about $38,861 | about $24,730 |
+| | FSx for Windows, HDD, 2,048 MBps | about $13,670 | about $12,134 |
+
+- With savings, FSx for ONTAP is the lowest at both sizes
+- Most of the FSx for Windows HDD bill is throughput capacity (about $662 of $816 at 10 TiB), so storage savings move the total less
+- Savings depend on the content. docx, xlsx and PDF files are often compressed inside the file format. The rates here are AWS's documented typical values, not values measured on the test data in this comparison. Check the savings on your own data before choosing a configuration
 
 ---
 
@@ -332,6 +370,12 @@ The figure carries the same numbers as the table in the [verified note](../../..
 | AWS Price List API (`AmazonFSx`, `Asia Pacific (Tokyo)`, `Windows`) | FSx for Windows unit prices. Published 2026-12-22, effective 2026-12-01 | 2026-12-26 |
 | [Choosing between Amazon EFS and FSx for ONTAP](efs-and-fsx-for-ontap-selection.md) | EFS and FSx for ONTAP unit prices, tiering mechanisms, estimate assumptions | 2026-12-25 |
 | AWS Price List API (`AmazonFSx` and `AmazonS3`, `Asia Pacific (Tokyo)`) | FSx for ONTAP capacity pool request prices, S3 Standard and Standard-IA storage, GET and PUT prices | 2026-12-28 |
+| [Amazon EFS quotas](https://docs.aws.amazon.com/efs/latest/ug/limits.html) | Use from Microsoft Windows isn't supported; default Provisioned quota | 2026-12-28 |
+| [Amazon EFS and Amazon FSx for Windows (comparison page)](https://aws.amazon.com/compare/efs-and-fsx-for-windows/) | FSx for Windows listed for Windows file shares | 2026-12-28 |
+| [What is FSx for Windows File Server?](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html) | HDD designed for departmental shares and home directories | 2026-12-28 |
+| [FSx for Windows File Server quotas](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/limits.html) | Maximum storage capacity per file system (64 TiB) | 2026-12-28 (full text) |
+| [FSx for Windows File Server pricing](https://aws.amazon.com/fsx/windows/pricing/) | Typical deduplication savings | 2026-12-28 |
+| [Managing storage capacity (FSx for ONTAP)](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-storage-capacity.html) | Typical storage-efficiency savings | 2026-12-28 |
 
 ---
 
