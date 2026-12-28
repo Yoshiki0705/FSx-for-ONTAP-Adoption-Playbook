@@ -1,5 +1,5 @@
 ---
-title: FSx for ONTAP の階層化ポリシー All は書き込みの直後に約 96% を capacity pool へ移し、Auto の既定の取得ポリシーは読んだブロックだけを SSD へ戻した（東京、各 1〜2 回）
+title: FSx for ONTAP の階層化ポリシー All は書き込みの直後に約 96% を容量プールへ移し、Auto の既定の取得ポリシーは読んだブロックだけを SSD へ戻した（東京、各 1〜2 回）
 lifecycle: [design, operate]
 domains: [cost, performance]
 evidence: verified
@@ -17,7 +17,7 @@ lang: ja
 
 ## 結論
 
-**階層化ポリシー `All` は、書き込みを終えた時刻を含む 5 分の測定点で 72.7%、次の測定点で 96.3% を capacity pool へ移しました。** 同じ時刻に作った `Auto`（冷却期間 2 日）のボリュームは、書き込みの 24 時間後も SSD に 100% 残っていました。この環境の SSD 使用率は 6.7% で、`Auto` と `Snapshot Only` が動き出す 50% を下回っていたためです（[AWS の文書](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/volume-storage-capacity.html) の記載どおり）。
+**階層化ポリシー `All` は、書き込みを終えた時刻を含む 5 分の測定点で 72.7%、次の測定点で 96.3% を容量プールへ移しました。** 同じ時刻に作った `Auto`（冷却期間 2 日）のボリュームは、書き込みの 24 時間後も SSD に 100% 残っていました。この環境の SSD 使用率は 6.7% で、`Auto` と `Snapshot Only` が動き出す 50% を下回っていたためです（[AWS の文書](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/volume-storage-capacity.html) の記載どおり）。
 
 **取得ポリシー `default` の `Auto` は、読んだブロックだけを SSD へ戻しました。** 64 KiB のランダム読みは、初回が中央値 85.9 ms でした。キャッシュを追い出す操作の後の同じ位置は 4.8 ms で、64 KiB 先、1 MiB 先、8 MiB 先は 83.0〜93.2 ms のコールドのままでした。別のオフセットで繰り返した 2 回目も同じ傾向でした（初回 80.4 ms、同じ位置 2.4 ms、隣は 67.2〜88.4 ms）。SSD へ戻したと判断した根拠は、SSD の使用量が読んだ量に近い約 0.7 MB 増えたことです。同じ位置の 2.4〜4.8 ms は、SSD から読んだのか、ファイルサーバーのメモリから読んだのかを区別していません。
 
@@ -41,7 +41,7 @@ lang: ja
 | ボリューム | 10 GiB を 6 本。スナップショットなし、ストレージ効率化なし。加えて、キャッシュを追い出す作業用に 40 GiB を 1 本、粒度の測定用に 10 GiB を 2 本（512 MiB と 200 MiB のファイルを 1 つずつ） |
 | データ | 19 種類のワークロードを模した 65,602 ファイル、2,511,402,726 バイト。同じコピーを各ボリュームに投入し、2 本（`All` と `Auto` の対照）で件数とバイト数の一致を確認 |
 | 階層化の設定 | 全ボリュームを `All` で作成。4 本を `Auto`（冷却期間 2 日）に変更し、取得ポリシーを `default`、`never`、`on-read` に設定。1 本は `none` にして `promote`。1 本は `Auto` のまま対照 |
-| 計測 | 読み取りの応答時間はクライアントで測定。階層別の使用量と capacity pool の読み取りは Amazon CloudWatch（5 分と 1 分の粒度） |
+| 計測 | 読み取りの応答時間はクライアントで測定。階層別の使用量と容量プールの読み取りは Amazon CloudWatch（5 分と 1 分の粒度） |
 
 **ファイルサーバーのキャッシュの影響を除くため、別のボリュームへ 20 GB 以上を書いて読み戻してから読み取りを測りました。** この構成のファイルサーバーのメモリキャッシュは 16 GB で、NVMe キャッシュはありません（[AWS の性能の文書](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/performance.html)）。ただし、階層化したあとも SSD 層に残ったブロックが読み取りに使われることがあり、20 GB の書き込みではそれを追い出せない場合があります（[階層化のローカルキャッシュ](../../performance/notes/tiering-local-cache-hides-capacity-pool-reads.md)）。そのため、コールドデータの読みとして載せた値は、測った 1 分間の `CapacityPoolReadOperations` が 0 でないことを確かめたものだけです（下の節）。
 
@@ -49,7 +49,7 @@ lang: ja
 
 ## 階層化ポリシー All と Auto の移動
 
-| 時刻（JST） | `All`: capacity pool の割合 | `Auto`（対照）: capacity pool の割合 |
+| 時刻（JST） | `All`: 容量プールの割合 | `Auto`（対照）: 容量プールの割合 |
 |---|---|---|
 | 14:35 | 0.0% | 0.0% |
 | 14:40 | 72.7% | 0.0% |
@@ -57,11 +57,11 @@ lang: ja
 | 15:00 | 95.9% | 0.0% |
 | 15:30 | 95.6% | 0.0% |
 
-![14:35 から 15:30 JST の capacity pool の割合。階層化ポリシー All は 0.0%、72.7%、96.3%、95.9%、95.6% と上がって止まり、Auto は 0.0% のまま。](../../../../_assets/images/charts/chart-fsx-ontap-all-vs-auto-capacity-pool-share.svg)
+![14:35 から 15:30 JST の容量プールの割合。階層化ポリシー All は 0.0%、72.7%、96.3%、95.9%、95.6% と上がって止まり、Auto は 0.0% のまま。](../../../../_assets/images/charts/chart-fsx-ontap-all-vs-auto-capacity-pool-share.svg)
 
 図の数値は、上の表と同じです（[暗い背景の版](../../../../_assets/images/charts/chart-fsx-ontap-all-vs-auto-capacity-pool-share-dark.svg)、[English](../../../../_assets/images/charts/chart-fsx-ontap-all-vs-auto-capacity-pool-share-en.svg)）。
 
-**書き込みを終えた時刻は 14:44（JST）です。** `All` に残った SSD は、メタデータなどの 100〜120 MB です。`Auto` の対照は、書き込みの 24 時間後（2026-12-26 15:04 JST）の測定点でも SSD に 2,776 MB、capacity pool に 0 MB でした。冷却期間の 2 日はまだ過ぎていないため、50% の閾値で動かない説明は、24 時間時点の観測と閾値の記載の組み合わせです。
+**書き込みを終えた時刻は 14:44（JST）です。** `All` に残った SSD は、メタデータなどの 100〜120 MB です。`Auto` の対照は、書き込みの 24 時間後（2026-12-26 15:04 JST）の測定点でも SSD に 2,776 MB、容量プールに 0 MB でした。冷却期間の 2 日はまだ過ぎていないため、50% の閾値で動かない説明は、24 時間時点の観測と閾値の記載の組み合わせです。
 
 ---
 
@@ -70,7 +70,7 @@ lang: ja
 | 操作 | 結果 | 補足 |
 |---|---|---|
 | `Auto` のボリュームに `promote` を設定 | ONTAP が拒否。「`auto` では未対応」 | `none` に変えた後の設定は成功 |
-| `none` に `promote` を設定 | 成功。全データが SSD に戻る | 15:24 JST に設定し、15:25 の測定点で capacity pool 1,098 MB、15:30 で 0 MB（開始時 2,673 MB） |
+| `none` に `promote` を設定 | 成功。全データが SSD に戻る | 15:24 JST に設定し、15:25 の測定点で容量プール 1,098 MB、15:30 で 0 MB（開始時 2,673 MB） |
 | `on-read` のボリュームを `All` に変更 | ONTAP が拒否。「階層化ポリシーが不正」 | Amazon FSx for ONTAP の API（`UpdateVolume`） は成功の応答を返し、ポリシーは `Auto` のまま |
 | 取得ポリシーを `default` に戻してから `All` | 成功 | 順序を守れば変更できる |
 
@@ -120,7 +120,7 @@ AWS の文書は、取得ポリシーの 4 つの値（`default`、`on-read`、`
 
 ## コールドデータの層の読みの量とリクエスト数
 
-**Amazon CloudWatch の capacity pool の読み取りバイト数と操作数を、ボリューム単位・1 分粒度で取ると、1 リクエストあたりの読み取り量は小さい値でした。**
+**Amazon CloudWatch の容量プールの読み取りバイト数と操作数を、ボリューム単位・1 分粒度で取ると、1 リクエストあたりの読み取り量は小さい値でした。**
 
 | 読み方 | 1 リクエストあたり | 条件 |
 |---|---|---|
@@ -134,7 +134,7 @@ AWS の文書は、取得ポリシーの 4 つの値（`default`、`on-read`、`
 
 ## コールドデータに対するアプリの読み方別の応答
 
-**ファイルサーバーのキャッシュを追い出す操作（作業用のボリュームへ 0 で埋めた 20 GiB を書き、読み戻す。読み戻しは 238 MB/s で、スループットキャパシティの 128 MBps を超えていたので、一部はキャッシュから返ったと考えています）の後に、アプリの読み方を模した 7 つの操作を、取得ポリシー別のボリュームで 1 回ずつ測りました（ms）。** 追い出しの操作だけではコールドデータの読みの証拠にならないので（下の節）、各操作の 1 分間の `CapacityPoolReadOperations` を後から確かめました。画像の行を除く 6 つは、その 1 分間に capacity pool の読み出しがありました。
+**ファイルサーバーのキャッシュを追い出す操作（作業用のボリュームへ 0 で埋めた 20 GiB を書き、読み戻す。読み戻しは 238 MB/s で、スループットキャパシティの 128 MBps を超えていたので、一部はキャッシュから返ったと考えています）の後に、アプリの読み方を模した 7 つの操作を、取得ポリシー別のボリュームで 1 回ずつ測りました（ms）。** 追い出しの操作だけではコールドデータの読みの証拠にならないので（下の節）、各操作の 1 分間の `CapacityPoolReadOperations` を後から確かめました。画像の行を除く 6 つは、その 1 分間に容量プールの読み出しがありました。
 
 | 操作 | `All` | `Auto` と `default` | `Auto` と `never` | `Auto` と `on-read` |
 |---|---|---|---|---|
@@ -149,7 +149,7 @@ AWS の文書は、取得ポリシーの 4 つの値（`default`、`on-read`、`
 - `on-read` のボリュームは、7 つのうち 6 つで他より 1 桁速く、動画と CSV とテキストは 70 ms 以下から 363 ms でした。直前までの読みで、同じファイルの別の位置が SSD に戻っていた可能性があり、粒度の結論にはしません（前の節）
 - `default` で小さな文書 500 個が 1,635.8 ms だったのは、直前の読みで同じファイルが SSD に戻っていたためと考えています。`never` と `All` は戻らないので 11 秒台でした
 - `All` と `never` の差は、ほぼ測定の幅の中です。どちらも読んでも SSD に戻しません
-- **画像 20 枚の行は、capacity pool からの読みではありません。** この操作を実行した 1 分（2026-12-25 10:03 UTC）の `CapacityPoolReadOperations` は、`All` と `never` のボリュームで 0 でした。ほかの 6 つの操作の時間帯は、どちらのボリュームも 68〜467 回でした。4 本がほぼ同じ 311〜320 ms なのは、SSD 層に残ったブロックか、ファイルサーバーのメモリから読んだためと考えています。どちらかは区別していません。この行の値は、コールドデータの読みの値ではありません
+- **画像 20 枚の行は、容量プールからの読みではありません。** この操作を実行した 1 分（2026-12-25 10:03 UTC）の `CapacityPoolReadOperations` は、`All` と `never` のボリュームで 0 でした。ほかの 6 つの操作の時間帯は、どちらのボリュームも 68〜467 回でした。4 本がほぼ同じ 311〜320 ms なのは、SSD 層に残ったブロックか、ファイルサーバーのメモリから読んだためと考えています。どちらかは区別していません。この行の値は、コールドデータの読みの値ではありません
 - `All` の列は、EFS の IA と Archive（[EFS の測定](efs-tiering-transition-and-read-behavior-measured.md#コーパスの操作別の層の戻り)）と、同じクライアント、同じデータ、同じスクリプトで測った値です。同じ 7 つの操作を S3 Standard で読んだ値と並べた表は、[同じ 7 つの読み方での比較](../../performance/notes/cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md)にあります
 
 ---
@@ -170,9 +170,9 @@ AWS の文書は、取得ポリシーの 4 つの値（`default`、`on-read`、`
 
 ---
 
-## capacity pool へ書くときの 1 回の大きさ
+## 容量プールへ書くときの 1 回の大きさ
 
-**階層化ポリシー `All` のボリュームが capacity pool へ書くとき、書き込み 1 回あたりの平均は 2.93〜4.23 MB でした（2 回の測定）。** AWS のユーザーガイドは、capacity pool のオブジェクトの大きさを書いていません（2026-12-27 に [Volume storage capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/volume-storage-capacity.html) と [Managing storage capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-storage-capacity.html) を確認）。NetApp の文書は、ONTAP の FabricPool が 4 KB のブロック 1,024 個を 4 MB のオブジェクトにまとめると書いています（[FabricPool の説明](https://docs.netapp.com/us-en/flexpod/hybrid-cloud/cloud-fabricpool_fabricpool.html)）。下の値は、CloudWatch の `CapacityPoolWriteBytes` を `CapacityPoolWriteOperations` で割った平均で、1 つのオブジェクトの大きさを直接測ったものではありません。
+**階層化ポリシー `All` のボリュームが容量プールへ書くとき、書き込み 1 回あたりの平均は 2.93〜4.23 MB でした（2 回の測定）。** AWS のユーザーガイドは、容量プールのオブジェクトの大きさを書いていません（2026-12-27 に [Volume storage capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/volume-storage-capacity.html) と [Managing storage capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-storage-capacity.html) を確認）。NetApp の文書は、ONTAP の FabricPool が 4 KB のブロック 1,024 個を 4 MB のオブジェクトにまとめると書いています（[FabricPool の説明](https://docs.netapp.com/us-en/flexpod/hybrid-cloud/cloud-fabricpool_fabricpool.html)）。下の値は、CloudWatch の `CapacityPoolWriteBytes` を `CapacityPoolWriteOperations` で割った平均で、1 つのオブジェクトの大きさを直接測ったものではありません。
 
 | 測定（CloudWatch の 5 分値の合計） | 書いたデータ | 書き込みバイト | 書き込み回数 | 1 回あたりの平均 |
 |---|---|---|---|---|
@@ -180,7 +180,7 @@ AWS の文書は、取得ポリシーの 4 つの値（`default`、`on-read`、`
 | 2026-12-25 05:40〜05:50 UTC | 19 種類を模した 65,602 ファイル | 1,869,210,784 | 637 | 約 2.93 MB |
 
 - 2026-12-26 は、1 MiB 以上のファイルが中心で、平均は 4 MiB（4,194,304 バイト）に近い値でした。2026-12-25 は小さなファイルが多く、平均が小さくなった理由は調べていません
-- どちらの測定でも、同じ 5 分間の `CapacityPoolReadOperations` は書き込み回数と同じ数でした（89 回、637 回）。2026-12-26 の読み取りバイトは 364,544（89 × 4,096）でした。AWS の [Volume metrics](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/volume-metrics.html) は、書き込みの直後に ONTAP が整合性の確認のために capacity pool を読むと書いており、この読み取りはそれにあたると考えています
+- どちらの測定でも、同じ 5 分間の `CapacityPoolReadOperations` は書き込み回数と同じ数でした（89 回、637 回）。2026-12-26 の読み取りバイトは 364,544（89 × 4,096）でした。AWS の [Volume metrics](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/volume-metrics.html) は、書き込みの直後に ONTAP が整合性の確認のために容量プールを読むと書いており、この読み取りはそれにあたると考えています
 - 環境は、この節の上の表と同じ検証用ファイルシステム（第 1 世代 Single-AZ、128 MBps、ONTAP 9.19.1P4D3）です。2026-12-26 の値は、`All` で作った 4 GiB のボリューム 1 本の値です。同じデータを書いたもう 1 本も、同じ値でした
 
 ---
@@ -205,7 +205,7 @@ AWS の文書は、取得ポリシーの 4 つの値（`default`、`on-read`、`
 - [ファイルストレージの階層化とコスト](../../../reference/comparison/file-storage-tiering-and-cost.md): Amazon EFS、FSx for ONTAP、FSx for Windows の比較
 - [Amazon EFS の階層移行と読み書きの測定](efs-tiering-transition-and-read-behavior-measured.md): 同じ検証の Amazon EFS 側
 - [課金は「確保した量」と「使った量」に分かれる](provisioned-versus-consumed.md)
-- [階層化ポリシー All で capacity pool の読み取りが 7 時間以上 0 のままだった観測](../../performance/notes/tiering-local-cache-hides-capacity-pool-reads.md): 同じ検証用ファイルシステムの 2026-12-26 の観測。この測定との差の理由は分かっていない。コールドデータの読みを測るときは、`CapacityPoolReadOperations` が 0 より大きいことを確かめる
+- [階層化ポリシー All で容量プールの読み取りが 7 時間以上 0 のままだった観測](../../performance/notes/tiering-local-cache-hides-capacity-pool-reads.md): 同じ検証用ファイルシステムの 2026-12-26 の観測。この測定との差の理由は分かっていない。コールドデータの読みを測るときは、`CapacityPoolReadOperations` が 0 より大きいことを確かめる
 - [知見の分類ポリシー](../../../evidence-policy.md)
 
 ---

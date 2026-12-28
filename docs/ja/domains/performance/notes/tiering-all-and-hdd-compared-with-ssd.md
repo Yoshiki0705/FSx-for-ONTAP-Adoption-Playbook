@@ -158,3 +158,5 @@ curl -sk -u fsxadmin "https://<management-endpoint>/api/storage/volumes?name=<vo
 - [1 つのファイルへの I/O の値は、ファイルの数と直前の書き込みのキャッシュの扱いで変わる](single-file-io-depends-on-file-count-and-prior-caching.md)
 - [階層化とコストの比較 — Amazon EFS、FSx for ONTAP、FSx for Windows](../../../reference/comparison/file-storage-tiering-and-cost.md)
 - [階層化ポリシーの比較](../../../reference/comparison/tiering-policies.md)
+- [FSx for ONTAP の階層化ポリシーと取得ポリシーを、コールドデータの読み方別に測った結果](../../cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md): NFS のクライアントから容量プールを読んだ測定（Single-AZ）。このノートで測っていない、容量プールへの 1 回の読み取りの大きさ（約 4.4 KB と約 56 KB）を CloudWatch で読んでいる
+- [同じ 7 つの読み方で EFS、FSx for ONTAP の容量プール、S3 Standard を読んだ時間](cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md): アプリの読み方を模した操作で、容量プールから読んだ時間

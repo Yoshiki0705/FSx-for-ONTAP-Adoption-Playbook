@@ -5,11 +5,11 @@
   "docs/ja/domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md"
  ],
  "title": {
-  "ja": "階層化ポリシー All は書き込みの直後に約 96% を capacity pool へ移し、Auto は動かない",
+  "ja": "階層化ポリシー All は書き込みの直後に約 96% を容量プールへ移し、Auto は動かない",
   "en": "Tiering policy All moves about 96% to the capacity pool right after the write, and Auto does not move"
  },
  "unit": {
-  "ja": "ボリュームの使用量に占める capacity pool の割合（%）。5 分粒度、各 1 ボリューム",
+  "ja": "ボリュームの使用量に占める容量プールの割合（%）。5 分粒度、各 1 ボリューム",
   "en": "Share of the volume's used data in the capacity pool (%). 5-minute points, one volume each"
  },
  "x": [
@@ -99,7 +99,7 @@
   "en": "Tokyo, FSx for ONTAP first generation Single-AZ, ONTAP 9.19.1P4D3. SSD use was 6.7%, below the 50% at which Auto starts to move data."
  },
  "alt": {
-  "ja": "14:35 から 15:30 JST の capacity pool の割合。All は 0.0%、72.7%、96.3%、95.9%、95.6% と上がって止まり、Auto は 0.0% のまま。",
+  "ja": "14:35 から 15:30 JST の容量プールの割合。All は 0.0%、72.7%、96.3%、95.9%、95.6% と上がって止まり、Auto は 0.0% のまま。",
   "en": "Share of the capacity pool from 14:35 to 15:30 JST. All goes 0.0%, 72.7%, 96.3%, 95.9%, 95.6% and stops; Auto stays at 0.0%."
  }
 }
