@@ -36,25 +36,25 @@
         "en": "Amazon EFS"
       },
       "values": [
-        5339,
-        2779,
-        1243,
-        475
+        5468,
+        2908,
+        1372,
+        604
       ],
       "text": [
-        "$5,339",
-        "$475"
+        "$5,468",
+        "$604"
       ],
       "labels": [
         {
           "i": 0,
-          "text": "$5,339",
+          "text": "$5,468",
           "dy": -12,
           "anchor": "start"
         },
         {
           "i": 3,
-          "text": "$475",
+          "text": "$604",
           "dy": 16,
           "anchor": "end"
         }
@@ -135,7 +135,7 @@
     "en": "The frequently read part is read in full 4 times a month. FSx for ONTAP at 5% uses the 1,024 GiB SSD minimum."
   },
   "alt": {
-    "ja": "ホットデータの割合が 100%、50%、20%、5% のときの月額の折れ線。EFS は 5,339 ドルから 475 ドルへ、FSx for ONTAP は 4,033 ドルから 964 ドルへ下がる。FSx for Windows の SSD は 3,489 ドル、HDD は 970 ドルで動かない。",
-    "en": "Monthly cost lines when the share read often is 100%, 50%, 20% and 5%. EFS falls from $5,339 to $475 and FSx for ONTAP from $4,033 to $964. FSx for Windows stays at $3,489 on SSD and $970 on HDD."
+    "ja": "ホットデータの割合が 100%、50%、20%、5% のときの月額の折れ線。EFS は 5,468 ドルから 604 ドルへ、FSx for ONTAP は 4,033 ドルから 964 ドルへ下がる。FSx for Windows の SSD は 3,489 ドル、HDD は 970 ドルで動かない。",
+    "en": "Monthly cost lines when the share read often is 100%, 50%, 20% and 5%. EFS falls from $5,468 to $604 and FSx for ONTAP from $4,033 to $964. FSx for Windows stays at $3,489 on SSD and $970 on HDD."
   }
 }

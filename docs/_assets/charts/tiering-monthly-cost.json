@@ -90,7 +90,7 @@
         "en": "Provisioned throughput, reads and writes"
       },
       "values": [
-        342,
+        471,
         193,
         193,
         662,
@@ -98,7 +98,7 @@
         193
       ],
       "text": [
-        "$342",
+        "$471",
         "$193",
         "$193",
         "$662",
@@ -108,7 +108,7 @@
     }
   ],
   "total_text": [
-    "$1,243",
+    "$1,372",
     "$1,351",
     "$4,033",
     "$3,489",
@@ -116,11 +116,11 @@
     "$988"
   ],
   "caption": {
-    "ja": "FSx for ONTAP と FSx for Windows のスループットは 128 MBps。FSx for Windows の SSD は、推奨の最小（512 MBps）だと約 $5,476。 全データを安い層に置く構成どうしは、HDD の行と階層化ポリシー All の行。All にリクエスト課金を足すと、測った大きさで約 $1,013（順次）〜 $1,386（8 KiB のランダム）。",
-    "en": "Throughput is 128 MBps on FSx for ONTAP and FSx for Windows. FSx for Windows SSD costs about $5,476 at the recommended minimum (512 MBps). Compare the HDD row with the tiering policy All row for all data on the cheaper tier. With request charges at the measured request sizes, All is about $1,013 (sequential) to $1,386 (8 KiB random)."
+    "ja": "FSx for ONTAP と FSx for Windows のスループットは 128 MBps。FSx for Windows の SSD は、推奨の最小（512 MBps）だと約 $5,476。 全データを安い層に置く構成どうしは、HDD の行と階層化ポリシー All の行。All にリクエスト課金を足すと、測った大きさで約 $1,015（順次）〜 $1,388（8 KiB のランダム）。",
+    "en": "Throughput is 128 MBps on FSx for ONTAP and FSx for Windows. FSx for Windows SSD costs about $5,476 at the recommended minimum (512 MBps). Compare the HDD row with the tiering policy All row for all data on the cheaper tier. With request charges at the measured request sizes, All is about $1,015 (sequential) to $1,388 (8 KiB random)."
   },
   "alt": {
-    "ja": "6 構成の月額の積み上げ棒。EFS は約 1,243 ドル、FSx for ONTAP のコールドデータ 80% を capacity pool へ置く構成は約 1,351 ドル、階層化ポリシー None の全量 SSD は約 4,033 ドル、FSx for Windows の SSD は約 3,489 ドル、HDD は約 970 ドル、FSx for ONTAP の階層化ポリシー All で全データを capacity pool に置く構成は約 988 ドル。",
-    "en": "Stacked bars of the monthly cost of six configurations: about $1,243 for EFS, $1,351 for FSx for ONTAP with the cold 80% in the capacity pool, $4,033 for tiering policy None with everything on SSD, $3,489 for FSx for Windows SSD, $970 for HDD, and $988 for FSx for ONTAP tiering policy All with all data in the capacity pool."
+    "ja": "6 構成の月額の積み上げ棒。EFS は約 1,372 ドル、FSx for ONTAP のコールドデータ 80% を capacity pool へ置く構成は約 1,351 ドル、階層化ポリシー None の全量 SSD は約 4,033 ドル、FSx for Windows の SSD は約 3,489 ドル、HDD は約 970 ドル、FSx for ONTAP の階層化ポリシー All で全データを capacity pool に置く構成は約 988 ドル。",
+    "en": "Stacked bars of the monthly cost of six configurations: about $1,372 for EFS, $1,351 for FSx for ONTAP with the cold 80% in the capacity pool, $4,033 for tiering policy None with everything on SSD, $3,489 for FSx for Windows SSD, $970 for HDD, and $988 for FSx for ONTAP tiering policy All with all data in the capacity pool."
   }
 }
