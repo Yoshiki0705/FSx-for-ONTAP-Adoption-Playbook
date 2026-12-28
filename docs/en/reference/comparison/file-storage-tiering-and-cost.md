@@ -98,7 +98,24 @@ The about $988 excludes capacity pool request charges. Under `All`, reads and wr
 | 8 KiB random (about 8 KiB per request) | About $397 | About $0.25 | About $1,386 |
 | Sequential (about 130 KiB per request, computed at 128 KiB) | About $25 | About $0.25 | About $1,013 |
 
+**These unit prices ($0.00037 per 1,000 read requests, $0.0047 per 1,000 write requests) equal the S3 Standard GET and PUT prices of an S3 general purpose bucket.** Tokyo, read from the AWS Price List API on 2026-12-28 (`AmazonFSx` `APN1-Requests.MAZ:CPoolStdRd` and `CPoolStdWr`; `AmazonS3` `APN1-Requests-Tier2` and `APN1-Requests-Tier1`). I have not checked the S3 request price that applies when you read through FSx for ONTAP S3 Access Points. To check it, read the matching row of the S3 pricing page or look at the bill for a month in which you read through S3 Access Points.
+
 **The HDD column assumes all data is on HDD.** You cannot put only cold data on HDD. The HDD row holds only when all data accepts HDD performance. The HDD IOPS I measured stopped at about 160 ([verified note](../../../ja/domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md) (日本語)).
+
+### Reference: monthly cost of 10 TiB in an S3 general purpose bucket
+
+**S3 cannot be read over SMB.** It is a separate store read through the S3 API, so it is not an option for SMB clients or for FSLogix VHDX files. These rows show the shape of the bill only. They use the same assumptions (10,240 GiB, 2 TiB read in full 4 times a month, 0.2 TiB written per month, cold data not read) with Tokyo prices of S3 Standard $0.025 and S3 Standard-IA $0.0138 per GB-month, GET $0.00000037 and PUT $0.0000047 per request (Standard-IA GET $0.000001), read from the Price List API on 2026-12-28. Derived values. The request counts are placeholders: the read and write volume divided by the object size. Data transfer is not included.
+
+| Configuration | Object size | Storage | Requests | Total |
+|---|---|---|---|---|
+| All data in S3 Standard | 1 MiB | $256 | $4.09 | About $260 |
+| All data in S3 Standard | 128 KiB | $256 | $32.72 | About $289 |
+| Cold 80% in S3 Standard-IA | 1 MiB | $164 | $4.09 | About $168 |
+| Cold 80% in S3 Standard-IA | 128 KiB | $164 | $32.72 | About $197 |
+
+- There is no throughput capacity charge. Request charges for the hot data (about 8 times higher at 128 KiB, $32.72, than at 1 MiB) are the shape that differs from the other rows
+- S3 Standard-IA has a 30-day minimum storage duration and a 128 KB minimum billable object size, and charges $0.01 per GB retrieved. Cold data is not read here, so retrieval is $0. A 128 KiB object sits at the minimum billable size boundary
+- The lifecycle transition requests from Standard to Standard-IA ($0.00001 per request) are not included. Moving the 8,192 GiB of cold data once costs about $84 at 1 MiB and about $671 at 128 KiB
 
 ---
 
@@ -201,6 +218,7 @@ The figure carries the same numbers as the table in the [verified note](../../..
 - Savings from deduplication (Reason: out of scope. I quoted the User Guide value)
 - How the FSx for ONTAP capacity pool operation counts map to billed requests (Reason: time. The operation counts are in the verified note; billing takes days to appear)
 - Data transfer and backup costs (Reason: out of scope. Not in the estimate)
+- The S3 request price when reading through FSx for ONTAP S3 Access Points (Reason: time. The FSx for ONTAP pricing page only refers to S3 pricing)
 - Tiering policy `Auto` on SMB with the 21 tests, and one file system that holds all three policies at once (Reason: budget and time)
 - Monthly cost of second- and third-generation FSx for ONTAP and of Single-AZ FSx for Windows (Reason: out of scope. Only unit prices are listed)
 
@@ -214,6 +232,7 @@ The figure carries the same numbers as the table in the [verified note](../../..
 | [FSx for Windows File Server performance](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/performance.html) | HDD disk IOPS (12 baseline and 80 burst per TiB), HDD latency, recommended minimum throughput | 2026-12-26 (full text) |
 | AWS Price List API (`AmazonFSx`, `Asia Pacific (Tokyo)`, `Windows`) | FSx for Windows unit prices. Published 2026-12-22, effective 2026-12-01 | 2026-12-26 |
 | [Choosing between Amazon EFS and FSx for ONTAP](efs-and-fsx-for-ontap-selection.md) | EFS and FSx for ONTAP unit prices, tiering mechanisms, estimate assumptions | 2026-12-25 |
+| AWS Price List API (`AmazonFSx` and `AmazonS3`, `Asia Pacific (Tokyo)`) | FSx for ONTAP capacity pool request prices, S3 Standard and Standard-IA storage, GET and PUT prices | 2026-12-28 |
 
 ---
 

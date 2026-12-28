@@ -104,6 +104,18 @@ intermediate
 - 2026-12-20 の最初の失敗（共有の一覧は出るが、共有を開くと「Content Unavailable」）と、この日の失敗は、画面が同じです。初回の接続と、VPN の接続し直しの直後で条件が違うので、同じ原因とは言えず、原因は特定していません
 - 項目の取り出しと強制終了を別々には試しておらず、どちらで直ったかは分けていません。観測した iPhone のセッションは、すべて NTLMv2 でした
 
+![VPN を切った状態のファイル App の画面 4 枚。23:00 に別名の nippo を開いて LOADING のまま、同じく 23:00 の Content Unavailable、23:01 に別名で接続し直した共有の一覧、23:08 に存在しない名前で接続した共有の一覧。](../../../../_assets/images/ios-files-app-2026-12-27-vpn-off.png)
+
+*図: VPN を切ると、存在しない名前でも共有の一覧は出る。共有を開くと LOADING のあと Content Unavailable になる。サーバー名はマスク済み。*
+
+![iPhone の画面 4 枚。23:20 の 2 回目の Content Unavailable、23:20 の「Browse > Shared」に並んだサーバー 5 件、23:21 に別名を取り出して 4 件に減った一覧、23:24 の 3 回目で文書が開いた画面。](../../../../_assets/images/ios-files-app-2026-12-27-stale-entries.png)
+
+*図: VPN の接続し直しのあと、2 回目は失敗し、「共有」の一覧に 5 件が残り、ファイル App を強制終了した 3 回目は成功した。サーバー名とタグ名はマスク済み。*
+
+![iPhone の画面 3 枚。23:27 の VPN 切断の確認、23:27 の VPN プロファイルが DISCONNECTED の画面、23:28 に新しく接続して「Socket is not connected」になった画面。](../../../../_assets/images/ios-files-app-2026-12-27-socket.png)
+
+*図: VPN を切った 1 分後の新しい接続は「Socket is not connected」で失敗した。VPN のエンドポイントとサーバー名はマスク済み。*
+
 したがって、共有の一覧が出たことも、「Content Unavailable」の表示も、端末がサーバーに届いたかどうかの証拠になりません。
 
 ---
