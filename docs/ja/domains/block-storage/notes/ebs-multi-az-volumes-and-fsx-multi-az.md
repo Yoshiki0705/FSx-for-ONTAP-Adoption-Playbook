@@ -166,7 +166,7 @@ FSx for ONTAP マルチ AZ は、AWS のドキュメントによると、障害�
 | FSx for ONTAP マルチ AZ | スループット容量を 384 MBps から 768 MBps へ変更した。AWS のドキュメントは、この変更で HA ペアがフェイルオーバーとフェイルバックを行うと説明している | 完了まで約 23 分。この間、NFS、iSCSI、NVMe/TCP の 3 つのクライアントが書き込みを続けた。エラーで返った書き込みは NVMe/TCP の 7 回で、NFS と iSCSI は 0 回。最長の停止は NFS が 45.9 秒、iSCSI が 10.1 秒、NVMe/TCP が 10.1 秒。そのほかの停止は、NFS が約 4 秒、iSCSI と NVMe/TCP が 0.4〜0.9 秒 |
 
 - EBS の測定では、B のインスタンスを、利用者があらかじめ用意しています
-- FSx for ONTAP の測定は、ノードや AZ の障害ではなく、スループット容量の変更に伴うフェイルオーバーとフェイルバックです。AZ 障害そのものは、理由の分類が「技術的に難しい」（検証環境で AZ 障害を起こせない）ので、再現していません
+- FSx for ONTAP の測定は、ノードや AZ の障害ではなく、スループット容量の変更に伴うフェイルオーバーとフェイルバックです。AZ 障害そのものは、理由の分類が「技術的に難しい」（検証環境で AZ 障害を起こせない）ので、再現していません。2026-12-27 に別の検証（SMB、1 回）で、AWS Fault Injection Service により優先サーバーのサブネットへの AZ をまたぐ通信を 5 分拒否しましたが、FSx for ONTAP の経路先は変わらず、フェイルオーバーは観測されませんでした（ONTAP のノードの状態は取れていません。[FSLogix の測定のノート](../../client-access/notes/fslogix-containers-on-continuously-available-shares.md)）
 - AWS ドキュメントの「通常 60 秒未満」と、この測定の最大 45.9 秒は、矛盾しません
 - スループット容量の変更は、完了まで約 23 分かかります。クライアントのタイムアウトと再試行を確かめてから変更します
 - ONTAP の REST API からテイクオーバーを起動する経路（`/private/cli/storage/failover/takeover`）は、`fsxadmin` では使えませんでした（404）

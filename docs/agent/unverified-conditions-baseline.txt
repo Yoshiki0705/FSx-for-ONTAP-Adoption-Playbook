@@ -32,10 +32,10 @@
 3	docs/ja/domains/block-storage/notes/what-block-monitoring-shows.md
 1	docs/ja/domains/block-storage/notes/when-shared-block-changes-the-design.md
 3	docs/ja/domains/client-access/README.md
-2	docs/ja/domains/client-access/notes/fslogix-containers-on-continuously-available-shares.md
+1	docs/ja/domains/client-access/notes/fslogix-containers-on-continuously-available-shares.md
 1	docs/ja/domains/client-access/notes/how-smb-fails-per-endpoint.md
 3	docs/ja/domains/client-access/notes/ios-files-app-and-dfs-namespaces.md
-7	docs/ja/domains/client-access/notes/leaving-dfs-for-direct-share-paths.md
+5	docs/ja/domains/client-access/notes/leaving-dfs-for-direct-share-paths.md
 2	docs/ja/domains/client-access/notes/no-route-from-the-public-internet.md
 1	docs/ja/domains/client-access/notes/the-endpoint-narrows-the-protocol.md
 2	docs/ja/domains/client-access/notes/what-an-endpoint-needs-to-reach-s3-access-points.md
