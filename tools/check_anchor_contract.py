@@ -293,6 +293,13 @@ def tracked_files() -> list[Path]:
         / "performance"
         / "notes"
         / "where-throughput-is-determined-and-shared.md",
+        ROOT
+        / "docs"
+        / "ja"
+        / "domains"
+        / "performance"
+        / "notes"
+        / "smb-s3-access-points-and-s3-standard-first-read-from-one-windows-client.md",
         *(ROOT / rel for rel in HIGH_FILE_COUNT_NOTES),
         *(ROOT / rel for rel in PROTOCOL_TIERING_NOTES),
         *(ROOT / rel for rel in DP_SECURITY_NOTES),
