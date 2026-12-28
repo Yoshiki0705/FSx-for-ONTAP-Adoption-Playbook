@@ -135,6 +135,8 @@ So neither a share list nor "Content Unavailable" is evidence of whether the dev
 If a device policy restricts saving from Word to the device (on the measured device, "On My iPhone" could not be selected), the sequence "fetch, edit, save on the device, upload" does not work.
 Amazon FSx for Windows File Server has no S3 Access Points.
 
+The time to read the same files over SMB and over S3 Access Points is in [a measurement from one Windows client](../../../../ja/domains/performance/notes/smb-s3-access-points-and-s3-standard-first-read-from-one-windows-client.md) (日本語). Those values come from a Windows client in the same Availability Zone, not from a device.
+
 ---
 
 ### Editing while another user has the document open
