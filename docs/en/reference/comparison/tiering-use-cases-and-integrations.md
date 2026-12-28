@@ -138,6 +138,11 @@ Values measured once or twice in the Tokyo Region, tier `verified`. EFS was Regi
 | Share moved to the capacity pool with All on FSx for ONTAP | 72.7% right after the write, then 96.3% (the Auto control stayed 100% on SSD) | [FSx for ONTAP measurement](../../../ja/domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md) (日本語) |
 | Reading a cold 64 KiB on FSx for ONTAP (Single-AZ first generation, 128 MBps, Auto, default retrieval policy) | 80 to 86 ms (two runs); 2.4 to 4.8 ms when re-read after dropping the cache | Same note |
 
+Each row above comes from a different measurement. The repository holds five sets of tiering read measurements, and the client and the read pattern differ from set to set. Values for EFS IA and Archive, the FSx for ONTAP capacity pool and S3 Standard read with the same data, the same client type and the same seven read patterns, and which sets can be set side by side, are in [the same-seven-reads comparison](../../../ja/domains/performance/notes/cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md) (日本語). In that comparison the order changed from one read pattern to another.
+
+- Reading 8 MiB from the middle of a 52.8 MB CSV: 155.7 to 158.3 ms on EFS IA and Archive, 281.1 ms on S3 Standard, 810.2 ms on FSx for ONTAP
+- Reading 500 small documents one by one: per file, 22.4 ms on FSx for ONTAP, 37.8 ms on S3 Standard, 42.9 to 44.5 ms on EFS IA and Archive
+
 ---
 
 ## How to choose

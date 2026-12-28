@@ -150,6 +150,7 @@ AWS の文書は、取得ポリシーの 4 つの値（`default`、`on-read`、`
 - `default` で小さな文書 500 個が 1,635.8 ms だったのは、直前の読みで同じファイルが SSD に戻っていたためと考えています。`never` と `All` は戻らないので 11 秒台でした
 - `All` と `never` の差は、ほぼ測定の幅の中です。どちらも読んでも SSD に戻しません
 - **画像 20 枚の行は、capacity pool からの読みではありません。** この操作を実行した 1 分（2026-12-25 10:03 UTC）の `CapacityPoolReadOperations` は、`All` と `never` のボリュームで 0 でした。ほかの 6 つの操作の時間帯は、どちらのボリュームも 68〜467 回でした。4 本がほぼ同じ 311〜320 ms なのは、SSD 層に残ったブロックか、ファイルサーバーのメモリから読んだためと考えています。どちらかは区別していません。この行は、コールドデータの読みの値として使いません（2026-12-27 に CloudWatch の 1 分値で確認）
+- `All` の列は、EFS の IA と Archive（[EFS の測定](efs-tiering-transition-and-read-behavior-measured.md#コーパスの操作別の層の戻り)）と、同じクライアント、同じデータ、同じスクリプトで測った値です。同じ 7 つの操作を S3 標準で読んだ値と並べた表は、[同じ 7 つの読み方での比較](../../performance/notes/cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md)にあります
 
 ---
 

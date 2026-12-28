@@ -147,6 +147,8 @@ Tech Deep Dive の例と同じ 1,024 GiB を別のデータで上書きして、
 
 `All` のボリュームは、読んだデータをコールドのまま残し、SSD 層へ書き戻さないと、AWS の Volume storage capacity ページが書いています。`kvc_data` の SSD 層の `StorageUsed` も、測定の前後で 210 MiB から 217 MiB に増えただけでした。そのため、S3 Access Points の読み直しがどこから返ったかは、CloudWatch の値からは分かりません。この専用のファイルシステムには `fsxadmin` のパスワードを設定せず、ONTAP の CLI を使っていないので、`volume show-footprint` と `statistics show-periodic` も読んでいません（確かめる条件は[測っていないこと](#測っていないこと)の表）。
 
+この節の値は、EFS の測定とはクライアントも読み方も違うので、EFS の値とは並べません。EFS、FSx for ONTAP、S3 標準を同じ読み方で並べた値は、[同じ 7 つの読み方での比較](cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md#測定の組み合わせ)にあります。
+
 > **区分**: `field-observation`。専用のファイルシステムで 1 回測りました。読み取りごとの時刻と値、1 分ごとの CloudWatch の値は、非公開の検証記録に残しています。リソースは、測定のあとにすべて削除したことを読み戻して確かめました。
 
 ---
