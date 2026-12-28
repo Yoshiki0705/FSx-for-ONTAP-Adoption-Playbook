@@ -141,6 +141,46 @@ The figure carries the same numbers as the table above ([dark theme](../../../_a
 
 **Redo this table with your own data's coldness (distribution of last access dates).** When the cold share is small, tiering saves little, and in some conditions FSx for Windows SSD has the lowest monthly cost.
 
+### Monthly cost on Single-AZ
+
+**On Single-AZ (One Zone for EFS), FSx for ONTAP and FSx for Windows cost about half, and on EFS only storage falls.** Assumptions are those of the Multi-AZ estimate above (10 TiB, 2 TiB of hot data read 4 times a month, 2 TiB written a month, capacity pool request charges excluded). Unit prices are Tokyo values from the Price List API, retrieved 2026-12-29.
+
+| Item | EFS One Zone | FSx for ONTAP Single-AZ | FSx for Windows Single-AZ |
+|---|---|---|---|
+| Fast tier storage | Standard $0.192 / GB-month | SSD $0.150 / GB-month | SSD $0.156, HDD $0.016 / GB-month |
+| Cold tier storage | One Zone-IA $0.0145 / GB-month; no Archive | Capacity pool $0.0238 / GB-month | No tiers |
+| Throughput | Elastic: reads $0.04, writes $0.07 / GB | First generation $0.906, second generation $2.013 / MBps-month | $2.53 / MBps-month |
+
+- The EFS Price List has no Elastic row specific to One Zone, so the Regional prices are used
+- EFS Archive is a storage class of Regional file systems only ([EFS storage classes](https://aws.amazon.com/efs/storage-classes/), checked 2026-12-29)
+- The EFS One Zone Elastic and Provisioned quotas are 3 GiBps read and 1 GiBps write and cannot be increased. Regional Elastic in Tokyo is 60 GiBps read and 5 GiBps write ([Amazon EFS quotas](https://docs.aws.amazon.com/efs/latest/ug/limits.html), checked 2026-12-29)
+- The Price List has no capacity pool row for second-generation Single-AZ FSx for ONTAP, so $0.0238 is used
+
+Values are Multi-AZ / Single-AZ.
+
+| Configuration | Monthly cost (Multi-AZ / Single-AZ) |
+|---|---|
+| EFS, everything in Standard (8 TiB read a month) | about $4,157 / about $2,437 |
+| EFS, cold 80% in IA | about $1,372 / about $983 |
+| FSx for ONTAP, tiering policy `None`, everything on SSD | about $4,033 / about $2,036 |
+| FSx for ONTAP, cold 80% in the capacity pool | about $1,351 / about $695 |
+| FSx for ONTAP, tiering policy `All` | about $988 / about $513 |
+| FSx for Windows, SSD, 128 MBps | about $3,489 / about $1,921 |
+| FSx for Windows, HDD, 128 MBps | about $970 / about $488 |
+
+With the share of hot data varied (same assumptions as [How the monthly cost moves with the share of cold data](#how-the-monthly-cost-moves-with-the-share-of-cold-data)):
+
+| Share of hot data | EFS | FSx for ONTAP | FSx for Windows (SSD) | FSx for Windows (HDD) |
+|---|---|---|---|---|
+| 100% | about $5,468 / about $3,748 | about $4,033 / about $2,036 | about $3,489 / about $1,921 | about $970 / about $488 |
+| 50% | about $2,908 / about $2,020 | about $2,357 / about $1,198 | about $3,489 / about $1,921 | about $970 / about $488 |
+| 20% | about $1,372 / about $983 | about $1,351 / about $695 | about $3,489 / about $1,921 | about $970 / about $488 |
+| 5% | about $604 / about $465 | about $964 / about $501 | about $3,489 / about $1,921 | about $970 / about $488 |
+
+- On Single-AZ, FSx for ONTAP is lower than EFS in every row except 5%. EFS One Zone lowers only storage; read and write charges ($471 a month here) are the same as Regional
+- In the 5% row, EFS One Zone (about $465) is lower than FSx for ONTAP (about $501). The difference comes from the 1,024 GiB SSD minimum of FSx for ONTAP
+- Single-AZ and One Zone keep the data in one AZ. The EFS availability SLA is 99.99% for Regional and 99.9% for One Zone ([EFS storage classes](https://aws.amazon.com/efs/storage-classes/)). Decide whether an AZ outage is acceptable before comparing monthly costs
+
 ---
 
 ## Throughput and IOPS billing
@@ -295,6 +335,27 @@ The table below uses 65% for FSx for ONTAP and 50% for FSx for Windows. Other as
 - More writes grow backup storage on every service. FSx for ONTAP snapshots and FSx for Windows shadow copies also use file system capacity. None of these are in the estimate
 - Estimate your own share's write volume from the write statistics of the file server before migration, or from the size of incremental backups
 
+### Monthly cost by sample pattern on Single-AZ
+
+**A to D recomputed on Single-AZ (One Zone for EFS).** Reads, writes and peak demand are the same as in the 10 TiB and 100 TiB tables, and unit prices are those of [Monthly cost on Single-AZ](#monthly-cost-on-single-az). Values are Multi-AZ / Single-AZ.
+
+| Pattern | Data | EFS | FSx for ONTAP | FSx for Windows |
+|---|---|---|---|---|
+| A. Department file share | 10 TiB | (Reference, NFS) about $1,372 / about $983 | about $1,354 / about $697 | SSD about $3,489 / about $1,921, HDD about $970 / about $488 |
+| | 100 TiB | (Reference, NFS) about $13,722 / about $9,830 | about $14,699 / about $7,670 | SSD about $38,861 / about $21,156, HDD about $13,670 / about $6,820 |
+| B. Full reads for analytics and RAG | 10 TiB | about $1,880 / about $1,491 | about $1,374 to $1,411 / about $717 to $754 | Not estimated |
+| | 100 TiB | about $18,801 / about $14,909 | about $14,897 to $15,266 / about $7,868 to $8,237 | Not estimated |
+| C. Mostly storage | 10 TiB | about $475 / about $336 | about $964 / about $501 | Not estimated |
+| | 100 TiB | about $4,751 / about $3,356 | about $6,746 / about $3,394 (peak stays at 128 MBps) | Not estimated |
+| D. Large files | 10 TiB | about $3,369 / about $2,813 | about $2,268 / about $1,212 | Not estimated |
+| | 100 TiB | about $33,690 / above the One Zone quota | about $34,286 / about $19,846 | Not estimated |
+
+- On Single-AZ, FSx for ONTAP is lower than EFS in every pattern except C (the EFS value for A is a reference for NFS clients). C at 100 TiB is about $3,356 against about $3,394, about the same
+- Archive for C exists only on Regional file systems. Multi-AZ Archive is about $378 at 10 TiB and about $3,779 at 100 TiB
+- D at 100 TiB needs 5,120 MiBps, above the EFS One Zone quota (3 GiBps read). The quota cannot be increased, so use Regional or split the file system. Splitting does not change the amount read and written, so the cost stays about $28,134
+- First-generation FSx for ONTAP Single-AZ also tops out at 2,048 MBps in Tokyo ([Performance](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/performance.html)). D at 100 TiB uses second-generation Single-AZ at 6,144 MBps ($2.013 / MBps-month)
+- With deduplication and compression savings for A (65% for FSx for ONTAP, 50% for FSx for Windows), Single-AZ comes to about $340 and about $3,907 for FSx for ONTAP, about $1,123 and about $13,169 for FSx for Windows SSD, and about $406 and about $6,001 for HDD, at 10 TiB and 100 TiB
+
 ---
 
 ## How each service feels in use
@@ -375,7 +436,7 @@ The figure carries the same numbers as the table in the [verified note](../../..
 - Data transfer and backup costs (Reason: out of scope. Not in the estimate)
 - The S3 request price when reading through FSx for ONTAP S3 Access Points (Reason: time. The FSx for ONTAP pricing page only refers to S3 pricing)
 - Tiering policy `Auto` on SMB with the 21 tests, and one file system that holds all three policies at once (Reason: budget and time)
-- Monthly cost of second- and third-generation FSx for ONTAP and of Single-AZ FSx for Windows (Reason: out of scope. Only unit prices are listed)
+- Monthly cost of third-generation FSx for ONTAP (Reason: out of scope)
 
 ---
 
