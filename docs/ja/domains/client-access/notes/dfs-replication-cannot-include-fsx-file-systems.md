@@ -12,7 +12,7 @@ lang: ja
 
 # DFS-R のレプリケーショングループに、FSx for ONTAP や FSx for Windows を追加できるか？
 
-できませんでした。FSx for ONTAP の SVM も FSx for Windows File Server の Multi-AZ、Single-AZ 1、Single-AZ 2 も、追加の操作がエラーで止まり、どれにも DFSR サービスはありませんでした。
+試験では、できませんでした。FSx for ONTAP の SVM も FSx for Windows File Server の Multi-AZ、Single-AZ 1、Single-AZ 2 も、追加の操作がエラーで止まりました。仕様では、FSx for Windows の Single-AZ 1 だけが DFS-R に対応します。Single-AZ 1 の失敗は仕様と食い違い、原因は確かめていません。
 
 ## このノートで学べること
 
@@ -21,7 +21,7 @@ lang: ja
 
 ## このノートが答えないこと
 
-- FSx for Windows の Single-AZ 1 の追加失敗（アクセス拒否）が、権限によるか、機能の不在によるか（理由: 予算。環境は削除済みで、作り直しに費用がかかる）
+- 仕様では対応する FSx for Windows の Single-AZ 1 で、追加が失敗した原因（権限、渡した名前の形、手順のどれか。理由: 予算。環境は削除済みで、作り直しに費用がかかる）
 - SnapMirror や AWS DataSync で、DFS-R と同じ双方向の複製を作れるか。作れないことは仕組みの記述から分かり、試していません
 
 ## 前提レベル
@@ -36,7 +36,7 @@ intermediate
 
 ### 結論
 
-**DFS-R でファイルサーバーどうしを複製している環境を FSx for ONTAP や FSx for Windows に移すときは、DFS-R の役割をそのまま持ち込めません。** 複製の要件を、名前空間（DFS-N）と切り離して決め直してください。DFS の名前空間のフォルダーターゲットには、どちらのサービスの共有も使えました。
+**DFS-R でファイルサーバーどうしを複製している環境を、FSx for ONTAP や、FSx for Windows の Multi-AZ と Single-AZ 2 に移すときは、DFS-R の役割を持ち込めません（仕様）。** FSx for Windows の Single-AZ 1 は仕様では対応しますが、この試験では追加できませんでした。 複製の要件を、名前空間（DFS-N）と切り離して決め直してください。DFS の名前空間のフォルダーターゲットには、どちらのサービスの共有も使えました。
 
 > **区分**: `verified` — 検証日 2026-12-12（FSx for Windows の Multi-AZ）、2026-12-13（FSx for ONTAP）、2026-12-27（FSx for Windows の Single-AZ 1 と Single-AZ 2）、`ap-northeast-1`、FSx for ONTAP 第 1 世代 `MULTI_AZ_1`（ONTAP 9.19.1P4D3）と FSx for Windows の `MULTI_AZ_1`、AWS Managed Microsoft AD。各 1 回の実測です。環境とスクリプトは [`examples/vdi-fslogix/`](../../../../../examples/vdi-fslogix/README.md) にあります。
 
@@ -54,7 +54,7 @@ DFS の委任グループに入れた試験用のユーザーで、Windows Serve
 | FSx for Windows（Single-AZ 1、2026-12-27） | COM クラスの取得が 80070005（アクセス拒否）で失敗。メンバーに追加できなかった | なし（同上） |
 | FSx for ONTAP の SVM のコンピューターアカウント | 「The member is running a down level operating system」。続く接続と内容のパスの設定も失敗した | なし（同上） |
 
-どの回も、作ったレプリケーショングループは最後に削除しました。2026-12-27 の 2 つは、32 GiB の SSD、8 MBps、同じ VPC と同じディレクトリで、DFS の委任グループのユーザーが `Target=custom` で試しました。Single-AZ 1 は、`fs-…` の形の名前で渡しました（実際の計算機名とは違う形）。名前の形が結果を変えたかは分かりません（確かめる条件: Single-AZ 1 を作り直し、AD の計算機名で同じ追加を試す）。80070005 は、サーバーに届いたうえでの拒否で、権限不足でも起きます。DFSR のサービスがないことのほうが、追加できない理由として強い証拠です。ただし、`Get-Service` の文面が権限の違いで変わるかは確かめていません。
+どの回も、作ったレプリケーショングループは最後に削除しました。2026-12-27 の 2 つは、32 GiB の SSD、8 MBps、同じ VPC と同じディレクトリで、DFS の委任グループのユーザーが `Target=custom` で試しました。Single-AZ 1 は、`fs-…` の形の名前で渡しました（実際の計算機名とは違う形）。名前の形が結果を変えたかは分かりません（確かめる条件: Single-AZ 1 を作り直し、AD の計算機名で同じ追加を試す）。80070005 は、サーバーに届いたうえでの拒否で、権限不足でも起きます。Single-AZ 1 は、ユーザーガイドの機能の表が DFS-R に対応すると書いているので、この失敗を機能の不在の証拠にはしません。`Get-Service` が DFSR を見つけなかったことも、委任グループのユーザーの権限で見える範囲の結果で、サービスがないことの証拠にはしていません。
 
 ---
 
@@ -62,8 +62,8 @@ DFS の委任グループに入れた試験用のユーザーで、Windows Serve
 
 | サービス | 記載 |
 |---|---|
-| FSx for Windows | Multi-AZ と Single-AZ 2 では DFS-R を構成できないと明記しています（[You can't configure DFS-R on a Multi-AZ or Single-AZ 2 file system](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/dfs-r.html)）。Multi-AZ と Single-AZ 2 のエラーは、この記載と一致しました。Single-AZ 1 は、ユーザーガイドの全文（2026-12-27）に記述がなく、追加できなかったことが記載にない結果です（1 回） |
-| FSx for ONTAP | ユーザーガイドに DFS-R の記載はありません（2026-12-12 に全文を検索）。NetApp の SMB の文書は、旧世代の複製サービス（FRS）を非対応と書いています（[SMB server support](https://docs.netapp.com/us-en/ontap/pdfs/sidebar/SMB_server_support.pdf)）。DFS-R については記載がありません |
+| FSx for Windows | Multi-AZ と Single-AZ 2 では DFS-R を構成できないと明記しています（[You can't configure DFS-R on a Multi-AZ or Single-AZ 2 file system](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/dfs-r.html)）。デプロイタイプ別の[機能の表](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/high-availability-multiAZ.html#deployment-type-features-summary)は、Single-AZ 1 を DFS-R に対応としています（2026-12-29 に確認）。Multi-AZ と Single-AZ 2 のエラーは、この記載と一致しました。Single-AZ 1 で追加できなかった結果は、この記載と食い違います（1 回） |
+| FSx for ONTAP | ユーザーガイドに DFS-R の記載はありません（2026-12-12 に全文を検索）。AWS Prescriptive Guidance の「[Choose the right SMB file storage](https://docs.aws.amazon.com/prescriptive-guidance/latest/optimize-costs-microsoft-workloads/storage-fsx-smb.html)」は、DFS-R に対応するのは FSx for Windows の Single-AZ 1 だけと書いています（2026-12-29 に確認）。NetApp の SMB の文書は、旧世代の複製サービス（FRS）を非対応と書いています（[SMB server support](https://docs.netapp.com/us-en/ontap/pdfs/sidebar/SMB_server_support.pdf)） |
 
 ---
 
@@ -109,7 +109,7 @@ Remove-DfsReplicationGroup -GroupName "check-rg" -RemoveReplicatedFolders -Force
 
 ### 期待結果
 
-- 手順 2: FSx for ONTAP の SVM は「The member is running a down level operating system」、FSx for Windows の Multi-AZ と Single-AZ 2 は「The RPC server is unavailable」、Single-AZ 1 は 80070005 で止まる
+- 手順 2: FSx for ONTAP の SVM は「The member is running a down level operating system」、FSx for Windows の Multi-AZ と Single-AZ 2 は「The RPC server is unavailable」。Single-AZ 1 は、仕様では追加できる（この試験では 80070005 で止まった）
 
 ## Read next
 

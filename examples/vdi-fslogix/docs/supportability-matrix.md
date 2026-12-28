@@ -57,7 +57,7 @@
 | フォルダーターゲットの定義 | 共有フォルダーまたは別の名前空間の UNC パス（MS10） | FSx for Windows: ファイルシステムの DNS 名をリンクターゲットにする手順がある（AW8）。FSx for ONTAP: 記載なし（DFS 名前空間の関連語 0 件） | ONTAP の CIFS 共有を DFS ターゲットとして使う前提の KB が 2 本ある（NA6、NA7）。ONTAP を名前空間サーバーとして使う記述は 0 件 | ターゲットとして使うこと自体は NetApp の KB が前提にしているが、サポート表明の文ではない。推論 | A-2、A-3 |
 | ONTAP と DFS 参照 | — | — | ONTAP は DFS 参照を、シンボリックリンクと自動ノード参照の実装に使う。CIFS サーバーのオプションで DFS 対応の通知を制御できる（NA4、NA8） | 公式記載 | A-10 |
 | 名前空間移行時の既知の事例 | — | — | Windows ファイルサーバーから ONTAP へ移行し DFS ターゲットを更新したところ、一部ユーザーからフォルダーが見えなくなった。フォルダーに Hidden と System 属性が付いていた。ONTAP 9.17.1P3（原因は KB 本文に書かれていない）（NA6） | 公式記載（症状のみ） | A-3、A-9 |
-| DFS-R の位置づけ | Windows Server の役割サービス。複数サーバー間でフォルダーを複製する（MS11） | FSx for Windows: Multi-AZ と Single-AZ 2 では非対応と明記（AW9）。複製は DataSync を案内（AW3 の FAQ） | FSx for ONTAP と ONTAP: DFS-R の記載は 0 件。FRS（旧世代の複製サービス）は非対応と明記（NA5） | FSx for Windows は公式記載。ONTAP は記載なし | A-16 |
+| DFS-R の位置づけ | Windows Server の役割サービス。複数サーバー間でフォルダーを複製する（MS11） | FSx for Windows: Multi-AZ と Single-AZ 2 では非対応と明記（AW9）。Single-AZ 1 は対応（[機能の表](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/high-availability-multiAZ.html#deployment-type-features-summary)）。複製は DataSync を案内（AW3 の FAQ） | FSx for ONTAP と ONTAP: ユーザーガイドに DFS-R の記載は 0 件。AWS Prescriptive Guidance は、DFS-R に対応するのは FSx for Windows の Single-AZ 1 だけと書く（[Choose the right SMB file storage](https://docs.aws.amazon.com/prescriptive-guidance/latest/optimize-costs-microsoft-workloads/storage-fsx-smb.html)）。FRS（旧世代の複製サービス）は非対応と明記（NA5） | どちらも公式記載（FSx for ONTAP は AWS Prescriptive Guidance） | A-16 |
 | DFS-R の代替（ONTAP） | — | SnapMirror によるファイルシステム間・リージョン間の複製に対応（AW2） | SnapMirror は ONTAP の標準機能 | 公式記載。DFS-R と SnapMirror は動作が異なる（DFS-R は双方向の複数書き込み、SnapMirror は一方向） | A-16 |
 
 ## 4. Outlook キャッシュ
