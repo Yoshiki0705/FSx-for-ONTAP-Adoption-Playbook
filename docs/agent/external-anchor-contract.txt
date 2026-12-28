@@ -91,6 +91,7 @@ docs/ja/domains/data-utilization/notes/s3-files-and-access-points-bridged-by-cop
 docs/ja/domains/performance/notes/a-single-connection-measures-the-client.md#ブロックの値をこの表に並べる条件
 docs/ja/domains/performance/notes/directory-size-is-capped-separately-from-file-count.md
 docs/ja/domains/performance/notes/flexgroup-balances-at-file-creation-not-afterward.md
+docs/ja/domains/performance/notes/smb-s3-access-points-and-s3-standard-first-read-from-one-windows-client.md
 docs/ja/domains/performance/notes/what-you-cannot-read-from-cloudwatch.md#amazon-fsx-for-netapp-ontap-の-cloudwatch-メトリクスから-p99-を読めるか
 docs/ja/domains/performance/notes/what-you-cannot-read-from-cloudwatch.md#p99-は-cloudwatch-のメトリクスからは出せない
 docs/ja/domains/performance/notes/what-you-cannot-read-from-cloudwatch.md#read-next

@@ -260,6 +260,7 @@ S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-s3ap-visibility.md	retrac
 S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-security-style-inheritance.md	retraction	Modification of the following fields is not allowed for FlexCache volumes: security-style.
 S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-security-style-inheritance.md	retraction	作成時に渡せず、作成後に変えられない
 S3-Burst-on-ONTAP-Files	docs/ja/verification/flexcache-security-style-inheritance.md	retraction	値は Origin から来ています
+S3-Burst-on-ONTAP-Files	docs/ja/verification/fsx-ontap-tier-latency-in-vpc-measured.md	retraction	ALL ボリュームの読みが capacity pool に届いたバッチだけを、capacity pool の遅延として読む
 S3-Burst-on-ONTAP-Files	docs/ja/verification/perf-matrix-results.md	reread	3,551〜5,149 MB/s
 S3-Burst-on-ONTAP-Files	docs/ja/verification/perf-matrix-results.md	reread	500〜592 MB/s に収まる
 S3-Burst-on-ONTAP-Files	docs/ja/verification/perf-matrix-results.md	reread	単一接続の 3 行は 500〜592 MB/s に収まる
@@ -293,6 +294,7 @@ S3-Burst-on-ONTAP-Files	docs/ja/verification/perf-matrix-results.md	retraction	�
 S3-Burst-on-ONTAP-Files	docs/ja/verification/perf-matrix-results.md	retraction	同じデプロイの中では 2 つのプロトコルが同じ位置に出る
 S3-Burst-on-ONTAP-Files	docs/ja/verification/perf-matrix-results.md	retraction	同一ファイル側の伸びは、ONTAP のメモリが重なりを供給した結果である
 S3-Burst-on-ONTAP-Files	docs/ja/verification/perf-matrix-results.md	retraction	既定 65,536 のままだと
+S3-Burst-on-ONTAP-Files	docs/ja/verification/perf-matrix-results.md	retraction	権限評価の一部を迂回するので、代表的な値にならない
 S3-Burst-on-ONTAP-Files	docs/ja/verification/perf-matrix-results.md	retraction	環境が違ったから single が動いたのではない
 S3-Burst-on-ONTAP-Files	docs/ja/verification/perf-matrix-results.md	retraction	範囲 500〜592 MB/s は「これを超える多重度 1 の実測が無い」という意味ではない
 S3-Burst-on-ONTAP-Files	docs/ja/verification/perf-matrix-results.md	retraction	行を足さず、範囲（500〜592 MB/s）も変えない
@@ -329,10 +331,12 @@ S3-Burst-on-ONTAP-Files	docs/ja/verification/throughput-capacity-burst-and-basel
 S3-Burst-on-ONTAP-Files	docs/ja/verification/throughput-capacity-burst-and-baseline.md	retraction	再現性は傾きについて言えることで、持続時間について
 S3-Burst-on-ONTAP-Files	docs/ja/verification/throughput-capacity-burst-and-baseline.md	retraction	枠が無い構成では、残枠のメトリクスが 0 ではなく不在である
 S3-Burst-on-ONTAP-Files	docs/ja/verification/throughput-capacity-burst-and-baseline.md	retraction	満タンから 27 分バーストでき、30 分の無負荷で満タンに戻る
+S3-Burst-on-ONTAP-Files	docs/ja/verification/throughput-iops-concurrency.md	reread	読み取りは約 600 req/s で頭打ちに
 S3-Burst-on-ONTAP-Files	docs/ja/verification/throughput-iops-concurrency.md	retraction	1 MiB で 131.2 MB/s、8 MiB で 129.5 MB/s で止まりました
 S3-Burst-on-ONTAP-Files	docs/ja/verification/throughput-iops-concurrency.md	retraction	2026-09-02、専用の環境をもう一度立てて
 S3-Burst-on-ONTAP-Files	docs/ja/verification/throughput-iops-concurrency.md	retraction	ONTAP に直接聞いて決着させました
 S3-Burst-on-ONTAP-Files	docs/ja/verification/throughput-iops-concurrency.md	retraction	この 2 つのスループットは 1 つの列に並べてはいけません
+S3-Burst-on-ONTAP-Files	docs/ja/verification/throughput-iops-concurrency.md	retraction	同一のクライアント・同一のコード・同一の時計で、2 つの書き込み先を測った記録です。
 S3-Burst-on-ONTAP-Files	docs/ja/verification/throughput-iops-concurrency.md	retraction	性能仕様表には NVMe キャッシュの列が**ありません**
 S3-Burst-on-ONTAP-Files	docs/ja/verification/throughput-protocol-matrix-plan.md	retraction	コマンドラインでは渡せない
 S3-Burst-on-ONTAP-Files	llms.txt	retraction	**origin volume only**, writes always go through it

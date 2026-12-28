@@ -105,6 +105,8 @@ lang: ja
 
 ### 参考: S3 汎用バケットに 10 TiB を置いた月額
 
+読み取りの時間は、[Windows の 1 台から SMB、S3 Access Points、S3 標準を同じサイズのファイルで読んだ記録](../../domains/performance/notes/smb-s3-access-points-and-s3-standard-first-read-from-one-windows-client.md)にあります。この表は費用だけです。
+
 **S3 は SMB で読めません。** S3 API で読む別の保管先なので、SMB のクライアントや FSLogix の VHDX を置く先の選択肢ではなく、課金の形を見る参考行です。同じ前提（10,240 GiB、2 TiB を月に 4 回すべて読む、月に 2 TiB を書く、コールドデータは読まない）で、東京の S3 Standard $0.025、S3 Standard-IA $0.0138 / GB-月、GET $0.00000037、PUT $0.0000047 / リクエスト（Standard-IA の GET は $0.000001）から計算した導出値です（Price List API、2026-12-28）。リクエスト数は、読み書きの量を 1 オブジェクトの大きさで割った仮置きです。データ転送は含めません。
 
 | 構成 | オブジェクトの大きさ | 保管 | リクエスト | 合計 |

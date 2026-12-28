@@ -135,6 +135,8 @@ intermediate
 端末のポリシーで、Word から端末内への保存が制限されている場合（実測した端末では「On My iPhone」が選べませんでした）、「取得、編集、端末内に保存、アップロード」の手順は成り立ちません。
 Amazon FSx for Windows File Server には、S3 Access Points がありません。
 
+同じファイルを SMB と S3 Access Points で読む時間は、[Windows の 1 台から測った記録](../../performance/notes/smb-s3-access-points-and-s3-standard-first-read-from-one-windows-client.md)にあります（端末ではなく、同じ AZ の Windows クライアントでの値です）。
+
 ---
 
 ### 他のユーザーが開いている間の編集
