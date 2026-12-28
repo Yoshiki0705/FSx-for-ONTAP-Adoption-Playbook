@@ -63,7 +63,7 @@ intermediate
 | FSx for ONTAP スループット容量（シングル AZ 第 2 世代） | **$2.013** / MBps-月 |
 | FSx for ONTAP スループット容量（マルチ AZ 第 2 世代） | **$3.148** / MBps-月 |
 | FSx for ONTAP スループット容量（シングル AZ 第 1 世代） | $0.906 / MBps-月 |
-| FSx for ONTAP キャパシティプール（Standard、シングル AZ） | $0.0238 / GB-月 |
+| FSx for ONTAP 容量プール（Standard、シングル AZ） | $0.0238 / GB-月 |
 | FSx for ONTAP バックアップ | $0.050 / GB-月 |
 | EBS `gp3` ストレージ | **$0.096** / GB-月 |
 | EBS `gp3` 追加 IOPS（3,000 を超える分） | $0.006 / IOPS-月 |
@@ -177,7 +177,7 @@ FSx for ONTAP 側で複製の追加コストを 0 として計算します（Fle
 
 | 論点 | 出典 |
 |---|---|
-| FSx for ONTAP の課金項目（SSD、スループット容量、キャパシティプール、バックアップ）と単価の構造 | [AWS: Amazon FSx for NetApp ONTAP pricing](https://aws.amazon.com/fsx/netapp-ontap/pricing/) |
+| FSx for ONTAP の課金項目（SSD、スループット容量、容量プール、バックアップ）と単価の構造 | [AWS: Amazon FSx for NetApp ONTAP pricing](https://aws.amazon.com/fsx/netapp-ontap/pricing/) |
 | EBS のボリューム種別ごとの単価と、`gp3` に含まれる 3,000 IOPS / 125 MB/s | [AWS: Amazon EBS pricing](https://aws.amazon.com/ebs/pricing/) |
 | 単価の取得元 | AWS Price List API（`AmazonFSx` / `AmazonEC2`、`ap-northeast-1`、2026-09-05 取得） |
 | Price List API のエンドポイントが `us-east-1` と `ap-south-1` に限られること | [AWS: Using the AWS Price List Query API](https://docs.aws.amazon.com/aws-cost-management/latest/APIReference/API_pricing_GetProducts.html) |

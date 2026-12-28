@@ -77,7 +77,7 @@
     }
   ],
   "caption": {
-    "ja": "構成: FSx for ONTAP は階層化ポリシー All（SSD 1,024 GiB、データはキャパシティプール）、FSx for Windows は HDD 2,000 GiB と SSD 1,024 GiB。すべて Multi-AZ、256 MBps、各 60 秒（準備運転 15 秒）を 1 回。階層化ポリシー All と HDD は測定 D、SSD は測定 C。",
+    "ja": "構成: FSx for ONTAP は階層化ポリシー All（SSD 1,024 GiB、データは容量プール）、FSx for Windows は HDD 2,000 GiB と SSD 1,024 GiB。すべて Multi-AZ、256 MBps、各 60 秒（準備運転 15 秒）を 1 回。階層化ポリシー All と HDD は測定 D、SSD は測定 C。",
     "en": "Setup: FSx for ONTAP uses tiering policy All (SSD 1,024 GiB, data in the capacity pool); FSx for Windows uses HDD 2,000 GiB and SSD 1,024 GiB. All Multi-AZ, 256 MBps, each 60 seconds (15-second warm-up), once. Tiering policy All and HDD are measurement D, SSD is measurement C."
   },
   "alt": {

@@ -53,7 +53,7 @@ intermediate
 | 項目 | FSx for ONTAP（階層化ポリシー None） | FSx for Windows（SSD） |
 |---|---|---|
 | ファイルシステム | 第 1 世代 `MULTI_AZ_1`、SSD 1,024 GiB（3,072 IOPS）、256 MBps | `MULTI_AZ_1`、SSD 1,024 GiB（3,072 IOPS）、256 MBps |
-| 階層化の確認 | 測定の前後に ONTAP の REST で `capacity_tier_footprint` を読み、どちらも 0（キャパシティプールにデータなし） | 階層なし |
+| 階層化の確認 | 測定の前後に ONTAP の REST で `capacity_tier_footprint` を読み、どちらも 0（容量プールにデータなし） | 階層なし |
 | 対象ファイル | 20 GiB の 1 ファイルと 1 GiB × 80 | 同じ |
 | 21 本のテスト | 60 秒の測定、準備運転 15 秒、各 1 回。12-21 の SSD の測定（A2）と同じ順序 | 同じ |
 | 書き込みキャッシュの直後の測定 | 300 秒の測定、準備運転 60 秒、各 1 回 | 同じ |
