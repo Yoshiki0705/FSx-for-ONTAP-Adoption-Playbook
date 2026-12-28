@@ -180,6 +180,36 @@ On FSx for ONTAP, throughput capacity is shared by every volume on the file syst
 
 ---
 
+## Monthly cost by sample pattern
+
+**EFS and FSx for ONTAP estimated for four uses, combining storage, throughput billing and access to cold data.** Unit prices are the same Tokyo values as in [Throughput and IOPS billing](#throughput-and-iops-billing) and [Monthly cost estimate](#monthly-cost-estimate); the figures are derived, not invoices.
+
+- Assumptions: 10 TiB of data (computed with 1 TiB = 1,024 GB). EFS is Regional with Elastic throughput, cold data in IA. FSx for ONTAP is first-generation Multi-AZ, cold data in the capacity pool, SSD sized to keep the often-read data at 80% usage or less (minimum 1,024 GiB)
+- Capacity pool requests are included only for B and D, where they reach $1 or more. Reads in B are computed with two sizes per capacity pool read: about 160 KB (sequential reads on the dedicated file system) and about 56 KB (large reads on the shared file system)
+- Not included: data transfer, backups, and migration costs such as AWS DataSync
+
+| Pattern | Layout and reads | Configuration | Fast tier | Cold tier | Throughput | Access to cold data | Total |
+|---|---|---|---|---|---|---|---|
+| A. Department file share | The 2 TiB read often is read 4 times a month; 0.2 TiB written; peak 128 MBps | EFS Elastic | $737 | $164 | $342 | $0 | about $1,243 |
+| | | FSx for ONTAP 128 MBps | $768 | $390 | $193 | $0 | about $1,351 |
+| B. Full reads for analytics and RAG | A plus reading all 10 TiB once a month | EFS Elastic | $737 | $164 | $752 | $98 | about $1,751 |
+| | | FSx for ONTAP 128 MBps | $768 | $390 | $193 | $20 to 57 | about $1,371 to $1,408 |
+| C. Mostly storage | The 0.5 TiB read often is read 4 times a month; 0.2 TiB written | EFS Elastic, IA | $184 | $195 | $96 | $0 | about $475 |
+| | | EFS Elastic, Archive | $184 | $97 | $96 | $0 | about $378 |
+| | | EFS Provisioned 128 MiBps | $184 | $195 | $742 | $0 | about $1,120 |
+| | | FSx for ONTAP 128 MBps | $307 | $463 | $193 | $0 | about $964 |
+| D. Large files read at up to 512 MBps | 3 TiB read often; 50 TiB read and 1 TiB written a month | EFS Elastic | $1,106 | $143 | $2,120 | $0 | about $3,369 |
+| | | EFS Provisioned 512 MiBps | $1,106 | $143 | $2,606 | $0 | about $3,856 |
+| | | FSx for ONTAP 512 MBps | $1,152 | $341 | $774 | $1 | about $2,268 |
+
+- **B**: reads from EFS IA add the IA charge of $0.012 / GB to Elastic's $0.04 / GB. Reading 10 TiB takes about 24 hours at FSx for ONTAP's 128 MBps and about 6 hours at 512 MBps. Raising to 512 MBps for that day costs about $19 when the monthly difference (about $580) is prorated by day. Throughput capacity, SSD capacity and IOPS can be updated up to four times in 24 hours combined ([Managing throughput capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-throughput-capacity.html))
+- **C**: EFS Provisioned bills the 103 MiBps above the 25 MiBps baseline set by 0.5 TiB in Standard. Archive is used with Elastic throughput
+- **D**: EFS Provisioned at 512 MiBps bills the 362 MiBps above the 150 MiBps baseline set by 3 TiB in Standard. FSx for ONTAP's 512 MBps is shared by every volume on the file system
+
+For read times, look up the rows that resemble each pattern in [the same-seven-reads comparison](../../../ja/domains/performance/notes/cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md) (日本語): Office documents and small documents for A, small documents and random text reads for B, the video seek and the 8 MiB CSV read for D.
+
+---
+
 ## How each service feels in use
 
 **The wait for cold data and the number of I/Os you can issue at once differ by service.**

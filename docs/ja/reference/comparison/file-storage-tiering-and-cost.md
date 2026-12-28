@@ -180,6 +180,36 @@ FSx for ONTAP は、スループット容量がファイルシステムのすべ
 
 ---
 
+## 構成パターン別の月額
+
+**保管料、スループットの課金、コールドデータへのアクセスを合わせて、4 つの使い方で EFS と FSx for ONTAP を試算しました。** 単価は[スループットと IOPS の課金](#スループットと-iops-の課金)と[月額の試算](#月額の試算)と同じ東京リージョンの値で、導出値です（請求額ではありません）。
+
+- 前提: データ 10 TiB（1 TiB = 1,024 GB で計算）。EFS は Regional、Elastic スループット、コールドデータは IA。FSx for ONTAP は第 1 世代 Multi-AZ、コールドデータは capacity pool、SSD はよく読む量を使用率 80% 以下に収める大きさ（最小 1,024 GiB）
+- capacity pool へのリクエストは、$1 以上になる B と D だけ含めました。B の読み取りは、1 回の読み取りの大きさを約 160 KB（専用のファイルシステムの順次読み取り）と約 56 KB（共用のファイルシステムの大きな読み）の 2 通りで計算しました
+- 含めない費目: データ転送、バックアップ、AWS DataSync などの移行の費用
+
+| パターン | 置き方と読み方 | 構成 | 高速な層 | コールドデータの層 | スループット | コールドデータへのアクセス | 合計 |
+|---|---|---|---|---|---|---|---|
+| A. 部門のファイル共有 | よく読む 2 TiB を月 4 回読み、0.2 TiB 書く。最大 128 MBps | EFS Elastic | $737 | $164 | $342 | $0 | 約 $1,243 |
+| | | FSx for ONTAP 128 MBps | $768 | $390 | $193 | $0 | 約 $1,351 |
+| B. 分析と RAG の全件読み | A に加えて、10 TiB を月 1 回すべて読む | EFS Elastic | $737 | $164 | $752 | $98 | 約 $1,751 |
+| | | FSx for ONTAP 128 MBps | $768 | $390 | $193 | $20〜57 | 約 $1,371〜1,408 |
+| C. 保管が中心 | よく読む 0.5 TiB を月 4 回読み、0.2 TiB 書く | EFS Elastic、IA | $184 | $195 | $96 | $0 | 約 $475 |
+| | | EFS Elastic、Archive | $184 | $97 | $96 | $0 | 約 $378 |
+| | | EFS Provisioned 128 MiBps | $184 | $195 | $742 | $0 | 約 $1,120 |
+| | | FSx for ONTAP 128 MBps | $307 | $463 | $193 | $0 | 約 $964 |
+| D. 大きなファイルを最大 512 MBps で読む | よく読む 3 TiB、月 50 TiB 読み、1 TiB 書く | EFS Elastic | $1,106 | $143 | $2,120 | $0 | 約 $3,369 |
+| | | EFS Provisioned 512 MiBps | $1,106 | $143 | $2,606 | $0 | 約 $3,856 |
+| | | FSx for ONTAP 512 MBps | $1,152 | $341 | $774 | $1 | 約 $2,268 |
+
+- **B**: EFS の IA から読む分には、Elastic の $0.04 / GB に IA の $0.012 / GB が加わります。FSx for ONTAP の 128 MBps で 10 TiB を読むと約 24 時間、512 MBps なら約 6 時間です。その日だけ 512 MBps に上げる場合、月額の差（約 $580）を日割りにすると約 $19 です。スループット容量、SSD 容量、IOPS の変更は、合わせて 24 時間に 4 回までです（[Managing throughput capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-throughput-capacity.html)）
+- **C**: EFS の Provisioned は、Standard の 0.5 TiB で決まる基準（25 MiBps）を超える 103 MiBps に課金されます。Archive は Elastic スループットで使います
+- **D**: EFS の Provisioned の 512 MiBps は、Standard の 3 TiB で決まる基準（150 MiBps）を超える 362 MiBps に課金されます。FSx for ONTAP の 512 MBps は、ファイルシステムのすべてのボリュームで共有します
+
+読み取りの時間は、[同じ 7 つの読み方での比較](../../domains/performance/notes/cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md)で、パターンに近い行を見ます。A は Office 文書と小さな文書、B は小さな文書とテキストのランダムな読み、D は動画のシークと CSV の 8 MiB の行です。
+
+---
+
 ## 使用感の違い
 
 **コールドデータを読んだときの待ちと、同時に出せる I/O の数が、サービスで違います。**
