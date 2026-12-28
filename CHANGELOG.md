@@ -9,6 +9,8 @@ version needs to know what changed. **Record demotions of an `evidence` tier her
 
 ### Fixed
 
+- **The tiering and cost comparison (JA and EN) notes that the FSx for ONTAP capacity pool request prices equal S3 Standard GET and PUT prices, and adds a separate reference table for 10 TiB in an S3 general purpose bucket (not readable over SMB).** Tokyo, Price List API read 2026-12-28; derived values with 128 KiB and 1 MiB objects. The S3 Access Points request price is listed as not checked. No heading was renamed.
+
 - **The iOS Files app note shows the 2026-12-27 iPhone screens as three masked figures (VPN off, stale Shared entries, "Socket is not connected"), Japanese and English.** Server names, VPN endpoint IDs, IP addresses and a personal tag name are masked. No heading was renamed.
 - **The FSLogix CA note, the DFS-R note and the block-storage AZ note (Japanese only) take in the 2026-12-27 re-measurement of file-server behavior.** Each observation once unless stated. VHDX lock release after a host crash: 188.6, 191.4, 191.5 s (FSx for ONTAP) and 206.7, 205.6, 200.4 s (FSx for Windows), 3 runs each, so the 3 min 30 s guidance now rests on six measurements. A CA share cut for 60 s succeeded on both, and at 120 s FSx for Windows succeeded while FSx for ONTAP had one failed write and FSLogix reattached. DFS-R could not be added on FSx for Windows Single-AZ 1 (access denied, cause not separated) or Single-AZ 2, as on Multi-AZ. Denying cross-AZ traffic to the preferred subnet for 5 minutes with FIS caused no failover on either service. The firewall-based test did not separate server from client. `verified_on` is 2026-12-27 on the two client-access notes. No heading or title was renamed.
 

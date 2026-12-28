@@ -98,7 +98,24 @@ lang: ja
 | 8 KiB のランダム（約 8 KiB / 回） | 約 $397 | 約 $0.25 | 約 $1,386 |
 | 順次（約 130 KiB / 回、128 KiB で計算） | 約 $25 | 約 $0.25 | 約 $1,013 |
 
+**この読み取り $0.00037、書き込み $0.0047 / 1,000 リクエストの単価は、S3 汎用バケットの S3 Standard の GET と PUT の単価と同額です。** 東京、AWS Price List API（`AmazonFSx` の `APN1-Requests.MAZ:CPoolStdRd` と `CPoolStdWr`、`AmazonS3` の `APN1-Requests-Tier2` と `APN1-Requests-Tier1`）を 2026-12-28 に読んだ値です。FSx for ONTAP の S3 Access Points で読むときの S3 リクエストの単価は、確認していません。確かめる条件は、S3 の料金ページの該当行を読むか、S3 Access Points で読んだ月の請求を見ることです。
+
 **この表の HDD は、全データを HDD に置いた場合です。** コールドデータだけを HDD に置くことはできません。HDD の行は、全データの性能が下がる条件で成り立つ値です。この環境で測った HDD の IOPS は、約 160 で止まりました（[検証済みのノート](../../domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md)）。
+
+### 参考: S3 汎用バケットに 10 TiB を置いた月額
+
+**S3 は SMB で読めません。** S3 API で読む別の保管先なので、SMB のクライアントや FSLogix の VHDX を置く先の選択肢ではなく、課金の形を見る参考行です。同じ前提（10,240 GiB、2 TiB を月に 4 回すべて読む、月に 0.2 TiB を書く、コールドデータは読まない）で、東京の S3 Standard $0.025、S3 Standard-IA $0.0138 / GB-月、GET $0.00000037、PUT $0.0000047 / リクエスト（Standard-IA の GET は $0.000001）から計算した導出値です（Price List API、2026-12-28）。リクエスト数は、読み書きの量を 1 オブジェクトの大きさで割った仮置きです。データ転送は含めません。
+
+| 構成 | オブジェクトの大きさ | 保管 | リクエスト | 合計 |
+|---|---|---|---|---|
+| S3 Standard に全量 | 1 MiB | $256 | $4.09 | 約 $260 |
+| S3 Standard に全量 | 128 KiB | $256 | $32.72 | 約 $289 |
+| コールドデータ 80% を S3 Standard-IA へ | 1 MiB | $164 | $4.09 | 約 $168 |
+| コールドデータ 80% を S3 Standard-IA へ | 128 KiB | $164 | $32.72 | 約 $197 |
+
+- スループット容量の課金はありません。ホットデータの読み書きのリクエスト課金（128 KiB で $32.72）が、1 MiB の約 8 倍になる点が、表の他の行と違う形です
+- S3 Standard-IA には、30 日の最小保管期間と 128 KB の最小課金サイズがあり、読んだ量に取り出し料金（$0.01 / GB）がかかります。コールドデータを読まない前提なので、取り出し料金は 0 です。128 KiB のオブジェクトは最小課金サイズの境界です
+- Standard から Standard-IA へ移すライフサイクルの遷移リクエスト（$0.00001 / リクエスト）は含めていません。コールドデータ 8,192 GiB を移す 1 回の費用は、1 MiB で約 $84、128 KiB で約 $671 です
 
 ---
 
@@ -201,6 +218,7 @@ HDD と階層化ポリシー `All` の値は、東京リージョンで、SSD �
 - 重複排除による削減率（理由: 範囲外。ユーザーガイドの値を引用しました）
 - コールドデータを読むときの FSx for ONTAP の capacity pool の操作数と、請求されるリクエスト数の対応（理由: 時間。操作数は検証済みのノートにあり、請求の反映には日数がかかります）
 - データ転送とバックアップの費用（理由: 範囲外。試算に含めていません）
+- FSx for ONTAP の S3 Access Points で読むときの S3 リクエストの単価（理由: 時間。FSx for ONTAP の料金ページは S3 の料金を参照するとだけ書きます）
 - 階層化ポリシー `Auto` を SMB の 21 本のテストにかけた値と、1 つのファイルシステムに 3 つのポリシーを同時に置いた構成（理由: 予算と時間）
 - FSx for ONTAP の第 2 世代と第 3 世代、FSx for Windows の Single-AZ の月額（理由: 範囲外。単価だけ載せました）
 
@@ -214,6 +232,7 @@ HDD と階層化ポリシー `All` の値は、東京リージョンで、SSD �
 | [FSx for Windows File Server performance](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/performance.html) | HDD のディスクの IOPS（1 TiB あたり基準 12、バースト 80）、HDD の遅延、勧める最小のスループット | 2026-12-26（全文） |
 | AWS Price List API（`AmazonFSx`、`Asia Pacific (Tokyo)`、`Windows`） | FSx for Windows の単価。2026-12-22 公開、適用開始 2026-12-01 | 2026-12-26 |
 | [Amazon EFS と FSx for ONTAP の選び分け](efs-and-fsx-for-ontap-selection.md) | EFS と FSx for ONTAP の単価、階層化の仕組み、試算の前提 | 2026-12-25 |
+| AWS Price List API（`AmazonFSx` と `AmazonS3`、`Asia Pacific (Tokyo)`） | FSx for ONTAP の capacity pool のリクエスト単価、S3 Standard と Standard-IA の保管と GET・PUT の単価 | 2026-12-28 |
 
 ---
 
