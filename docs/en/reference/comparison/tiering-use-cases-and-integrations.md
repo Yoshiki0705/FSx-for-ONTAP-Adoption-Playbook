@@ -1,5 +1,5 @@
 ---
-title: Where tiering is used and what it connects to — on-premises ONTAP, FSx for ONTAP and Amazon EFS move cold data for different reasons, and the AWS services beside them differ
+title: Where tiering is used and what it connects to — on-premises ONTAP, FSx for ONTAP and Amazon EFS differ in why they move cold data, how much of it a read moves back to the fast tier, and which AWS services they connect to
 lifecycle: [assess, design, migrate, optimize]
 domains: [cost, data-utilization, performance]
 evidence: documented
@@ -15,9 +15,9 @@ lang: en
 
 ## Conclusion
 
-**On-premises ONTAP (FabricPool), the capacity pool of Amazon FSx for NetApp ONTAP (FSx for ONTAP below) and the IA and Archive classes of Amazon EFS all move cold data to a cheaper tier. They differ in the unit they move and in what happens when the data is read afterwards.** This document collects, from public sources, where each is used and which AWS services sit beside it.
+**On-premises ONTAP (FabricPool), the capacity pool of Amazon FSx for NetApp ONTAP (FSx for ONTAP below) and the IA and Archive classes of Amazon EFS all move cold data to a cheaper tier. They differ in the unit they move and in how much of the data a read moves back to the fast tier (Standard on EFS, SSD on FSx for ONTAP).** Data moved back is read faster next time, and it is then billed at the fast tier's storage price. This document collects, from public sources, where each is used and which AWS services sit beside it.
 
-| Mechanism | Unit moved | Uses the sources name | What happens on a read |
+| Mechanism | Unit moved | Uses the sources name | What a read moves back to the fast tier |
 |---|---|---|---|
 | FabricPool on on-premises ONTAP | 4 MB objects built from 4 KB blocks | Reclaiming flash (snapshots, VM backups, VM templates), archive volumes | A random read brings back only the blocks read; a sequential read leaves them cold |
 | FSx for ONTAP capacity pool | Blocks (ONTAP tiering; one capacity pool write averaged 2.93 to 4.23 MB in measurements; NetApp documents 4 MB objects) | Avoiding a full SSD during migration, sizing SSD, high-efficiency workloads, branch-office file shares | With Auto and the default retrieval policy, only the part read returned in the measured range. All and never do not return data. Measured values are in [Measured values in this repository](#measured-values-in-this-repository) |
@@ -122,7 +122,20 @@ Sources: [AWS Storage Blog: Cloud Write](https://aws.amazon.com/blogs/storage/st
 
 **One AWS Partner case exists.** A partner providing telecom SaaS shares one volume between a service on EKS that writes over NFS and Athena analytics through S3 Access Points. It removed the replica S3 bucket and reports a 20% smaller analytics footprint ([AWS Storage Blog](https://aws.amazon.com/blogs/storage/how-mycom-optimized-its-saas-data-fabric-with-amazon-s3-access-points-and-amazon-fsx-for-netapp-ontap/)). Its access point is limited to a VPC, and the reader (an AWS Glue crawler) goes through a VPC connection in the same subnet as the file system. The case blog does not say how Athena reads in that design; check it in your own design together with the Athena tutorial's assumption above. This is one case's design and is not generalized to multi-tenant designs.
 
-> **Relation to tiering**: the sources I read do not describe the latency or billing of reading capacity-pool data through S3 Access Points. The Spokes I checked (FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns, FSx-for-ONTAP-Cyber-Resilience-Patterns) hold no record of this combination either. The reasons it is not measured are in "[Not measured](#not-measured)". <!-- spoke-checked: aws-service -->
+> **Relation to tiering**: the sources I read do not describe the latency or billing of reading capacity-pool data through S3 Access Points. The Spokes I checked (FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns, FSx-for-ONTAP-Cyber-Resilience-Patterns) hold no record of this combination either. So I measured the latency once, on 2026-12-28, on a Tokyo file system created only for the test (first-generation Single-AZ, 128 MBps). With capacity pool reads confirmed by `CapacityPoolReadBytes`, a 64 KiB range `GetObject` averaged 114 ms (50 ms for the same data on SSD), and a 40 MiB `GetObject` averaged 72 MB/s (94 MB/s on SSD), over 20 objects each ([test conditions](../../../ja/domains/performance/notes/tiering-local-cache-hides-capacity-pool-reads.md#新しいファイルシステムでの測定) (日本語)). Billing is not measured; the reason is in "[Not measured](#not-measured)". <!-- spoke-checked: aws-service -->
+
+### Using data stored on EFS with AI and analytics services
+
+**Amazon EFS has no feature that lets the S3 API read and write the files in a file system, as S3 Access Points do for FSx for ONTAP.** This is the scope searched on 2026-12-28: the EFS user guide, the Amazon Bedrock Knowledge Bases list of data sources ([Create a managed knowledge base](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-create.html)) and AWS What's New. An EFS "access point" is an entry point for mounting over NFS, not an S3 API endpoint. Four approaches are available.
+
+| Approach | What it gives | Cost of it |
+|---|---|---|
+| Read from services that can mount EFS | AWS Lambda, Amazon ECS, Amazon EKS, Amazon SageMaker training jobs ([FileSystemDataSource](https://docs.aws.amazon.com/sagemaker/latest/APIReference/API_FileSystemDataSource.html)), Amazon Bedrock AgentCore Runtime (mounts an EFS access point you specify; [What's New](https://aws.amazon.com/about-aws/whats-new/2026/05/amazon-bedrock-agentcore-runtime/)) | Services that enter through S3 (Athena, the S3 data source of Bedrock Knowledge Bases and others) cannot read it |
+| Copy to an S3 bucket with AWS DataSync | Usable by services that enter through S3 ([transferring from EFS to S3 with DataSync](https://repost.aws/knowledge-center/datasync-transfer-efs-s3)) | The data lives in two places: storage for the copy, DataSync charges, a delay before changes appear, and permissions managed twice |
+| Move the source of truth to S3 and use it as files through Amazon S3 Files | The same data through the S3 API and as files. S3 Files is built on EFS technology and mounts an S3 bucket as a file system ([What's New](https://aws.amazon.com/about-aws/whats-new/2026/04/amazon-s3-files/)) | A data migration. Time before file writes appear in S3, and S3 Files charges ([S3 Files and S3 Access Points compared](../../../ja/domains/data-utilization/notes/s3-files-and-access-points-bridged-by-copy.md) (日本語)) |
+| Ingest with a Bedrock Knowledge Bases custom connector | Puts EFS documents into a knowledge base directly through the API | You build the ingestion and track file changes yourself |
+
+If you want the same files over NFS (or SMB) and the S3 API without keeping two copies, another approach is to move the data to FSx for ONTAP and attach S3 Access Points. That takes migration work and the monthly minimum of FSx for ONTAP (1,024 GiB of SSD and throughput capacity). The choice depends on how many services read through the S3 API, whether a copy delay is acceptable, and whether the data can be moved.
 
 ---
 
@@ -137,6 +150,11 @@ Values measured once or twice in the Tokyo Region, tier `verified`. EFS was Regi
 | With return-on-first-access | Reading 1 MiB of a 256 MiB file returned the whole file (about 268 MB) to Standard | Same note |
 | Share moved to the capacity pool with All on FSx for ONTAP | 72.7% right after the write, then 96.3% (the Auto control stayed 100% on SSD) | [FSx for ONTAP measurement](../../../ja/domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md) (日本語) |
 | Reading a cold 64 KiB on FSx for ONTAP (Single-AZ first generation, 128 MBps, Auto, default retrieval policy) | 80 to 86 ms (two runs); 2.4 to 4.8 ms when re-read after dropping the cache | Same note |
+
+Each row above comes from a different measurement. The repository holds five sets of tiering read measurements, and the client and the read pattern differ from set to set. Values for EFS IA and Archive, the FSx for ONTAP capacity pool and S3 Standard read with the same data, the same client type and the same seven read patterns, and which sets can be set side by side, are in [the same-seven-reads comparison](../../../ja/domains/performance/notes/cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md) (日本語). In that comparison the order changed from one read pattern to another.
+
+- Reading 8 MiB from the middle of a 52.8 MB CSV: 155.7 to 158.3 ms on EFS IA and Archive, 281.1 ms on S3 Standard, 810.2 ms on FSx for ONTAP
+- Reading 500 small documents one by one: per file, 22.4 ms on FSx for ONTAP, 37.8 ms on S3 Standard, 42.9 to 44.5 ms on EFS IA and Archive
 
 ---
 
@@ -162,8 +180,7 @@ The Spokes that hold performance measurements cover other combinations (for exam
 
 | Item | Reason | Condition to verify | Procedure |
 |---|---|---|---|
-| Latency of reading capacity-pool data through S3 Access Points | Budget | A dedicated FSx for ONTAP file system (1,024 GiB SSD or more) and approval for the cost of overwriting the SSD tier. On a shared file system this affects other users' volumes | Write the data to an `All` volume, overwrite the SSD tier's capacity with other data, then read through S3 Access Points and NFS while confirming nonzero `CapacityPoolReadOperations`. A try on a shared file system on 2026-12-26 returned without capacity pool reads for over 7 hours ([tiering local cache](../../../ja/domains/performance/notes/tiering-local-cache-hides-capacity-pool-reads.md) (日本語)) |
-| The billing of that read and its correspondence to capacity-pool read operations | Technically hard | Billing detail per file system and volume, with time. Today's billing is daily and account-wide | In a dedicated account, run only one kind of read per day and compare Cost Explorer usage with CloudWatch operation counts |
+| The billing of reading capacity-pool data through S3 Access Points, and its correspondence to capacity-pool read operations | Technically hard | Billing detail per file system and volume, with time. Today's billing is daily and account-wide | In a dedicated account, run only one kind of read per day and compare Cost Explorer usage with CloudWatch operation counts |
 | Encryption of EFS IA and Archive and of the FSx for ONTAP capacity pool | Out of scope | This document covers tiering behavior; a separate document comparing encryption | Read the encryption pages of each service's user guide |
 | Reproducing the savings and migration times of the cases above | Out of scope | The same scale and conditions (file count, network) as the cases | Measure migration time and savings under the conditions in the case blogs |
 | Results per AWS Partner or SaaS product | Products outside the scope | An environment and permission to try each product | Follow each product's documentation with the access point alias as the source |

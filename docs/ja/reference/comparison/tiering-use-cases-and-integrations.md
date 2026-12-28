@@ -1,5 +1,5 @@
 ---
-title: 階層化の使いどころと連携先 — オンプレミスの ONTAP、FSx for ONTAP、Amazon EFS で、コールドデータを移す目的と、その先に置く AWS サービスは違う
+title: 階層化の使いどころと連携先 — オンプレミスの ONTAP、FSx for ONTAP、Amazon EFS は、コールドデータを移す目的、読んだデータを高速な層へ戻す範囲、つなげる AWS サービスが違う
 lifecycle: [assess, design, migrate, optimize]
 domains: [cost, data-utilization, performance]
 evidence: documented
@@ -15,9 +15,9 @@ lang: ja
 
 ## 結論
 
-**コールドデータを安い層へ移す仕組みは、オンプレミスの ONTAP（FabricPool）、Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）の capacity pool、Amazon EFS の IA と Archive のどれにもあります。移す単位と、移したあとに読んだときの戻り方が違います。** この文書は、どの場面で使われているか、どの AWS サービスと組み合わせるかを、公開資料から整理します。
+**コールドデータを安い層へ移す仕組みは、オンプレミスの ONTAP（FabricPool）、Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）の capacity pool、Amazon EFS の IA と Archive のどれにもあります。移す単位と、読んだデータを高速な層（EFS は Standard、FSx for ONTAP は SSD）へ戻す範囲が違います。** 高速な層へ戻すと、次からの読み取りは速くなり、戻した分は高速な層の保管料になります。 この文書は、どの場面で使われているか、どの AWS サービスと組み合わせるかを、公開資料から整理します。
 
-| 仕組み | 移す単位 | 資料が挙げる用途 | 読んだときの戻り方 |
+| 仕組み | 移す単位 | 資料が挙げる用途 | 読んだデータを高速な層へ戻す範囲 |
 |---|---|---|---|
 | オンプレミスの ONTAP の FabricPool | 4 KB のブロックを集めた 4 MB のオブジェクト | フラッシュの容量回収（スナップショット、VM バックアップ、VM テンプレート）、保管用のボリューム | ランダムな読みは該当ブロックだけが戻り、順次の読みはコールドのまま |
 | FSx for ONTAP の capacity pool | ブロック（ONTAP の階層化。capacity pool への書き込み 1 回の平均は 2.93〜4.23 MB と測定。NetApp の文書は 4 MB のオブジェクト） | 移行時の SSD 不足の回避、SSD 容量の見積もり、ストレージ効率が高いワークロード、拠点のファイル共有 | Auto と取得ポリシー default では、測定した範囲で読んだ部分だけが戻りました。All と never は戻りません。測定値は [下記](#このリポジトリの測定値との対応) |
@@ -122,7 +122,20 @@ lang: ja
 
 **AWS Partner の事例が 1 件あります。** テレコム向けの SaaS を提供するパートナーが、運用データを NFS で書く EKS 上のサービスと、Athena で照会する分析で、同じボリュームを S3 Access Points で共有し、分析用の S3 バケットの複製をなくして、分析用のストレージの量を 20% 減らしたと書いています（[AWS Storage Blog](https://aws.amazon.com/blogs/storage/how-mycom-optimized-its-saas-data-fabric-with-amazon-s3-access-points-and-amazon-fsx-for-netapp-ontap/)）。この事例のアクセスポイントは VPC に限定されており、読む側（AWS Glue のクローラー）は、ファイルシステムと同じサブネットの VPC 接続を通します。Athena がこの構成でどう読むかは、事例のブログに書かれていません。上の Athena のチュートリアルの前提（internet のアクセスポイント）と合わせて、自分の構成で確かめます。1 事例の構成なので、マルチテナントの設計へは一般化していません。
 
-> **階層化との関係**: capacity pool に移ったデータを S3 Access Points から読むときの遅延と課金は、読んだ資料に書かれていません。調べた Spoke（FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns、FSx-for-ONTAP-Cyber-Resilience-Patterns）にも、この組み合わせの記録は見つかりませんでした。測っていない理由は「[測っていないこと](#測っていないこと)」にあります。<!-- spoke-checked: aws-service -->
+> **階層化との関係**: capacity pool に移ったデータを S3 Access Points から読むときの遅延と課金は、読んだ資料に書かれていません。調べた Spoke（FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns、FSx-for-ONTAP-Cyber-Resilience-Patterns）にも、この組み合わせの記録は見つかりませんでした。そこで、遅延を、測定のためだけに作った東京リージョンのファイルシステム（第 1 世代 Single-AZ、128 MBps）で 2026-12-28 に 1 回測りました。capacity pool から読んだことを `CapacityPoolReadBytes` で確かめた値は、64 KiB の範囲指定 `GetObject` の遅延の平均が 114 ms（SSD 上の同じデータは 50 ms）、40 MiB の `GetObject` の速度の平均が 72 MB/s（SSD 上は 94 MB/s）でした（20 オブジェクトずつ。[測定の条件](../../domains/performance/notes/tiering-local-cache-hides-capacity-pool-reads.md#新しいファイルシステムでの測定)）。課金は測っていません。理由は「[測っていないこと](#測っていないこと)」にあります。<!-- spoke-checked: aws-service -->
+
+### EFS に置いたデータを AI と分析のサービスで使う手段
+
+**Amazon EFS には、FSx for ONTAP の S3 Access Points のように、ファイルシステムのファイルを S3 API で読み書きさせる機能はありません。** EFS のユーザーガイド、Amazon Bedrock Knowledge Bases のデータソースの一覧（[Create a managed knowledge base](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-create.html)）、AWS の What's New を、2026-12-28 に探した範囲です。EFS の「アクセスポイント」は、NFS でマウントするときの入口で、S3 API の入口ではありません。取れる手段は次の 4 つです。
+
+| 手段 | できること | 代償 |
+|---|---|---|
+| EFS をマウントできるサービスから読む | AWS Lambda、Amazon ECS、Amazon EKS、Amazon SageMaker の学習ジョブ（[FileSystemDataSource](https://docs.aws.amazon.com/sagemaker/latest/APIReference/API_FileSystemDataSource.html)）、Amazon Bedrock AgentCore の Runtime（EFS のアクセスポイントを指定してマウントする。[What's New](https://aws.amazon.com/about-aws/whats-new/2026/05/amazon-bedrock-agentcore-runtime/)） | S3 を入口にするサービス（Athena、Bedrock Knowledge Bases の S3 データソースなど）からは読めない |
+| AWS DataSync で S3 バケットへコピーする | S3 を入口にするサービスで使える（[DataSync で EFS から S3 へ転送する手順](https://repost.aws/knowledge-center/datasync-transfer-efs-s3)） | データが 2 か所になる。コピー先の保管料と DataSync の料金、反映までの遅れ、権限を 2 か所で管理する手間 |
+| データの正本を S3 に移し、ファイルとしては Amazon S3 Files で使う | 同じデータを S3 API とファイルの両方で使える。S3 Files は EFS の技術で作られ、S3 のバケットをファイルシステムとしてマウントする（[What's New](https://aws.amazon.com/about-aws/whats-new/2026/04/amazon-s3-files/)） | データの移行が要る。ファイルとして書いた内容が S3 に反映されるまでの時間と、S3 Files の課金がかかる（[S3 Files と S3 Access Points の比較](../../domains/data-utilization/notes/s3-files-and-access-points-bridged-by-copy.md)） |
+| Bedrock Knowledge Bases のカスタムコネクターで取り込む | EFS の文書を、API で知識ベースへ直接取り込む | 取り込みの処理を自分で作り、ファイルの更新を追う |
+
+データを 2 か所に置かずに、NFS（または SMB）と S3 API の両方で同じファイルを使いたい場合は、データを FSx for ONTAP へ移して S3 Access Points を付ける手段もあります。この場合は、移行の作業と、FSx for ONTAP の最小構成の月額（SSD 1,024 GiB とスループット容量）がかかります。どれを選ぶかは、S3 API で読むサービスがどれだけあるか、コピーの反映の遅れを許せるか、データを移せるかで決まります。
 
 ---
 
@@ -137,6 +150,11 @@ lang: ja
 | 最初のアクセスで戻す設定のとき | 256 MiB のファイルを 1 MiB だけ読んでも、ファイル全体（約 268 MB）が Standard へ戻る | 同上 |
 | FSx for ONTAP の All で capacity pool へ移る割合 | 書いた直後 72.7%、続けて 96.3%（Auto の対照は 100% SSD のまま） | [FSx for ONTAP の測定](../../domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md) |
 | FSx for ONTAP でコールドデータの 64 KiB を読む遅延（Single-AZ 第 1 世代、128 MBps、Auto、取得ポリシー default） | 80〜86 ms（2 回）。キャッシュを捨てたあとの再読み込みは 2.4〜4.8 ms | 同上 |
+
+上の表の行は、それぞれ別の測定の値です。このリポジトリの階層化の読み取りの測定は 5 組あり、クライアントと読み方が組ごとに違います。同じデータ、同じ種類のクライアント、同じ 7 つの読み方で、EFS の IA と Archive、FSx for ONTAP の capacity pool、S3 標準を並べた値と、どの組どうしなら並べてよいかは、[同じ 7 つの読み方での比較](../../domains/performance/notes/cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md)にあります。その比較では、時間の順序が読み方ごとに入れ替わりました。
+
+- 52.8 MB の CSV の中ほどを 8 MiB 読む: EFS の IA と Archive が 155.7〜158.3 ms、S3 標準が 281.1 ms、FSx for ONTAP が 810.2 ms
+- 小さな文書 500 個を 1 個ずつ読む: 1 個あたり FSx for ONTAP が 22.4 ms、S3 標準が 37.8 ms、EFS の IA と Archive が 42.9〜44.5 ms
 
 ---
 
@@ -159,8 +177,7 @@ lang: ja
 
 | 項目 | 理由の分類 | 確かめる条件 | 確かめる手順 |
 |---|---|---|---|
-| capacity pool のデータを S3 Access Points から読むときの遅延 | 予算 | 専用の FSx for ONTAP ファイルシステム（SSD 1,024 GiB 以上）と、SSD 層の容量分の書き込みの費用の承認。共用のファイルシステムでは、他の利用者のボリュームに影響する | 測りたいデータを `All` のボリュームに書き、別のデータで SSD 層の容量分を上書きしてから、`CapacityPoolReadOperations` が 0 でないことを確かめつつ、S3 Access Points と NFS で読む。2026-12-26 に共用のファイルシステムで試したときは、7 時間以上 capacity pool を読まずに返った（[階層化のローカルキャッシュ](../../domains/performance/notes/tiering-local-cache-hides-capacity-pool-reads.md)） |
-| 上の読みの課金と、capacity pool の読み出し操作数との対応 | 技術的に難しい | 請求の明細が、ファイルシステムとボリュームの単位で、時刻つきで出ること。今の請求は日次でアカウント全体の値 | 専用のアカウントで 1 日に 1 種類の読みだけを行い、Cost Explorer の使用量と CloudWatch の操作数を比べる |
+| capacity pool のデータを S3 Access Points から読んだときの課金と、capacity pool の読み出し操作数との対応 | 技術的に難しい | 請求の明細が、ファイルシステムとボリュームの単位で、時刻つきで出ること。今の請求は日次でアカウント全体の値 | 専用のアカウントで 1 日に 1 種類の読みだけを行い、Cost Explorer の使用量と CloudWatch の操作数を比べる |
 | EFS の IA・Archive と、FSx for ONTAP の capacity pool の暗号化 | 範囲外 | この文書は階層化の動作を扱う。暗号化を比べる文書を別に作ること | 各サービスのユーザーガイドの暗号化のページを読む |
 | 上の事例の削減率と移行時間の再現 | 範囲外 | 事例と同じ規模と条件（ファイル数、ネットワーク）を用意できること | 事例のブログの条件で、移行の時間と削減率を測る |
 | AWS Partner や SaaS 製品ごとの連携結果 | 対象外の製品 | 製品ごとに、連携を試す環境と利用の許諾があること | 製品のドキュメントの手順で、S3 Access Points のエイリアスを接続先にして読む |

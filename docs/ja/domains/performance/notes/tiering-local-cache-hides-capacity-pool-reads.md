@@ -16,11 +16,20 @@ lang: ja
 
 **階層化ポリシー `All` のボリュームに書き込んだデータを、書き込みの完了から 7 時間以上あとに NFS で読み続けても、Amazon CloudWatch の `CapacityPoolReadOperations`（ボリュームが capacity pool から読んだ操作の数）は 0 のままでした。** capacity pool は、階層化されたコールドデータを置く低コストの層です。このとき測った読み取りの遅延は、capacity pool から読んだ値ではないので、コールドデータの読み取り性能として使えません。
 
-同じ検証用ファイルシステムで 2026-12-25 に測った `All` の読み取り遅延（[階層化ポリシーと取得ポリシーの測定](../../cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md)）とは、結果が食い違っています。その測定の時間帯の `CapacityPoolReadOperations` を、2026-12-27 に CloudWatch の 1 分値で読み直しました。7 つの操作のうち 6 つの 1 分間は、`All` と `never` のボリュームで 68〜467 回の読み出しがあり、画像を読む操作の 1 分間だけ 0 でした。2 日の結果が分かれた理由は分かっていません（確かめる条件は[測っていないこと](#測っていないこと)の表）。
+同じ検証用ファイルシステムで 2026-12-25 に測った `All` の読み取り（[階層化ポリシーと取得ポリシーの測定](../../cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md)）では、CloudWatch の 1 分値で見ると、7 つの操作のうち 6 つの 1 分間は、`All` と `never` のボリュームで 68〜467 回の読み出しがあり、画像を読む操作の 1 分間だけ 0 でした。2 日の結果が分かれた理由は分かっていません（確かめる条件は[測っていないこと](#測っていないこと)の表）。
 
-この観測は、東京リージョンの検証用ファイルシステム（第 1 世代 Single-AZ、スループット容量 128 MBps、ONTAP 9.19.1P4D3。他の検証と共用）で、2026-12-26 に 1 回だけ取りました。以降、このファイルシステムを「この検証用ファイルシステム」と呼びます。
+**同じ仕様で新しく作った専用のファイルシステムでは、最初の読み取りから capacity pool を読みました（2026-12-28、1 回の測定）。** `All` のボリュームに 40 MiB のファイル 240 本を書き、約 4 分で階層化が済んだ直後の読み取りで、`CapacityPoolReadOperations` が 0 より大きくなりました。SSD 層を別のデータで上書きする操作は要りませんでした。このファイルシステムで、capacity pool から読んだときの値は次のとおりです（条件と対照は[新しいファイルシステムでの測定](#新しいファイルシステムでの測定)）。
 
-読み取りが、SSD 層に残ったブロックと、ファイルサーバーのメモリキャッシュのどちらから出たかは、区別できていません。説明は 2 つあります。
+| 読み方 | capacity pool から（`All`） | SSD から（`None`、対照） |
+|---|---|---|
+| NFS、4 KiB ランダム読み取り、1 本ずつ順に（20 ファイル、各 200 回）の遅延の平均 | 39.4 ms | 中央値 0.81 ms |
+| NFS、1 MiB 単位の順次読み取り（20 ファイル、各 40 MiB）の速度の平均 | 123 MB/s | 390 MB/s |
+| S3 Access Points、64 KiB の範囲指定 `GetObject`（20 オブジェクト、各 20 回）の遅延の平均 | 114 ms | 50 ms |
+| S3 Access Points、40 MiB の `GetObject`（20 オブジェクト）の速度の平均 | 72 MB/s | 94 MB/s |
+
+7 時間以上 0 のままだった観測は、東京リージョンの検証用ファイルシステム（第 1 世代 Single-AZ、スループット容量 128 MBps、ONTAP 9.19.1P4D3。他の検証と共用）で、2026-12-26 に 1 回だけ取りました。以降、このファイルシステムを「この検証用ファイルシステム」と呼びます。新しく作った専用のファイルシステムは「専用のファイルシステム」と呼んで、区別します。
+
+この検証用ファイルシステムの読み取りが、SSD 層に残ったブロックと、ファイルサーバーのメモリキャッシュのどちらから出たかは、区別できていません。専用のファイルシステムで同じことが起きなかった理由も分かっていません。説明は 2 つあります。
 
 1. NetApp の資料『Amazon FSx for NetApp ONTAP Tech Deep Dive』Rev 3.0（2023 年 3 月）の 114〜116 ページと 381 ページ（[PDF](https://www.netapp.com/ja/pdf.html?item=/ja/media/138603-amazon-fsx-for-netapp-ontap-tech-deep-dive.pdf)。以下、Tech Deep Dive）は、階層化したあとも SSD 層に残ったブロックが読み取りに使われると書いています。
 2. AWS の Performance ページは、ファイルサーバーが読み取りをメモリと NVMe の 2 層でキャッシュすると書いています。この検証用ファイルシステム（128 MBps）は、メモリが 16 GB で、NVMe キャッシュがありません。観測の終わりのデータ量は、capacity pool 側 359.1 MB と SSD 層 9.62 MB の合計約 369 MB で、16 GB に収まります。そのため、読み取りがメモリから出た可能性を除けません。
@@ -94,9 +103,53 @@ Tech Deep Dive の 381 ページは、SSD 層に残ったブロックで読ま�
 
 この観測は、Tech Deep Dive の記述（階層化したあとも SSD 層にデータが残り、読み取りに使われる）と矛盾しません。ただし、観測だけでは、読み取りが SSD 層に残ったブロックから出たことを示せません。個々のブロックの所在を見ていないためです。ファイルサーバーのメモリキャッシュから出た可能性も、区別できていません。`volume show-footprint` の SSD 層の 9.62 MB には、SSD 層に残ったブロックは含まれない可能性があります（Tech Deep Dive の 381 ページは、残ったデータが「Used」に数えられないと書いています）。確かめる条件は[測っていないこと](#測っていないこと)の表にあります。
 
-2026-12-25 の測定（[階層化ポリシーと取得ポリシーの測定](../../cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md)）では、別のボリュームへ 20 GB 以上（リンク先の表記）を書いて読み戻し、ファイルサーバーのキャッシュを追い出してから、`All` のボリュームを読みました。動画 3 本の各 4 か所を 1 MiB ずつ読む 12 回の読み取りは、全体で 1,748.9 ms（1 回の測定）でした。テキスト 2 本を 64 KiB でランダムに 200 回読む読み取りは、全体で 5,690.0 ms（1 回の測定）でした。この 2 つの操作の 1 分間には、2026-12-27 に読み直した `CapacityPoolReadOperations` で capacity pool の読み出しがあったので、capacity pool から読んだ値と考えています。2 つの結果の差の理由は分かっていません（確かめる条件は[測っていないこと](#測っていないこと)の表）。
+2026-12-25 の測定（[階層化ポリシーと取得ポリシーの測定](../../cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md)）では、別のボリュームへ 20 GB 以上（リンク先の表記）を書いて読み戻し、ファイルサーバーのキャッシュを追い出してから、`All` のボリュームを読みました。動画 3 本の各 4 か所を 1 MiB ずつ読む 12 回の読み取りは、全体で 1,748.9 ms（1 回の測定）でした。テキスト 2 本を 64 KiB でランダムに 200 回読む読み取りは、全体で 5,690.0 ms（1 回の測定）でした。この 2 つの操作の 1 分間には、`CapacityPoolReadOperations` に capacity pool の読み出しが出ているので、capacity pool から読んだ値です。2 つの結果の差の理由は分かっていません（確かめる条件は[測っていないこと](#測っていないこと)の表）。
 
-Tech Deep Dive の例と同じ 1,024 GiB を別のデータで上書きして、測りたいデータを SSD 層から追い出す確認は、他の検証と共用のファイルシステムでは、他の利用者の性能に影響するので、行っていません（確かめる条件は[測っていないこと](#測っていないこと)の表）。
+Tech Deep Dive の例と同じ 1,024 GiB を別のデータで上書きして、測りたいデータを SSD 層から追い出す確認は、他の検証と共用のこのファイルシステムでは、他の利用者の性能に影響するので、行っていません。代わりに、専用のファイルシステムを作って測りました（次の節）。
+
+---
+
+## 新しいファイルシステムでの測定
+
+2026-12-28 に、測定のためだけに新しいファイルシステムを作り、測ったあとに削除しました。1 回の測定で、一般化しません。
+
+| 項目 | 値 |
+|---|---|
+| ファイルシステム | 東京リージョン（ap-northeast-1a）、第 1 世代 Single-AZ（`SINGLE_AZ_1`）、SSD 1,024 GiB、スループット容量 128 MBps。他のデータを置かない |
+| ボリューム | `kvc_data`（階層化ポリシー `All`）、`kvc_ssd`（`None`、SSD から読む対照）、`kvc_flush`（`All`、SSD 層を上書きするためのボリューム）。ストレージ効率化は無効 |
+| データ | 乱数で作った 40 MiB のファイル 240 本を、`kvc_data` と `kvc_ssd` に同じ名前で書いた。どのファイルも、測定の中で最初に読むまで一度も読んでいない |
+| クライアント | 同じサブネットの Amazon EC2 m6i.large（Amazon Linux 2023）1 台 |
+| NFS | NFS 4.1。`rsize` と `wsize` の要求は 1 MiB で、SVM の既定（`tcp-max-xfer-size` 65,536）により 64 KiB で決まった。読み取りは `O_DIRECT` |
+| S3 Access Points | `kvc_data` と `kvc_ssd` に 1 つずつ付けた。ファイルシステムの ID は UNIX の `root`。インターネットからのアクセスを許すネットワーク設定（既定）で、`GetObject` はクライアントのインスタンスロールで署名した |
+
+測定の流れと、そのとき capacity pool から読まれたかは、次のとおりです。capacity pool から読まれたかは、`kvc_data` の 1 分ごとの `CapacityPoolReadOperations` と `CapacityPoolReadBytes`（Amazon CloudWatch）で確かめました。`kvc_ssd` の `CapacityPoolReadOperations` は、測定の間ずっと 0 でした。
+
+| 段階 | 起きたこと |
+|---|---|
+| 書き込みと階層化 | 240 本（9.4 GiB）を約 76 秒で書いた。約 4 分後には、`kvc_data` の capacity pool 側の `StorageUsed` が 9,600 MiB、SSD 層が 210 MiB になった |
+| 最初の確認の読み取り | 階層化の直後に、1 本を順次読み取り、1 本を 4 KiB でランダムに読んだ。その 1 分間の `CapacityPoolReadBytes` は 43,125,216 バイトで、読んだ量（約 42.7 MB）とほぼ同じだった |
+| SSD 層の上書き | `kvc_flush` に乱数のデータを 80 MB/s に絞って 100 GiB 書いた。書き終えたときの SSD の使用率は 5.26%。100 GiB の時点の確認の読み取りは、最初の確認の値と同じ水準だった（4 KiB のランダム読み取りの平均 32.7 ms と 36.0 ms） |
+| 主な読み取り | 4 つの読み方で、まだ読んでいないファイルを 20 本ずつ読んだ。値は[結論](#結論)の表 |
+| 10 分後の読み直し | 主な読み取りで最初に読んだ 5 本を、同じ読み方でもう一度読んだ |
+
+この専用のファイルシステムでは、SSD 層を上書きする前の最初の確認の読み取りから capacity pool を読みました。SSD 層の上書きは、Tech Deep Dive の例の 1,024 GiB ではなく、100 GiB までです。1,024 GiB をすべて上書きしたときに値が変わるかは、測っていません（確かめる条件は[測っていないこと](#測っていないこと)の表）。
+
+読んだ量と、capacity pool から読まれた量は、合計で合いました。最初の確認の読み取りから最後までの `kvc_data` の `CapacityPoolReadBytes` の合計は約 2,031 MB でした。一方、`kvc_data` を最初に読んだすべての読み取りと、NFS での読み直しを足した量は約 2,020 MB です。CloudWatch の 1 分の区切りは、クライアントが記録した時刻と最大で 1 分ずれていたので、1 分ごとではなく、時間の幅をとった合計で比べました。
+
+1 回の capacity pool の読み取りの大きさ（`CapacityPoolReadBytes` を `CapacityPoolReadOperations` で割った値）は、4 KiB のランダム読み取りの間は約 4 KiB、順次読み取りの間は、NFS でも S3 Access Points の 40 MiB の `GetObject` でも約 160 KB でした。Tech Deep Dive が書く GET の単位（4 KB〜256 KB）の範囲に入っています。
+
+10 分後の読み直しでは、NFS と S3 Access Points で結果が分かれました。
+
+| 読み方 | 10 分後の読み直し（5 本） | capacity pool から読まれたか |
+|---|---|---|
+| NFS（1 MiB 単位の順次読み取りと、4 KiB ランダム読み取り） | 4 KiB の遅延の平均 34.0 ms、順次読み取りの速度の平均 162 MB/s（対照は 0.71 ms と 537 MB/s） | 読まれた。その 1 分間の `CapacityPoolReadBytes` 約 209 MB は、NFS の読み直しの量（約 214 MB）とほぼ同じ |
+| S3 Access Points（40 MiB の `GetObject` と、64 KiB の範囲指定 `GetObject`） | 64 KiB の遅延の平均 49.4 ms、40 MiB の速度の平均 88 MB/s（対照は 53.1 ms と 83 MB/s） | 読まれなかった。S3 Access Points の読み直しの量（約 216 MB）は、ボリュームの読み取り（`DataReadBytes`）には出たが、`CapacityPoolReadBytes` は約 1.5 MB だった |
+
+`All` のボリュームは、読んだデータをコールドのまま残し、SSD 層へ書き戻さないと、AWS の Volume storage capacity ページが書いています。`kvc_data` の SSD 層の `StorageUsed` も、測定の前後で 210 MiB から 217 MiB に増えただけでした。そのため、S3 Access Points の読み直しがどこから返ったかは、CloudWatch の値からは分かりません。この専用のファイルシステムには `fsxadmin` のパスワードを設定せず、ONTAP の CLI を使っていないので、`volume show-footprint` と `statistics show-periodic` も読んでいません（確かめる条件は[測っていないこと](#測っていないこと)の表）。
+
+この節の値は、EFS の測定とはクライアントも読み方も違うので、EFS の値とは並べません。EFS、FSx for ONTAP、S3 標準を同じ読み方で並べた値は、[同じ 7 つの読み方での比較](cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md#測定の組み合わせ)にあります。
+
+> **区分**: `field-observation`。専用のファイルシステムで 1 回測りました。読み取りごとの時刻と値、1 分ごとの CloudWatch の値は、非公開の検証記録に残しています。リソースは、測定のあとにすべて削除したことを読み戻して確かめました。
 
 ---
 
@@ -108,6 +161,8 @@ Tech Deep Dive の例と同じ 1,024 GiB を別のデータで上書きして、
 4. 同じ時間に、ONTAP で `statistics show-periodic` を実行し、`total recv`、`disk read`、`data sent` を見る（コマンドと権限の戻し方は[見分け方](#見分け方)）。
 5. `CapacityPoolReadOperations` が 0 のままで、`disk read` が `data sent` と同程度なら、その読みの遅延は、SSD 層かキャッシュから読んだ値の可能性があり、コールドデータの値としては使えません。`total recv` の列は、capacity pool から読んでいるときの値を測っていないので（確かめる条件は[測っていないこと](#測っていないこと)の表）、判定には使いません。
 6. コールドデータの読み取り性能を測るときは、`CapacityPoolReadOperations` が 0 より大きいことを確かめてから、遅延を記録します。
+7. 読んだ量と `CapacityPoolReadBytes` の合計を、数分の幅で比べます。CloudWatch の 1 分の区切りは、クライアントの時刻と最大で 1 分ずれます。
+8. 他のデータを置いたファイルシステムで capacity pool の読み取りが 0 のままなら、他のデータを置かない新しいファイルシステムで同じ手順を試します。専用のファイルシステムでは、最初の読み取りから capacity pool を読みました（[新しいファイルシステムでの測定](#新しいファイルシステムでの測定)）。
 
 ---
 
@@ -115,12 +170,13 @@ Tech Deep Dive の例と同じ 1,024 GiB を別のデータで上書きして、
 
 | 項目 | 理由の分類 | 確かめる条件 | 確かめる手順 |
 |---|---|---|---|
-| SSD 層の容量分を別のデータで上書きしたあとの、capacity pool 本来の読み取り性能 | 予算 | 専用の FSx for ONTAP ファイルシステム（SSD 容量 1,024 GiB 以上）と、1,024 GiB の書き込みの費用の承認。他の検証と共用しないこと（共用すると、他の利用者の性能に影響する） | 階層化ポリシー `All` のボリュームに、1,024 GiB を別のデータで上書きしたあと、`statistics show-periodic` と `CapacityPoolReadOperations` を同時に読む |
+| SSD 層の容量分（1,024 GiB）をすべて別のデータで上書きしたときに、専用のファイルシステムの値が変わるか | 予算 | 専用の FSx for ONTAP ファイルシステム（SSD 容量 1,024 GiB 以上）と、1,024 GiB の書き込みの費用の承認。他の検証と共用しないこと（共用すると、他の利用者の性能に影響する）。専用のファイルシステムでは、上書きは 100 GiB までで、その前後で値は変わらなかった | 階層化ポリシー `All` のボリュームに、SSD の使用率を見ながら 1,024 GiB を別のデータで上書きしたあと、[新しいファイルシステムでの測定](#新しいファイルシステムでの測定)と同じ 4 つの読み方で、まだ読んでいないファイルを読む |
+| 専用のファイルシステムで、S3 Access Points の 10 分後の読み直しがどこから返ったか | 時間 | `fsxadmin` のパスワードを設定した専用のファイルシステムで、ONTAP の CLI が使えること | S3 Access Points で読んだ直後と 10 分後に、`volume show-footprint` と `statistics show-periodic` を読み、`CapacityPoolReadOperations` と並べる。NFS で読んだファイルと比べる |
 | 第 2・第 3 世代で NVMe キャッシュが有効なとき、`All` のボリュームの読みがどう出るか | 予算 | 第 2 世代のファイルシステム 1 台の作成の費用の承認 | 階層化ポリシー `All` のボリュームを作って書き込み、NVMe キャッシュの有効と無効のそれぞれで、読み取りの遅延と `CapacityPoolReadOperations` を同時に記録する |
 | GET の単位（4 KB〜256 KB）とデフラグの割合が、FSx for ONTAP で Tech Deep Dive と同じか | 時間 | `fsxadmin` が読める統計のオブジェクトのうち、探していない名前に、capacity pool（FabricPool）への GET を数えるカウンターがあること。探した範囲では見つかっていない（[統計オブジェクトの探索結果](#統計オブジェクトの探索結果)の節）。探索は読み取りのコマンドだけで、変更の承認は要らない | `statistics catalog object show` で名前を読み、`statistics catalog counter show -object <名前>` でカウンターを読む。見つかれば、capacity pool への読み取りを起こした直後に `statistics show -object <名前>` で読み、操作数とバイト数から 1 操作あたりの大きさを求めて、[階層化ポリシーと取得ポリシーの測定](../../cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md)の CloudWatch の値（1 操作あたり約 4.4 KB と約 56 KB）と比べる。見つからなければ、CloudWatch の `CapacityPoolReadOperations` と `CapacityPoolReadBytes` の比だけが手段になる |
 | 3 つの列（`total recv`、`disk read`、`data sent`）が、capacity pool から読んでいるときにどう出るか | 時間 | `All` のボリュームに、階層化後の読み取りの負荷をかけられる期間。他の利用者の性能に影響しない小さなボリュームで行えること | 読み取りの負荷をかけながら、`statistics show-periodic` の 3 つの値を同時に記録する |
 | 2026-12-26 の観測で、読み取りが SSD 層に残ったブロックとファイルサーバーのメモリキャッシュのどちらから出たか | 技術的に難しい | メモリキャッシュのヒットと capacity pool への GET を分けて数えるカウンターが、`fsxadmin` で読めること。探した範囲では見つかっていない（[統計オブジェクトの探索結果](#統計オブジェクトの探索結果)の節）。NVMe キャッシュのヒットは `ext_cache_obj` で数えられるが、この検証用ファイルシステムの構成（128 MBps）には NVMe キャッシュがないので、この観測の切り分けには使えない | 条件が満たされたら、読み取りの前後でそのカウンターと `disk read` を記録し、キャッシュを追い出す操作（別のボリュームへの 20 GB 以上の読み書き）の前後を比べる |
-| 2026-12-26 の観測と、2026-12-25 の測定の差の理由 | 時間 | 同じ構成で、書き込みから 7 時間以上、読み取りを繰り返せる期間 | 同じ条件で書き込み、`CapacityPoolReadOperations` を 1 分ごとの値で読み続ける。キャッシュを追い出す操作の前後でも読む |
+| 2026-12-26 の観測と、2026-12-25 の測定と、2026-12-28 の専用のファイルシステムの測定の差の理由 | 時間 | 同じ構成で、書き込みから 7 時間以上、読み取りを繰り返せる期間。3 回のうち、capacity pool を読まなかったのは、他の検証と共用のファイルシステムの 2026-12-26 だけ | 同じ条件で書き込み、`CapacityPoolReadOperations` を 1 分ごとの値で読み続ける。キャッシュを追い出す操作の前後でも読む。共用のファイルシステムと専用のファイルシステムで、同じ手順を繰り返す |
 
 ---
 
@@ -151,6 +207,7 @@ capacity pool への GET を数えるカウンターは、探した範囲では�
 | `statistics show-periodic` の列の定義、非推奨、`-node` を省いたときの `cluster:summary` | [NetApp: statistics show-periodic](https://docs.netapp.com/us-en/ontap-cli/statistics-show-periodic.html) | 2026-12-27 |
 | HA ペアごとにアクティブなファイルサーバーが 1 台であること | [AWS: Quotas](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/limits.html) | 2026-12-27 |
 | 統計のオブジェクトとカウンターの探索結果 | この検証用ファイルシステム（`statistics catalog object show`、`statistics catalog counter show`。advanced 権限、各 1 回） | 2026-12-27 |
+| 新しいファイルシステムでの読み取りの値と、capacity pool の読み取りの操作数とバイト数 | 専用のファイルシステム（[新しいファイルシステムでの測定](#新しいファイルシステムでの測定)。1 回） | 2026-12-28 |
 
 ---
 
