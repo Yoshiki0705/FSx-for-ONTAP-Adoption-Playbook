@@ -208,6 +208,37 @@ On FSx for ONTAP, throughput capacity is shared by every volume on the file syst
 
 For read times, look up the rows that resemble each pattern in [the same-seven-reads comparison](../../../ja/domains/performance/notes/cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md) (日本語): Office documents and small documents for A, small documents and random text reads for B, the video seek and the 8 MiB CSV read for D.
 
+### Scaled to 100 TiB
+
+**The same patterns with data at 100 TiB and the data read often, reads, writes and peak demand all multiplied by 10.** Unit prices and assumptions are as above.
+
+- FSx for ONTAP throughput capacity is the tier that meets the peak demand. First generation in the Tokyo Region goes up to 2,048 MBps (Multi-AZ writes up to 1,300 MBps), so D, which exceeds it, uses second-generation Multi-AZ (one HA pair, up to 6,144 MBps, $3.148 / MBps-month) ([Performance](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/performance.html), checked 2026-12-28)
+- The Price List has no capacity pool row specific to second-generation Multi-AZ, so it is computed at the first-generation Multi-AZ price of $0.0476 / GB-month
+- The default EFS Provisioned quota in Tokyo is 3 GiBps read and 1 GiBps write ([Amazon EFS quotas](https://docs.aws.amazon.com/efs/latest/ug/limits.html), checked 2026-12-28). D's 5,120 MiBps exceeds it
+- C (mostly storage) also shows the case where the peak demand does not grow (stays at 128 MBps)
+
+| Pattern | Configuration | Fast tier | Cold tier | Throughput | Access to cold data | Total |
+|---|---|---|---|---|---|---|
+| A. Department file share | EFS Elastic | $7,373 | $1,638 | $3,420 | $0 | about $12,431 |
+| | FSx for ONTAP first generation 2,048 MBps | $7,680 | $3,899 | $3,095 | $2 | about $14,676 |
+| B. Full reads for analytics and RAG | EFS Elastic | $7,373 | $1,638 | $7,516 | $983 | about $17,510 |
+| | FSx for ONTAP first generation 2,048 MBps | $7,680 | $3,899 | $3,095 | $201 to 570 | about $14,875 to $15,244 |
+| C. Mostly storage | EFS Elastic, IA | $1,843 | $1,946 | $963 | $0 | about $4,751 |
+| | EFS Elastic, Archive | $1,843 | $973 | $963 | $0 | about $3,779 |
+| | FSx for ONTAP first generation 128 MBps (peak does not grow) | $1,920 | $4,631 | $193 | $2 | about $6,746 |
+| | FSx for ONTAP first generation 2,048 MBps (peak 1,280 MBps) | $1,920 | $4,631 | $3,095 | $2 | about $9,648 |
+| D. Large files read at up to 5,120 MBps | EFS Elastic | $11,059 | $1,434 | $21,197 | $0 | about $33,690 |
+| | FSx for ONTAP second generation 6,144 MBps | $11,520 | $3,412 | $19,341 | $12 | about $34,286 |
+
+Between 10 TiB and 100 TiB, the lower-cost option changes only for D.
+
+- **A**: EFS is about $108 lower at 10 TiB and about $2,245 lower at 100 TiB. To meet the 1,280 MBps peak, FSx for ONTAP throughput capacity goes from 128 MBps to 2,048 MBps, 16 times. If the peak stays at 1,024 MBps or less, it is about $13,128
+- **B**: FSx for ONTAP is lower at both sizes. EFS bills in proportion to the amount read each month (180 TiB at 100 TiB). Reading 100 TiB at FSx for ONTAP's 2,048 MBps takes about 15 hours
+- **C**: EFS is lower at both sizes. On FSx for ONTAP, SSD for the data read often (6,400 GiB at 100 TiB) and capacity pool storage cost more per GB than EFS IA and Archive. Provisioning 1,280 MiBps on EFS comes to about $11,205 (the 5 TiB in Standard sets a 250 MiBps baseline)
+- **D**: FSx for ONTAP is about $1,101 lower at 10 TiB, and at 100 TiB EFS is about $596 lower, so the two are close. FSx for ONTAP exceeds the first-generation limit in Tokyo and moves to the second generation, whose throughput price is about twice as high. EFS exceeds the default Provisioned quota, so it uses Elastic
+
+On EFS almost every line grows tenfold with the amount. On FSx for ONTAP, storage grows with the amount, but throughput capacity rises in steps, and above the first-generation limit it moves to the second-generation price. When sizing, decide first which tier the peak demand falls into, not only the amount of data. Additional SSD IOPS (above 3 IOPS per GiB of SSD) are not included.
+
 ---
 
 ## How each service feels in use
