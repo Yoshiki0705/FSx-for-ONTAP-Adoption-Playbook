@@ -1,5 +1,5 @@
 ---
-title: スループットを上げる手段の比較 — 接続数が最も大きく動き、スループット容量は一番あとに来る
+title: スループットを上げる手段の比較 — 接続数が最も大きく動き、スループットキャパシティは一番あとに来る
 lifecycle: [design, optimize]
 domains: [performance, cost]
 evidence: documented
@@ -33,7 +33,7 @@ lang: ja
 | **`tcp-max-xfer-size` を引き上げる** | 直接の測定値なし。**既定 65,536 のままだと `rsize` が 64 KiB に切り下がります** | なし | SVM 単位の ONTAP 設定 | すでに引き上げ済みの場合 |
 | **クライアント台数を増やす** | 8 台・128 接続で **11,916.29 MB/s**（同じデータを読む場合） | EC2 の台数分 | — | **各台が重ならない領域を読む構成では 2,173.37 MB/s（0.18 倍）。** 台数を増やしても伸びません |
 | **SSD 容量 / プロビジョンド IOPS を増やす** | 直接の比較なし。**ディスク経路の実測は公表 3,072 MBps に対し 2,411 MBps（78%）** | GB-月 + IOPS 課金 | — | **読むデータがキャッシュから返る構成では効きません。** SSD の IOPS が使われるのはキャッシュに無いデータへのアクセス時だけです |
-| **スループット容量を上げる** | 直接の比較なし。**実測構成は 6,144 MBps 設定でネットワークのベースラインが 12,500 MBps** | MBps-月 課金。**最小構成の月額では 8 割を占めます** | 変更は非同期。HA ペア単位で共有されます | **単一接続で止まっている場合は何も変わりません。** ネットワーク経路の上限とは別の数字です |
+| **スループットキャパシティを上げる** | 直接の比較なし。**実測構成は 6,144 MBps 設定でネットワークのベースラインが 12,500 MBps** | MBps-月 課金。**最小構成の月額では 8 割を占めます** | 変更は非同期。HA ペア単位で共有されます | **単一接続で止まっている場合は何も変わりません。** ネットワーク経路の上限とは別の数字です |
 
 ---
 
@@ -43,13 +43,13 @@ lang: ja
 
 | 当たっている上限 | 効く手段 | 効かない手段 |
 |---|---|---|
-| クライアント 1 フローの帯域（ファイルプロトコルの単一接続で約 5 Gbps） | `nconnect` / SMB Multichannel | **容量・IOPS・スループット容量のすべて** |
+| クライアント 1 フローの帯域（ファイルプロトコルの単一接続で約 5 Gbps） | `nconnect` / SMB Multichannel | **容量・IOPS・スループットキャパシティのすべて** |
 | `rsize` の切り下げ | `tcp-max-xfer-size` | 接続数（切り下がったまま増えます） |
 | クライアントの実効帯域 | クライアントの型を保証値のものに替える。台数を増やす | ファイルシステム側の設定 |
 | ファイルシステムのネットワーク帯域 | ベースライン帯域が上がる構成へ変更する | SSD 容量・IOPS |
 | ディスクの帯域 / IOPS | SSD 容量・プロビジョンド IOPS。キャッシュに載る形にする | 接続数（すでに複数の場合） |
 
-**順序は、無料で効く側から確認します。** 接続数と `tcp-max-xfer-size` は追加料金なしで、実測では最も大きく動きました。容量とスループット容量は課金が増えるので、そこに当たっていることを確認してから上げます。
+**順序は、無料で効く側から確認します。** 接続数と `tcp-max-xfer-size` は追加料金なしで、実測では最も大きく動きました。容量とスループットキャパシティは課金が増えるので、そこに当たっていることを確認してから上げます。
 
 ---
 
@@ -64,7 +64,7 @@ lang: ja
 | `tcp-max-xfer-size` | SVM 全体に効きます。**他のワークロードへの影響はこの実測に含まれていません** |
 | 台数を増やす | **データを共有していない構成では効きません。** どちらの形かを先に確認してください |
 | SSD 容量 / IOPS | キャッシュから返るワークロードでは料金だけが増えます |
-| スループット容量 | **最小構成でも月額の 8 割を占めます。** 単一接続で止まっているうちに上げると、料金だけが増えます |
+| スループットキャパシティ | **最小構成でも月額の 8 割を占めます。** 単一接続で止まっているうちに上げると、料金だけが増えます |
 
 **そして 6 つすべてに共通する制約が 1 つあります。** 効果を 1 回の測定で判定できません。同じ測定を 2 回続けて回して、幅を見てください。
 
@@ -76,7 +76,7 @@ lang: ja
 |---|---|
 | 各手段の実測値、45% の幅、8 台での 0.18 倍、SMB のチャネル数 4 の出どころと 4 より増やす試験が未実施であること（未測定の表、2026-09-20）、測定条件 | [S3-Burst-on-ONTAP-Files: プロトコル別測定の結果](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/verification/perf-matrix-results.md) |
 | 1 ネットワークフローあたり全二重 5 Gbps の上限、`nconnect` / SMB Multichannel で複数フローにできること、SSD の IOPS が使われるのはキャッシュに無いデータへのアクセス時だけであること | [AWS: Amazon FSx for NetApp ONTAP performance](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/performance.html) |
-| 構成ごとのスループット容量とネットワークのベースライン | [AWS: Quotas](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/limits.html) |
+| 構成ごとのスループットキャパシティとネットワークのベースライン | [AWS: Quotas](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/limits.html) |
 | `tcp-max-xfer-size` の既定値と `rsize` への効き方 | [NetApp: nfs modify](https://docs.netapp.com/us-en/ontap-cli/vserver-nfs-modify.html) |
 
 ---
@@ -86,6 +86,6 @@ lang: ja
 - [比較マトリクス](README.md) — 他の比較
 - [手元のスループット値は何を測ったのかを判定する](../decision-trees/measured-throughput-triage.md) — この表を読む前に通す切り分け
 - [単一接続で測った値はストレージの性能ではない](../../domains/performance/notes/a-single-connection-measures-the-client.md) — 実測値と条件
-- [スループットは 1 つの設定値では決まらない](../../domains/performance/notes/where-throughput-is-determined-and-shared.md) — スループット容量が決めているもの
+- [スループットは 1 つの設定値では決まらない](../../domains/performance/notes/where-throughput-is-determined-and-shared.md) — スループットキャパシティが決めているもの
 - [プロジェクト間の引用索引](../cross-repo-index.md) — 分担の原則
 - [知見の分類ポリシー](../../evidence-policy.md)

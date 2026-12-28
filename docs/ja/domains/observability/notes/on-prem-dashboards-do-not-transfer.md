@@ -96,7 +96,7 @@ Aggregate / cDOT / Cluster / Compliance / Datacenter / Data Protection / LUN / N
 | ダッシュボード | 無いことの意味 |
 |---|---|
 | **Health** | **「システム全体が健全か」を 1 画面で見る入口がありません。** 健全性の判断は、個別メトリクスの組み合わせと Amazon CloudWatch のアラーム、および FSx for ONTAP 側が出す警告に置き換える設計になります |
-| **Headroom** | **性能の余裕をどれだけ残しているかの指標が出ません。** 「あと何割まで負荷を上げられるか」の判断材料を、スループット容量とクレジット残高の側から自分で作ることになります |
+| **Headroom** | **性能の余裕をどれだけ残しているかの指標が出ません。** 「あと何割まで負荷を上げられるか」の判断材料を、スループットキャパシティとクレジット残高の側から自分で作ることになります |
 
 Headroom の代替として何を見るかは [監視は平均値で失敗する](../../../playbooks/05-operate/notes/monitoring-fails-on-averages.md) と [ボリュームの操作時間メトリクスから p99 は出せない](../../performance/notes/what-you-cannot-read-from-cloudwatch.md) にあります。**クレジット残高が性能の余裕そのものを左右する**ため、Headroom の不在はベンチマークの設計にも波及します。
 

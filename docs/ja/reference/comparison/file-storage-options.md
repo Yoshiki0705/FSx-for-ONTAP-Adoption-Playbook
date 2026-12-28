@@ -71,7 +71,7 @@ lang: ja
 | **1 ネットワークフローの帯域** | FSx for ONTAP のファイルプロトコル（NFS・SMB）。単一接続が EC2 の 1 フロー全二重 5 Gbps に当たります | **超えられます**（`nconnect` / SMB Multichannel） |
 | **保管量に比例するベースライン** | Amazon EFS の Bursting スループット（EFS Standard / One Zone 1 TiB あたり 50 MB/s） | 保管量かスループットモードの問題です |
 | **保管量に比例する単位スループット** | FSx for Lustre（SSD で 1 TiB あたり 50〜1,000 MBps を選択） | 容量か単位スループットの問題です |
-| **ファイルシステムのスループット容量** | FSx for ONTAP。ネットワークとキャッシュサイズを決めます | 設定値の問題です |
+| **ファイルシステムのスループットキャパシティ** | FSx for ONTAP。ネットワークとキャッシュサイズを決めます | 設定値の問題です |
 | **クライアント上のローカルプロキシの CPU** | Amazon S3 Files。**マウントの相手は `127.0.0.1` で、同じホスト上の `efs-proxy` です** | **16 ストリームまでの測定では、1 台のクライアントは超えられませんでした。** 対処はホストを太くする方向で、マウントオプションではありません。クライアントを増やしたときの合計は別の問いで、[隣のリポジトリが 1 → 8 台で測っています](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/verification/s3files-throughput-measured.md#s-4--クライアント台数の集約1--8-台)（`c5n.2xlarge`、全台が同じファイルを読む条件、1 回のサンプル、9 台以上は未測定） |
 | **購入した容量を読み手で分け合う形** | FSx for ONTAP の S3 Access Points 経由の読み取り（128 MBps 構成、1 → 2 台の 1 点）。**読み手を増やしても合計は増えませんでした**（[実測](../../domains/performance/notes/where-throughput-is-determined-and-shared.md#読み手を増やしたときの伸び方)） | この測定の範囲（128 MBps 構成、1 → 2 台の 1 点）では、台数を増やしても合計は増えず、1 台あたりが半減しました。ただし合計の約 590 MB/s は購入した 128 MBps の約 4.6 倍で、購入した値がそのまま天井になったわけではありません。合計を何が決めているかは、この 1 点では切り分けていません |
 
@@ -263,7 +263,7 @@ graph TD
 
 | 論点 | 食い違い |
 |---|---|
-| 第 2 世代 6,144 MBps の書き込み上限 | 一般則（読み取りはスループット容量の全量、書き込みはその 3 分の 1 なので 6,144 ÷ 3 = 2,048）と、例外表の Single-AZ 書き込み 1,024 MBps が食い違います。sibling の実測 2,063.00 MB/s は前者と 5.6% で一致し後者とは一致しませんが、**どちらが正しいかは sibling でも判断していません。** 「公表値の 2 倍出た」の形で引用しないでください |
+| 第 2 世代 6,144 MBps の書き込み上限 | 一般則（読み取りはスループットキャパシティの全量、書き込みはその 3 分の 1 なので 6,144 ÷ 3 = 2,048）と、例外表の Single-AZ 書き込み 1,024 MBps が食い違います。sibling の実測 2,063.00 MB/s は前者と 5.6% で一致し後者とは一致しませんが、**どちらが正しいかは sibling でも判断していません。** 「公表値の 2 倍出た」の形で引用しないでください |
 | Amazon EFS の Provisioned スループットの上限 | 1,024 MiB/s は Service Quotas の値で、引き上げ済みのアカウントでは異なります。**リージョンの上限として一般化しないでください。** 表を持っているだけでは足りず、投入値が表と一致しているかを実行前に照合する必要があります |
 | Amazon S3 Files が NFSv4.0 に対応するか | 制約の一覧は「NFSv4.1 と NFSv4.2 に対応」と書き、機能の説明は「NFSv4.2・NFSv4.1・NFSv4.0」と書いています。どちらも AWS 公式です。**上の表は狭いほう（v4.1 / v4.2）を採りました。** v4.0 のクライアントしか使えない場合は、実機で確認してください（2026-09-06 時点） |
 
@@ -299,7 +299,7 @@ graph TD
 | Amazon S3 Files に S3 Files Endpoints があり、VPC の外にある同じリージョンの AWS のコンピュートからポート 443 で接続できること、オンプレミスと別リージョンのクライアントからの接続は非対応であること（2026-12-22 に確認） | [AWS: Connecting to your file system over VPC mount targets and S3 Files Endpoints](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-files-networking.html) |
 | FSx for ONTAP が NFS v3 / v4 / v4.1 / v4.2 と SMB、iSCSI、NVMe/TCP に対応すること | [AWS: How Amazon FSx for NetApp ONTAP works](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/how-it-works-fsx-ontap.html) |
 | FSx for ONTAP の最小 SSD 容量が 1,024 GiB × HA ペア数であること、FSx for Windows File Server の最小が SSD 32 GiB / HDD 2,000 GiB であること、FSx for Lustre の容量刻み | [AWS: CreateFileSystem storageCapacity](https://docs.aws.amazon.com/sdk-for-kotlin/api/latest/fsx/aws.sdk.kotlin.services.fsx.model/-create-file-system-request/storage-capacity.html) |
-| FSx for ONTAP の最小スループット容量が、第 2 世代の 1 HA ペアで 384 MBps、第 2 世代の 2 HA ペア以上で 1 ペアあたり 1,536 MBps、第 1 世代で 128 MBps であること | [AWS: Quotas（FSx for ONTAP）](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/limits.html) |
+| FSx for ONTAP の最小スループットキャパシティが、第 2 世代の 1 HA ペアで 384 MBps、第 2 世代の 2 HA ペア以上で 1 ペアあたり 1,536 MBps、第 1 世代で 128 MBps であること | [AWS: Quotas（FSx for ONTAP）](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/limits.html) |
 | FSx for Windows File Server が SMB 2.0〜3.1.1 に対応し、Linux からは `cifs-utils` で接続すること | [AWS: Accessing your data（FSx for Windows File Server）](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/supported-fsx-clients.html) |
 | FSx for Lustre の最小容量が SSD 1.2 TiB / HDD 6 TiB で、単位スループットが SSD 50〜1,000 MBps であること、リンク先 S3 バケットからのファイル更新が月 1,000 万件であること | [AWS: Service quotas for Amazon FSx for Lustre](https://docs.aws.amazon.com/fsx/latest/LustreGuide/limits.html) |
 | FSx for Lustre のクライアントがカーネル版の対応表に縛られること | [AWS: Lustre file system and client kernel compatibility](https://docs.aws.amazon.com/fsx/latest/LustreGuide/lustre-client-matrix.html) |

@@ -17,7 +17,7 @@ lang: ja
 
 > **区分**: `documented`。AWS の文書（Managing storage efficiencies、Volume storage capacity、SnapMirror での移行の 3 ページ。いずれも 2026-12-27 に読みました）と、NetApp の資料『Amazon FSx for NetApp ONTAP Tech Deep Dive』Rev 3.0（2023 年 3 月、[PDF](https://www.netapp.com/ja/pdf.html?item=/ja/media/138603-amazon-fsx-for-netapp-ontap-tech-deep-dive.pdf)。以下、Tech Deep Dive）の記述を、分けて書きます。
 
-> **実機の環境**: 東京リージョンの検証用ファイルシステム（第 1 世代 Single-AZ、スループット容量 128 MBps、ONTAP 9.19.1P4D3。他の検証と共用）で、2026-12-27 に読み取りのコマンドだけを実行しました（各 1 回）。以降、このファイルシステムを「この検証用ファイルシステム」と呼びます。結果は「実機での確認」の節にあります。
+> **実機の環境**: 東京リージョンの検証用ファイルシステム（第 1 世代 Single-AZ、スループットキャパシティ 128 MBps、ONTAP 9.19.1P4D3。他の検証と共用）で、2026-12-27 に読み取りのコマンドだけを実行しました（各 1 回）。以降、このファイルシステムを「この検証用ファイルシステム」と呼びます。結果は「実機での確認」の節にあります。
 
 ## このノートで分かること
 
@@ -74,7 +74,7 @@ AWS の「Managing storage efficiencies」ページは、効率化の 2 つの�
 - 階層化ポリシーが `Auto` のとき、データは冷却期間（アクセスされない日数がこの値に達すると、コールドと判定される。既定 31 日）のあいだ SSD に置かれ、その間に背景の重複排除が定期的に走ります。頻度はデータの変化率で自動調整されます（AWS の「Volume storage capacity」ページ）。
 - 階層化ポリシーが `All` のとき、データは SSD に書かれたあと、背景の処理で capacity pool へ移ります（AWS の「Volume storage capacity」ページ）。
 - AWS の移行のページは、この階層化は即時ではないと書いています。
-- 階層化ポリシーと取得ポリシーの測定ノートでは、`All` のボリュームに書いたデータのうち、書き込みを終えた時刻を含む 5 分間の測定点までに capacity pool へ階層化された割合が 72.7% でした。この割合は、CloudWatch の階層別の使用量のうち、capacity pool が占める割合です（東京リージョン、第 1 世代 Single-AZ、スループット容量 128 MBps、2026-12-25。[測定](fsx-ontap-tiering-and-retrieval-policy-measured.md)）。
+- 階層化ポリシーと取得ポリシーの測定ノートでは、`All` のボリュームに書いたデータのうち、書き込みを終えた時刻を含む 5 分間の測定点までに capacity pool へ階層化された割合が 72.7% でした。この割合は、CloudWatch の階層別の使用量のうち、capacity pool が占める割合です（東京リージョン、第 1 世代 Single-AZ、スループットキャパシティ 128 MBps、2026-12-25。[測定](fsx-ontap-tiering-and-retrieval-policy-measured.md)）。
 
 次の 2 つは、Tech Deep Dive の 372 ページの記述です。ONTAP 9.11.1P3 の新規ボリュームの場合で、2023 年時点です。
 

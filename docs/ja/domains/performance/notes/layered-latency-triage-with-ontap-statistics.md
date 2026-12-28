@@ -32,7 +32,7 @@ intermediate
 
 > **区分**: `documented`。列とコマンドの説明は NetApp の ONTAP コマンドリファレンス、性能の特性は AWS の FSx for ONTAP ユーザーガイドに基づきます（どちらも 2026-12-27 に全文を読みました）。NetApp の資料「Amazon FSx for NetApp ONTAP Tech Deep Dive」Rev 3.0（2023 年 3 月、[PDF](https://www.netapp.com/ja/pdf.html?item=/ja/media/138603-amazon-fsx-for-netapp-ontap-tech-deep-dive.pdf)。以下 Tech Deep Dive）の記述は、2023 年時点の記述として分けて書きます。
 
-実機での確認は、東京リージョンの検証用ファイルシステム（第 1 世代 Single-AZ、スループット容量 128 MBps、ONTAP 9.19.1P4D3。他の検証と共用）で、2026-12-27 に読み取りのコマンドだけを実行したものです（各 1 回、負荷のない時間帯）。以降、この環境を「この検証用ファイルシステム」と書きます。
+実機での確認は、東京リージョンの検証用ファイルシステム（第 1 世代 Single-AZ、スループットキャパシティ 128 MBps、ONTAP 9.19.1P4D3。他の検証と共用）で、2026-12-27 に読み取りのコマンドだけを実行したものです（各 1 回、負荷のない時間帯）。以降、この環境を「この検証用ファイルシステム」と書きます。
 
 ---
 
@@ -68,7 +68,7 @@ CloudWatch のボリュームの操作時間のメトリクスは、期間の平
 
 N-Blade、D-Blade、WAFL Resp の 3 列は、NetApp の定義が「サブシステムの遅延」「D-Blade の応答キューの遅延」と書くだけで、何が遅いのかを定義から読めません。このノートは、値の読み方を書きません。NetApp の例の出力では、合計 110.35 ms のうち 110.02 ms が N-Blade の列に出ています。この内訳は、このコマンドからは読めません。
 
-Disk 列で疑う読み取りは、ファイルサーバーのメモリと NVMe のキャッシュにないデータの読み取りです。NVMe のキャッシュは、スループット容量が小さい構成にはありません。AWS の performance ページの Single-AZ の表で、NVMe caching の列が「–」なのは、第 1 世代で 1,024 MBps 以下、第 2・第 3 世代で 768 MBps 以下です。この検証用ファイルシステム（128 MBps）は、この範囲に当たります。
+Disk 列で疑う読み取りは、ファイルサーバーのメモリと NVMe のキャッシュにないデータの読み取りです。NVMe のキャッシュは、スループットキャパシティが小さい構成にはありません。AWS の performance ページの Single-AZ の表で、NVMe caching の列が「–」なのは、第 1 世代で 1,024 MBps 以下、第 2・第 3 世代で 768 MBps 以下です。この検証用ファイルシステム（128 MBps）は、この範囲に当たります。
 
 主な引数は、`-node`（省略するとクラスタ全体）、`-rows`（表示する上位の数。既定 10、範囲 1〜20）、`-vserver` と `-volume`、`-iterations`（省略すると中断するまで繰り返す）、`-refresh-display`、`-show-flexgroup-as-constituents`（FlexGroup を構成ボリュームごとに表示するか）です。`-rows` と `-vserver` は同時に指定できません（この検証用ファイルシステムで `-vserver` と `-rows` を指定すると、エラーになりました）。
 
@@ -164,7 +164,7 @@ AWS は、FSx for ONTAP の性能が、ネットワーク I/O、ファイルサ�
 
 ### 実機での確認
 
-環境: この検証用ファイルシステム（東京リージョン `ap-northeast-1`、第 1 世代 Single-AZ、スループット容量 128 MBps、ONTAP 9.19.1P4D3）。`fsxadmin` で、2026-12-27 に読み取りのコマンドだけを実行しました（各 1 回）。
+環境: この検証用ファイルシステム（東京リージョン `ap-northeast-1`、第 1 世代 Single-AZ、スループットキャパシティ 128 MBps、ONTAP 9.19.1P4D3）。`fsxadmin` で、2026-12-27 に読み取りのコマンドだけを実行しました（各 1 回）。
 
 - `set -privilege advanced` のあと、`statistics show-periodic -interval 2 -iterations 2 -node <node>` が動きました。列は cpu avg、cpu busy、cpu total、total ops、nfs-ops、cifs-ops、fcache ops、pkts recv と sent、total recv と sent、data busy、data recv と sent、cluster busy、cluster recv と sent、disk read と write でした。cpu total と fcache ops 以外は、NetApp のコマンドリファレンスの列の名前と同じです
 - advanced 権限と admin 権限のどちらでも、`qos statistics volume latency show -vserver <svm> -volume <vol> -iterations 1` が動きました。列は Workload、ID、Latency、N-Blade、Cluster、D-Blade、Disk、QoS Max、QoS Min、NVRAM、Cloud、FlexCache、SM Sync、VA、AVSCAN、Network、Susp CP、Susp Other、WAFL Resp で、NetApp のコマンドリファレンスと同じでした

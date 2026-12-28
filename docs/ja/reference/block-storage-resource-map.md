@@ -151,7 +151,7 @@ graph TD
 | 論点 | 一方の記載 | もう一方の記載 | 読み方 |
 |---|---|---|---|
 | LUN とボリュームの比率 | [SQL Server の構成例](https://aws.amazon.com/blogs/storage/best-practice-configuration-of-amazon-fsx-for-netapp-ontap-for-microsoft-sql-server-workloads): **1 ボリューム 1 LUN** | [SQL Server HA](https://aws.amazon.com/jp/blogs/modernizing-with-aws/sql-server-high-availability-amazon-fsx-for-netapp-ontap/): **1 ボリュームに 3 LUN**。[NetApp](https://docs.netapp.com/us-en/ontap-apps-dbs/oracle/oracle-storage-san-config-lun-placement.html): 1:1 を推奨構成として定義していない | **決めているのは復旧の粒度です。** [LUN の並べ方が決めているのは復旧の粒度](../domains/block-storage/notes/lun-layout-decides-recovery-granularity.md) を参照 |
-| iSCSI のセッション数 | [Provisioning iSCSI](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/mount-iscsi-windows.html): 8 セッションで 5,000 MBps、これで**最上位のスループット容量 4,000 MBps を賄える** | [Quotas](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/limits.html): 第 2 世代の上限は Multi-AZ 6,144 MBps / Single-AZ 73,728 MBps | **2 ページの数値が一致しません**（2026-09-05 に両方を確認）。**セッション数は 1 セッション 625 MBps を目安に自分の構成のスループット容量から計算してください。** 手順の 8 をそのまま使わないこと |
+| iSCSI のセッション数 | [Provisioning iSCSI](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/mount-iscsi-windows.html): 8 セッションで 5,000 MBps、これで**最上位のスループットキャパシティ 4,000 MBps を賄える** | [Quotas](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/limits.html): 第 2 世代の上限は Multi-AZ 6,144 MBps / Single-AZ 73,728 MBps | **2 ページの数値が一致しません**（2026-09-05 に両方を確認）。**セッション数は 1 セッション 625 MBps を目安に自分の構成のスループットキャパシティから計算してください。** 手順の 8 をそのまま使わないこと |
 | NVMe/TCP のポート | [Security groups](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/limit-access-security-groups.html): 4420 の記載なし | [Provisioning NVMe/TCP](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/provision-nvme-linux.html) と [re:Post](https://repost.aws/knowledge-center/ec2-mount-fsx-ontap-nvme-tcp): 4420 が必要 | **セキュリティグループの要件表は NVMe/TCP について不完全です。** iSCSI 用に書いた規則では NVMe/TCP は通りません |
 | フェイルオーバーの透過性の対象 | [Managing throughput capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-throughput-capacity.html): NFS / SMB / **iSCSI** に透過的 | [Availability, durability, and deployment options](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/high-availability-AZ.html): **NFS と SMB のみ**を挙げ、iSCSI に触れない | **同じ AWS の 2 ページで対象の範囲が違います。** 実測では iSCSI は透過的でした（1,161 サンプルで失敗 0）。[パスはフェイルオーバーの仕組みそのもの](../domains/block-storage/notes/paths-are-the-failover-mechanism.md#実測したフェイルオーバー) を参照 |
 | NVMe/TCP の透過性 | どちらのページも **NVMe/TCP を名指ししていません** | [Provisioning NVMe/TCP](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/provision-nvme-linux.html) は controller loss timeout に 1800 秒を指示 | **未記載を非対応と読み替えないこと。** 実測では Amazon Linux 2023 で透過的になりませんでしたが、**原因はカーネルの `CONFIG_NVME_MULTIPATH` 無効**です。1800 秒の指示は、コントローラが戻るまで待つための値と整合します |
@@ -203,7 +203,7 @@ graph TD
 
 | 引き抜きやすい値 | そのままでは誤る理由 |
 |---|---|
-| 「8 セッションで 5,000 MBps」 | 根拠として挙げられている「最上位 4,000 MBps」が、現行のクォータの記載と一致しません。**自分の構成のスループット容量から計算してください** |
+| 「8 セッションで 5,000 MBps」 | 根拠として挙げられている「最上位 4,000 MBps」が、現行のクォータの記載と一致しません。**自分の構成のスループットキャパシティから計算してください** |
 | 「1 ボリューム 1 LUN が推奨構成」 | AWS の別記事と NetApp の記載が異なります |
 | 「100 万 IOPS」 | 10 ファイルシステムを束ねた 2022 年の測定値で、当時の 1 ファイルシステム上限は 80,000 IOPS です |
 | 「Snapshot でアプリケーションを復旧できる」 | 既定は crash-consistent です。静止は別の仕組みが必要です |

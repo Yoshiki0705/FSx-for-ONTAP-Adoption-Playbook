@@ -53,7 +53,7 @@
     }
   ],
   "caption": {
-    "ja": "構成: FSx for ONTAP は第 1 世代 Multi-AZ、SSD 1,024 GiB、階層化ポリシー None。FSx for Windows は Multi-AZ、SSD 1,024 GiB。 2026-12-13、ap-northeast-1、スループット容量 512 MBps。記事の表の秒を ms に換算した。",
+    "ja": "構成: FSx for ONTAP は第 1 世代 Multi-AZ、SSD 1,024 GiB、階層化ポリシー None。FSx for Windows は Multi-AZ、SSD 1,024 GiB。 2026-12-13、ap-northeast-1、スループットキャパシティ 512 MBps。記事の表の秒を ms に換算した。",
     "en": "Setup: FSx for ONTAP is first generation Multi-AZ, SSD 1,024 GiB, tiering policy None. FSx for Windows is Multi-AZ, SSD 1,024 GiB. 2026-12-13, ap-northeast-1, 512 MBps throughput capacity. The article's seconds are converted to ms."
   },
   "alt": {

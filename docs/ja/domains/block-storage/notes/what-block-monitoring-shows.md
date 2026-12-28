@@ -191,7 +191,7 @@ optimized 側に約 1,012 GiB の読みと 730 GiB の書き、**non-optimized �
 | ONTAP バージョン | 9.18.1P5 |
 | リージョン | `ap-northeast-1` |
 | デプロイタイプ | `MULTI_AZ_2`（第 2 世代、1 HA ペア） |
-| スループット容量 | 384 MBps |
+| スループットキャパシティ | 384 MBps |
 | ボリューム | AWS の API で 2 件、ONTAP の CLI で 2 件 |
 | `list-metrics` の件数 | 129 |
 | 検証日 | 2026-09-05 |

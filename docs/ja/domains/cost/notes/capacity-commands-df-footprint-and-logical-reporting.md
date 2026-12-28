@@ -22,7 +22,7 @@ Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）の容量は、見たいこ
 
 > **区分**: `documented`。出典は NetApp の ONTAP のドキュメント、AWS の文書、NetApp の資料「Amazon FSx for NetApp ONTAP Tech Deep Dive」Rev 3.0（2023 年 3 月。以下 Tech Deep Dive。[PDF](https://www.netapp.com/ja/pdf.html?item=/ja/media/138603-amazon-fsx-for-netapp-ontap-tech-deep-dive.pdf)）の 117〜118 ページと 397〜398 ページです。実機の読み取りの結果は、該当の箇所に環境を書きました。
 
-**実機の環境**: 東京リージョンの検証用ファイルシステム（第 1 世代 Single-AZ、スループット容量 128 MBps、ONTAP 9.19.1P4D3。他の検証と共用）で、2026-12-27 に読み取りのコマンドだけを実行しました（各 1 回）。以降は「この検証用ファイルシステム」と呼びます。実行は `fsxadmin` で、最初の読み取りは advanced 権限に切り替えて行い、終わりに admin 権限へ戻しました。あとから、`df -A`、`df -V`、`volume show`、`storage aggregate show-space` を admin 権限のまま実行し、4 つとも実行できました。`volume show-footprint` は advanced 権限で実行し、admin 権限では実行していません。変更操作はしていません。
+**実機の環境**: 東京リージョンの検証用ファイルシステム（第 1 世代 Single-AZ、スループットキャパシティ 128 MBps、ONTAP 9.19.1P4D3。他の検証と共用）で、2026-12-27 に読み取りのコマンドだけを実行しました（各 1 回）。以降は「この検証用ファイルシステム」と呼びます。実行は `fsxadmin` で、最初の読み取りは advanced 権限に切り替えて行い、終わりに admin 権限へ戻しました。あとから、`df -A`、`df -V`、`volume show`、`storage aggregate show-space` を admin 権限のまま実行し、4 つとも実行できました。`volume show-footprint` は advanced 権限で実行し、admin 権限では実行していません。変更操作はしていません。
 
 ブロックストレージの容量が SSD から LUN まで 3 か所で数えられることは、[容量は 3 か所で数えられる](../../block-storage/notes/capacity-is-counted-in-three-places.md)が説明しています。このノートは、その数え方を ONTAP のどのコマンドで読めるかを説明します。数え方そのものの説明は、リンク先に任せます。
 

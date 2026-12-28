@@ -260,7 +260,7 @@ graph TD
 | ONTAP バージョン | 9.18.1P5 |
 | リージョン | `ap-northeast-1` |
 | デプロイタイプ | `SINGLE_AZ_2`（第 2 世代、1 HA ペア） |
-| スループット容量 | 384 MBps |
+| スループットキャパシティ | 384 MBps |
 | Linux クライアント | Amazon Linux 2023、kernel 6.18.44-99.149.amzn2023.x86_64 |
 | Windows クライアント | Windows Server 2022 Datacenter |
 | 検証日 | 2026-09-05 |

@@ -419,7 +419,7 @@ S3-Burst-on-ONTAP-Files は、HiL のテストベンチが NFSv3 に固定され
 
 ### アーカイブの往復の費用
 
-単価は 2026-11-24 に Price List API で ap-northeast-1 について取得しました。下の金額は単価 × 数量の計算例で、請求額ではありません。表にない費目（容量プールのリクエスト料金、スループット容量、S3 Batch Operations のジョブ料金）は含みません。S3 Standard の保管単価（最初の 50 TB）は $0.025 / GB-月、Access Point の PUT・COPY は $0.00108 / 1,000 件です。
+単価は 2026-11-24 に Price List API で ap-northeast-1 について取得しました。下の金額は単価 × 数量の計算例で、請求額ではありません。表にない費目（容量プールのリクエスト料金、スループットキャパシティ、S3 Batch Operations のジョブ料金）は含みません。S3 Standard の保管単価（最初の 50 TB）は $0.025 / GB-月、Access Point の PUT・COPY は $0.00108 / 1,000 件です。
 
 | 単価（ap-northeast-1） | 値 |
 |---|---|

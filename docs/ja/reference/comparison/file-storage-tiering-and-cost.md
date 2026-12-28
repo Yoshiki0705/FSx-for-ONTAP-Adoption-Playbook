@@ -21,7 +21,7 @@ lang: ja
 | コールドデータが安い層へ移るか | 移る（ファイル単位） | 移る（ブロック単位） | 移らない |
 | 保管料が連動するもの | 層ごとの使った量 | SSD の確保量と、capacity pool の使った量 | ストレージの確保量（SSD か HDD） |
 | 読み書きの課金 | あり（量に比例） | capacity pool の読み取りはリクエスト数 | なし |
-| スループットの課金 | Elastic は読み書きした量、Provisioned は確保した量（[スループットと IOPS の課金](#スループットと-iops-の課金)） | スループット容量を確保した量 | スループット容量を確保した量 |
+| スループットの課金 | Elastic は読み書きした量、Provisioned は確保した量（[スループットと IOPS の課金](#スループットと-iops-の課金)） | スループットキャパシティを確保した量 | スループットキャパシティを確保した量 |
 | 後から安くする手段 | ライフサイクルポリシーの変更 | 階層化ポリシーの変更（ボリュームごと） | 重複排除、SSD から HDD への作り直し |
 
 **この違いを知らないと、「AWS のファイルストレージは、コールドデータが自動で安くなる」と思い込んで、FSx for Windows の月額を過小に見積もります。** 以下、試算と使い方の違いを順に書きます。
@@ -51,7 +51,7 @@ lang: ja
 | 手段 | 効く範囲 | 制約 |
 |---|---|---|
 | HDD を選ぶ | ファイルシステムの全データ | 作成時に選ぶ。HDD から SSD へは変更できるが、SSD から HDD へはバックアップから新しいファイルシステムを作る。HDD は、遅延と、ストレージ 1 単位あたりの IOPS とスループットが SSD より低い（IOPS は 1 TiB あたり基準 12、バースト 80。バーストの残りを使い切ると基準に下がる）。SSD IOPS は設定できない |
-| 重複排除を有効にする | 重複した内容が多いデータ | 一般的なファイル共有で平均 50〜60% の削減がユーザーガイドに書かれている（ユーザー文書で 30〜50%、開発の成果物で 70〜80%）。ファイルサーバーのメモリと処理を使うので、スループット容量にも余裕が要る |
+| 重複排除を有効にする | 重複した内容が多いデータ | 一般的なファイル共有で平均 50〜60% の削減がユーザーガイドに書かれている（ユーザー文書で 30〜50%、開発の成果物で 70〜80%）。ファイルサーバーのメモリと処理を使うので、スループットキャパシティにも余裕が要る |
 
 **容量は、増やすだけで、減らせません。** 1 回の増加は現在の容量の 10% 以上で、次の増加まで 6 時間以上空きます（同じページ）。保管料は確保した量に比例するので、多めに確保すると、使わない分も課金されます。
 
@@ -65,7 +65,7 @@ lang: ja
 
 - 前提: 東京、Multi-AZ（EFS は Regional）、オンデマンド。読み書きの量は出典のない仮置きで、データ全体の 20%（2 TiB）が頻繁に読まれ、その 2 TiB を月に 4 回すべて読み、月に 2 TiB（2,048 GB）を書きます（[構成パターン別の月額](#構成パターン別の月額)の A と同じ）。コールドデータ 80% は読みません
 - FSx for Windows の単価は、AWS Price List API が返した 2026-12-22 公開（適用開始 2026-12-01）の版です。SSD $0.276、HDD $0.030 / GB-月、スループット $5.175 / MBps-月、バックアップ $0.050 / GB-月です。Single-AZ は、SSD $0.156、HDD $0.016、スループット $2.53 です
-- スループット容量は、FSx for ONTAP の第 1 世代の最小（128 MBps）にそろえて、FSx for Windows も 128 MBps にしました。ユーザーガイドが勧める最小は、10 TiB の SSD で 512 MBps、10 TiB の HDD で 128 MBps です
+- スループットキャパシティは、FSx for ONTAP の第 1 世代の最小（128 MBps）にそろえて、FSx for Windows も 128 MBps にしました。ユーザーガイドが勧める最小は、10 TiB の SSD で 512 MBps、10 TiB の HDD で 128 MBps です
 - 含めない費目: データ転送、バックアップの容量、重複排除による削減、EFS の計測の端数、FSx for ONTAP の capacity pool へのリクエスト課金（構成 B の書き込みで月約 $2）。性能が同等という前提は置いていません
 
 | 構成 | EFS | FSx for ONTAP（第 1 世代） | FSx for Windows（SSD） | FSx for Windows（HDD） |
@@ -116,7 +116,7 @@ lang: ja
 | コールドデータ 80% を S3 Standard-IA へ | 1 MiB | $164 | $12.96 | 約 $177 |
 | コールドデータ 80% を S3 Standard-IA へ | 128 KiB | $164 | $103.68 | 約 $268 |
 
-- スループット容量の課金はありません。ホットデータの読み書きのリクエスト課金（128 KiB で $103.68）が、1 MiB の約 8 倍になる点が、表の他の行と違う形です
+- スループットキャパシティの課金はありません。ホットデータの読み書きのリクエスト課金（128 KiB で $103.68）が、1 MiB の約 8 倍になる点が、表の他の行と違う形です
 - S3 Standard-IA には、30 日の最小保管期間と 128 KB の最小課金サイズがあり、読んだ量に取り出し料金（$0.01 / GB）がかかります。コールドデータを読まない前提なので、取り出し料金は 0 です。128 KiB のオブジェクトは最小課金サイズの境界です
 - Standard から Standard-IA へ移すライフサイクルの遷移リクエスト（$0.00001 / リクエスト）は含めていません。コールドデータ 8,192 GiB を移す 1 回の費用は、1 MiB で約 $84、128 KiB で約 $671 です
 
@@ -191,7 +191,7 @@ lang: ja
 
 | 項目 | Amazon EFS | FSx for ONTAP |
 |---|---|---|
-| スループットの課金の形 | 3 つのモードから選ぶ。Elastic は読み書きした量、Provisioned は確保した量、Bursting は追加の課金なし | スループット容量を確保した量。使わなくても課金される |
+| スループットの課金の形 | 3 つのモードから選ぶ。Elastic は読み書きした量、Provisioned は確保した量、Bursting は追加の課金なし | スループットキャパシティを確保した量。使わなくても課金される |
 | スループットの単価 | Elastic: 読み取り $0.04 / GB、書き込み $0.07 / GB。Provisioned: $7.20 / MiBps-月 | 第 1 世代 Single-AZ $0.906、第 1 世代 Multi-AZ $1.511、第 2 世代 Multi-AZ $3.148 / MBps-月 |
 | IOPS の課金 | なし（スループットの計量に含まれる） | SSD 1 GiB あたり 3 IOPS までは追加の課金なし。超えた分は Single-AZ $0.0204、Multi-AZ $0.0408 / IOPS-月 |
 | コールドデータの層の読み書き | IA は読み書き $0.012 / GB、Archive は読み書き（層への移動を含む）$0.036 / GB。Elastic では、これにスループットの課金が加わる | capacity pool の読み取り $0.00037、書き込み $0.0047 / 1,000 リクエスト |
@@ -213,12 +213,12 @@ EFS のユーザーガイド（[Amazon EFS performance specifications](https://d
 | 100 TiB | 約 $4,096 | 約 $7,168 | 約 $193 |
 
 - EFS Elastic の読み取りの課金が約 $193 を超えるのは、月に約 4,835 GB（約 4.7 TiB）を読んだときです。書き込みでは約 2,763 GB です
-- 月 100 TiB は、1 か月にならすと平均約 42 MiB/s です。FSx for ONTAP の 128 MBps は、平均ではなく最大の要求で決まります。最大の要求が 128 MBps を超えるなら、スループット容量を上げ、その分の月額が増えます（第 2 世代 Multi-AZ の 1 HA ペアは最小 384 MBps で約 $1,209）
+- 月 100 TiB は、1 か月にならすと平均約 42 MiB/s です。FSx for ONTAP の 128 MBps は、平均ではなく最大の要求で決まります。最大の要求が 128 MBps を超えるなら、スループットキャパシティを上げ、その分の月額が増えます（第 2 世代 Multi-AZ の 1 HA ペアは最小 384 MBps で約 $1,209）
 - EFS の IA から読むと、Elastic の $0.04 / GB に IA の $0.012 / GB が加わり、$0.052 / GB になります
 
 **EFS は、コールドデータを IA へ移すほど、Bursting と Provisioned のスループットの条件が変わります。** 10 TiB のうち 95% を IA へ移すと、Standard は 0.5 TiB で、Bursting の基準は 25 MiBps になります（すべて Standard なら 500 MiBps）。このとき Provisioned で 128 MiBps を確保すると、基準を超える 103 MiBps に課金され、約 $742 / 月です（103 × $7.20）。すべて Standard なら、基準が 128 MiBps を上回るので、この課金はかかりません。保管料は下がりますが、スループットの費用の形が変わります。
 
-FSx for ONTAP は、スループット容量がファイルシステムのすべてのボリュームで共有され、capacity pool の読み取りもこの範囲に入ります。コールドデータの割合を変えても、スループット容量の料金は変わりません。
+FSx for ONTAP は、スループットキャパシティがファイルシステムのすべてのボリュームで共有され、capacity pool の読み取りもこの範囲に入ります。コールドデータの割合を変えても、スループットキャパシティの料金は変わりません。
 
 ---
 
@@ -228,7 +228,7 @@ FSx for ONTAP は、スループット容量がファイルシステムのすべ
 
 - 前提: データ 10 TiB（1 TiB = 1,024 GB で計算）。EFS は Regional、Elastic スループット、コールドデータは IA。FSx for ONTAP は第 1 世代 Multi-AZ、コールドデータは capacity pool、SSD はよく読む量を使用率 80% 以下に収める大きさ（最小 1,024 GiB）
 - capacity pool へのリクエストは、$1 以上になる A、B、D だけ含めました。B の読み取りは、1 回の読み取りの大きさを約 160 KB（専用のファイルシステムの順次読み取り）と約 56 KB（共用のファイルシステムの大きな読み）の 2 通りで計算しました
-- FSx for Windows は Multi-AZ で、単価は[月額の試算](#月額の試算)と同じです（SSD $0.276、HDD $0.030 / GB-月、スループット容量 $5.175 / MBps-月）。保管容量はデータ量と同じ大きさで確保しました
+- FSx for Windows は Multi-AZ で、単価は[月額の試算](#月額の試算)と同じです（SSD $0.276、HDD $0.030 / GB-月、スループットキャパシティ $5.175 / MBps-月）。保管容量はデータ量と同じ大きさで確保しました
 - 重複排除と圧縮による削減は、この表に含めません。A に削減を見込んだ値は、[ストレージ効率を見込んだ A の月額](#ストレージ効率を見込んだ-a-の月額)にあります
 - 含めない費目: データ転送、バックアップ、AWS DataSync などの移行の費用
 
@@ -251,7 +251,7 @@ FSx for ONTAP は、スループット容量がファイルシステムのすべ
 - **A**: Office 文書、PDF、メールの部門の共有は、Windows のクライアントが SMB で開き、Active Directory の認証と NTFS の ACL で権限を管理する形が一般的です
 - **A**: AWS の[比較ページ](https://aws.amazon.com/compare/efs-and-fsx-for-windows/)は、Windows のファイル共有に FSx for Windows を挙げています。[EFS のクォータのページ](https://docs.aws.amazon.com/efs/latest/ug/limits.html)は、Microsoft Windows からの EFS の利用をサポート対象外としています
 - **A**: 削減を見込まない場合、最も低いのは FSx for Windows の HDD です。HDD は、AWS が[部門の共有とホームディレクトリ向け](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html)としている種類で、ディスクの IOPS は 1 TiB あたり基準 12、バースト 80 です。FSx for Windows の SSD は、ユーザーガイドが勧める最小の 512 MBps にすると約 $5,476 です
-- **B**: EFS の行は、データを NFS で置く場合の値です。A と同じ Windows の共有を全件読むなら、比べる相手は FSx for Windows です。EFS の IA から読む分には、Elastic の $0.04 / GB に IA の $0.012 / GB が加わります。FSx for ONTAP の 128 MBps で 10 TiB を読むと約 24 時間、512 MBps なら約 6 時間です。その日だけ 512 MBps に上げる場合、月額の差（約 $580）を日割りにすると約 $19 です。スループット容量、SSD 容量、IOPS の変更は、合わせて 24 時間に 4 回までです（[Managing throughput capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-throughput-capacity.html)）
+- **B**: EFS の行は、データを NFS で置く場合の値です。A と同じ Windows の共有を全件読むなら、比べる相手は FSx for Windows です。EFS の IA から読む分には、Elastic の $0.04 / GB に IA の $0.012 / GB が加わります。FSx for ONTAP の 128 MBps で 10 TiB を読むと約 24 時間、512 MBps なら約 6 時間です。その日だけ 512 MBps に上げる場合、月額の差（約 $580）を日割りにすると約 $19 です。スループットキャパシティ、SSD 容量、IOPS の変更は、合わせて 24 時間に 4 回までです（[Managing throughput capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-throughput-capacity.html)）
 - **C**: EFS の Provisioned は、Standard の 0.5 TiB で決まる基準（25 MiBps）を超える 103 MiBps に課金されます。Archive は Elastic スループットで使います
 - **D**: EFS の Provisioned の 512 MiBps は、Standard の 3 TiB で決まる基準（150 MiBps）を超える 362 MiBps に課金されます。FSx for ONTAP の 512 MBps は、ファイルシステムのすべてのボリュームで共有します
 
@@ -261,11 +261,11 @@ FSx for ONTAP は、スループット容量がファイルシステムのすべ
 
 **データを 100 TiB にし、よく読む量、読み書きの量、最大の要求をすべて 10 倍にした試算です。** 単価と前提は上と同じです。
 
-- FSx for ONTAP のスループット容量は、最大の要求を満たす段階から選びました。東京リージョンの第 1 世代は最大 2,048 MBps（Multi-AZ の書き込みは最大 1,300 MBps）なので、それを超える D は第 2 世代 Multi-AZ（1 HA ペア、最大 6,144 MBps、$3.148 / MBps-月）にしました（[Performance](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/performance.html)、2026-12-28 に確認）
+- FSx for ONTAP のスループットキャパシティは、最大の要求を満たす段階から選びました。東京リージョンの第 1 世代は最大 2,048 MBps（Multi-AZ の書き込みは最大 1,300 MBps）なので、それを超える D は第 2 世代 Multi-AZ（1 HA ペア、最大 6,144 MBps、$3.148 / MBps-月）にしました（[Performance](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/performance.html)、2026-12-28 に確認）
 - Price List には第 2 世代 Multi-AZ 専用の capacity pool の行がないので、第 1 世代 Multi-AZ と同じ $0.0476 / GB-月で計算しました
 - EFS の Provisioned の東京の既定の上限は、読み取り 3 GiBps、書き込み 1 GiBps です（[Amazon EFS quotas](https://docs.aws.amazon.com/efs/latest/ug/limits.html)、2026-12-28 に確認）。D の 5,120 MiBps は、この上限を超えます
 - C（保管が中心）は、最大の要求が 10 倍にならない場合（128 MBps のまま）も並べました
-- FSx for Windows の 1 つのファイルシステムの保管容量は、最大 64 TiB です（[Quotas](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/limits.html)、2026-12-28 に確認）。100 TiB は、51,200 GiB と 1,024 MBps のファイルシステム 2 つに分けました。スループット容量の合計は 2,048 MBps で、1 つにまとめた場合と同じ額です
+- FSx for Windows の 1 つのファイルシステムの保管容量は、最大 64 TiB です（[Quotas](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/limits.html)、2026-12-28 に確認）。100 TiB は、51,200 GiB と 1,024 MBps のファイルシステム 2 つに分けました。スループットキャパシティの合計は 2,048 MBps で、1 つにまとめた場合と同じ額です
 
 | パターン | 構成 | 高速な層 | コールドデータの層 | スループット | コールドデータへのアクセス | 合計 |
 |---|---|---|---|---|---|---|
@@ -286,12 +286,12 @@ FSx for ONTAP は、スループット容量がファイルシステムのすべ
 
 - **A**: 削減を見込まない場合、10 TiB でも 100 TiB でも、FSx for Windows の HDD が最も低くなりました。FSx for ONTAP との差は、約 $384 と約 $1,029 です
 - **A**: FSx for Windows の HDD のディスクのスループットは、1 TiB あたり基準 12 MBps、1 つのファイルシステムで最大 1 GBps です（[FSx for Windows File Server performance](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/performance.html)）。キャッシュにないデータの読み取りは、この値で決まります
-- **A**: FSx for ONTAP は、最大の要求 1,280 MBps を満たすために、スループット容量が 128 MBps から 2,048 MBps へ 16 倍になります。最大の要求が 1,024 MBps 以下に収まるなら、約 $13,151 です
+- **A**: FSx for ONTAP は、最大の要求 1,280 MBps を満たすために、スループットキャパシティが 128 MBps から 2,048 MBps へ 16 倍になります。最大の要求が 1,024 MBps 以下に収まるなら、約 $13,151 です
 - **B**: 10 TiB でも 100 TiB でも、FSx for ONTAP が低くなりました。EFS は、月に読む量（100 TiB では 180 TiB）に比例して課金されます。FSx for ONTAP の 2,048 MBps で 100 TiB を読むと、約 15 時間かかります
 - **C**: どちらの規模でも EFS が低くなりました。FSx for ONTAP は、よく読む量の SSD（100 TiB では 6,400 GiB）と capacity pool の保管料が、EFS の IA と Archive より高い単価です。EFS の Provisioned で 1,280 MiBps を確保すると、約 $11,205 です（Standard の 5 TiB で決まる基準は 250 MiBps）
-- **D**: 10 TiB では FSx for ONTAP が約 $1,101 低く、100 TiB では EFS が約 $596 低く、ほぼ同じ額になりました。FSx for ONTAP は、東京の第 1 世代の上限を超えるので第 2 世代になり、スループット容量の単価が約 2 倍になります。EFS は、Provisioned では既定の上限を超えるので、Elastic で使います
+- **D**: 10 TiB では FSx for ONTAP が約 $1,101 低く、100 TiB では EFS が約 $596 低く、ほぼ同じ額になりました。FSx for ONTAP は、東京の第 1 世代の上限を超えるので第 2 世代になり、スループットキャパシティの単価が約 2 倍になります。EFS は、Provisioned では既定の上限を超えるので、Elastic で使います
 
-EFS は、ほとんどの費目が量に比例して 10 倍になります。FSx for ONTAP は、保管料は量に比例しますが、スループット容量は段階で上がり、第 1 世代の上限を超えると第 2 世代の単価になります。規模を見積もるときは、データの量だけでなく、最大の要求がどの段階に入るかを先に決めます。SSD IOPS の追加（SSD 1 GiB あたり 3 IOPS を超える分）は、この試算に含めていません。
+EFS は、ほとんどの費目が量に比例して 10 倍になります。FSx for ONTAP は、保管料は量に比例しますが、スループットキャパシティは段階で上がり、第 1 世代の上限を超えると第 2 世代の単価になります。規模を見積もるときは、データの量だけでなく、最大の要求がどの段階に入るかを先に決めます。SSD IOPS の追加（SSD 1 GiB あたり 3 IOPS を超える分）は、この試算に含めていません。
 
 ### ストレージ効率を見込んだ A の月額
 
@@ -304,7 +304,7 @@ EFS は、ほとんどの費目が量に比例して 10 倍になります。FSx
 
 - FSx for ONTAP: SSD と capacity pool の消費量に 0.35 を掛けました。SSD は、削減後のよく読む量を使用率 80% 以下に収める大きさです（最小 1,024 GiB）
 - FSx for Windows: 確保する保管容量を半分にしました。保管容量は後から減らせないので、削減が見込みより小さいと、容量を増やす必要があります
-- 重複排除には、スループット容量に応じたメモリが要ります（[FSx for Windows File Server performance](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/performance.html)）
+- 重複排除には、スループットキャパシティに応じたメモリが要ります（[FSx for Windows File Server performance](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/performance.html)）
 
 | データ量 | 構成 | 削減なし | 削減を見込んだ場合 |
 |---|---|---|---|
@@ -316,7 +316,7 @@ EFS は、ほとんどの費目が量に比例して 10 倍になります。FSx
 | | FSx for Windows、HDD、2,048 MBps | 約 $13,670 | 約 $12,134 |
 
 - 削減を見込むと、どちらの規模でも FSx for ONTAP が最も低くなります
-- FSx for Windows の HDD は、月額の大半がスループット容量です（10 TiB では約 $816 のうち $662）。そのため、保管容量の削減が月額に占める割合は小さくなります
+- FSx for Windows の HDD は、月額の大半がスループットキャパシティです（10 TiB では約 $816 のうち $662）。そのため、保管容量の削減が月額に占める割合は小さくなります
 - 削減率は、データの中身で変わります。docx、xlsx、PDF は、ファイル形式の中で圧縮されていることが多い形式です。この試算の削減率は、AWS のドキュメントの典型値で、この比較の試験データで測った値ではありません。自分のデータで削減率を確かめてから、どちらの構成にするかを決めます
 
 ### A の書き込み量による違い
@@ -330,7 +330,7 @@ EFS は、ほとんどの費目が量に比例して 10 倍になります。FSx
 | 6 TiB | 約 $1,659 | $430 | 約 $1,359 | 約 $970 |
 | 10 TiB | 約 $1,946 | $717 | 約 $1,364 | 約 $970 |
 
-- EFS の Elastic は、書き込み 1 GB あたり $0.07 に課金します。FSx for ONTAP と FSx for Windows は、確保したスループット容量の範囲なら、書き込みの量に課金しません。FSx for ONTAP の増分は、capacity pool への書き込みのリクエストです
+- EFS の Elastic は、書き込み 1 GB あたり $0.07 に課金します。FSx for ONTAP と FSx for Windows は、確保したスループットキャパシティの範囲なら、書き込みの量に課金しません。FSx for ONTAP の増分は、capacity pool への書き込みのリクエストです
 - 月の書き込みが約 1.7 TiB を超えると、EFS（参考）は FSx for ONTAP を上回ります。100 TiB で月 20 TiB を書くと、EFS は約 $13,722、FSx for ONTAP は約 $14,699 です
 - EFS の Elastic は、メタデータの読み書き（一覧、作成、名前の変更）も読み取りと書き込みとして課金します。データの操作は 1 回 32 KiB、メタデータの操作は 1 回 4 KiB が最小の計量です（[How Amazon EFS reports file system and object sizes](https://docs.aws.amazon.com/efs/latest/ug/metered-sizes.html)、2026-12-28 に確認）。小さなファイルの多い共有では、課金される量が書いたバイト数より大きくなります
 - EFS Replication で別の EFS へ複製すると、複製先の書き込みにも課金されます（[Amazon EFS pricing](https://aws.amazon.com/efs/pricing/)）。IA へ移るデータには、IA への書き込み（1 GB あたり $0.012、Price List API、2026-12-28 取得）がかかります
@@ -411,9 +411,9 @@ HDD と階層化ポリシー `All` の値は、東京リージョンで、SSD �
 | 状況 | 選択肢 | 確認すること |
 |---|---|---|
 | コールドデータが 5〜80% で、保管料を自動で下げたい | EFS または FSx for ONTAP | コールドデータを読む頻度（再処理、埋め込み生成）と、数十ミリ秒の待ちの許容 |
-| Windows の機能（DFS-R、Windows ACL、既存の AD 運用）を中心に使う | FSx for Windows | スループット容量の確保の大きさ。HDD で足りるか、SSD が要るか |
+| Windows の機能（DFS-R、Windows ACL、既存の AD 運用）を中心に使う | FSx for Windows | スループットキャパシティの確保の大きさ。HDD で足りるか、SSD が要るか |
 | SMB で、コールドデータの保管料も下げたい | FSx for ONTAP | 最小構成（SSD 1,024 GiB など）と、SSD の使用率 80% 以下の運用 |
-| ホットデータとコールドデータが混ざり、SMB で使う | FSx for ONTAP（ボリュームごとに階層化ポリシー） | ボリュームの分け方、`Auto` が動き出す条件（SSD の使用率 50% 超）、スループット容量が全ボリュームで共有されること |
+| ホットデータとコールドデータが混ざり、SMB で使う | FSx for ONTAP（ボリュームごとに階層化ポリシー） | ボリュームの分け方、`Auto` が動き出す条件（SSD の使用率 50% 超）、スループットキャパシティが全ボリュームで共有されること |
 | コールドデータがほぼない | 3 つとも成り立つ | 最小構成と確保量の課金（EFS は 0 から、FSx for ONTAP と FSx for Windows は確保した量から） |
 
 **どれにも制約があります。** EFS は、読み書きの課金が量に比例し、Archive を使うと Bursting と Provisioned に戻せません。FSx for ONTAP は、最小構成の月額があり、SSD の使用率が 50% 以下だと階層化ポリシー `Auto` が動きません。FSx for Windows は、階層化がなく、容量を減らせません。どのサービスが優れているかを示すものではありません。

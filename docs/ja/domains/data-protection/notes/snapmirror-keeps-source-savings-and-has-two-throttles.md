@@ -86,7 +86,7 @@ NetApp のページは、値を 4 KB/s から 2 TB/s の範囲で指定するこ
 | 100 Mbps | 12,500 | 100 ÷ 8 = 12.5 MB/s。NetApp のグローバルスロットルのページの換算例 |
 | 1 Gbps | 125,000 | 1,000 Mbps ÷ 8 = 125 MB/s |
 
-`100` と書くと 100 KB/s で、約 0.8 Mbps です。100 Mbps に絞るつもりで `100` を入れる誤りを避けるため、設定前に KB/s へ換算した値を読み直します。Tech Deep Dive の 393 ページは、`replication.throttle.incoming.max_kbs` に `20000000`（20,000,000 KB/s、約 20 GB/s）を設定する例を載せています。Tech Deep Dive は、この値を設定した意図を書いていません。20,000,000 KB/s は、第 1 世代のスループット容量の最大値（4,096 MBps。米国東部・米国西部・アイルランド以外のリージョンは 2,048 MBps）より大きいので、第 1 世代では結果として制限にならない値です。第 3 世代の 18,432 MBps の構成では、ネットワークのベースラインが 25,000 MBps で、20 GB/s（20,000 MBps）はそれより小さいので、制限にならないとは言えません（AWS の Performance のページ、2026-12-27）。
+`100` と書くと 100 KB/s で、約 0.8 Mbps です。100 Mbps に絞るつもりで `100` を入れる誤りを避けるため、設定前に KB/s へ換算した値を読み直します。Tech Deep Dive の 393 ページは、`replication.throttle.incoming.max_kbs` に `20000000`（20,000,000 KB/s、約 20 GB/s）を設定する例を載せています。Tech Deep Dive は、この値を設定した意図を書いていません。20,000,000 KB/s は、第 1 世代のスループットキャパシティの最大値（4,096 MBps。米国東部・米国西部・アイルランド以外のリージョンは 2,048 MBps）より大きいので、第 1 世代では結果として制限にならない値です。第 3 世代の 18,432 MBps の構成では、ネットワークのベースラインが 25,000 MBps で、20 GB/s（20,000 MBps）はそれより小さいので、制限にならないとは言えません（AWS の Performance のページ、2026-12-27）。
 
 ## ノードごとに適用される意味
 
@@ -120,7 +120,7 @@ Tech Deep Dive は、2023 年時点（ONTAP 9.x）の記述です。現行の AW
 
 ## 実機での読み取り
 
-東京リージョンの検証用ファイルシステム（第 1 世代 Single-AZ、スループット容量 128 MBps、ONTAP 9.19.1P4D3。他の検証と共用）で、2026-12-27 に、`fsxadmin` が advanced 権限で、読み取りのコマンドだけを実行しました（各 1 回）。
+東京リージョンの検証用ファイルシステム（第 1 世代 Single-AZ、スループットキャパシティ 128 MBps、ONTAP 9.19.1P4D3。他の検証と共用）で、2026-12-27 に、`fsxadmin` が advanced 権限で、読み取りのコマンドだけを実行しました（各 1 回）。
 
 - `options -option-name replication.throttle.enable` は、「There are no entries matching your query.」を返し、オプションが表示されませんでした。
 - `replication.throttle.incoming.max_kbs` と `replication.throttle.outgoing.max_kbs` は、オプションとして表示され、値は `-`（未設定）でした。

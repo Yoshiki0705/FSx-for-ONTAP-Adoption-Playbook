@@ -80,7 +80,7 @@ FSx for ONTAP の 1 つの SVM には iSCSI の LIF が 2 本あります。検�
 | LIF 2 本、8 セッション | 16 パス | Linux では `(Optional)`、Windows ではスクリプトの既定値 |
 | 上に 8 接続のループをもう 1 回 | 24 パス | 手順の想定外。冪等でないことによる |
 
-AWS が 8 という数を出している根拠は帯域です。1 セッションあたり最大 625 MBps、8 セッションで 40 Gbps / 5,000 MBps とし、「最上位のスループット容量 4,000 MBps を賄える」と書かれています。
+AWS が 8 という数を出している根拠は帯域です。1 セッションあたり最大 625 MBps、8 セッションで 40 Gbps / 5,000 MBps とし、「最上位のスループットキャパシティ 4,000 MBps を賄える」と書かれています。
 
 ただしこの算術は、同じ手順が張るパスの本数と合いません。手順の文は「8 sessions per initiator per ONTAP node in each availability zone」で、SVM は両ノードに iSCSI LIF を持つため `nr_sessions=8` で張られるのは 16 本です（上の表のとおり）。一方 40 Gbps は 8 × 5 Gbps で、16 × 5 Gbps ではありません。どちらの数え方を指すのかは、この記述からは決まりません。このノートで「8 セッション」と書いているのは `nr_sessions` の値で、パスの本数はその 2 倍です。プロビジョニングする本数が 2 倍違うので、**`nr_sessions` に入れる値を決める前にどちらの数え方かを確定してください。**
 
@@ -457,7 +457,7 @@ udev 規則 `71-nvmf-netapp.rules` です（カーネルの既定は `numa`）�
 | Windows のファイアウォールで 1 つのポータル宛の TCP 3260 を outbound で遮断 | パス数は 16 のまま。確立済みの iSCSI セッションは影響を受けませんでした |
 | そのポータルへの接続に対する `Disconnect-IscsiTarget` | セッション数は 16 のまま |
 
-**誘発できる方法は 1 つだけです。スループット容量の変更です。** `storage failover takeover` は使えません。FSx for ONTAP は HA の状態を `fsxadmin` に見せておらず、`storage failover show` は空のテーブルを返します。そして第 2 世代は変更と変更の間に 6 時間の間隔が必要です。短命の検証環境では実質 1 回しか測れませんが、制約は「1 環境 1 回」ではなく「6 時間空ける」です。
+**誘発できる方法は 1 つだけです。スループットキャパシティの変更です。** `storage failover takeover` は使えません。FSx for ONTAP は HA の状態を `fsxadmin` に見せておらず、`storage failover show` は空のテーブルを返します。そして第 2 世代は変更と変更の間に 6 時間の間隔が必要です。短命の検証環境では実質 1 回しか測れませんが、制約は「1 環境 1 回」ではなく「6 時間空ける」です。
 
 Multi-AZ の環境で 384 → 768 MBps に変更し、iSCSI と NVMe/TCP の両方に負荷を掛けた状態で 1 秒間隔の 4 KiB の direct write を記録しました。
 
@@ -474,7 +474,7 @@ Multi-AZ の環境で 384 → 768 MBps に変更し、iSCSI と NVMe/TCP の両�
 
 | 時刻（UTC） | 出来事 |
 |---|---|
-| 07:27:40 | スループット容量の変更を要求 |
+| 07:27:40 | スループットキャパシティの変更を要求 |
 | 07:28:10 → 07:28:31 の間 | NFS / SMB の floating アドレスの `/32` ルートのターゲットが 1a の ENI から 1c の ENI に書き換わる |
 | 07:28:46 | ANA が反転。1c 側の LIF が `optimized`、1a 側が `non-optimized` に。要求から約 66 秒 |
 | 07:28:48 → 07:29:11 | `dm-multipath` が追従。片方のパスグループが `prio=0` になり、やがて落ちる |
@@ -486,15 +486,15 @@ Multi-AZ の環境で 384 → 768 MBps に変更し、iSCSI と NVMe/TCP の両�
 | 07:39:26 → 07:39:52 の間 | floating アドレスの `/32` ルートが 1a の ENI に戻る（フェイルバック） |
 | 07:49:38 | 変更が完了。要求から約 22 分 |
 
-スループット容量の変更は単なるフェイルオーバーではありません。AWS はファイルサーバーを直列に置き換えると記載しており、順序は「フェイルオーバー → フェイルバック → 2 台目の置き換え」です。だから全体で 22 分かかり、ノード 1 台が不在の時間が約 7 分になりました。
+スループットキャパシティの変更は単なるフェイルオーバーではありません。AWS はファイルサーバーを直列に置き換えると記載しており、順序は「フェイルオーバー → フェイルバック → 2 台目の置き換え」です。だから全体で 22 分かかり、ノード 1 台が不在の時間が約 7 分になりました。
 
-文書の「通常 60 秒未満」は障害の検知から待機側の昇格までと範囲が明記されています。ここで測った約 66 秒は API の要求からで、起点が違います。要求の受付とオーケストレーションが前に入り、スループット容量の変更には検知すべき障害もありません。2 つを対応付けられないので、対応付けません。66 秒は要求から ANA 反転までの実測値として読んでください。
+文書の「通常 60 秒未満」は障害の検知から待機側の昇格までと範囲が明記されています。ここで測った約 66 秒は API の要求からで、起点が違います。要求の受付とオーケストレーションが前に入り、スループットキャパシティの変更には検知すべき障害もありません。2 つを対応付けられないので、対応付けません。66 秒は要求から ANA 反転までの実測値として読んでください。
 
 同じ AWS のページは、この処理に伴うフェイルオーバーとフェイルバックを「通常は数分」と書いています。実測は 22 分でした。
 
 #### iSCSI と NVMe/TCP で結果が分かれた理由
 
-iSCSI は透過的でした。`dm-multipath` が 2 本目のパスに切り替え、エラーは 1 度も出ず、コストは約 2.1 秒の停止だけでした。AWS がスループット容量のページで iSCSI を透過的と書いている内容と一致します。
+iSCSI は透過的でした。`dm-multipath` が 2 本目のパスに切り替え、エラーは 1 度も出ず、コストは約 2.1 秒の停止だけでした。AWS がスループットキャパシティのページで iSCSI を透過的と書いている内容と一致します。
 
 **NVMe/TCP は透過的ではありませんでした。** ただし原因は FSx for ONTAP 側ではなくホストのカーネル構成です。
 
@@ -539,8 +539,8 @@ LIF を管理面から落とす方法は試していません。Amazon FSx for O
 | フェイルオーバーは iSCSI でも I/O エラーになる | 1,161 サンプルで失敗 0 でした。約 2.1 秒の停止のみ |
 | NVMe/TCP も iSCSI と同様に透過的 | **AL2023 では透過的ではありませんでした。** 423.8 秒の断です。原因はカーネルの `CONFIG_NVME_MULTIPATH` 無効 |
 | NVMe/TCP はフェイルオーバーできない | カーネル構成の問題です。ANA が有効なカーネルで 2 コントローラが 1 デバイスに統合されることは引用元が測っています（引用）。ただしその構成での断は、どちらのリポジトリにも実測がありません |
-| `storage failover takeover` でフェイルオーバーを試せる | `storage failover show` が空テーブルを返します。誘発手段はスループット容量の変更だけです |
-| スループット容量の変更 = 60 秒未満のフェイルオーバー | 全体で約 22 分でした（同じページは「通常は数分」と記載）。ファイルサーバーを直列に置き換えるためです。文書の 60 秒未満は検知から昇格までの範囲で、実測の 66 秒は要求からなので対応しません |
+| `storage failover takeover` でフェイルオーバーを試せる | `storage failover show` が空テーブルを返します。誘発手段はスループットキャパシティの変更だけです |
+| スループットキャパシティの変更 = 60 秒未満のフェイルオーバー | 全体で約 22 分でした（同じページは「通常は数分」と記載）。ファイルサーバーを直列に置き換えるためです。文書の 60 秒未満は検知から昇格までの範囲で、実測の 66 秒は要求からなので対応しません |
 
 ---
 
@@ -551,7 +551,7 @@ LIF を管理面から落とす方法は試していません。Amazon FSx for O
 | ONTAP バージョン | 9.18.1P5 |
 | リージョン | `ap-northeast-1` |
 | デプロイタイプ | パス数・ALUA・冪等性・既定値は `SINGLE_AZ_2`。フェイルオーバーの実測は `MULTI_AZ_2`（どちらも第 2 世代、1 HA ペア） |
-| スループット容量 | 384 MBps |
+| スループットキャパシティ | 384 MBps |
 | Linux クライアント | Amazon Linux 2023、kernel 6.18.44-99.149.amzn2023.x86_64 |
 | Windows クライアント | Windows Server 2022 Datacenter |
 | iSCSI LIF | 2 本（SVM あたり、ノードごとに 1 本） |
@@ -571,7 +571,7 @@ LIF を管理面から落とす方法は試していません。Amazon FSx for O
 | ONTAP が iSCSI で ALUA、NVMe で ANA を使うこと。1 ノードあたり 8 パスを超えないこと。LUN あたり最低 2 パス。Selective LUN Map と portset でパスを絞ること | [NetApp: Multipathing](https://docs.netapp.com/us-en/ontap/san-config/host-support-multipathing-concept.html) |
 | 0 バイトの `/etc/multipath.conf` が推奨であること、推奨パラメータの一覧、ASA / AFF / FAS 構成で 1 LUN に 4 パス超が問題を起こしうること（FSx for ONTAP はこのいずれでもありません） | [NetApp: Linux SAN host configuration](https://docs.netapp.com/us-en/ontap-sanhost/hu-ol-9x.html) |
 | Selective LUN Map が新しい LUN マップで既定で有効であること | [NetApp: Selective LUN Map](https://docs.netapp.com/us-en/ontap/san-admin/selective-lun-map-concept.html) |
-| スループット容量の変更に伴うフェイルオーバーが NFS / SMB / iSCSI に透過的であること。ファイルサーバーが直列に置き換わること。フェイルオーバーの試験手段がスループット容量の変更であること | [AWS: Managing throughput capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-throughput-capacity.html) |
+| スループットキャパシティの変更に伴うフェイルオーバーが NFS / SMB / iSCSI に透過的であること。ファイルサーバーが直列に置き換わること。フェイルオーバーの試験手段がスループットキャパシティの変更であること | [AWS: Managing throughput capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-throughput-capacity.html) |
 | フェイルオーバーの契機が 4 つあること、通常 60 秒未満で完了すること、透過的な対象として NFS と SMB のみを挙げていること（上のページは iSCSI も挙げています） | [AWS: Availability, durability, and deployment options](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/high-availability-AZ.html) |
 | 第 2 世代のスループット上限（Multi-AZ 6,144 MBps、Single-AZ 73,728 MBps） | [AWS: Quotas](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/limits.html) |
 | NVMe/TCP が iSCSI に比べ MPIO の構成を単純にすること | [AWS: FSx for ONTAP supports NVMe-over-TCP](https://aws.amazon.com/about-aws/whats-new/2024/07/amazon-fsx-netapp-ontap-nvme-over-tcp) |
@@ -609,7 +609,7 @@ LIF を管理面から落とす方法は試していません。Amazon FSx for O
 | 9 | `grep CONFIG_NVME_MULTIPATH /boot/config-$(uname -r)` | NVMe/TCP で multipath が成立するか |
 | 10 | NVMe/TCP 接続後、`nvme list` で同じ `wwid` のデバイスが複数出ていないかを確認する | multipath が成立していない兆候 |
 | 11 | `lun mapping show -fields reporting-nodes` | Selective LUN Map が絞っている範囲 |
-| 12 | 検証環境でスループット容量を変更し、両プロトコルに負荷を掛けた状態で 1 秒間隔の direct write の成否と所要時間を記録する | フェイルオーバー時に I/O が継続するか。第 2 世代は変更間に 6 時間空ける必要があるので、やり直しはその後になります |
+| 12 | 検証環境でスループットキャパシティを変更し、両プロトコルに負荷を掛けた状態で 1 秒間隔の direct write の成否と所要時間を記録する | フェイルオーバー時に I/O が継続するか。第 2 世代は変更間に 6 時間空ける必要があるので、やり直しはその後になります |
 | 13 | 同時に `nvme ana-log` とコントローラの `state` を 2 秒間隔で記録する | ANA が反転した時点 |
 
 手順 8 と 12 は**検証環境で行ってください。** 手順 8 は本番でパス数を倍にします。**手順 12 はプローブを先に動かし、記録先を確認してから変更を要求してください。** やり直しは 6 時間後です。
@@ -627,7 +627,7 @@ ssh <svm-management-endpoint> network interface show -vserver <svm> -data-protoc
 nr_sessions を 1 動かすとパスは 2 本動く（SVM は両ノードに LIF を持つため）
 ```
 
-このコマンドは LIF を読むだけで、LIF にもセッションにも変更を加えません。フェイルオーバーの実測（手順 12）は、第 2 世代ではスループット容量の変更間に 6 時間空ける必要があります。
+このコマンドは LIF を読むだけで、LIF にもセッションにも変更を加えません。フェイルオーバーの実測（手順 12）は、第 2 世代ではスループットキャパシティの変更間に 6 時間空ける必要があります。
 
 Cyber Resilience Patterns リポジトリの[復旧時間と復旧点の目標のガイド](https://github.com/Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns/blob/main/docs/ja/recovery-objectives-guide.md#復旧の層ごとの特徴と実測の所在)は、この文書を、復旧の層ごとの実測の所在として挙げています。値はそちらに写されていません。
 

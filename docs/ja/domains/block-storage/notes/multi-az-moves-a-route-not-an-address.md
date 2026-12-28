@@ -94,7 +94,7 @@ ENI は AZ ごとに 1 本、**それぞれプライベートアドレスを 2 �
 
 ### フェイルオーバーで書き換わるもの
 
-スループット容量を 384 → 768 MBps に変更してフェイルオーバーを誘発し、5 秒間隔でルートテーブルを見た結果です。
+スループットキャパシティを 384 → 768 MBps に変更してフェイルオーバーを誘発し、5 秒間隔でルートテーブルを見た結果です。
 
 | 時刻（UTC） | `198.19.174.120/32` のターゲット |
 |---|---|
@@ -196,7 +196,7 @@ nvme ana-log /dev/nvme2   (traddr=<iscsi-1c>)  ->  state: non-optimized
 | ONTAP バージョン | 9.18.1P5 |
 | リージョン | `ap-northeast-1` |
 | デプロイタイプ | `MULTI_AZ_2`（第 2 世代、1 HA ペア） |
-| スループット容量 | 384 MBps（測定後に 768 MBps へ変更） |
+| スループットキャパシティ | 384 MBps（測定後に 768 MBps へ変更） |
 | SSD 容量 | 1,024 GiB、`AUTOMATIC` IOPS = 3,072 |
 | VPC CIDR | `10.0.x.x` の /16 |
 | preferred サブネット | `ap-northeast-1a`（`10.0.0.x` 側の /20） |
@@ -217,7 +217,7 @@ nvme ana-log /dev/nvme2   (traddr=<iscsi-1c>)  ->  state: non-optimized
 | iSCSI と NVMe/TCP が Transit Gateway を要求しないこと | [AWS: Supported clients and access methods](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/supported-fsx-clients.html) |
 | Single-AZ の NFS クライアント向けの `sysctl` 調整（`base_reachable_time_ms`、`delay_first_probe_time`、`ucast_solicit`、`tcp_syn_retries`）と、検知時間が 55〜60 秒から 15〜20 秒になること | [AWS: Troubleshooting I/O errors and NFS lock reclaim failures](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/nfs-failover-issues.html) |
 | フェイルオーバーの契機が 4 つあること、通常 60 秒未満で完了すること、Multi-AZ では preferred が復旧すると自動でフェイルバックすること | [AWS: Availability, durability, and deployment options](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/high-availability-AZ.html) |
-| スループット容量の変更でフェイルオーバーを試験できること、ファイルサーバーが直列に置き換わること | [AWS: Managing throughput capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-throughput-capacity.html) |
+| スループットキャパシティの変更でフェイルオーバーを試験できること、ファイルサーバーが直列に置き換わること | [AWS: Managing throughput capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-throughput-capacity.html) |
 | Selective LUN Map が reporting node を所有ノードと HA パートナーに絞ること | [NetApp: Selective LUN Map](https://docs.netapp.com/us-en/ontap/san-admin/selective-lun-map-concept.html) |
 | ONTAP が iSCSI で ALUA、NVMe で ANA を使うこと | [NetApp: Multipathing](https://docs.netapp.com/us-en/ontap/san-config/host-support-multipathing-concept.html) |
 

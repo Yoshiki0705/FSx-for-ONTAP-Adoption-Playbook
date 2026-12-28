@@ -47,7 +47,7 @@ intermediate
 
 > **Evidence**: `documented`。出典は AWS の文書（2026-12-27 に全文を読んだ）、NetApp のコマンドリファレンス（`vserver context`、`volume quota on`。2026-12-27 に読んだ）、Tech Deep Dive です。実機の読み取りの結果は、環境を明記したうえで該当の節に書いています。
 
-**実機の環境**: 東京リージョンの検証用ファイルシステム（第 1 世代 Single-AZ、スループット容量 128 MBps、ONTAP 9.19.1P4D3。他の検証と共用）で、2026-12-27 に読み取りのコマンドだけを実行しました（各 1 回）。以降は「この検証用ファイルシステム」と呼びます。読み取りは `fsxadmin` で、advanced 権限に切り替えて実行し、終わりに `set -privilege admin` で admin 権限へ戻しました。`security login role show` は admin 権限でも実行できますが、記録は advanced 権限で取りました。両方の権限で出力は同じ 415 行（`-access !none`）でした。
+**実機の環境**: 東京リージョンの検証用ファイルシステム（第 1 世代 Single-AZ、スループットキャパシティ 128 MBps、ONTAP 9.19.1P4D3。他の検証と共用）で、2026-12-27 に読み取りのコマンドだけを実行しました（各 1 回）。以降は「この検証用ファイルシステム」と呼びます。読み取りは `fsxadmin` で、advanced 権限に切り替えて実行し、終わりに `set -privilege admin` で admin 権限へ戻しました。`security login role show` は admin 権限でも実行できますが、記録は advanced 権限で取りました。両方の権限で出力は同じ 415 行（`-access !none`）でした。
 
 ---
 
@@ -190,7 +190,7 @@ Tech Deep Dive は ONTAP 9.10 系の記述です。現行の記述は、AWS の�
 | 項目 | 理由の分類 | 確かめる条件 | 確かめる手順 |
 |---|---|---|---|
 | `vsadmin` のパスワードを設定していない SVM でも、`vserver context` で SVM の文脈に入れるか | 範囲外 | SVM の作成は変更操作なので、承認を得ていない。条件は、パスワードを指定せずに作った検証用 SVM 1 つ（次の行の項目と同じ SVM） | その SVM で `vserver context -vserver <svm> -username vsadmin` を実行し、プロンプトの変化を読み、`exit` で戻る。文脈の切り替えは設定を変えない |
-| SVM の作成時にパスワードを指定しないと、`vsadmin` がロックされた状態になるか | 範囲外 | SVM の作成は変更操作なので、承認を得ていない。条件は、検証用 SVM を 1 つ作る承認。作成後の SVM 数が、AWS の Quotas の表にある SVM の上限（スループット容量ごとの値）に収まること | コンソールで「パスワードを指定しない」を選んで SVM を作り、`security login show -vserver <svm> -username vsadmin` の Acct Locked を読む。終わりに SVM を削除する |
+| SVM の作成時にパスワードを指定しないと、`vsadmin` がロックされた状態になるか | 範囲外 | SVM の作成は変更操作なので、承認を得ていない。条件は、検証用 SVM を 1 つ作る承認。作成後の SVM 数が、AWS の Quotas の表にある SVM の上限（スループットキャパシティごとの値）に収まること | コンソールで「パスワードを指定しない」を選んで SVM を作り、`security login show -vserver <svm> -username vsadmin` の Acct Locked を読む。終わりに SVM を削除する |
 | AWS の Update administrator password が、ロックされた `vsadmin` を使える状態にするか。ONTAP の `security login unlock` が必要か | 範囲外 | 上の項目で作った SVM を使う変更操作なので、承認を得ていない。条件は、上の項目の SVM で `vsadmin` が Acct Locked の状態であること | AWS の Update administrator password でパスワードを設定し、`vsadmin` で SSH 接続できるか、Acct Locked が no に変わるかを読む |
 | 378 行と 415 行の差（37 行）の原因 | 技術的に難しい | 権限は原因でないと確認済み（admin 権限でも 415 行）。AWS が出力例を取得した ONTAP の版と世代を公開していない。条件は、AWS が版を公開するか、別の世代・別の ONTAP の版のファイルシステムで同じコマンドの行数を得られること | 別の世代か別の ONTAP の版のファイルシステムで、`security login role show -role fsxadmin -access !none` を実行して行数を数え、415 行と比べる |
 | `vsadmin` で `security login role show-ontapi` を実行できるか | 範囲外 | NetApp のコマンドリファレンス（2026-12-27 に読んだ）は、このコマンドをクラスター管理者と SVM 管理者が admin 権限で使えると書く。`vsadmin` のロールが実際に許すかは、パスワードを設定済みの `vsadmin` を持つ SVM 1 つで確かめる（読み取りのみ） | SVM の管理エンドポイントへ `vsadmin` で SSH 接続し、`security login role show-ontapi` を実行する |

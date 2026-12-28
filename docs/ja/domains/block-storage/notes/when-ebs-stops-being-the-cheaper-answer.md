@@ -1,5 +1,5 @@
 ---
-title: EBS が安くなくなる境目は台数ではなく同じデータの複製の数 — 最小構成の月額はスループット容量が 8 割
+title: EBS が安くなくなる境目は台数ではなく同じデータの複製の数 — 最小構成の月額はスループットキャパシティが 8 割
 lifecycle: [assess, design, optimize]
 domains: [block-storage, cost]
 evidence: documented
@@ -9,7 +9,7 @@ lang: ja
 
 # EBS が安くなくなる境目は台数か？
 
-台数ではありません。同じデータの複製数で入れ替わり、最小構成の床は 8 割がスループット容量です。
+台数ではありません。同じデータの複製数で入れ替わり、最小構成の床は 8 割がスループットキャパシティです。
 
 <!-- lang-switcher:start -->
 🌐 [日本語](when-ebs-stops-being-the-cheaper-answer.md) | [English](../../../../en/domains/block-storage/notes/when-ebs-stops-being-the-cheaper-answer.md) | [🏠 リポジトリトップ](../../../../../README.md)
@@ -18,7 +18,7 @@ lang: ja
 ## このノートで学べること
 
 - FSx for ONTAP が GB 単価では EBS より安くならず、入れ替わりを決めるのが同じデータの複製数であること
-- 最小構成の月額の 83% がスループット容量で、複製数がデータセット規模ごとの点を超えると総額が逆転すること
+- 最小構成の月額の 83% がスループットキャパシティで、複製数がデータセット規模ごとの点を超えると総額が逆転すること
 
 ## このノートが答えないこと
 
@@ -39,7 +39,7 @@ intermediate
 
 ### 結論
 
-**FSx for ONTAP は 1 GB あたりの単価では Amazon EBS より安くなりません。** 東京リージョンの公開単価で、SSD が $0.150/GB-月に対し `gp3` が $0.096/GB-月です。しかも FSx for ONTAP にはスループット容量の月額が別に乗ります。**「EBS より安いストレージ」として持ち込む理由はありません。**
+**FSx for ONTAP は 1 GB あたりの単価では Amazon EBS より安くなりません。** 東京リージョンの公開単価で、SSD が $0.150/GB-月に対し `gp3` が $0.096/GB-月です。しかも FSx for ONTAP にはスループットキャパシティの月額が別に乗ります。**「EBS より安いストレージ」として持ち込む理由はありません。**
 
 **分岐点は台数でもありません。** EC2 を 50 台起動しても、50 台がそれぞれ別のデータを持つ場合は、FSx for ONTAP に移しても同じ量のデータを SSD に置くことになり、共有で減る容量がありません。この場合は、ボリュームをインスタンスごとに持つ EBS のままで費用の面の不利はありません。
 
@@ -60,9 +60,9 @@ intermediate
 |---|---|
 | FSx for ONTAP SSD（シングル AZ） | **$0.150** / GB-月 |
 | FSx for ONTAP SSD（マルチ AZ） | **$0.300** / GB-月 |
-| FSx for ONTAP スループット容量（シングル AZ 第 2 世代） | **$2.013** / MBps-月 |
-| FSx for ONTAP スループット容量（マルチ AZ 第 2 世代） | **$3.148** / MBps-月 |
-| FSx for ONTAP スループット容量（シングル AZ 第 1 世代） | $0.906 / MBps-月 |
+| FSx for ONTAP スループットキャパシティ（シングル AZ 第 2 世代） | **$2.013** / MBps-月 |
+| FSx for ONTAP スループットキャパシティ（マルチ AZ 第 2 世代） | **$3.148** / MBps-月 |
+| FSx for ONTAP スループットキャパシティ（シングル AZ 第 1 世代） | $0.906 / MBps-月 |
 | FSx for ONTAP 容量プール（Standard、シングル AZ） | $0.0238 / GB-月 |
 | FSx for ONTAP バックアップ | $0.050 / GB-月 |
 | EBS `gp3` ストレージ | **$0.096** / GB-月 |
@@ -74,7 +74,7 @@ intermediate
 | EBS Snapshot（標準） | $0.050 / GB-月 |
 | EBS Snapshot（アーカイブ） | $0.0125 / GB-月 |
 
-**第 2 世代のスループット容量は第 1 世代より単価が高いことに注意してください**（シングル AZ で $2.013 対 $0.906）。第 2 世代でしか使えない機能（NVMe/TCP、シングル AZ の HA ペア複数）と引き換えです。
+**第 2 世代のスループットキャパシティは第 1 世代より単価が高いことに注意してください**（シングル AZ で $2.013 対 $0.906）。第 2 世代でしか使えない機能（NVMe/TCP、シングル AZ の HA ペア複数）と引き換えです。
 
 > **単位表記の注意**: Price List API の `gp3` 追加スループットのエントリは、単位が `GiBps-mo` で価格が $49.152 と返ります。説明文は「per provisioned MiBps-month $0.048」です（49.152 ÷ 1024 = 0.048）。**API の `unit` と `description` で単位が違うので、`pricePerUnit` だけを引き抜くと 1,024 倍ずれます。** FSx for ONTAP のスループットも同様に `unit` が `MiBps-Mo`、説明文は MBps です。
 > **`pricePerUnit` を単体で使わず、必ず `unit` と `description` を突き合わせてから計算してください。** 上の 2 項目は 2026-09-05 の応答で単位が食い違っており、突き合わせを飛ばすと 1,024 倍ずれます。
@@ -83,15 +83,15 @@ intermediate
 
 ### 最小構成の床
 
-**FSx for ONTAP には下限があります。** 第 2 世代 1 HA ペアで SSD 1,024 GiB とスループット容量 384 MBps です。使わなくても払います。
+**FSx for ONTAP には下限があります。** 第 2 世代 1 HA ペアで SSD 1,024 GiB とスループットキャパシティ 384 MBps です。使わなくても払います。
 
 | 内訳 | 計算 | 月額 |
 |---|---|---|
 | SSD 1,024 GiB | 1,024 × $0.150 | $153.60 |
-| スループット容量 384 MBps | 384 × $2.013 | **$772.99** |
+| スループットキャパシティ 384 MBps | 384 × $2.013 | **$772.99** |
 | **合計（シングル AZ 第 2 世代の床）** | | **$926.59** |
 
-**床の 83% はスループット容量です。** 容量ではありません。**「小さく始める」ときに効くのはスループット容量の下限で、SSD の下限ではない**ということです。
+**床の 83% はスループットキャパシティです。** 容量ではありません。**「小さく始める」ときに効くのはスループットキャパシティの下限で、SSD の下限ではない**ということです。
 
 マルチ AZ 第 2 世代の同構成は $1,516.03/月になります（1,024 × $0.300 + 384 × $3.148）。**同じ容量・同じスループットで約 1.6 倍です。**
 
@@ -161,10 +161,10 @@ FSx for ONTAP 側で複製の追加コストを 0 として計算します（Fle
 
 | 誤解 | 実際 |
 |---|---|
-| FSx for ONTAP は EBS より安いストレージ | **GB 単価は高いです**（$0.150 対 $0.096）。さらにスループット容量が別に乗ります |
+| FSx for ONTAP は EBS より安いストレージ | **GB 単価は高いです**（$0.150 対 $0.096）。さらにスループットキャパシティが別に乗ります |
 | EC2 の台数が増えれば FSx for ONTAP が有利になる | **台数ではなく、同じデータの複製数です。** 各台が別データなら台数は関係ありません |
-| 最小構成の月額は容量で決まる | **床の 83% はスループット容量です** |
-| 第 2 世代のほうが安い | **スループット容量の単価は第 1 世代より高いです**（シングル AZ で $2.013 対 $0.906） |
+| 最小構成の月額は容量で決まる | **床の 83% はスループットキャパシティです** |
+| 第 2 世代のほうが安い | **スループットキャパシティの単価は第 1 世代より高いです**（シングル AZ で $2.013 対 $0.906） |
 | マルチ AZ は少し高いだけ | 同構成で**約 1.6 倍**でした |
 | Snapshot はどちらも別課金 | **EBS は別課金（$0.050/GB-月）、FSx for ONTAP は確保済み SSD を消費します** |
 | 重複排除で確実に安くなる | **削減率はデータ依存で保証されません。** 見込まない額も併記してください |
@@ -177,11 +177,11 @@ FSx for ONTAP 側で複製の追加コストを 0 として計算します（Fle
 
 | 論点 | 出典 |
 |---|---|
-| FSx for ONTAP の課金項目（SSD、スループット容量、容量プール、バックアップ）と単価の構造 | [AWS: Amazon FSx for NetApp ONTAP pricing](https://aws.amazon.com/fsx/netapp-ontap/pricing/) |
+| FSx for ONTAP の課金項目（SSD、スループットキャパシティ、容量プール、バックアップ）と単価の構造 | [AWS: Amazon FSx for NetApp ONTAP pricing](https://aws.amazon.com/fsx/netapp-ontap/pricing/) |
 | EBS のボリューム種別ごとの単価と、`gp3` に含まれる 3,000 IOPS / 125 MB/s | [AWS: Amazon EBS pricing](https://aws.amazon.com/ebs/pricing/) |
 | 単価の取得元 | AWS Price List API（`AmazonFSx` / `AmazonEC2`、`ap-northeast-1`、2026-09-05 取得） |
 | Price List API のエンドポイントが `us-east-1` と `ap-south-1` に限られること | [AWS: Using the AWS Price List Query API](https://docs.aws.amazon.com/aws-cost-management/latest/APIReference/API_pricing_GetProducts.html) |
-| 第 2 世代 1 HA ペアの SSD とスループット容量の下限 | [AWS: Quotas](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/limits.html) |
+| 第 2 世代 1 HA ペアの SSD とスループットキャパシティの下限 | [AWS: Quotas](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/limits.html) |
 | EBS ボリュームを複数インスタンスに接続できる条件 | [AWS: Attach a volume to multiple instances](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes-multi.html) |
 | FlexClone が実データをコピーせずに書き込み可能な複製を作ること | [NetApp: FlexClone volumes](https://docs.netapp.com/us-en/ontap/volumes/create-flexclone-task.html) |
 
@@ -207,7 +207,7 @@ FSx for ONTAP 側で複製の追加コストを 0 として計算します（Fle
 
 | # | 手順 | 得られるもの |
 |---|---|---|
-| 1 | Price List API で自リージョンの SSD とスループット容量の単価を引く | 床の計算に必要な 2 つの単価。**エンドポイントは `us-east-1` と `ap-south-1` だけです** |
+| 1 | Price List API で自リージョンの SSD とスループットキャパシティの単価を引く | 床の計算に必要な 2 つの単価。**エンドポイントは `us-east-1` と `ap-south-1` だけです** |
 | 2 | 同じ手順で `AmazonEC2` の `volumeApiName=gp3` の Storage を引く | 比較対象の単価 |
 | 3 | `unit` と `description` の単位が一致しているかを確認する | **`pricePerUnit` だけを見ると 1,024 倍ずれる項目があります** |
 | 4 | 自分のデータセットサイズ D と複製数 C を数える | 上の式に入れる 2 つの値 |
@@ -225,8 +225,8 @@ aws pricing get-products --region us-east-1 --service-code AmazonFSx \
 ### 期待結果
 
 ```text
-SSD とスループット容量の単価が返る。unit（MiBps-Mo など）と description の単位を突き合わせてから
-計算する（pricePerUnit だけを引くと 1,024 倍ずれる項目がある）。床の 8 割はスループット容量
+SSD とスループットキャパシティの単価が返る。unit（MiBps-Mo など）と description の単位を突き合わせてから
+計算する（pricePerUnit だけを引くと 1,024 倍ずれる項目がある）。床の 8 割はスループットキャパシティ
 ```
 
 このコマンドは公開単価を読むだけで、料金にもリソースにも変更を加えません。数値は改定されるため、判断のたびに引き直してください。

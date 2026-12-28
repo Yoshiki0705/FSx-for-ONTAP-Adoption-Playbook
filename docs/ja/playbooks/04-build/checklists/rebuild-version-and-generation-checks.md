@@ -25,7 +25,7 @@ Amazon FSx for NetApp ONTAP のファイルシステムを作り直したとき�
 
 **結果の表の先頭に置く列です。** これがない結果は、別の環境の結果と比べられません。
 
-- [ ] リージョン、デプロイタイプ（`SINGLE_AZ_1`、`SINGLE_AZ_2`、`SINGLE_AZ_3` など）、HA ペア数、スループット容量を記録した
+- [ ] リージョン、デプロイタイプ（`SINGLE_AZ_1`、`SINGLE_AZ_2`、`SINGLE_AZ_3` など）、HA ペア数、スループットキャパシティを記録した
 - [ ] ONTAP の完全な版（パッチを含む）を、ONTAP 側で読み取って記録した（`GET /api/cluster?fields=name,version`）。AWS の API の `OntapVersion` は null で返ることがあります
 - [ ] 取得した日付を記録した。ONTAP のパッチはサービス側で適用されるため、同じファイルシステムでも日が変われば版が変わりえます（[ONTAP のコマンド・REST API・権限の入口](../../../reference/ontap-commands-and-apis.md)）
 - [ ] 他のプロジェクトのタグ（`Teardown`、`MeasurementId` など）が付いたファイルシステムを見つけたら、触らなかった。パスワードの再設定も、設定変更もしない

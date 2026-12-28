@@ -210,7 +210,7 @@ LOG:  checkpoint complete: ...
 | ONTAP バージョン | 9.18.1P5 |
 | リージョン | `ap-northeast-1` |
 | デプロイタイプ | `MULTI_AZ_2`（第 2 世代、1 HA ペア） |
-| スループット容量 | 384 MBps |
+| スループットキャパシティ | 384 MBps |
 | DB | PostgreSQL 16（Amazon Linux 2023 のパッケージ） |
 | データ LUN | 40 GiB、XFS |
 | WAL LUN | 20 GiB、XFS、別ボリューム、`initdb -X` |

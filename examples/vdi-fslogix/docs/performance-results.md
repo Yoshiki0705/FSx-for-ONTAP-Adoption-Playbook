@@ -10,8 +10,8 @@ FSx for ONTAP と FSx for Windows に、同じ DiskSpd の負荷を同じ順序�
 |---|---|
 | 測定日 | 2026-12-12〜13（UTC） |
 | リージョン | ap-northeast-1 |
-| FSx for ONTAP | 第 1 世代 Multi-AZ、SSD 1,024 GiB（SSD IOPS 3,072）、スループット容量 512 MBps |
-| FSx for Windows | Multi-AZ、SSD 1,024 GiB（SSD IOPS 3,072）、スループット容量 512 MBps |
+| FSx for ONTAP | 第 1 世代 Multi-AZ、SSD 1,024 GiB（SSD IOPS 3,072）、スループットキャパシティ 512 MBps |
+| FSx for Windows | Multi-AZ、SSD 1,024 GiB（SSD IOPS 3,072）、スループットキャパシティ 512 MBps |
 | SMB | 3.1.1、両サービスとも暗号化を要求、Multichannel 有効 |
 | クライアント | load01（m6in.2xlarge、Windows Server 2025）1 台。NTttcp で測ったクライアントのネットワークの上限は 3,042.667 MB/s（E-2） |
 | DiskSpd | 2.3.0。1 テストあたり準備運転 60 秒、測定 300 秒。`-Sh`（クライアントとサーバーの書き込みキャッシュを使わない）。書き込みのデータは圧縮できない乱数（`-Z1M`） |
@@ -99,11 +99,11 @@ CloudWatch の 1 分ごとの最大値と、AWS の文書の性能表から判�
 | rr8k、sw64k、sw1m | FSx for Windows | 3 回目だけ大きく下がった（rr8k は 9 IOPS、平均の遅延 3.5 秒） | 確かめていない。F-023 |
 | mix30、sr1m | FSx for Windows | 3 回目は中断で値がない | 確かめていない。F-023 |
 
-FSx for Windows で値が下がった回は、サーバー側の `DiskIopsUtilization` が 13% 前後、CPU が 1% で、ファイルサーバーの資源は空いていました。その時間帯に、週次のメンテナンスの時間（土曜 17:30 UTC から）と、管理操作（スループット容量の変更など）はありませんでした。
+FSx for Windows で値が下がった回は、サーバー側の `DiskIopsUtilization` が 13% 前後、CPU が 1% で、ファイルサーバーの資源は空いていました。その時間帯に、週次のメンテナンスの時間（土曜 17:30 UTC から）と、管理操作（スループットキャパシティの変更など）はありませんでした。
 
 ## 6. SMB の暗号化と署名の影響（E-6、E-7）
 
-| 測定 | スループット容量 | SMB の保護 | 1 回ずつ測ったテスト |
+| 測定 | スループットキャパシティ | SMB の保護 | 1 回ずつ測ったテスト |
 |---|---|---|---|
 | E-6 | 512 MBps | 署名だけ（暗号化を外した） | rw4k、rr8k、sw64k、sr1m、sw1m、mix70、multi20、qd8 |
 | E-7 | 256 MBps | 暗号化も署名もなし | 同じ 8 本 |
@@ -111,7 +111,7 @@ FSx for Windows で値が下がった回は、サーバー側の `DiskIopsUtiliz
 
 E-7 と対照の比（暗号化も署名もなし / 暗号化あり）は、キャッシュの状態がそろったテストで、FSx for ONTAP が 0.93〜1.04（rw4k、sw64k、mix70、qd8、sw1m）、FSx for Windows が 1.00〜1.03（rw4k、rr8k、sw64k、mix70、qd8、multi20、sw1m）でした。FSx for Windows の sr1m（566 と 276 MB/s）は、両方の回で `FileServerDiskThroughputUtilization` が 100% で、256 MBps のディスクのスループットのバーストの残りの差と切り分けられませんでした。この負荷では、暗号化と署名の有無による差は ±7% 以内です。FSx for ONTAP の rr8k、sr1m、multi20 は、片方の回だけキャッシュから読まれ（`DiskIopsUtilization` が 3% と 100%）、比べられませんでした。
 
-FSx for Windows の 1 ファイルの mix70 と qd8 は、3 回とも約 3,120 IOPS（`DiskIopsUtilization` 100%）で、E-4 の約 925 IOPS は再現しませんでした。暗号化ありの対照でも 3,120 IOPS なので、E-4 の値は暗号化では説明できません。E-4 との違いとして分かっているのは、3 回とも Load01 の再起動の直後に始めたことです。E-6 はスループット容量の変更より前に測ったので、切り替えは原因ではありません（F-021）。
+FSx for Windows の 1 ファイルの mix70 と qd8 は、3 回とも約 3,120 IOPS（`DiskIopsUtilization` 100%）で、E-4 の約 925 IOPS は再現しませんでした。暗号化ありの対照でも 3,120 IOPS なので、E-4 の値は暗号化では説明できません。E-4 との違いとして分かっているのは、3 回とも Load01 の再起動の直後に始めたことです。E-6 はスループットキャパシティの変更より前に測ったので、切り替えは原因ではありません（F-021）。
 
 値: 記録（非公開）。
 
@@ -125,4 +125,4 @@ scripts/perf.sh summary <run-id> > summary.csv   # 1 テスト 1 行の CSV
 RUN=<run-id> python3 scripts/perf_window_metrics.py <ファイルシステムの ID> <テスト名>...   # CloudWatch
 ```
 
-測定の前に、両方のスループット容量を同じ値にそろえ（`scripts/throughput-change.sh 512`）、変更後の最適化が終わるのを待ちます。
+測定の前に、両方のスループットキャパシティを同じ値にそろえ（`scripts/throughput-change.sh 512`）、変更後の最適化が終わるのを待ちます。

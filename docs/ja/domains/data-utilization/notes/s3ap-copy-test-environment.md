@@ -94,7 +94,7 @@ intermediate
 | VPC とサブネット | `--vpc-id`、`--subnet-id` | 既存の VPC と、その VPC の中のサブネット 1 つ。ファイルシステムとクライアントが同じサブネットに入るので、ファイルシステムはそのサブネットのアベイラビリティゾーンに置かれます。テンプレートはネットワークを作らず、セキュリティグループだけを作ります |
 | 名前の接頭辞とスタック名 | `--name-prefix`（既定 `copytest`）、`--stack-name`（既定 `s3ap-copy-test`） | 接頭辞は 3〜21 文字の小文字、数字、ハイフンで、英字で始めます。シークレット、Access Point、EventBridge のルール、ロググループの名前に入るので、同じアカウントとリージョンに 2 つ目の環境を作るときは、別の接頭辞と別のスタック名にします |
 | ディレクトリバケットの AZ ID | `--param DirectoryBucketAzId=<ID>`（既定 `apne1-az4`） | リージョンでディレクトリバケットを使えるアベイラビリティゾーンの ID。サブネットのゾーンと同じでなくて構いません |
-| 既存のファイルシステム | `--existing-file-system-id fs-...`、`--fsxadmin-secret <名前>` | 指定しないと、ファイルシステムを新しく作ります。指定すると、そのファイルシステムに SVM を 1 つ足し、ボリュームと S3 Access Points をその SVM に作ります。ファイルシステムとそのセキュリティグループは作りません。SVM の空き（スループット容量 128 MBps の HA ペア 1 組では最大 6）、同じ VPC、クライアントを通すセキュリティグループ、そのファイルシステムの `fsxadmin` のパスワードが入ったシークレットが前提です。スループット容量は他の SVM と共有するので、時間やスループットの測定には向きません（[examples README の「Using an existing file system, SVM or volume」](../../../../../examples/s3-access-points-copy/README.md#using-an-existing-file-system-svm-or-volume)） |
+| 既存のファイルシステム | `--existing-file-system-id fs-...`、`--fsxadmin-secret <名前>` | 指定しないと、ファイルシステムを新しく作ります。指定すると、そのファイルシステムに SVM を 1 つ足し、ボリュームと S3 Access Points をその SVM に作ります。ファイルシステムとそのセキュリティグループは作りません。SVM の空き（スループットキャパシティ 128 MBps の HA ペア 1 組では最大 6）、同じ VPC、クライアントを通すセキュリティグループ、そのファイルシステムの `fsxadmin` のパスワードが入ったシークレットが前提です。スループットキャパシティは他の SVM と共有するので、時間やスループットの測定には向きません（[examples README の「Using an existing file system, SVM or volume」](../../../../../examples/s3-access-points-copy/README.md#using-an-existing-file-system-svm-or-volume)） |
 | 既存の SVM | さらに `--existing-svm-id svm-...` | その SVM に、検証用のボリューム 6 つ、`ct_dsnfs` の S3 Access Point（UNIX、`root`）、クライアントなどを作ります。SVM の SMB サーバー、ローカルユーザー、共有、名前マッピングは作りません。DataSync のタスクも作りません。`ct_ntfs` の S3 Access Point は、`--access-point-user-type WINDOWS` と `--access-point-user-name`（その SVM の SMB サーバーに実在するユーザー）を渡したときだけ作ります |
 | 既存のボリューム | さらに `--existing-volume-id fsvol-...`、`--access-point-user-type UNIX`/`WINDOWS`、`--access-point-user-name <名前>` | その既存ボリュームに、S3 Access Point `<NamePrefix>-ap` を 1 つだけ作ります。ボリューム、クライアント、バケット、ルール、DataSync、ONTAP の設定は作りません。`--subnet-id` と `--fsxadmin-secret` は、この形でも渡します |
 | S3 Access Point のユーザーとネットワーク起点（既存のボリューム） | `--access-point-user-type`、`--access-point-user-name`、`--access-point-network-origin Internet`/`VPC`（既定 `Internet`） | **ユーザーは既存のボリュームで必須で、既定値はありません。** S3 Access Point を通るリクエストは、呼び出した IAM の主体に関わらず、結び付けた 1 つのファイルシステムユーザーとして、ボリュームの権限で判定されます。既定を `root` にすると、利用者が意識しないまま、ボリュームの全ファイルを読み書きできる S3 Access Point ができるため、誰として読ませるかを作る人に選ばせます。ユーザーは SVM に実在する必要があり、作成後に変えられません。ネットワーク起点も作成後に変えられず、変えるにはスタックを削除して作り直します（[運用者向けの手引き](s3ap-copy-env-operator-guide.md)） |
@@ -114,7 +114,7 @@ intermediate
 | 項目 | 単価 | 1 時間あたり |
 |---|---|---|
 | SSD ストレージ | $0.15 / GB-月 × 1024 GB | $0.21 |
-| スループット容量 | $0.906 / MBps-月 × 128 MBps | $0.16 |
+| スループットキャパシティ | $0.906 / MBps-月 × 128 MBps | $0.16 |
 | SSD IOPS | 1 GB あたり 3 IOPS（3072）まで含まれ、超えた分だけ課金 | $0 |
 | `t3.large`（Linux） | $0.1088 / 時間 | $0.11 |
 | 合計 | | 約 $0.48 |

@@ -38,6 +38,6 @@
 <rect x="245.8" y="287.0" width="444.8" height="22.0" fill="#C25400"/>
 <text x="698.5" y="304.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">8.1 秒</text>
 <text x="20.0" y="367.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">構成: FSx for ONTAP は第 1 世代 Multi-AZ、SSD 1,024 GiB、階層化ポリシー None。FSx for Windows</text>
-<text x="20.0" y="387.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">は Multi-AZ、SSD 1,024 GiB。スループット容量を変更している間の書き込み。 各向き 1 回の観測。向きの影</text>
-<text x="20.0" y="407.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">響とばらつきを分けられないので、一定の差とは言えない。CA は継続的可用性。</text>
+<text x="20.0" y="387.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">は Multi-AZ、SSD 1,024 GiB。スループットキャパシティを変更している間の書き込み。 各向き 1 回の観測。</text>
+<text x="20.0" y="407.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">向きの影響とばらつきを分けられないので、一定の差とは言えない。CA は継続的可用性。</text>
 </svg>

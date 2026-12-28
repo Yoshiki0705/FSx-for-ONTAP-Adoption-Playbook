@@ -29,8 +29,8 @@
 | VPC | 1 |
 | Elastic IP | 1（NAT ゲートウェイ） |
 | AWS Managed Microsoft AD | 1 |
-| FSx for ONTAP のファイルシステム | 1（スループット容量 256〜1,024 MBps、SSD 1,024 GiB） |
-| FSx for Windows のファイルシステム | 1（スループット容量 256〜1,024 MBps、SSD 1,024 GiB） |
+| FSx for ONTAP のファイルシステム | 1（スループットキャパシティ 256〜1,024 MBps、SSD 1,024 GiB） |
+| FSx for Windows のファイルシステム | 1（スループットキャパシティ 256〜1,024 MBps、SSD 1,024 GiB） |
 | EC2 の標準オンデマンド vCPU | 実行中の最大で約 40 |
 
 ## 4. ライセンスと利用条件

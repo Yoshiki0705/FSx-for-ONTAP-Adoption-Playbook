@@ -27,7 +27,7 @@ lang: ja
 | S3 Access Points、64 KiB の範囲指定 `GetObject`（20 オブジェクト、各 20 回）の遅延の平均 | 114 ms | 50 ms |
 | S3 Access Points、40 MiB の `GetObject`（20 オブジェクト）の速度の平均 | 72 MB/s | 94 MB/s |
 
-7 時間以上 0 のままだった観測は、東京リージョンの検証用ファイルシステム（第 1 世代 Single-AZ、スループット容量 128 MBps、ONTAP 9.19.1P4D3。他の検証と共用）で、2026-12-26 に 1 回だけ取りました。以降、このファイルシステムを「この検証用ファイルシステム」と呼びます。新しく作った専用のファイルシステムは「専用のファイルシステム」と呼んで、区別します。
+7 時間以上 0 のままだった観測は、東京リージョンの検証用ファイルシステム（第 1 世代 Single-AZ、スループットキャパシティ 128 MBps、ONTAP 9.19.1P4D3。他の検証と共用）で、2026-12-26 に 1 回だけ取りました。以降、このファイルシステムを「この検証用ファイルシステム」と呼びます。新しく作った専用のファイルシステムは「専用のファイルシステム」と呼んで、区別します。
 
 この検証用ファイルシステムの読み取りが、SSD 層に残ったブロックと、ファイルサーバーのメモリキャッシュのどちらから出たかは、区別できていません。専用のファイルシステムで同じことが起きなかった理由も分かっていません。説明は 2 つあります。
 
@@ -62,7 +62,7 @@ Tech Deep Dive は 2023 年時点の ONTAP の説明です。現行の AWS の�
 
 - [Volume metrics](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/volume-metrics.html): `CapacityPoolReadOperations` と `CapacityPoolReadBytes` が、CloudWatch のボリュームのメトリクスにあります。書き込みの直後は、ONTAP が整合性確認のために capacity pool を読むので、書き込みのあとにも読み取りが出ます。
 - [Volume storage capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/volume-storage-capacity.html): `All` は、データを読んでもコールドのままで SSD 層へ書き戻さない、と書いています。取得ポリシーは `default`、`never`、`on-read`、`promote` の 4 つです。仕様は[FSx for ONTAP の階層化ポリシーと取得ポリシーの測定](../../cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md)にあるので、ここでは繰り返しません。
-- [Performance](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/performance.html): ファイルサーバーの読み取りキャッシュは、メモリと NVMe の 2 層です。NVMe キャッシュの容量は、世代、リージョン、スループット容量で変わります。第 1 世代 Single-AZ のファイルシステムのうち、米国東部（オハイオ、バージニア北部）、米国西部（オレゴン）、欧州（アイルランド）以外のリージョン（東京を含む）では、NVMe キャッシュ（3,600 GB）があるのはスループット容量 2,048 MBps のときだけです。128〜1,024 MBps には NVMe キャッシュがありません。メモリは、128 MBps で 16 GB です。
+- [Performance](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/performance.html): ファイルサーバーの読み取りキャッシュは、メモリと NVMe の 2 層です。NVMe キャッシュの容量は、世代、リージョン、スループットキャパシティで変わります。第 1 世代 Single-AZ のファイルシステムのうち、米国東部（オハイオ、バージニア北部）、米国西部（オレゴン）、欧州（アイルランド）以外のリージョン（東京を含む）では、NVMe キャッシュ（3,600 GB）があるのはスループットキャパシティ 2,048 MBps のときだけです。128〜1,024 MBps には NVMe キャッシュがありません。メモリは、128 MBps で 16 GB です。
 - [Managing the NVMe cache](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/nvme-cache.html): 第 2・第 3 世代は、NVMe キャッシュが既定で有効です。ノードごとに、`system node external-cache modify -node * -is-enabled false` で無効にでき、`system node external-cache show -node * -fields is-enabled` で状態を読めます。HA ペアを追加すると、新しいノードは有効で始まります。
 
 ---
@@ -115,7 +115,7 @@ Tech Deep Dive の例と同じ 1,024 GiB を別のデータで上書きして、
 
 | 項目 | 値 |
 |---|---|
-| ファイルシステム | 東京リージョン（ap-northeast-1a）、第 1 世代 Single-AZ（`SINGLE_AZ_1`）、SSD 1,024 GiB、スループット容量 128 MBps。他のデータを置かない |
+| ファイルシステム | 東京リージョン（ap-northeast-1a）、第 1 世代 Single-AZ（`SINGLE_AZ_1`）、SSD 1,024 GiB、スループットキャパシティ 128 MBps。他のデータを置かない |
 | ボリューム | `kvc_data`（階層化ポリシー `All`）、`kvc_ssd`（`None`、SSD から読む対照）、`kvc_flush`（`All`、SSD 層を上書きするためのボリューム）。ストレージ効率化は無効 |
 | データ | 乱数で作った 40 MiB のファイル 240 本を、`kvc_data` と `kvc_ssd` に同じ名前で書いた。どのファイルも、測定の中で最初に読むまで一度も読んでいない |
 | クライアント | 同じサブネットの Amazon EC2 m6i.large（Amazon Linux 2023）1 台 |

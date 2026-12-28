@@ -214,7 +214,7 @@ AWS 規範ガイダンスの[アプリケーションモビリティ](https://do
 
 | ツール | 記事 | 発行元・日付 | 内容 | 種類 |
 |---|---|---|---|---|
-| AWS DataSync | [Migrating file shares to Amazon FSx for NetApp ONTAP using AWS DataSync](https://aws.amazon.com/blogs/storage/migrating-file-shares-to-amazon-fsx-for-netapp-ontap-using-aws-datasync/)（[日本語訳](https://aws.amazon.com/jp/blogs/news/migrating-file-shares-to-amazon-fsx-for-netapp-ontap-using-aws-datasync/)） | AWS Storage Blog | 階層化ポリシーと DataSync の移行の関係。スループット容量 512 MB/s、約 1.1 TiB で 2 回の転送の平均を示す | 手順あり |
+| AWS DataSync | [Migrating file shares to Amazon FSx for NetApp ONTAP using AWS DataSync](https://aws.amazon.com/blogs/storage/migrating-file-shares-to-amazon-fsx-for-netapp-ontap-using-aws-datasync/)（[日本語訳](https://aws.amazon.com/jp/blogs/news/migrating-file-shares-to-amazon-fsx-for-netapp-ontap-using-aws-datasync/)） | AWS Storage Blog | 階層化ポリシーと DataSync の移行の関係。スループットキャパシティ 512 MB/s、約 1.1 TiB で 2 回の転送の平均を示す | 手順あり |
 | AWS DataSync | [AWS DataSync が Amazon FSx for NetApp ONTAP をサポートしました](https://dev.classmethod.jp/articles/aws-datasync-copy-data-amazon-fsx-netapp-ontap/) | DevelopersIO（クラスメソッド） | SMB の共有と S3 バケットの間を、エージェントなしでコピーする手順。Snapshot はコピーされないとまとめている | 手順あり |
 | AWS DataSync | [Amazon FSx for NetApp ONTAP のデータを AWS DataSync で Amazon S3 に移行する](https://zenn.dev/kameoncloud/articles/63a05e2fc9db4c) | Zenn、2025-03-14 更新 | FSx for ONTAP を移行元にして、NFS のデータを S3 へ移す手順 | 手順あり |
 | robocopy、rsync、NetApp XCP | [Migrating on-premises file shares to Amazon FSx for NetApp ONTAP](https://aws.amazon.com/blogs/storage/migrating-on-premises-file-shares-to-amazon-fsx-for-netapp-ontap/) | AWS Storage Blog | ホスト側のツールと SnapMirror などの比較表。手順は SnapMirror だけ | 概要 |

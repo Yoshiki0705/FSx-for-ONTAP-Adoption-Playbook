@@ -493,7 +493,7 @@ AWS Transfer Family から FSx for ONTAP の S3 Access Points を使うときの
 
 #### 1 回の実測（SFTP のみ）
 
-[FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns の記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-12-05-transfer-family-and-awscli-2-43-2.md)（英語版は同じパスで拡張子が `.en.md`）の転記です。条件は、2026-12-05、ap-northeast-1、第 1 世代 `SINGLE_AZ_1`（スループット容量 128 MBps、SSD 1,024 GiB）、UNIX の `root` を使うファイルシステムユーザー、インターネット起点と VPC 起点の Access Point を 1 つずつ、Mac の OpenSSH の `sftp` を 1 接続で使い、各操作を 1 回ずつ、です。サンプル測定で、性能は測っていません。
+[FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns の記録](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/benchmarks/records/2026-12-05-transfer-family-and-awscli-2-43-2.md)（英語版は同じパスで拡張子が `.en.md`）の転記です。条件は、2026-12-05、ap-northeast-1、第 1 世代 `SINGLE_AZ_1`（スループットキャパシティ 128 MBps、SSD 1,024 GiB）、UNIX の `root` を使うファイルシステムユーザー、インターネット起点と VPC 起点の Access Point を 1 つずつ、Mac の OpenSSH の `sftp` を 1 接続で使い、各操作を 1 回ずつ、です。サンプル測定で、性能は測っていません。
 
 | 操作 | 結果 |
 |---|---|

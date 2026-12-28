@@ -110,7 +110,7 @@ translated — `ONTAP`, `SnapMirror`, and similar stay in the original form.
 
 | 用語 / Term | 定義 / Definition |
 |---|---|
-| スループット容量 / Throughput capacity | 各ファイルサーバーがネットワーク経由でデータを供給できる水準。**キャッシュ用メモリと NVMe 容量、ディスク I/O 性能も同時に決まり、追加プロビジョニングした場合の SSD IOPS の上限もこの値が規定する** / The level at which each file server can serve data over the network. **It also fixes cache memory and NVMe capacity and disk I/O performance, and it caps the SSD IOPS achievable even when additional IOPS are provisioned** ([AWS](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/performance.html)) |
+| スループットキャパシティ / Throughput capacity | 各ファイルサーバーがネットワーク経由でデータを供給できる水準。**キャッシュ用メモリと NVMe 容量、ディスク I/O 性能も同時に決まり、追加プロビジョニングした場合の SSD IOPS の上限もこの値が規定する** / The level at which each file server can serve data over the network. **It also fixes cache memory and NVMe capacity and disk I/O performance, and it caps the SSD IOPS achievable even when additional IOPS are provisioned** ([AWS](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/performance.html)) |
 | 見える / 読める（書き込みの測定）/ Visible and readable (write-then-read measurements) | 「見える」は、`stat` が成功すること。「読める」は、読んだ中身の SHA-256 が、書いた内容の SHA-256 と一致すること / "Visible" means `stat` succeeds. "Readable" means the SHA-256 of what was read equals that of what was written |
 | p50 / p90 / max | 測った値を小さい順に並べたときの、50% と 90% の位置の値と、最大値。p50 は中央値 / The values at the 50th and 90th positions when measurements are sorted ascending, and the maximum. p50 is the median |
 | キュー深度 / Queue depth | 同時に発行して、まだ完了していない入出力の数。1 秒あたりの回数は、おおよそ キュー深度 ÷ 1 回の時間 で見積もれる / The number of I/O requests issued at once and not yet completed. The rate is roughly queue depth divided by the time of one request |
