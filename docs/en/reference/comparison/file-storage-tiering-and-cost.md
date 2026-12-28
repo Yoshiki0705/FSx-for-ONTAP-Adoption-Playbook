@@ -105,6 +105,8 @@ The about $988 excludes capacity pool request charges. Under `All`, reads and wr
 
 ### Reference: monthly cost of 10 TiB in an S3 general purpose bucket
 
+Read times are in [a measurement that reads files of the same size over SMB, S3 Access Points and S3 Standard from one Windows client](../../../ja/domains/performance/notes/smb-s3-access-points-and-s3-standard-first-read-from-one-windows-client.md) (日本語). This table is about cost only.
+
 **S3 cannot be read over SMB.** It is a separate store read through the S3 API, so it is not an option for SMB clients or for FSLogix VHDX files. These rows show the shape of the bill only. They use the same assumptions (10,240 GiB, 2 TiB read in full 4 times a month, 0.2 TiB written per month, cold data not read) with Tokyo prices of S3 Standard $0.025 and S3 Standard-IA $0.0138 per GB-month, GET $0.00000037 and PUT $0.0000047 per request (Standard-IA GET $0.000001), read from the Price List API on 2026-12-28. Derived values. The request counts are placeholders: the read and write volume divided by the object size. Data transfer is not included.
 
 | Configuration | Object size | Storage | Requests | Total |

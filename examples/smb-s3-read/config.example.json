@@ -1,0 +1,8 @@
+{
+  "bucket": "<general-purpose-bucket-name>",
+  "ap_arn": "arn:aws:s3:ap-northeast-1:123456789012:accesspoint/<access-point-name>",
+  "unc": "\\\\<svm-cifs-name>.<ad-domain>\\<share-name>",
+  "user": "s3ab_reader",
+  "domain": "<NETBIOS-DOMAIN>",
+  "volume_targets": true
+}

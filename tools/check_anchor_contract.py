@@ -119,6 +119,11 @@ PATH_ONLY = frozenset(
         # break for that side is the file moving, not a heading being renamed inside it.
         "docs/ja/domains/block-storage/notes/paths-are-the-failover-mechanism.md",
         "docs/ja/domains/performance/notes/where-throughput-is-determined-and-shared.md",
+        # Cited without a fragment from `S3-Burst-on-ONTAP-Files`' throughput record, verification
+        # index and performance-expectations page, as the Hub-side measurement of SMB, S3 Access Points
+        # and S3 Standard read from one Windows client. Path-only: a file move breaks the link, a
+        # heading rename does not.
+        "docs/ja/domains/performance/notes/smb-s3-access-points-and-s3-standard-first-read-from-one-windows-client.md",
         *HIGH_FILE_COUNT_NOTES,
         # Cited without a fragment from `S3-Burst-on-ONTAP-Files`' AGENTS.md, which links to this
         # repository's writing-quality criteria as the shared source the spoke follows. The link is
