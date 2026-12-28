@@ -70,7 +70,7 @@
 <text x="626.5" y="718.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">3,922 IOPS</text>
 <text x="300.8" y="745.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">中断</text>
 <text x="20.0" y="808.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">構成: FSx for ONTAP は第 1 世代 Multi-AZ、SSD 1,024 GiB で、階層化ポリシーは None（SSD のみ）ま</text>
-<text x="20.0" y="828.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">たは All（キャパシティプール）。FSx for Windows は Multi-AZ で、SSD 1,024 GiB または HDD 2,000</text>
-<text x="20.0" y="848.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">GiB。すべて 256 MBps、各テスト 60 秒（準備運転 15 秒）を各 1 回。FSx for Windows の SSD は測定 E</text>
-<text x="20.0" y="868.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">と C、階層化ポリシー None は測定 E、階層化ポリシー All と HDD は測定 D。</text>
+<text x="20.0" y="828.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">たは All（容量プール）。FSx for Windows は Multi-AZ で、SSD 1,024 GiB または HDD 2,000 GiB。す</text>
+<text x="20.0" y="848.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">べて 256 MBps、各テスト 60 秒（準備運転 15 秒）を各 1 回。FSx for Windows の SSD は測定 E と C、</text>
+<text x="20.0" y="868.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">階層化ポリシー None は測定 E、階層化ポリシー All と HDD は測定 D。</text>
 </svg>

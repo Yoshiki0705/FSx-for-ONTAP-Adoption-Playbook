@@ -43,7 +43,7 @@
 <text x="755.5" y="358.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">7,893 IOPS</text>
 <rect x="182.0" y="368.0" width="12.0" height="22.0" fill="#1D8102"/>
 <text x="202.0" y="385.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">167 IOPS</text>
-<text x="20.0" y="448.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">構成: FSx for ONTAP は階層化ポリシー All（SSD 1,024 GiB、データはキャパシティプール）、FSx for</text>
-<text x="20.0" y="468.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">Windows は HDD 2,000 GiB と SSD 1,024 GiB。すべて Multi-AZ、256 MBps、各 60 秒（準備運転 15 秒）</text>
-<text x="20.0" y="488.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">を 1 回。階層化ポリシー All と HDD は測定 D、SSD は測定 C。</text>
+<text x="20.0" y="448.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">構成: FSx for ONTAP は階層化ポリシー All（SSD 1,024 GiB、データは容量プール）、FSx for Windows は</text>
+<text x="20.0" y="468.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">HDD 2,000 GiB と SSD 1,024 GiB。すべて Multi-AZ、256 MBps、各 60 秒（準備運転 15 秒）を 1 回。階</text>
+<text x="20.0" y="488.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">層化ポリシー All と HDD は測定 D、SSD は測定 C。</text>
 </svg>

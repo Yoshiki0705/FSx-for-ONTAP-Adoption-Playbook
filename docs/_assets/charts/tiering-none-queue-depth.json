@@ -109,7 +109,7 @@
     }
   ],
   "caption": {
-    "ja": "構成: FSx for ONTAP は第 1 世代 Multi-AZ、SSD 1,024 GiB で、階層化ポリシーは None（SSD のみ）または All（キャパシティプール）。FSx for Windows は Multi-AZ で、SSD 1,024 GiB または HDD 2,000 GiB。すべて 256 MBps、各テスト 60 秒（準備運転 15 秒）を各 1 回。FSx for Windows の SSD は測定 E と C、階層化ポリシー None は測定 E、階層化ポリシー All と HDD は測定 D。",
+    "ja": "構成: FSx for ONTAP は第 1 世代 Multi-AZ、SSD 1,024 GiB で、階層化ポリシーは None（SSD のみ）または All（容量プール）。FSx for Windows は Multi-AZ で、SSD 1,024 GiB または HDD 2,000 GiB。すべて 256 MBps、各テスト 60 秒（準備運転 15 秒）を各 1 回。FSx for Windows の SSD は測定 E と C、階層化ポリシー None は測定 E、階層化ポリシー All と HDD は測定 D。",
     "en": "Setup: FSx for ONTAP is first generation Multi-AZ with SSD 1,024 GiB and tiering policy None (SSD only) or All (capacity pool). FSx for Windows is Multi-AZ with SSD 1,024 GiB or HDD 2,000 GiB. All 256 MBps, each test 60 seconds (15-second warm-up), once. FSx for Windows SSD is measurements E and C, tiering policy None is measurement E, tiering policy All and HDD are measurement D."
   },
   "alt": {

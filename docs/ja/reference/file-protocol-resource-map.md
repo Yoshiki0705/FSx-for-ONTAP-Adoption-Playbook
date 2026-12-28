@@ -109,7 +109,7 @@ graph TD
 | 上限 | [AWS: FSx for ONTAP performance](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/performance.html) | **性能特性が 3 つに分かれること**（ネットワーク I/O、キャッシュサイズ、ディスク I/O）。前 2 つはスループット容量のみで決まります |
 | 上限 | [AWS: Availability and deployment options](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/high-availability-AZ.html) | 世代ごとのスループット選択肢 |
 | 容量 | [AWS: Managing storage capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-storage-capacity.html) | ワークロード別の典型的な削減率が公表されていること |
-| 容量 | [AWS: Managing volumes（storage efficiency）](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/manage-vol-SE.html) | キャパシティプールへの階層化と効率化の関係 |
+| 容量 | [AWS: Managing volumes（storage efficiency）](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/manage-vol-SE.html) | 容量プールへの階層化と効率化の関係 |
 | 課金 | [AWS: FSx for ONTAP billing](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/FSxONTAP-Billing.html) | **SnapLock が独立したライセンス項目であること。** 課金項目の一覧はブログ側と粒度が違います |
 | 保護 | [AWS: Protecting your data with volume backups](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/using-backups.html) | ボリュームバックアップの範囲 |
 | 保護 | [AWS: DeleteVolumeOntapConfiguration](https://docs.aws.amazon.com/fsx/latest/APIReference/API_DeleteVolumeOntapConfiguration.html) | **ボリューム削除時の最終バックアップの既定値は API リファレンスから読み取れません。** 供出元は「撤去後に 4 件残った」という観測を持ちつつ、既定値は未確認としています |
@@ -308,7 +308,7 @@ graph TD
 
 | リソース | 何を確認するか |
 |----------|------|
-| [AWS: FSx for ONTAP の料金](https://aws.amazon.com/fsx/netapp-ontap/pricing/) | **S3 バケットと同じ料金体系にはなりません。** SSD 容量・キャパシティプール・SSD IOPS・スループット容量が別項目です |
+| [AWS: FSx for ONTAP の料金](https://aws.amazon.com/fsx/netapp-ontap/pricing/) | **S3 バケットと同じ料金体系にはなりません。** SSD 容量・容量プール・SSD IOPS・スループット容量が別項目です |
 | [AWS: Amazon S3 の料金](https://aws.amazon.com/s3/pricing/) | **遷移リクエストの課金。** ライフサイクルでデータを移すときにもリクエスト課金が生じます |
 | [AWS: Amazon S3 の FAQ](https://aws.amazon.com/s3/faqs/) | **最小課金オブジェクトサイズ。** Standard-IA は 128 KB で、6 KB のオブジェクトも 128 KB として課金されます |
 | [AWS: Direct Connect ロケーション](https://aws.amazon.com/directconnect/locations) | 提供地点の一覧 |
