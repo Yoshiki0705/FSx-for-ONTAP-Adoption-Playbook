@@ -25,7 +25,7 @@ lang: ja
 
 - **書き込み 1 回の時間**: 4 KiB の同期書き込み（キュー深度 1）で、2 つの AZ への同期複製は約 1.5〜1.7 ms を足しました。EBS の `gp3` は約 0.91 ms から約 2.60 ms へ、FSx for ONTAP の NFS は 0.31 ms から約 1.86 ms へ増えました。AZ の組み合わせで往復時間が変わるので、使う組み合わせで測ります
 - **書き込み IOPS**: 達成できる IOPS は、キュー深度 ÷ 書き込み時間で決まります。EBS のマルチ AZ `gp3` は、キュー深度 1 で 382 IOPS、キュー深度 16 で、指定した 3,000 IOPS の値に届きました。アプリケーションが並列に書けるかを確かめます
-- **切り替えの判断と実行**: EBS のマルチ AZ ボリュームは、自動では切り替わりません。利用者が障害を検知して `FailoverVolumes` を呼び、standby 側の AZ のインスタンスを用意します。`FailoverVolumes` の呼び出しの開始から standby 側の最初の読み取りの成功まで 2.8 秒でした（アプリケーションの書き込みの再開時間ではありません）。切り替えを前提にする前に `FailoverReadiness` を読みます。作成から `in-sync` になるまでの時間は一定ではありませんでした。FSx for ONTAP マルチ AZ は、AWS のドキュメントによると自動で切り替わり、通常 60 秒未満です。スループット容量の変更に伴うフェイルオーバーでは、書き込みの停止は NFS が最長 45.9 秒、iSCSI が 10.1 秒でした
+- **切り替えの判断と実行**: EBS のマルチ AZ ボリュームは、自動では切り替わりません。利用者が障害を検知して `FailoverVolumes` を呼び、standby 側の AZ のインスタンスを用意します。`FailoverVolumes` の呼び出しの開始から standby 側の最初の読み取りの成功まで 2.8 秒でした（アプリケーションの書き込みの再開時間ではありません）。切り替えを前提にする前に `FailoverReadiness` を読みます。作成から `in-sync` になるまでの時間は一定ではありませんでした。FSx for ONTAP マルチ AZ は、AWS のドキュメントによると自動で切り替わり、通常 60 秒未満です。スループットキャパシティの変更に伴うフェイルオーバーでは、書き込みの停止は NFS が最長 45.9 秒、iSCSI が 10.1 秒でした
 - **standby 側の障害と再同期**: standby 側の障害でも、ボリュームは使い続けられます。ただし、再同期が終わるまで切り替えられません。AWS のドキュメントは、再構築を最初の 1 TiB で最大 6 時間と書いています。このノートでは再現していません
 - **複数ボリュームとバックアップ**: 複数のボリュームに 1 つのアプリケーションのデータを置くなら、standby の AZ を揃えて、`FailoverVolumes` にインスタンス ID を渡すインスタンス単位の切り替えにします。マルチ AZ の設定は、Snapshot と AMI に引き継がれません
 - **複数ホストとファイルのプロトコル**: EBS のマルチ AZ ボリュームは、1 台のホストにつなぎます。複数ホストが同じブロックを使うなら、LUN を複数ホストにマップし、クラスタ対応のファイルシステムかアプリケーションを前提にします。EBS に置いたデータがファイルシステム上のファイルで、アプリケーションを NFS / SMB のマウントへ置き換えられる場合は、S3 Access Points でもそのファイルを読めます。LUN のまま置いたデータは、NFS・SMB・S3 Access Points では読めません。容量プールへの階層化は、LUN のボリュームにも設定でき、東京で 1 GiB が移ることを確かめました
@@ -41,7 +41,7 @@ lang: ja
 | `FailoverVolumes` | マルチ AZ ボリュームの active と standby の AZ を入れ替える EC2 の API。呼ぶのは利用者 |
 | シングル AZ | 1 つの AZ にだけ置く構成。EBS では通常のボリューム、FSx for ONTAP ではデプロイタイプの 1 つ |
 | FSx for ONTAP マルチ AZ | 1 組の HA ペア（2 台のファイルサーバー）を 2 つの AZ に置き、書き込みを AZ 間で同期して複製するデプロイタイプ。通常時にクライアントを受ける側が preferred の AZ、切り替え後に引き継ぐ側が standby の AZ |
-| スループット容量 | FSx for ONTAP のファイルシステムに指定する処理能力で、MBps 単位。料金の軸になる |
+| スループットキャパシティ | FSx for ONTAP のファイルシステムに指定する処理能力で、MBps 単位。料金の軸になる |
 | SVM | FSx for ONTAP のファイルシステムの中に作る、NFS や iSCSI の接続先を持つ論理サーバー |
 | LUN | FSx for ONTAP のボリュームの中に作る、iSCSI や NVMe/TCP で見せるブロックデバイス |
 | マルチパス | 1 つの LUN に複数のネットワーク経路でつなぎ、障害時に経路を切り替える仕組み。Linux では `dm-multipath` が担う |
@@ -120,7 +120,7 @@ AZ の組み合わせで、足される時間は変わります。`ping` の往�
 
 - EBS のマルチ AZ `gp3` は、キュー深度 1 で 382 IOPS でした。1 ÷ 2.588 ms の約 386 に近い値です。キュー深度 1 では、シングル AZ の約 35% で、キュー深度 16 で指定値に届きました
 - EBS の 2 つのボリュームは、キュー深度 16 以上で約 3,050〜3,150 になります。この頭打ちは、3,000 IOPS を指定したことによるもので、ボリュームタイプの上限ではありません
-- FSx for ONTAP は、ファイルシステムのスループット容量の範囲で IOPS が伸び、キュー深度 32 のマルチ AZ の NFS で約 15,600 でした。EBS とは、この条件での比較で、価格が違います
+- FSx for ONTAP は、ファイルシステムのスループットキャパシティの範囲で IOPS が伸び、キュー深度 32 のマルチ AZ の NFS で約 15,600 でした。EBS とは、この条件での比較で、価格が違います
 - キュー深度 1 のランダム読み取りは、EBS `gp3` が約 1,670 IOPS（0.59 ms）、FSx for ONTAP が 3,155〜4,950 IOPS（平均の時間は 0.18〜0.30 ms。1 ÷ IOPS では 0.20〜0.32 ms）でした。FSx for ONTAP のほうが短い理由は、ファイルサーバーのキャッシュを経由するためと考えています。キャッシュの影響は切り分けていません
 - 別の検証（上の AZ の組を測った記事）でも、キュー深度 32 では、設定した 3,000 IOPS 付近でした
 
@@ -163,12 +163,12 @@ FSx for ONTAP マルチ AZ は、AWS のドキュメントによると、障害�
 | 構成 | 起こした操作 | 結果 |
 |---|---|---|
 | EBS のマルチ AZ | active 側のインスタンス A が書き込みを続け、standby 側の AZ のインスタンス B が同じボリュームへの読み取りを繰り返し試みた状態で、`FailoverVolumes` を呼んだ。B の読み取りは、切り替えの前は `errno=121` で失敗し、切り替えの後に成功した | A の最後の書き込みの成功から B の最初の読み取りの成功まで 1.8 秒。`FailoverVolumes` の呼び出しの開始から B の最初の読み取りの成功まで 2.8 秒。どちらも、アプリケーションの書き込みの再開時間ではない。A は、その後ずっと `errno=121` を返した。時刻は各インスタンスの時計の値 |
-| FSx for ONTAP マルチ AZ | スループット容量を 384 MBps から 768 MBps へ変更した。AWS のドキュメントは、この変更で HA ペアがフェイルオーバーとフェイルバックを行うと説明している | 完了まで約 23 分。この間、NFS、iSCSI、NVMe/TCP の 3 つのクライアントが書き込みを続けた。エラーで返った書き込みは NVMe/TCP の 7 回で、NFS と iSCSI は 0 回。最長の停止は NFS が 45.9 秒、iSCSI が 10.1 秒、NVMe/TCP が 10.1 秒。そのほかの停止は、NFS が約 4 秒、iSCSI と NVMe/TCP が 0.4〜0.9 秒 |
+| FSx for ONTAP マルチ AZ | スループットキャパシティを 384 MBps から 768 MBps へ変更した。AWS のドキュメントは、この変更で HA ペアがフェイルオーバーとフェイルバックを行うと説明している | 完了まで約 23 分。この間、NFS、iSCSI、NVMe/TCP の 3 つのクライアントが書き込みを続けた。エラーで返った書き込みは NVMe/TCP の 7 回で、NFS と iSCSI は 0 回。最長の停止は NFS が 45.9 秒、iSCSI が 10.1 秒、NVMe/TCP が 10.1 秒。そのほかの停止は、NFS が約 4 秒、iSCSI と NVMe/TCP が 0.4〜0.9 秒 |
 
 - EBS の測定では、B のインスタンスを、利用者があらかじめ用意しています
-- FSx for ONTAP の測定は、ノードや AZ の障害ではなく、スループット容量の変更に伴うフェイルオーバーとフェイルバックです。AZ 障害そのものは、理由の分類が「技術的に難しい」（検証環境で AZ 障害を起こせない）ので、再現していません。2026-12-27 に別の検証（SMB、1 回）で、AWS Fault Injection Service により優先サーバーのサブネットへの AZ をまたぐ通信を 5 分拒否しましたが、FSx for ONTAP の経路先は変わらず、フェイルオーバーは観測されませんでした（ONTAP のノードの状態は取れていません。[FSLogix の測定のノート](../../client-access/notes/fslogix-containers-on-continuously-available-shares.md)）
+- FSx for ONTAP の測定は、ノードや AZ の障害ではなく、スループットキャパシティの変更に伴うフェイルオーバーとフェイルバックです。AZ 障害そのものは、理由の分類が「技術的に難しい」（検証環境で AZ 障害を起こせない）ので、再現していません。2026-12-27 に別の検証（SMB、1 回）で、AWS Fault Injection Service により優先サーバーのサブネットへの AZ をまたぐ通信を 5 分拒否しましたが、FSx for ONTAP の経路先は変わらず、フェイルオーバーは観測されませんでした（ONTAP のノードの状態は取れていません。[FSLogix の測定のノート](../../client-access/notes/fslogix-containers-on-continuously-available-shares.md)）
 - AWS ドキュメントの「通常 60 秒未満」と、この測定の最大 45.9 秒は、矛盾しません
-- スループット容量の変更は、完了まで約 23 分かかります。クライアントのタイムアウトと再試行を確かめてから変更します
+- スループットキャパシティの変更は、完了まで約 23 分かかります。クライアントのタイムアウトと再試行を確かめてから変更します
 - ONTAP の REST API からテイクオーバーを起動する経路（`/private/cli/storage/failover/takeover`）は、`fsxadmin` では使えませんでした（404）
 
 ---
@@ -290,11 +290,11 @@ AWS Storage Blog の手順のうち、障害の検知と切り替えの実行は
 |---|---|---|
 | EBS のシングル AZ `gp3` | 1,024 × $0.096 | $98.30 |
 | EBS のマルチ AZ `gp3` | 1,024 × $0.192 | $196.61 |
-| FSx for ONTAP マルチ AZ 第 2 世代の最小構成 | SSD 1,024 × $0.300 + スループット容量 384 × $3.148 | $1,516.03 |
+| FSx for ONTAP マルチ AZ 第 2 世代の最小構成 | SSD 1,024 × $0.300 + スループットキャパシティ 384 × $3.148 | $1,516.03 |
 
 - 表は公開単価を使った算術で、実際の請求額ではありません。FSx for ONTAP マルチ AZ 第 2 世代の最小構成は、EBS のマルチ AZ `gp3` の約 7.7 倍です
-- FSx for ONTAP のスループット容量 384 MBps と EBS の 125 MiB/s は、単位が異なり、性能の水準も違います。月額の差は、同じ性能に対する差ではありません
-- FSx for ONTAP は、GB 単価が EBS より高く、スループット容量が別に加わります。同じデータを複数のコピーで持つ場合、階層化する場合、重複排除と圧縮を使う場合は、総額が入れ替わることがあります。このノートでは、その条件を試算していません。EBS が安くなくなる境目は、[EBS が安くなくなる境目](when-ebs-stops-being-the-cheaper-answer.md)にまとめています
+- FSx for ONTAP のスループットキャパシティ 384 MBps と EBS の 125 MiB/s は、単位が異なり、性能の水準も違います。月額の差は、同じ性能に対する差ではありません
+- FSx for ONTAP は、GB 単価が EBS より高く、スループットキャパシティが別に加わります。同じデータを複数のコピーで持つ場合、階層化する場合、重複排除と圧縮を使う場合は、総額が入れ替わることがあります。このノートでは、その条件を試算していません。EBS が安くなくなる境目は、[EBS が安くなくなる境目](when-ebs-stops-being-the-cheaper-answer.md)にまとめています
 - マルチ AZ が要らず、使った容量に課金されるボリュームを選ぶ場合は、[EBS の Adaptive Volumes と TRIM](ebs-adaptive-volumes-and-trim.md) に書きました
 
 ---
@@ -311,13 +311,13 @@ AWS の公開ドキュメントに基づく比較です。出典は「[参照し
 | AZ 障害時の切り替え | 手動。利用者が障害を検知して `FailoverVolumes` を呼ぶ。呼んだあとのストレージの切り替えは、10 秒未満を目標に設計されている | 自動。障害の検知から standby の昇格まで、通常 60 秒未満と文書化されている |
 | 切り替えのあとに利用者がすること | 新しい active 側の AZ のインスタンスで、ボリュームのマウントとアプリケーションの起動を行い、トラフィックの向け先を変更する | iSCSI と NVMe/TCP は、クライアント側のマルチパスが経路を切り替える。NFS と SMB は、同じ IP のまま継続する |
 | 起動ディスク | 使える | 使えない |
-| 最小の構成 | 1 GiB から | SSD 1,024 GiB とスループット容量 384 MBps（第 2 世代） |
+| 最小の構成 | 1 GiB から | SSD 1,024 GiB とスループットキャパシティ 384 MBps（第 2 世代） |
 | Snapshot などのデータ保護 | Snapshot を作れる。マルチ AZ の設定は、Snapshot と AMI に引き継がれない | Snapshot、FlexClone、SnapMirror を、ストレージ側の機能として使える |
 | アクセス頻度の低いデータ | SSD のまま | NFS、SMB、LUN のボリュームに、容量プールへの階層化を設定できる |
 | 非対応の機能 | Multi-Attach、Fast Snapshot Restore、`CopyVolumes`、TRIM、Adaptive Volumes、AWS Fault Injection Service、Auto Scaling グループ、スポットインスタンス | 比較表の項目に該当する非対応の機能は、見つかっていません。FSx for ONTAP の機能すべてを調べたものではありません |
 | リージョンをまたぐ DR | AWS Elastic Disaster Recovery が 2026-11-30 から対応 | SnapMirror で別のリージョンのファイルシステムへ複製する |
 | 既存のボリュームからの変更 | その場では変換できない（EC2 の API が `InvalidParameterValue` で拒否）。Snapshot から作り直す | デプロイタイプは作成後に変えられない |
-| 東京リージョンの単価 | `gp3` ストレージ $0.192 / GB-月（シングル AZ の 2 倍） | SSD $0.300 / GB-月、スループット容量 $3.148 / MBps-月、容量プール $0.0476 / GB-月 |
+| 東京リージョンの単価 | `gp3` ストレージ $0.192 / GB-月（シングル AZ の 2 倍） | SSD $0.300 / GB-月、スループットキャパシティ $3.148 / MBps-月、容量プール $0.0476 / GB-月 |
 
 ---
 
@@ -330,7 +330,7 @@ AWS の公開ドキュメントに基づく比較です。出典は「[参照し
 | 測った内容 | EBS のマルチ AZ ボリュームの動作、4 KiB の同期書き込み（`dd`、3 ラウンド） | FSx for ONTAP のシングル AZ との比較、キュー深度ごとの IOPS（`fio`）、`io2` と Adaptive Volumes、AZ 間の往復時間（`ping`）、フェイルオーバー中の書き込み停止、NVMe/TCP、階層化、スポットと Auto Scaling グループの NFS マウント |
 | クライアント | EC2 `t3.small`、Amazon Linux 2023、`apne1-az4` | EC2 `t3.medium`、Amazon Linux 2023、`apne1-az4` |
 | EBS | `gp3` 3,000 IOPS、125 MiB/s。シングル AZ は 13 GiB（`apne1-az4`）、マルチ AZ は 12 GiB（active `apne1-az4`、standby `apne1-az1`） | `gp3` と `io2` を 3,000 IOPS で作成。`gp3a`、`io2a` も測定。standby は `apne1-az1` と `apne1-az2` |
-| FSx for ONTAP | `MULTI_AZ_2`（第 2 世代マルチ AZ）、HA ペア 1 組、SSD 1,024 GiB、スループット容量 384 MBps。preferred が `apne1-az4`、standby が `apne1-az1` | 第 2 世代のマルチ AZ とシングル AZ を、どちらも SSD 1,024 GiB、スループット容量 384 MBps で作成 |
+| FSx for ONTAP | `MULTI_AZ_2`（第 2 世代マルチ AZ）、HA ペア 1 組、SSD 1,024 GiB、スループットキャパシティ 384 MBps。preferred が `apne1-az4`、standby が `apne1-az1` | 第 2 世代のマルチ AZ とシングル AZ を、どちらも SSD 1,024 GiB、スループットキャパシティ 384 MBps で作成 |
 | ONTAP のバージョン | 記録していません | 9.19.1P4D1 |
 | 負荷 | 4 KiB の同期書き込みを 3,000 回、キュー深度 1。ブロックはデバイスへ直接 | `dd` の同期書き込み（キュー深度 1）と、`fio` の 4 KiB ランダム書き込み（`direct=1`、キュー深度 1・4・16・32） |
 
@@ -377,7 +377,7 @@ AWS の公開ドキュメントに基づく比較です。出典は「[参照し
 
 次の項目は、再現していない、または条件が限られます。各項目の末尾に、理由の分類を付けました。
 
-- AZ 障害そのもの: 技術的に難しい（検証環境で AZ 障害を起こせない）。FSx for ONTAP のフェイルオーバーの測定は、スループット容量の変更に伴うものです。ノードの障害は再現していません
+- AZ 障害そのもの: 技術的に難しい（検証環境で AZ 障害を起こせない）。FSx for ONTAP のフェイルオーバーの測定は、スループットキャパシティの変更に伴うものです。ノードの障害は再現していません
 - standby 側の障害と再同期（EBS と FSx for ONTAP の両方）: 技術的に難しい（検証環境で standby 側の AZ に障害を起こせない）。設計ポイント 4 の再構築の時間は、AWS のドキュメントの記述です
 - クライアントは 1 台、AZ の組み合わせは 2 つ（`apne1-az4` から `apne1-az1`、`apne1-az2`）: 時間。ほかの組み合わせは、別の検証（クラスメソッドの記事）の値を引いています
 - 2026-12-01 と 2026-12-04 は、別のファイルシステム: 範囲外。同じ構成でも、ファイルシステムを作り直すと 0.1 ms 程度は変わりえます
@@ -424,7 +424,7 @@ AWS の公開ドキュメントに基づく比較です。出典は「[参照し
 | 階層化ポリシー、冷却期間、容量プールへ移る時期 | [FSx for ONTAP のボリュームの容量](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/volume-storage-capacity.html) |
 | S3 Access Points の S3 API と NFS の併用 | [S3 Access Points でデータにアクセスする](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/accessing-data-via-s3-access-points.html) |
 | S3 Access Points で使えない S3 の機能 | [S3 Access Points の制約](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/access-point-for-fsxn-restrictions-limitations-naming-rules.html) |
-| FSx for ONTAP 第 2 世代の最小 SSD とスループット容量 | [FSx for ONTAP のクォータ](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/limits.html) |
+| FSx for ONTAP 第 2 世代の最小 SSD とスループットキャパシティ | [FSx for ONTAP のクォータ](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/limits.html) |
 | Volume Clones | [AWS: Amazon EBS now supports Volume Clones](https://aws.amazon.com/about-aws/whats-new/2025/10/amazon-ebs-volume-clones-instant-volume-copies/) |
 | 別の検証: AZ の組み合わせごとの書き込みの時間 | [クラスメソッド: multi-AZ ボリュームの書き込み遅延を AZ ペアを変えて測ってみた](https://dev.classmethod.jp/articles/ebs-multi-az-volumes-az-pair-latency/) |
 | 別の検証: DRS と EBS Multi-AZ ボリューム | [クラスメソッド: DRS が EBS Multi-AZ ボリュームをサポートしたので試してみた](https://dev.classmethod.jp/articles/aws-drs-ebs-multi-az-volumes/) |

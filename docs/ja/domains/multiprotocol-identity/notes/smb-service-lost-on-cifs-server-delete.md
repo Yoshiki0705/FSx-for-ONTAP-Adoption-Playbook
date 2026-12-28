@@ -233,14 +233,14 @@ PATCH /api/network/ip/service-policies/<uuid>
 
 ### 併せて当たる上限
 
-**SVM を作り直す方針は不要になりましたが**、他の理由で SVM を増やす場合はスループット容量あたりの上限に当たります。
+**SVM を作り直す方針は不要になりましたが**、他の理由で SVM を増やす場合はスループットキャパシティあたりの上限に当たります。
 
 ```text
 ServiceLimitExceeded: Amazon FSx does not support having more than 6 storage virtual machines
 for an ONTAP file system with 128 MBps of throughput capacity.
 ```
 
-課金に影響するため、スループット容量の変更を伴う判断は先に確認してください。
+課金に影響するため、スループットキャパシティの変更を伴う判断は先に確認してください。
 
 ---
 

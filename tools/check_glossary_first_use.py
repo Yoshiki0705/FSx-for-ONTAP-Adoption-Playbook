@@ -22,7 +22,7 @@ ASCII_LEFT = r"(?<![A-Za-z0-9_])"
 ASCII_RIGHT = r"(?![A-Za-z0-9_])"
 TERM_ALIASES = {
     "S3 Access Point": ("S3 Access Point", "S3 Access Points"),
-    "throughput capacity": ("throughput capacity", "スループット容量"),
+    "throughput capacity": ("throughput capacity", "スループットキャパシティ"),
     "capacity pool": ("capacity pool", "容量プール"),
     "security style": ("security style", "セキュリティスタイル"),
     "SnapMirror": ("SnapMirror",),

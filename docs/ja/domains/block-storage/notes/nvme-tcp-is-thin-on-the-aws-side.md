@@ -104,7 +104,7 @@ intermediate
 |---|---|
 | ONTAP バージョン | 9.18.1P5 |
 | リージョン | `ap-northeast-1` |
-| 構成 | `MULTI_AZ_2`（第 2 世代）、1 HA ペア、スループット容量 384 MBps、SSD 1024 GiB |
+| 構成 | `MULTI_AZ_2`（第 2 世代）、1 HA ペア、スループットキャパシティ 384 MBps、SSD 1024 GiB |
 | クライアント | Amazon Linux 2023、kernel 6.18.44 |
 | 検証日 | 2026-09-05 |
 

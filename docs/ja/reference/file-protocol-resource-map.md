@@ -106,7 +106,7 @@ graph TD
 |------|----------|------|
 | プロトコル | [AWS: How Amazon FSx for NetApp ONTAP works](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/how-it-works-fsx-ontap.html) | **NFS v3 / v4.0 / v4.1 / v4.2 と SMB。iSCSI と NVMe/TCP も同じファイルシステムから** |
 | プロトコル | [AWS: Accessing your FSx for ONTAP data](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/supported-fsx-clients.html) | 対応クライアントと SVM のエンドポイント種別 |
-| 上限 | [AWS: FSx for ONTAP performance](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/performance.html) | **性能特性が 3 つに分かれること**（ネットワーク I/O、キャッシュサイズ、ディスク I/O）。前 2 つはスループット容量のみで決まります |
+| 上限 | [AWS: FSx for ONTAP performance](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/performance.html) | **性能特性が 3 つに分かれること**（ネットワーク I/O、キャッシュサイズ、ディスク I/O）。前 2 つはスループットキャパシティのみで決まります |
 | 上限 | [AWS: Availability and deployment options](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/high-availability-AZ.html) | 世代ごとのスループット選択肢 |
 | 容量 | [AWS: Managing storage capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-storage-capacity.html) | ワークロード別の典型的な削減率が公表されていること |
 | 容量 | [AWS: Managing volumes（storage efficiency）](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/manage-vol-SE.html) | 容量プールへの階層化と効率化の関係 |
@@ -308,7 +308,7 @@ graph TD
 
 | リソース | 何を確認するか |
 |----------|------|
-| [AWS: FSx for ONTAP の料金](https://aws.amazon.com/fsx/netapp-ontap/pricing/) | **S3 バケットと同じ料金体系にはなりません。** SSD 容量・容量プール・SSD IOPS・スループット容量が別項目です |
+| [AWS: FSx for ONTAP の料金](https://aws.amazon.com/fsx/netapp-ontap/pricing/) | **S3 バケットと同じ料金体系にはなりません。** SSD 容量・容量プール・SSD IOPS・スループットキャパシティが別項目です |
 | [AWS: Amazon S3 の料金](https://aws.amazon.com/s3/pricing/) | **遷移リクエストの課金。** ライフサイクルでデータを移すときにもリクエスト課金が生じます |
 | [AWS: Amazon S3 の FAQ](https://aws.amazon.com/s3/faqs/) | **最小課金オブジェクトサイズ。** Standard-IA は 128 KB で、6 KB のオブジェクトも 128 KB として課金されます |
 | [AWS: Direct Connect ロケーション](https://aws.amazon.com/directconnect/locations) | 提供地点の一覧 |
@@ -323,7 +323,7 @@ graph TD
 | # | 論点 | 食い違い | このリポジトリの扱い |
 |---|---|---|---|
 | 1 | NVMe 読み取りキャッシュの有無 | 「その他のリージョン」の性能仕様表には NVMe キャッシュの列がなく、デプロイタイプの節は「2022-11-28 以降に作成され 2 GBps 以上の Single-AZ には NVMe 読み取りキャッシュが付く」と書いています。**どちらも AWS 公式です** | **デプロイタイプの節を採ります。** 供出元が ONTAP に直接聞いて決着させており（128 MBps 構成で `external-cache` が 0 records、2048 MBps 構成で `is_enabled: true`）、[その記録](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/verification/throughput-iops-concurrency.md)を引きます。**「表に列が無いだけ」とは書きません。列の不在を「記載なし」と読むか「非対応」と読むかで結論が変わるため、食い違いとして残します** |
-| 2 | 第 2 世代 6,144 MBps の書き込み上限 | 一般則（書き込みはスループット容量の 3 分の 1 なので 2,048）と、例外表の Single-AZ 書き込み 1,024 MBps | **判断しません。** 供出元の実測 2,063.00 MB/s は前者と 5.6% で一致し後者とは一致しませんが、供出元も判断を保留しています。片方を採ると引用元の記録と食い違います。**「公表値の 2 倍出た」の形で引用しないでください** |
+| 2 | 第 2 世代 6,144 MBps の書き込み上限 | 一般則（書き込みはスループットキャパシティの 3 分の 1 なので 2,048）と、例外表の Single-AZ 書き込み 1,024 MBps | **判断しません。** 供出元の実測 2,063.00 MB/s は前者と 5.6% で一致し後者とは一致しませんが、供出元も判断を保留しています。片方を採ると引用元の記録と食い違います。**「公表値の 2 倍出た」の形で引用しないでください** |
 | 3 | Amazon S3 Files が NFSv4.0 に対応するか | 制約の一覧は「NFSv4.1 と NFSv4.2」、機能の説明は「NFSv4.2・NFSv4.1・NFSv4.0」。**どちらも AWS 公式です** | **狭いほう（v4.1 / v4.2）を採ります。** v4.0 のクライアントしか使えない場合は実機で確認してください |
 | 4 | Amazon EFS の Provisioned スループットの上限 | 費用の想定は「東京は下位グループ」だったのに、実際の投入では 3,072 MiB/s が `exceeds the maximum limit 1024.000000 MiB/s` で失敗 | **1,024 MiB/s を Service Quotas の値として扱い、リージョンの上限として一般化しません。** 教訓は「表を持っているだけでは足りず、投入値が表と一致しているかを実行前に照合する」です |
 | 5 | Amazon S3 Files のファイルシステム作成時間 | 公開されている実測記事は「数分〜十数分」。供出元は初回ポーリングで既に available、マウントターゲット 77 秒 | **どちらが代表的かを判定しません。** 供出元は 1 回しか作成していません |

@@ -74,7 +74,7 @@ figure was measured, is indexed in the [performance evidence map](../performance
 ¹ 12 HA ペア × 6,144 MBps。第 2 世代 Single-AZ の 1 HA ペアあたりの上限は 6,144 MBps です。
 
 選び方は可用性要件から Single-AZ / Multi-AZ を決め、次に対象リージョンで使える世代を確認し、必要な
-スループット容量を選ぶ順です。Single-AZ は AZ 障害をまたぐデータ冗長性を持たず、Multi-AZ は 1 HA ペアに
+スループットキャパシティを選ぶ順です。Single-AZ は AZ 障害をまたぐデータ冗長性を持たず、Multi-AZ は 1 HA ペアに
 限られるため、第 2 世代でもファイルシステム上限は 6,144 MBps です。第 1 世代で 4,096 MBps を設定するには、
 AWS が示すリージョングループに加え、SSD 5,120 GiB 以上と 160,000 SSD IOPS が必要です。
 
@@ -280,9 +280,9 @@ your editor is therefore not a usable budget.
 
 ---
 
-## FSx for ONTAP — SVM の数はスループット容量で決まる / The SVM count depends on throughput capacity
+## FSx for ONTAP — SVM の数はスループットキャパシティで決まる / The SVM count depends on throughput capacity
 
-**SVM の上限はファイルシステム単位の固定値ではなく、スループット容量に紐づきます。** 検証用に
+**SVM の上限はファイルシステム単位の固定値ではなく、スループットキャパシティに紐づきます。** 検証用に
 SVM を追加しようとして拒否され、エラー本文に上限とその根拠が含まれていました。
 
 The SVM ceiling is **not a fixed per-file-system number** — it is tied to the file system's
@@ -292,8 +292,8 @@ throughput capacity. The refusal message states both the ceiling and what it dep
 |---|---|---|---|---|
 | 128 MBps 構成の SVM 上限 | 6 | 実測 | 2026-08-18 | `ServiceLimitExceeded: ... more than 6 storage virtual machines for an ONTAP file system with 128 MBps of throughput capacity` |
 
-> **設計上の注意**: **SVM を増やす計画は、スループット容量の計画と同時に決めてください。** 上限に
-> 当たったときの選択肢はスループット容量の引き上げで、これは課金に直結します。**検証や一時的な
+> **設計上の注意**: **SVM を増やす計画は、スループットキャパシティの計画と同時に決めてください。** 上限に
+> 当たったときの選択肢はスループットキャパシティの引き上げで、これは課金に直結します。**検証や一時的な
 > 用途で SVM を消費すると、後から本番用の SVM を追加できなくなります。**
 >
 > **Design note**: **plan SVM count together with throughput capacity.** The remedy when you hit the

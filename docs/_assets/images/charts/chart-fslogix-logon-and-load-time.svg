@@ -29,6 +29,6 @@
 <rect x="332.0" y="198.0" width="159.8" height="22.0" fill="#C25400"/>
 <text x="499.8" y="215.0" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">1,085 ms</text>
 <text x="20.0" y="278.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">構成: FSx for ONTAP は第 1 世代 Multi-AZ、SSD 1,024 GiB、階層化ポリシー None。FSx for Windows</text>
-<text x="20.0" y="298.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">は Multi-AZ、SSD 1,024 GiB。 2026-12-13、ap-northeast-1、スループット容量 512 MBps。記事の表の秒</text>
-<text x="20.0" y="318.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">を ms に換算した。</text>
+<text x="20.0" y="298.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">は Multi-AZ、SSD 1,024 GiB。 2026-12-13、ap-northeast-1、スループットキャパシティ 512 MBps。記事</text>
+<text x="20.0" y="318.0" font-size="16" text-anchor="start" fill="#4A5565" font-weight="normal">の表の秒を ms に換算した。</text>
 </svg>

@@ -124,7 +124,7 @@ Amazon EFS の `nconnect=16` が測定不能だったことについては、**�
 
 **ネットワーク側の 12,763 MBps は ONTAP のポートカウンタ側の値です。** 引用元は 8 台・128 接続で、クライアント側合計 11,916.29 MB/s に対しポート実測 12,173.0 MiB/s を記録しており、**これを MB/s に直したものが 12,763 です。** 公表ベースラインを 2% 上回っている理由は引用元も説明していません。**クライアント側の集計とポート側の集計は別の数字なので、突き合わせるときに取り違えないでください。**
 
-**注目すべきは、この構成のスループット容量が 6,144 MBps だという点です。** ネットワークのベースラインは 12,500 MBps で、**スループット容量の設定値とは別の数字です。** スループット容量が何を決めているかは [スループットは 1 つの設定値では決まらない](where-throughput-is-determined-and-shared.md) にあります。
+**注目すべきは、この構成のスループットキャパシティが 6,144 MBps だという点です。** ネットワークのベースラインは 12,500 MBps で、**スループットキャパシティの設定値とは別の数字です。** スループットキャパシティが何を決めているかは [スループットは 1 つの設定値では決まらない](where-throughput-is-determined-and-shared.md) にあります。
 
 **どちらの上限に当たるかは、データを共有しているかどうかで変わりました。** 8 台・128 接続での実測です。
 
@@ -293,7 +293,7 @@ origin の種別・エンドポイント・クライアントのツールとイ�
 | 近い値が出たなら同じ理由 | **3 構成が 499.79〜591.62 MB/s に収まりましたが、FSx for ONTAP の 2 つは EC2 の 1 フロー上限、EFS は 500 MiBps のクライアント単位クォータでした。** 引用元はここを誤って束ね、あとで訂正しています |
 | プロトコルの選択が性能を決める | **接続数のほうが大きく動きました**（591.62 → 3,551〜5,149 MB/s） |
 | 製品間の 1.18 倍は製品の差 | **別々の上限を測った値の比です** |
-| スループット容量の設定値が到達できる上限 | **この構成では 6,144 MBps 設定でネットワークのベースラインが 12,500 MBps でした。** 別の数字です |
+| スループットキャパシティの設定値が到達できる上限 | **この構成では 6,144 MBps 設定でネットワークのベースラインが 12,500 MBps でした。** 別の数字です |
 | ベンチマークが 45% 振れたのは測定ミス | **キャッシュに何が残っていたかの差です。** このストレージの性質です |
 | 台数を増やせば線形に伸びる | **データを共有しているかで 5.5 倍変わります** |
 | 1 つの数字で性能を書ける | **書けません。** 接続数・共有の有無・キャッシュの状態を併記します |
@@ -308,7 +308,7 @@ origin の種別・エンドポイント・クライアントのツールとイ�
 | 単一接続の 3 構成で当たっていた上限が別物だったこと（FSx for ONTAP は EC2 の 1 フロー上限、EFS は 500 MiBps のクライアント単位クォータ）、2 段の上限、45% の幅、8 台での 0.18 倍、測定条件の全項目 | [S3-Burst-on-ONTAP-Files: プロトコル別測定の結果](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/verification/perf-matrix-results.md) |
 | 測定に使った器具（`auto_vdbench`）と、パラメータをコマンドラインから渡せない制約 | [S3-Burst-on-ONTAP-Files: プロトコル別スループットの測定計画](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/verification/throughput-protocol-matrix-plan.md) |
 | EC2 の 1 ネットワークフローあたり全二重 5 Gbps の上限と、`nconnect` / SMB Multichannel で複数フローにすれば超えられること。SSD の IOPS が使われるのはキャッシュに無いデータへアクセスするときだけであること | [AWS: Amazon FSx for NetApp ONTAP performance](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/performance.html) |
-| 世代・構成ごとのスループット容量とネットワークのベースライン | [AWS: Quotas](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/limits.html) |
+| 世代・構成ごとのスループットキャパシティとネットワークのベースライン | [AWS: Quotas](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/limits.html) |
 | `tcp-max-xfer-size` の既定値と、`rsize` / `wsize` への効き方 | [NetApp: nfs modify](https://docs.netapp.com/us-en/ontap-cli/vserver-nfs-modify.html) |
 
 ---
@@ -316,7 +316,7 @@ origin の種別・エンドポイント・クライアントのツールとイ�
 ### 関連ドキュメント
 
 - [Domain — 性能](../README.md) — このモジュールのハブ
-- [スループットは 1 つの設定値では決まらない](where-throughput-is-determined-and-shared.md) — スループット容量が決めているもの、HA ペア単位の共有
+- [スループットは 1 つの設定値では決まらない](where-throughput-is-determined-and-shared.md) — スループットキャパシティが決めているもの、HA ペア単位の共有
 - [ボリュームの操作時間メトリクスから p99 は出せない](what-you-cannot-read-from-cloudwatch.md) — 測る側の道具の制約とバーストクレジット
 - [プロジェクト間の引用索引](../../../reference/cross-repo-index.md) — この数値をどこから引いているか、分担の原則
 - [公開ベンチマークの読み方](../../block-storage/notes/when-shared-block-changes-the-design.md#公開ベンチマークの読み方) — 公開値を読むときの条件の確認

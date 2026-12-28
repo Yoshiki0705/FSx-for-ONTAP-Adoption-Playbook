@@ -58,7 +58,7 @@ advanced
 
 足りなくなったときに起きるのは書き込みエラーではありません。**LUN が read-only に落ちます。**
 
-> **区分**: `verified`（検証日 2026-09-05、`ap-northeast-1`、`SINGLE_AZ_2` 第 2 世代 1 HA ペア、スループット容量 384 MBps、ONTAP 9.18.1P5）。
+> **区分**: `verified`（検証日 2026-09-05、`ap-northeast-1`、`SINGLE_AZ_2` 第 2 世代 1 HA ペア、スループットキャパシティ 384 MBps、ONTAP 9.18.1P5）。
 > 性能値は含めません。測ったのは容量の数え方と反映の遅れだけです。read-only への転落は AWS re:Post の記載に基づく `documented` です（自環境では起こしていません）。
 > 自環境での確認手順は [自環境での確認手順](#自環境での確認手順) にあります。
 
@@ -217,7 +217,7 @@ graph TD
 | ONTAP バージョン | 9.18.1P5 |
 | リージョン | `ap-northeast-1` |
 | デプロイタイプ | 3 か所の数え方は `SINGLE_AZ_2`。aggregate の比較のみ `MULTI_AZ_2` を追加（どちらも第 2 世代、1 HA ペア） |
-| スループット容量 | 384 MBps（1 HA ペアの下限） |
+| スループットキャパシティ | 384 MBps（1 HA ペアの下限） |
 | SSD 容量 | 1,024 GiB、IOPS は `AUTOMATIC`（3 per GiB） |
 | ボリューム | 100 GiB、`space-guarantee none`、snapshot 予約 5%、snapshot policy `default` |
 | LUN | 20 GiB × 2（予約あり / なし）、`os_type linux` |

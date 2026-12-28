@@ -19,18 +19,18 @@ Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）で、階層化ポリシー
 
 NetApp の資料『Amazon FSx for NetApp ONTAP Tech Deep Dive』Rev 3.0（2023 年 3 月）の 382〜388 ページ（[PDF](https://www.netapp.com/ja/pdf.html?item=/ja/media/138603-amazon-fsx-for-netapp-ontap-tech-deep-dive.pdf)。以下、Tech Deep Dive）は、対処を次の 4 つに分けています。優劣はなく、移行元とツールで使えるものが変わります。
 
-1. 移行中だけスループット容量を上げる。
-2. 流入を絞る。Tech Deep Dive の例は、スループット容量 128 MBps のとき、転送レートを 64 MBps（128 MBps の半分）以下にする。
+1. 移行中だけスループットキャパシティを上げる。
+2. 流入を絞る。Tech Deep Dive の例は、スループットキャパシティ 128 MBps のとき、転送レートを 64 MBps（128 MBps の半分）以下にする。
 3. 1 回の I/O サイズを大きくして、OPS（1 秒あたりの操作数）を下げる。
 4. FlexCache を経由して移行する。
 
-Tech Deep Dive が症状を再現した条件の数値は、2023 年時点の例です（383 ページ）。例は、スループット容量 128 MBps、SSD 層 1,024 MiB（Tech Deep Dive の表記）、ボリューム容量 100 TiB などです。SSD 層の単位は MiB と書かれていますが、現行の SSD 容量の最小は HA ペアあたり 1,024 GiB なので、GiB の誤りの可能性があります。
+Tech Deep Dive が症状を再現した条件の数値は、2023 年時点の例です（383 ページ）。例は、スループットキャパシティ 128 MBps、SSD 層 1,024 MiB（Tech Deep Dive の表記）、ボリューム容量 100 TiB などです。SSD 層の単位は MiB と書かれていますが、現行の SSD 容量の最小は HA ペアあたり 1,024 GiB なので、GiB の誤りの可能性があります。
 
-現行の Quotas ページ（2026-12-27 に読みました）は、スループット容量の最小を、第 1 世代で 128 MBps、第 2・第 3 世代の 1 HA ペアで 384 MBps としています。このため、128 MBps の例は第 1 世代の値です。
+現行の Quotas ページ（2026-12-27 に読みました）は、スループットキャパシティの最小を、第 1 世代で 128 MBps、第 2・第 3 世代の 1 HA ペアで 384 MBps としています。このため、128 MBps の例は第 1 世代の値です。
 
 > **区分**: `documented`。AWS の文書（2026-12-27 に読みました）と、Tech Deep Dive の記述を分けて書きます。Tech Deep Dive は 2023 年時点の ONTAP の説明で、382〜388 ページの文字起こし（OCR）を読みました。図の細部（矢印の向きなど）は、文字起こしからは読めません。現行の AWS の文書と実機で確かめていない部分は、[測っていないこと](#測っていないこと)の表にあります。
 >
-> **実機の確認**: 東京リージョンの検証用ファイルシステム（第 1 世代 Single-AZ、スループット容量 128 MBps、ONTAP 9.19.1P4D3。他の検証と共用）で、2026-12-27 に読み取りのコマンドだけを実行した結果です（各 1 回）。以降、このファイルシステムを「この検証用ファイルシステム」と呼びます。
+> **実機の確認**: 東京リージョンの検証用ファイルシステム（第 1 世代 Single-AZ、スループットキャパシティ 128 MBps、ONTAP 9.19.1P4D3。他の検証と共用）で、2026-12-27 に読み取りのコマンドだけを実行した結果です（各 1 回）。以降、このファイルシステムを「この検証用ファイルシステム」と呼びます。
 
 ## このノートで分かること
 
@@ -85,21 +85,21 @@ Tech Deep Dive の 383 ページの対処を表にまとめます。「出典」
 
 | 対処 | 何を変えるか | Tech Deep Dive の説明 | 出典 |
 |---|---|---|---|
-| スループット容量を上げる | 移行中のスループット容量 | CPU コア数が増え、帯域制限がかかるタイミングが遅れる | Tech Deep Dive のみ。現行の AWS の文書では確かめていない（確かめる条件は[測っていないこと](#測っていないこと)の表） |
-| 流入を絞る | 転送レート。Tech Deep Dive の例は、スループット容量 128 MBps に対して 64 MBps 以下 | FSx for ONTAP は、書き込まれた量と同じ量を capacity pool へ転送するので、CPU 負荷を考えて、転送レートを 128 MBps の半分以下に制限する（383 ページ。半分という比の理由は、これ以上は書かれていない） | Tech Deep Dive。SnapMirror の `--throttle-in-kbps` は AWS の文書に記載がある |
+| スループットキャパシティを上げる | 移行中のスループットキャパシティ | CPU コア数が増え、帯域制限がかかるタイミングが遅れる | Tech Deep Dive のみ。現行の AWS の文書では確かめていない（確かめる条件は[測っていないこと](#測っていないこと)の表） |
+| 流入を絞る | 転送レート。Tech Deep Dive の例は、スループットキャパシティ 128 MBps に対して 64 MBps 以下 | FSx for ONTAP は、書き込まれた量と同じ量を capacity pool へ転送するので、CPU 負荷を考えて、転送レートを 128 MBps の半分以下に制限する（383 ページ。半分という比の理由は、これ以上は書かれていない） | Tech Deep Dive。SnapMirror の `--throttle-in-kbps` は AWS の文書に記載がある |
 | I/O サイズを大きくする | NFS は SVM の `-tcp-max-xfer-size`、SMB は Large MTU。NFS はクライアントの mount オプションも変える | 1 回の I/O を大きくすると、OPS が下がる | Tech Deep Dive。現行の AWS の文書では確かめていない（確かめる条件は[測っていないこと](#測っていないこと)の表） |
 | FlexCache を経由する | 移行元とのあいだに FlexCache を置く | CIFS と NFS の OPS はキャッシュ側で数えられ、元のボリューム（オリジン）の階層化の速さに影響しない。キャッシュ側は、オンプレミスの ONTAP か、同じ AZ にある別の FSx for ONTAP | Tech Deep Dive のみ。現行の AWS の文書では確かめていない（確かめる条件は[測っていないこと](#測っていないこと)の表） |
 
 次の 2 点が、対処ごとの注意です。FlexCache を経由する対処には、このノートで補う注意はありません。
 
-- **スループット容量を上げる**: 次の 4 点は、[AWS: Managing throughput capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-throughput-capacity.html)（2026-12-27 に読みました）の記述です。
+- **スループットキャパシティを上げる**: 次の 4 点は、[AWS: Managing throughput capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-throughput-capacity.html)（2026-12-27 に読みました）の記述です。
   - 変更のあいだ、ファイルサーバーが入れ替わり、Single-AZ も Multi-AZ も自動のフェイルオーバーとフェイルバックを行います。所要は通常、数分で、NFS と SMB のクライアントには透過的です。
   - 課金は、変更後の量で行われます。
-  - スループット容量、SSD 容量、プロビジョニングした IOPS の更新は、合わせて 24 時間に 4 回までです。
+  - スループットキャパシティ、SSD 容量、プロビジョニングした IOPS の更新は、合わせて 24 時間に 4 回までです。
   - メンテナンスウィンドウ中は、変更が遅れることがあります。
 
   移行の転送を止められる時間帯に行います。
-- **流入を絞る**: 絞る手段は、Tech Deep Dive に 4 つあります。(1) FSx for ONTAP 側の QoS、(2) 移行ツールの転送レート制限、(3) 途中の回線や VPN 機器での制限、(4) 移行元のストレージの QoS による読み取り速度の抑制です。「スループット容量の半分」という比は、Tech Deep Dive の 128 MBps の例の数値です。この比が他のスループット容量や第 2・第 3 世代にも当てはまるかは、AWS の文書に記述がありません。
+- **流入を絞る**: 絞る手段は、Tech Deep Dive に 4 つあります。(1) FSx for ONTAP 側の QoS、(2) 移行ツールの転送レート制限、(3) 途中の回線や VPN 機器での制限、(4) 移行元のストレージの QoS による読み取り速度の抑制です。「スループットキャパシティの半分」という比は、Tech Deep Dive の 128 MBps の例の数値です。この比が他のスループットキャパシティや第 2・第 3 世代にも当てはまるかは、AWS の文書に記述がありません。
 
 I/O サイズを大きくする対処の手順は、[I/O サイズを変える手順](#io-サイズを変える手順)にあります。
 
@@ -254,7 +254,7 @@ NetApp の `volume efficiency modify` のリファレンス（2026-12-27 に読�
 
 | 項目 | 理由の分類 | 確かめる条件 | 確かめる手順 |
 |---|---|---|---|
-| 階層化の段階的な帯域制限と、OPS や CPU 負荷との関係 | 予算 | 専用の FSx for ONTAP ファイルシステム 1 台（階層化ポリシー `All`、SSD 1,024 GiB）と、流入を段階的に上げる負荷用 Amazon EC2 の費用の承認。スループット容量の変更の承認 | 流入を段階的に上げながら、advanced 権限で `statistics show-periodic -node <node>` を実行し、`total sent` と `data sent` を読む。`<node>` は、`volume show -vserver <svm> -volume <vol> -fields node` で調べた、対象のボリュームのノード（HA ペアのスタンバイ側は、クライアントの負荷を反映しない）。Tech Deep Dive の 408 ページ（SnapMirror 転送の例）は、`disk read` のあとに capacity pool へ送る量を `total sent` として示すが、2 つの値の差の読み方は書いていないので、差が capacity pool への転送分かどうかも、この検証で確かめる |
+| 階層化の段階的な帯域制限と、OPS や CPU 負荷との関係 | 予算 | 専用の FSx for ONTAP ファイルシステム 1 台（階層化ポリシー `All`、SSD 1,024 GiB）と、流入を段階的に上げる負荷用 Amazon EC2 の費用の承認。スループットキャパシティの変更の承認 | 流入を段階的に上げながら、advanced 権限で `statistics show-periodic -node <node>` を実行し、`total sent` と `data sent` を読む。`<node>` は、`volume show -vserver <svm> -volume <vol> -fields node` で調べた、対象のボリュームのノード（HA ペアのスタンバイ側は、クライアントの負荷を反映しない）。Tech Deep Dive の 408 ページ（SnapMirror 転送の例）は、`disk read` のあとに capacity pool へ送る量を `total sent` として示すが、2 つの値の差の読み方は書いていないので、差が capacity pool への転送分かどうかも、この検証で確かめる |
 | FlexCache 経由の移行の効果 | 予算 | 2 台目のファイルシステムの作成の費用の承認 | 2 台目をキャッシュ側にし、オリジン側の階層化の進み方を、オリジン側のノードの `statistics show-periodic` の `total sent` と `data sent` で比べる |
 | SSD 使用率が 98% に達して止まったあとの回復の動作（SSD 容量の増加またはデータの削除のあと、階層化と書き込みがいつ再開するか） | 予算 | 専用の検証用ファイルシステム 1 台と、SSD 層を 98% 以上まで埋める書き込みの費用の承認。SSD 容量の変更の承認（更新は 24 時間に 4 回まで） | 使用率が 98% を超えたことを CloudWatch で確かめ、SSD 容量を増やすかデータを消し、書き込みの再開と階層化の再開の時刻を記録する |
 | I/O サイズを大きくしたときの OPS の変化 | 予算 | 専用の検証用ファイルシステムと、テスト用の NFS クライアント 1 台の費用の承認。他の検証と共用しないこと（SVM の設定を変えるため） | `tcp max transfer size` を変える前後で同じ転送を流し、`statistics show-periodic` で OPS を読む |
@@ -272,8 +272,8 @@ NetApp の `volume efficiency modify` のリファレンス（2026-12-27 に読�
 | 階層化ポリシー `All` のときの注記。メタデータが常に SSD 層にあること、新しいユーザーデータが先に SSD 層へ書かれること、背景の階層化がネットワーク資源を使うこと、SSD 層の大きさの見込み（メタデータはユーザーデータの 3〜7%）、80% の推奨、移行中の CloudWatch での監視 | [AWS: Migrating to Amazon FSx for NetApp ONTAP](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/migrating-fsx-ontap.html) | 2026-12-27 |
 | SnapMirror での移行。クライアントの通信が優先されること、`All` のときの 1 対 10、DP ボリュームの階層化ポリシー、後処理の圧縮の扱い、`--throttle-in-kbps`、SnapMirror を勧める移行元 | [AWS: Migrating to FSx for ONTAP using NetApp SnapMirror](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/migrating-fsx-ontap-snapmirror.html) | 2026-12-27 |
 | 階層化が背景の処理であること、冷却期間の後 24〜48 時間、50%、90%、98% の閾値、長期に置く移行での `Auto` の推奨、後処理の重複排除と圧縮、80% の推奨の対象 | [AWS: Volume storage capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/volume-storage-capacity.html) | 2026-12-27 |
-| スループット容量の変更のフェイルオーバー、課金、更新の回数の上限 | [AWS: Managing throughput capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-throughput-capacity.html) | 2026-12-27 |
-| SSD 容量とスループット容量の最小値、SSD 使用率の上限 | [AWS: Quotas](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/limits.html) | 2026-12-27 |
+| スループットキャパシティの変更のフェイルオーバー、課金、更新の回数の上限 | [AWS: Managing throughput capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-throughput-capacity.html) | 2026-12-27 |
+| SSD 容量とスループットキャパシティの最小値、SSD 使用率の上限 | [AWS: Quotas](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/limits.html) | 2026-12-27 |
 | `-tcp-max-xfer-size` の範囲、既定値、変更手順 | [NetApp: Modify the NFSv3 and NFSv4 TCP maximum transfer size](https://docs.netapp.com/us-en/ontap/nfs-admin/modify-nfsv3-nfsv4-tcp-maximum-transfer-size-task.html)、[NetApp: vserver nfs modify](https://docs.netapp.com/us-en/ontap-cli/vserver-nfs-modify.html) | 2026-12-27 |
 | SMB の Large MTU の既定 | [NetApp: vserver cifs options modify](https://docs.netapp.com/us-en/ontap-cli/vserver-cifs-options-modify.html) | 2026-12-27 |
 | スケジュール `auto` が書き込まれた新しいデータの量で起動すること | [NetApp: volume efficiency modify](https://docs.netapp.com/us-en/ontap-cli/volume-efficiency-modify.html) | 2026-12-27 |

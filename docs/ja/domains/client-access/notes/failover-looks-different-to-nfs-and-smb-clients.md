@@ -65,7 +65,7 @@ AWS の「透過的」と Tech Deep Dive の「SMB にエラーが返る」の�
 AWS の文書は、フェイルオーバーが起きる条件を 4 つ挙げています。
 
 1. 優先（アクティブ）ファイルサーバーが使えなくなる
-2. ファイルシステムのスループット容量を変更する
+2. ファイルシステムのスループットキャパシティを変更する
 3. 優先ファイルサーバーの計画メンテナンス
 4. アベイラビリティーゾーンの障害（Multi-AZ のみ）
 
@@ -106,7 +106,7 @@ AWS の文書は NFS と SMB の両方を「透過的」と書きます。Tech D
 | 項目 | 内容 |
 |---|---|
 | 環境 | ap-northeast-1、FSx for ONTAP 第 1 世代 Multi-AZ、ONTAP 9.19.1P4D3、SMB 3.1.1 |
-| 操作 | スループット容量を 512 から 256 MBps に変更した（2026-12-13、1 回）。この変更に応じて Amazon FSx がファイルサーバーを入れ替え、フェイルオーバーが起きた |
+| 操作 | スループットキャパシティを 512 から 256 MBps に変更した（2026-12-13、1 回）。この変更に応じて Amazon FSx がファイルサーバーを入れ替え、フェイルオーバーが起きた |
 | 測り方 | FSLogix のプロファイルのコンテナーに 1 秒ごとに I/O を発行して記録した |
 | CA の共有 | I/O が返らなかった最長の時間は 4.1 秒、I/O のエラーは 0 件 |
 | CA のない共有 | I/O が返らなかった最長の時間は 6.1 秒、I/O のエラーは 2 件 |
@@ -128,7 +128,7 @@ NetApp の ONTAP のドキュメントの説明は次のとおりです。
 - lease は、ONTAP が、付与したロックをその期間はクライアントから取り上げない、と保証する期間です。短くすると、サーバーの回復が速くなります。長くすると、多数のクライアントを扱うサーバーに向きます。lease を短くすると更新が頻繁になる、という説明もあります。
 - grace は、サーバーの回復中にクライアントがロックの状態を取り戻そうとする期間です。
 
-実機で値を読んだ環境は、東京リージョンの検証用ファイルシステム（第 1 世代 Single-AZ、スループット容量 128 MBps、ONTAP 9.19.1P4D3。他の検証と共用）です。2026-12-27 に、6 つの SVM で、読み取りのコマンドだけを各 1 回実行しました。以降、この検証用ファイルシステムと書きます。
+実機で値を読んだ環境は、東京リージョンの検証用ファイルシステム（第 1 世代 Single-AZ、スループットキャパシティ 128 MBps、ONTAP 9.19.1P4D3。他の検証と共用）です。2026-12-27 に、6 つの SVM で、読み取りのコマンドだけを各 1 回実行しました。以降、この検証用ファイルシステムと書きます。
 
 | 項目 | NetApp のドキュメントの既定 | この検証用ファイルシステム（9.19.1P4D3） | Tech Deep Dive が示した値（414 ページ） | 変え方 |
 |---|---|---|---|---|
@@ -228,15 +228,15 @@ Tech Deep Dive が例に挙げる負荷は、データベースと仮想基盤�
 
 ### 試験の方法
 
-AWS の文書は、フェイルオーバーの試験の方法として、スループット容量の変更を挙げています。変更すると、ファイルサーバーが順番に入れ替わります。優先ファイルサーバーを先に入れ替えてスタンバイへフェイルオーバーし、更新が済むとフェイルバックします。進捗は、コンソール、CLI、API で見られます。
+AWS の文書は、フェイルオーバーの試験の方法として、スループットキャパシティの変更を挙げています。変更すると、ファイルサーバーが順番に入れ替わります。優先ファイルサーバーを先に入れ替えてスタンバイへフェイルオーバーし、更新が済むとフェイルバックします。進捗は、コンソール、CLI、API で見られます。
 
-この変更は、ファイルシステムの設定と料金を変えうる操作です。実行する前に、現在のスループット容量を控えます。
+この変更は、ファイルシステムの設定と料金を変えうる操作です。実行する前に、現在のスループットキャパシティを控えます。
 
 ```bash
 aws fsx describe-file-systems --file-system-ids <file-system-id> --query 'FileSystems[].OntapConfiguration.ThroughputCapacity'
 ```
 
-元へ戻すには、控えた値へのスループット容量の変更をもう 1 回実行します。戻す操作もフェイルオーバーの条件の 1 つなので、フェイルオーバーがもう 1 回起きます。AWS の文書（Managing throughput capacity、2026-12-27 に全文を読みました）は、スループット容量、SSD 容量、プロビジョンド IOPS の更新を合わせて 24 時間に 4 回までと定めています。試験と復元で 2 回を使うので、同じファイルシステムで同じ日に他の更新を予定しているときは、先に回数を数えます。
+元へ戻すには、控えた値へのスループットキャパシティの変更をもう 1 回実行します。戻す操作もフェイルオーバーの条件の 1 つなので、フェイルオーバーがもう 1 回起きます。AWS の文書（Managing throughput capacity、2026-12-27 に全文を読みました）は、スループットキャパシティ、SSD 容量、プロビジョンド IOPS の更新を合わせて 24 時間に 4 回までと定めています。試験と復元で 2 回を使うので、同じファイルシステムで同じ日に他の更新を予定しているときは、先に回数を数えます。
 
 ファイルサーバーの入れ替えとフェイルバックは、通常数分かかると書かれています。この間のクライアントの I/O への影響は、このノートでは測っていません（確かめる条件は[測っていないこと](#測っていないこと)の表）。メンテナンス時間帯にかかると、変更が待たされることがあります。試験は、本番や他の検証と共用しない専用のファイルシステムで行います。このノートでは、試験をしていません。
 
@@ -248,9 +248,9 @@ aws fsx describe-file-systems --file-system-ids <file-system-id> --query 'FileSy
 
 | 項目 | 理由の分類 | 確かめる条件 | 確かめる手順 |
 |---|---|---|---|
-| NFS の停止の長さ、および lease と grace を短くした効果と副作用 | 予算 | 専用の FSx for ONTAP ファイルシステム 1 台（Multi-AZ か Single-AZ）、スループット容量の変更の承認と費用、NFS クライアント 1 台 | クライアントでマウントして 1 秒ごとの読み書きを続け、`aws fsx update-file-system` でスループット容量を変更して、停止の長さとエラーの有無を記録する。lease と grace を変えて繰り返す |
-| SMB のエラーの有無と回復の時間（Single-AZ、FSLogix 以外の使い方） | 予算 | 専用の FSx for ONTAP ファイルシステム 1 台と、スループット容量の変更の承認、SMB クライアント 1 台 | CA のない共有に 1 秒ごとの読み書きを続け、スループット容量を変更して、エラーの有無と回復の時間を記録する |
-| データベースや仮想基盤の負荷での CA の共有の動作 | 範囲外 | 対象の負荷（SQL Server か Hyper-V）を動かせる専用の環境と、SMB 3.0 に対応したクライアント | 共有を CA で作り、`vserver cifs share show -vserver <svm> -share-name <share>` でプロパティを確認してから、スループット容量を変更して負荷の動作を記録する |
+| NFS の停止の長さ、および lease と grace を短くした効果と副作用 | 予算 | 専用の FSx for ONTAP ファイルシステム 1 台（Multi-AZ か Single-AZ）、スループットキャパシティの変更の承認と費用、NFS クライアント 1 台 | クライアントでマウントして 1 秒ごとの読み書きを続け、`aws fsx update-file-system` でスループットキャパシティを変更して、停止の長さとエラーの有無を記録する。lease と grace を変えて繰り返す |
+| SMB のエラーの有無と回復の時間（Single-AZ、FSLogix 以外の使い方） | 予算 | 専用の FSx for ONTAP ファイルシステム 1 台と、スループットキャパシティの変更の承認、SMB クライアント 1 台 | CA のない共有に 1 秒ごとの読み書きを続け、スループットキャパシティを変更して、エラーの有無と回復の時間を記録する |
+| データベースや仮想基盤の負荷での CA の共有の動作 | 範囲外 | 対象の負荷（SQL Server か Hyper-V）を動かせる専用の環境と、SMB 3.0 に対応したクライアント | 共有を CA で作り、`vserver cifs share show -vserver <svm> -share-name <share>` でプロパティを確認してから、スループットキャパシティを変更して負荷の動作を記録する |
 | `-v4-grace-seconds` を変えたとき、アグリゲートが移るときの猶予も変わるか（`locking.grace_lease_seconds` は「not supported」を返すので、ノードのオプションとしては変えられない）。lease と grace を逆の順で変えたときの ONTAP の応答 | 範囲外 | 検証用の SVM 1 つと、`vserver nfs modify` で値を変える承認（変更操作のため） | 現在値を控え、検証用の SVM で `vserver nfs modify -v4-grace-seconds` を変え、takeover のあと、NFS クライアントの I/O が再開するまでの時間を、変更前と比べる。lease と grace を逆の順で変えて、応答を読む。終わったら控えた値へ戻す |
 | CA の共有を使うときに、FSx for ONTAP のセキュリティグループで Witness の TCP 40001 が必要か | 範囲外 | CA の共有を作れる専用の FSx for ONTAP ファイルシステム 1 台と SMB 3.0 のクライアント 1 台、セキュリティグループを変える承認 | TCP 40001 を許可しない状態で、CA の共有をクライアントにマウントし、フェイルオーバーを起こして、接続が保たれるかを読む |
 | `vserver cifs share create -share-properties` に指定した一覧が、既定のプロパティの一覧を置き換えるか | 範囲外 | 検証用の SVM 1 つと、共有を作る承認（変更操作のため） | 検証用の共有を `-share-properties oplocks` だけで作り、`vserver cifs share show -fields share-properties` で `browsable` と `changenotify` が残るかを読む。終わったら共有を削除する |
@@ -273,7 +273,7 @@ aws fsx describe-file-systems --file-system-ids <file-system-id> --query 'FileSy
 |---|---|
 | フェイルオーバーの条件、範囲、60 秒未満、透過的 | [AWS: Availability, durability, and deployment options](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/high-availability-AZ.html)（2026-12-27 に全文を確認） |
 | NFS と SMB の見え方、lease と grace の値、CA の共有のコマンド（414 ページ）、TR-3580 の引用（415 ページ） | [NetApp: Amazon FSx for NetApp ONTAP Tech Deep Dive Rev 3.0](https://www.netapp.com/ja/pdf.html?item=/ja/media/138603-amazon-fsx-for-netapp-ontap-tech-deep-dive.pdf)（2023 年 3 月） |
-| スループット容量の変更の回数の上限と所要時間 | [AWS: Managing throughput capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-throughput-capacity.html)（2026-12-27 に全文を確認） |
+| スループットキャパシティの変更の回数の上限と所要時間 | [AWS: Managing throughput capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-throughput-capacity.html)（2026-12-27 に全文を確認） |
 | lease と grace の技術レポート | [NetApp: 技術レポート TR-3580（Data ONTAP の NFSv4 の実装）](https://www.netapp.com/media/16398-tr-3580.pdf) |
 | `-v4-lease-seconds` と `-v4-grace-seconds` の既定、最小、最大、権限 | [NetApp: vserver nfs modify](https://docs.netapp.com/us-en/ontap-cli/vserver-nfs-modify.html)（2026-12-27 に読みました） |
 | grace の 2 種類（`-v4-grace-seconds` と `locking.grace_lease_seconds`） | [NetApp KB: How do the NFSv4 grace periods work](https://kb.netapp.com/on-prem/ontap/da/NAS/NAS-KBs/How_does_the_NFSv4_grace_periods_work)（2026-12-27 に読みました） |

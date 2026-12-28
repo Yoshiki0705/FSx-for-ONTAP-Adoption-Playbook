@@ -70,7 +70,7 @@ advanced
 | `statistics lun show` | **使えました** |
 | `storage failover show` | **空のテーブルが返りました** |
 
-**`storage failover show` が「This table is currently empty」を返したのは権限エラーではありません。** **FSx for ONTAP は HA の状態を `fsxadmin` に見せていません。** 帰結として **`storage failover takeover` でフェイルオーバーを誘発する道はありません。** 誘発の手段はスループット容量の変更だけです（[パスはフェイルオーバーの仕組みそのもの](paths-are-the-failover-mechanism.md) を参照）。
+**`storage failover show` が「This table is currently empty」を返したのは権限エラーではありません。** **FSx for ONTAP は HA の状態を `fsxadmin` に見せていません。** 帰結として **`storage failover takeover` でフェイルオーバーを誘発する道はありません。** 誘発の手段はスループットキャパシティの変更だけです（[パスはフェイルオーバーの仕組みそのもの](paths-are-the-failover-mechanism.md) を参照）。
 
 ---
 
@@ -244,7 +244,7 @@ multipath -r
 | ONTAP バージョン | 9.18.1P5 |
 | リージョン | `ap-northeast-1` |
 | デプロイタイプ | `MULTI_AZ_2`（第 2 世代、1 HA ペア） |
-| スループット容量 | 384 MBps |
+| スループットキャパシティ | 384 MBps |
 | iSCSI LIF | 2 本（AZ ごとに 1 本） |
 | クライアント | Amazon Linux 2023、kernel 6.18.44-99.149.amzn2023.x86_64 |
 | 検証日 | 2026-09-05 |

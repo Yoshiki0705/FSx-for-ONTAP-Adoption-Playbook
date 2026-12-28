@@ -53,7 +53,7 @@ Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）と Amazon FSx for Windows 
 
 | 順 | コマンド | 内容 |
 |---|---|---|
-| 1 | `cp config/env.example config/env` を実行して編集 | リージョン、`PREFIX`、ネットワークの範囲、スループット容量を決める。`config/env` は git の対象外 |
+| 1 | `cp config/env.example config/env` を実行して編集 | リージョン、`PREFIX`、ネットワークの範囲、スループットキャパシティを決める。`config/env` は git の対象外 |
 | 2 | `scripts/deploy.sh` | CloudFormation のスタック 01〜05 を作る。約 73 分 |
 | 3 | `scripts/post-deploy.sh` | AD のユーザーとグループ、SMB 共有、アクセス権、DFS、DiskSpd と NTttcp を設定する |
 | 4 | `scripts/b-series.sh`、`scripts/f-series.sh`、`scripts/perf.sh` | 測る（次の章） |
@@ -67,7 +67,7 @@ Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）と Amazon FSx for Windows 
 |---|---|---|
 | `scripts/b-series.sh` | RDP でのログオン、プロファイルの作成と復元、ネットワークの切断、同時利用 | `scripts/b-series.sh <ontap\|windows> [phase ...]`。フェーズは `b1-b8 b9 b12 b16 c1-c2 b11`。60 分の `c4` は単独で実行する |
 | `scripts/f-series.sh` | セッション中の障害（フェイルオーバー、クライアントの再起動、セッションホストの停止とクラッシュ、DFS 名前空間サーバーの停止、ドメインコントローラーと DNS の障害） | `scripts/f-series.sh <phase> [ontap\|windows]`。フェーズは `f1f2`、`f4`、`f5`、`f5crash`、`f6`、`f7`（ドメインコントローラーへの到達不能）、`f8`（DNS の障害）、`f10`（全コンテナーの読み取り専用の確認） |
-| `scripts/throughput-change.sh` | 両方のファイルシステムのスループット容量を同じ値に変え、その間の I/O の挙動を記録する。AWS は、この操作を両サービスのフェイルオーバーの試験の方法として文書化している | `scripts/throughput-change.sh <MBps>` |
+| `scripts/throughput-change.sh` | 両方のファイルシステムのスループットキャパシティを同じ値に変え、その間の I/O の挙動を記録する。AWS は、この操作を両サービスのフェイルオーバーの試験の方法として文書化している | `scripts/throughput-change.sh <MBps>` |
 | `scripts/perf.sh` | DiskSpd の負荷マトリクス。ONTAP と Windows を交互に入れ替えて 3 回ずつ測る（ABBA） | `scripts/perf.sh series 300 60`（測定 300 秒、準備運転 60 秒）。全マトリクスは 1 回あたり約 2 時間 20 分 |
 
 どれも `results/` 以下にログを残します。`results/` は git の対象外です。残したい結果は、削除の前に別の場所へ移してください。ユーザー `val-u001`〜`val-u004` だけが RDS SAL を購読しているので、セッションホストへのログオンはこの 4 人に限り、同時のセッションは 2 つ以下にします。
@@ -85,7 +85,7 @@ Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）と Amazon FSx for Windows 
 
 既定の設定で 7 日間動かす見積は、約 816 USD です（東京、2026-12-12 に AWS Price List API で取得した単価、オンデマンド）。内訳の大半は、FSx for Windows（約 413 USD）、EC2（約 184 USD）、FSx for ONTAP（約 172 USD）、AWS Managed Microsoft AD（約 25 USD）です。
 
-実際に動かした 1 日（2026-12-13、コスト配分タグ別の費用）は 131.39 USD で、1 時間あたり約 5.5 USD です。見積の 1 時間あたり 4.86 USD より高い理由は、見積が EC2 の台数を時期で分けていたのに対し、実際は試験を並べて回すために 7 台を同じ時間に動かしたことと、性能比較でスループット容量を上げた時間があったことです。1 日分の 1 回の値で、費用の保証ではありません。
+実際に動かした 1 日（2026-12-13、コスト配分タグ別の費用）は 131.39 USD で、1 時間あたり約 5.5 USD です。見積の 1 時間あたり 4.86 USD より高い理由は、見積が EC2 の台数を時期で分けていたのに対し、実際は試験を並べて回すために 7 台を同じ時間に動かしたことと、性能比較でスループットキャパシティを上げた時間があったことです。1 日分の 1 回の値で、費用の保証ではありません。
 
 RDS のユーザー単位ライセンスは、Marketplace の課金でタグが付かず、この見積に含めていません（4 ユーザーで月 40 USD と税）。
 

@@ -120,7 +120,7 @@ lang: ja
 
 図の内容は、戻す流れを除き本文の表と同じです。2 つ目の写しは、アーカイブ用のバケットからではなく、S3 Access Points から直接作ります。戻す流れは「流れ」の表の段階 7 にあります（[暗い背景の版](../../../_assets/images/archive-verify-delete-dark.svg)、[English](../../../_assets/images/archive-verify-delete-en.svg)）。
 
-部品の挙動は、2026-11-24 と 2026-11-26 に、確認 1 から確認 4 の実行の前に確かめました。環境は ap-northeast-1 の第 1 世代 `SINGLE_AZ_1`（スループット容量 128 MBps、ONTAP 9.19.1P4D1）、UNIX セキュリティスタイルのボリューム（20 GiB、ストレージ効率化あり、階層化ポリシー NONE）で、Access Point のファイルシステムユーザーは UNIX の root です。クライアントは Amazon Linux 2023 の EC2（AWS CLI 2.38.0、boto3 1.40.31）で、ボリュームは NFSv3 でマウントし、EC2 でのコマンドは AWS Systems Manager の Run Command で実行しました。どの確認も 1 回ずつです。この環境の外（第 2 世代、Multi-AZ、NTFS のボリューム、root 以外のユーザー）は測っていません。
+部品の挙動は、2026-11-24 と 2026-11-26 に、確認 1 から確認 4 の実行の前に確かめました。環境は ap-northeast-1 の第 1 世代 `SINGLE_AZ_1`（スループットキャパシティ 128 MBps、ONTAP 9.19.1P4D1）、UNIX セキュリティスタイルのボリューム（20 GiB、ストレージ効率化あり、階層化ポリシー NONE）で、Access Point のファイルシステムユーザーは UNIX の root です。クライアントは Amazon Linux 2023 の EC2（AWS CLI 2.38.0、boto3 1.40.31）で、ボリュームは NFSv3 でマウントし、EC2 でのコマンドは AWS Systems Manager の Run Command で実行しました。どの確認も 1 回ずつです。この環境の外（第 2 世代、Multi-AZ、NTFS のボリューム、root 以外のユーザー）は測っていません。
 
 ### 流れ
 

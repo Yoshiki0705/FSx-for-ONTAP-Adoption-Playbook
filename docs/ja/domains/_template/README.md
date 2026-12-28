@@ -131,7 +131,7 @@ Put a conditions table in the body.
 | 記録する項目 / Item | なぜ / Why |
 |---|---|
 | 世代・デプロイタイプ / Generation and deployment type | 世代で使える機能が違います / features differ by generation |
-| スループット容量・SSD 容量・プロビジョンド IOPS / Throughput capacity, SSD capacity, provisioned IOPS | どの上限に当たるかが変わります / they decide which ceiling you hit |
+| スループットキャパシティ・SSD 容量・プロビジョンド IOPS / Throughput capacity, SSD capacity, provisioned IOPS | どの上限に当たるかが変わります / they decide which ceiling you hit |
 | ONTAP のバージョン / ONTAP version | 挙動が版で変わります / behavior changes between releases |
 | クライアントの型と、その帯域が保証値かバーストか / Client instance type, and whether its network figure is guaranteed or burst | バースト型では測定対象がクライアントになります / on a burst type you are measuring the client |
 | 並列度・ブロックサイズ・接続数 / Concurrency, block size, connection count | 1 接続と複数接続で別の上限を測ります / one connection and many measure different ceilings |

@@ -23,7 +23,7 @@ from scripts.tests.test_ci_gate_parity import leaf_gates, prerequisites
 
 AGREED_GLOSSARY_TERMS = {
     "S3 Access Point": ("S3 Access Point", "S3 Access Points"),
-    "throughput capacity": ("throughput capacity", "スループット容量"),
+    "throughput capacity": ("throughput capacity", "スループットキャパシティ"),
     "capacity pool": ("capacity pool", "容量プール"),
     "security style": ("security style", "セキュリティスタイル"),
     "SnapMirror": ("SnapMirror",),
@@ -163,7 +163,7 @@ class GlossaryFirstUseFamilies(TemporaryMarkdown):
     def test_japanese_adjacency_plural_and_case_insensitive_phrases(self) -> None:
         found = self.terms(
             "SVMを確認し、S3 Access PointsとCAPACITY POOL、"
-            "スループット容量、セキュリティスタイルを使います。"
+            "スループットキャパシティ、セキュリティスタイルを使います。"
         )
         self.assertEqual(
             found,

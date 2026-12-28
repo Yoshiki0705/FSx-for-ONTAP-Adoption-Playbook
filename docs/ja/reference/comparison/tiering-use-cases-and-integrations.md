@@ -135,7 +135,7 @@ lang: ja
 | データの正本を S3 に移し、ファイルとしては Amazon S3 Files で使う | 同じデータを S3 API とファイルの両方で使える。S3 Files は EFS の技術で作られ、S3 のバケットをファイルシステムとしてマウントする（[What's New](https://aws.amazon.com/about-aws/whats-new/2026/04/amazon-s3-files/)） | データの移行が要る。ファイルとして書いた内容が S3 に反映されるまでの時間と、S3 Files の課金がかかる（[S3 Files と S3 Access Points の比較](../../domains/data-utilization/notes/s3-files-and-access-points-bridged-by-copy.md)） |
 | Bedrock Knowledge Bases のカスタムコネクターで取り込む | EFS の文書を、API で知識ベースへ直接取り込む | 取り込みの処理を自分で作り、ファイルの更新を追う |
 
-データを 2 か所に置かずに、NFS（または SMB）と S3 API の両方で同じファイルを使いたい場合は、データを FSx for ONTAP へ移して S3 Access Points を付ける手段もあります。この場合は、移行の作業と、FSx for ONTAP の最小構成の月額（SSD 1,024 GiB とスループット容量）がかかります。どれを選ぶかは、S3 API で読むサービスがどれだけあるか、コピーの反映の遅れを許せるか、データを移せるかで決まります。
+データを 2 か所に置かずに、NFS（または SMB）と S3 API の両方で同じファイルを使いたい場合は、データを FSx for ONTAP へ移して S3 Access Points を付ける手段もあります。この場合は、移行の作業と、FSx for ONTAP の最小構成の月額（SSD 1,024 GiB とスループットキャパシティ）がかかります。どれを選ぶかは、S3 API で読むサービスがどれだけあるか、コピーの反映の遅れを許せるか、データを移せるかで決まります。
 
 ---
 
