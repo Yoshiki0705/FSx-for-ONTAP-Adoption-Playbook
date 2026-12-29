@@ -14,13 +14,15 @@ lang: ja
 
 ## 結論
 
-**NFSv4 系の Linux クライアントだけで足りるとき、Amazon EFS と Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）はどちらも選べます。** プロトコルと OS で決まる範囲は [ファイルストレージの選択肢の比較](file-storage-options.md) にあります。この文書は、その後に残る 4 つの軸を扱います。
+**NFSv4 系の Linux クライアントだけで足りるとき、Amazon EFS と Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）はどちらも選べます。** プロトコルと OS で決まる範囲は [ファイルストレージの選択肢の比較](file-storage-options.md) にあります。この文書は、その後に残る 6 つの軸を扱います。
 
 | 軸 | Amazon EFS | FSx for ONTAP |
 |---|---|---|
 | データの鮮度 | ファイルとして読む側に複製の遅れはありません。S3 API で読むには S3 へのコピーが要り、DataSync のスケジュール実行は最短 1 時間です | 同じボリュームを S3 Access Points で直接読むので、複製の遅れがありません。書いてから反対側の経路で読めるまでの測定値は、4 方向すべて p50 44 ms 以内です |
 | 復旧点と復旧 | AWS Backup は最短 1 時間、EFS レプリケーションの RPO は 15 分です。復元物は元の場所ではなく復元用ディレクトリに出ます | スナップショットから利用者が自分でファイルを戻せます。SnapMirror は最短 5 分、AWS Backup は最短 1 時間です |
-| 改ざん耐性 | AWS Backup のボールトで隔離します | ボールトに加えて、ボリューム単位の不変スナップショットと ARP を選べます。不変スナップショットは戻せない設定です |
+| 改ざん耐性 | AWS Backup のボールトで隔離します | ボールトに加えて、ボリューム単位の Tamperproof スナップショットと SnapLock、ARP を選べます。Tamperproof スナップショットと SnapLock は戻せない設定です |
+| 接続範囲 | 別 VPC と別アカウントの VPC からマウントでき、別アカウントの EFS へ複製できます。ONTAP との複製はありません | 同じ接続に加えて、オンプレミスと別アカウントの ONTAP と SnapMirror、FlexCache でつなげます。Google Cloud NetApp Volumes の ONTAP モードとの FlexCache は、両方の向きをこのリポジトリで測りました（[接続範囲の違い](#接続範囲の違い)） |
+| 読みの待ち時間 | Standard は先頭の 1 バイトまで約 3 ms、IA と Archive は 77.6〜119.2 ms でした（東京、1 回） | 64 KiB の読みは、SSD（`None`）が 1 回あたり 1.8 ms、容量プール（`All`）が 28.5 ms でした。同じ 7 つの読み方で、`None` は EFS の Standard の 0.25〜0.76 倍の時間でした（[読みの待ち時間](#読みの待ち時間)） |
 | 課金単位と階層化 | 使った量（保存量と読み書きの量）に課金します。最小構成はありません | 確保した量（SSD、スループット、IOPS）に課金します。コールドデータは容量プールへ移り、読み出しはリクエスト数で課金します |
 
 **どちらかが常に有利という結論は出ません。** 同じ条件で月額を試算すると、保存量が小さく読み書きが少ないほど EFS が低く、読み取りの量が増えるほど FSx for ONTAP との差が縮みます（[月額の試算](#月額の試算)）。要件が鮮度と復旧の側にあるときは、下の「[選び方](#選び方)」の確認項目を上から当ててください。
@@ -28,6 +30,29 @@ lang: ja
 > **区分**: `documented`。AWS の公開ドキュメントと Price List API を 2026-12-25 に読んだ範囲です。「測定値」と書いた箇所は、このリポジトリの別のノートが東京リージョンで測った値の引用で、この文書では新たに測っていません。月額は単価からの導出値で、請求額ではありません。
 >
 > **復旧時間の実測値は含みません。** RTO の値を示すには、復元にかかった時間の測定が要ります。
+
+---
+
+## 判定規則
+
+**この文書は、AWS 上の 2 つのサービスの使い分けです。** AWS ブログ [AWS ファイルストレージサービスの選び方](https://aws.amazon.com/jp/blogs/news/choose-filestorageservice/)と同じく、要件から選択肢を絞ります。人も AI エージェントも、次の手順で同じ結論に着きます。
+
+1. 要件を、下の R1〜R5 ごとに「要る」「要らない」「不明」で判定する
+2. 「要る」が 1 つでもあれば、その行の判定が結論です。結論には、当てはまった ID を書く
+3. すべて「要らない」なら、費用（C1）と読みの待ち時間（C2）を、自分のデータの量と読み方で測って決める
+4. 「不明」があれば、結論を出さず、不明な ID と、確かめる要件を書く
+
+| ID | 要件 | Amazon EFS | FSx for ONTAP | 要るときの判定 |
+|---|---|---|---|---|
+| R1 | NFSv3、SMB、iSCSI、Windows、macOS のクライアントから使う | 使えません（NFSv4 系の Linux のみ） | 使えます | FSx for ONTAP |
+| R2 | 同じデータを、ファイルと S3 API の両方から、コピーを挟まず秒以内で使う | S3 へのコピーが要ります（DataSync は最短 1 時間） | S3 Access Points で同じボリュームを直接読みます | FSx for ONTAP |
+| R3 | 既存の ONTAP（オンプレミス、Google Cloud NetApp Volumes の ONTAP モードなどの他クラウドの ONTAP、別の AWS アカウントや VPC の FSx for ONTAP）と、SnapMirror か FlexCache でつなぐ | つなげません（コピーで移します） | つなげます（他クラウドごとの文書と測定は[接続範囲の違い](#接続範囲の違い)） | FSx for ONTAP |
+| R4 | Tamperproof スナップショット、SnapLock、ARP のいずれかを使う | 使えません（ボールトの隔離とロックのみ） | 使えます（戻せない設定です） | FSx for ONTAP |
+| R5 | 利用者が自分でスナップショットからファイルを戻す、または復旧点の間隔を 15 分未満にする | 復元は復元用ディレクトリへ、複製の RPO は 15 分です | スナップショットから戻せ、SnapMirror は最短 5 分です | FSx for ONTAP |
+| C1 | 保存量が小さく、読み書きが少なく、使い方が不規則 | 使った量に課金され、最小構成がありません | 確保した量が固定費です | 測って決める（[月額の試算](#月額の試算)） |
+| C2 | 1 回の読みの許容時間が短い、またはコールドデータの一部を繰り返し読む | Standard の 7 つの読み方は、FSx for ONTAP の `None` の 1.3〜4.0 倍の時間でした | `None` は短く、`All` は 1 秒を超える読み方があります | 測って決める（[読みの待ち時間](#読みの待ち時間)） |
+
+R1〜R5 のどれにも当たらない場合だけ、2 つは要件で分かれません。そのとき残る判断材料は、C1 と C2 です。**どちらかが常に有利という結論は出ません。** R1〜R5 は、EFS に当該機能がないために決まる行です。
 
 ---
 
@@ -61,10 +86,11 @@ lang: ja
 | 2 | データの鮮度 | 書いたデータを S3 API や分析基盤で読めるまでの時間 | [データの鮮度](#データの鮮度) |
 | 3 | AI・分析サービスへの接続口 | Bedrock Knowledge Bases、VPC 外のエージェント、Glue | [AI・分析サービスへの接続口](#ai分析サービスへの接続口) |
 | 4 | 復旧点と復旧時間 | 取得間隔、復元の粒度、復元物の置き場所 | [復旧点と復旧時間](#復旧点と復旧時間) |
-| 5 | 改ざん耐性とアクセス制御 | ボールト、不変スナップショット、権限の仕組み | [改ざん耐性とアクセス制御](#改ざん耐性とアクセス制御) |
+| 5 | 改ざん耐性とアクセス制御 | ボールト、Tamperproof スナップショットと SnapLock、権限の仕組み | [改ざん耐性とアクセス制御](#改ざん耐性とアクセス制御) |
 | 6 | コスト構造と階層化 | 課金単位、最小構成、階層化の違い、アクセスパターン別の損益分岐 | [コスト構造と階層化](#コスト構造と階層化) |
-| 7 | 性能の形 | クライアント単位の上限、`nconnect` | [既存の比較](file-storage-options.md) |
-| 8 | 見落とされやすい観点 | 小さなファイル、リージョン、変更の検知、退出経路 | [見落とされやすい観点](#見落とされやすい観点) |
+| 7 | 性能の形と読みの待ち時間 | クライアント単位の上限、`nconnect`、階層ごとの 1 回の読みの時間 | [既存の比較](file-storage-options.md)、[読みの待ち時間](#読みの待ち時間) |
+| 8 | 接続範囲 | 別 VPC、別アカウント、オンプレミス、他クラウドの ONTAP との接続 | [接続範囲の違い](#接続範囲の違い) |
+| 9 | 見落とされやすい観点 | 小さなファイル、リージョン、変更の検知、退出経路 | [見落とされやすい観点](#見落とされやすい観点) |
 
 ---
 
@@ -137,6 +163,29 @@ lang: ja
 
 ---
 
+## 接続範囲の違い
+
+**VPC、アカウント、クラウドをまたぐときの違いは、ONTAP との接続の有無に集まります。** 次の表は、AWS と各社の文書を 2026-12-29 に読んだ範囲です。
+
+| 構成 | Amazon EFS | FSx for ONTAP |
+|---|---|---|
+| 別 VPC のクライアントから使う | VPC ピアリングか Transit Gateway でつなぎます。別アカウントの VPC でも使えます（[EFS の手順](https://docs.aws.amazon.com/efs/latest/ug/efs-different-vpc.html)） | 別の VPC（別アカウント、別リージョンも）から使えます。Multi-AZ は、配置した VPC の外から NFS、SMB、管理の接続を使うときに Transit Gateway が要ります。Single-AZ は要りません（[クライアントの接続](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/supported-fsx-clients.html)） |
+| 別の AWS アカウントへ複製する | EFS のレプリケーションが、別アカウントに対応します。IAM ロールの指定が必須です（[EFS のレプリケーション](https://docs.aws.amazon.com/efs/latest/ug/efs-replication.html)）。RPO は 15 分です | SnapMirror です。両側でクラスターピアを作り、別アカウントでは相手の管理者が対のピアを作ります。コンソールの Replicate volume は、同じアカウントと同じリージョンの中だけです。最短 5 分です（[SnapMirror](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/scheduled-replication.html)） |
+| 別 VPC の FSx for ONTAP との複製とキャッシュ | EFS 同士のレプリケーションです | SnapMirror と FlexCache は、VPC ピアリング、Transit Gateway、Direct Connect、Site-to-Site VPN でつないだネットワーク同士で使えます。すべてのインタークラスター LIF 同士の疎通と、セキュリティグループの許可が前提です（[クラスターピア](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/creating-cluster-peers.html)）。SnapMirror と FlexCache のために Transit Gateway は要りません（[クライアントの接続](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/supported-fsx-clients.html)） |
+| オンプレミスの ONTAP | ONTAP との複製はありません。DataSync などのコピーで移します | SnapMirror は双方向です。FlexCache は、オンプレミスが origin で FSx for ONTAP がキャッシュ、FSx for ONTAP が origin でオンプレミスがキャッシュ、FSx for ONTAP 同士の 3 構成です（[FlexCache](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/using-flexcache.html)） |
+| 他クラウドの ONTAP 系サービス | 同上 | 下の補足 |
+
+**他クラウドの ONTAP 系サービスとの組み合わせは、サービスとモードで違います。**
+
+- AWS の文書が SnapMirror の相手に挙げるのは、別の FSx for ONTAP とオンプレミスの ONTAP です。FlexCache の構成も、上の 3 つです。2022 年の [AWS Storage Blog](https://aws.amazon.com/blogs/storage/caching-data-using-amazon-fsx-for-netapp-ontap/) は、origin に Cloud Volumes ONTAP も挙げています
+- Azure NetApp Files の[移行アシスタント](https://learn.microsoft.com/en-us/azure/azure-netapp-files/migrate-volumes)は、オンプレミスの ONTAP と Cloud Volumes ONTAP（ONTAP 9.14.1 以降）を元にできます。元のボリュームの Snapshot locking は、無効にする必要があります。Tamperproof スナップショットを使うボリュームは、そのままでは元にできません
+- Google Cloud NetApp Volumes の ONTAP モード（Flex Unified）は、ストレージプールが 1 つの ONTAP クラスターに当たり、ボリューム、スナップショット、レプリケーションを ONTAP の REST API で作って管理します（[ONTAP モードの概要](https://docs.cloud.google.com/netapp/volumes/docs/ontap/overview)）。クラスターピアと SVM ピアを作ると SnapMirror と FlexCache を使え、SnapMirror は、どの ONTAP からも ONTAP モードへ、ONTAP モードからどの ONTAP へも送れると書かれています（[Peer clusters and SVMs](https://docs.cloud.google.com/netapp/volumes/docs/ontap/peer-clusters-svms)、2026-12-29 に確認）
+- このリポジトリでは、FSx for ONTAP と Google Cloud NetApp Volumes の ONTAP モードの間で、クラスターピアと SVM ピア（SnapMirror と FlexCache の両方を許可）を作り、FlexCache を両方の向き（FSx for ONTAP が Origin、Google Cloud NetApp Volumes が Origin）で測りました（2026-12-17〜19、東京と asia-northeast1、HA VPN。[GCP と FSx for ONTAP のピアリングとレプリケーション](../gcp-to-fsx-ontap-peering-and-replication-open-items.md)）
+- Google Cloud NetApp Volumes の Standard、Premium、Extreme のサービスレベルは、[外部レプリケーション](https://docs.cloud.google.com/netapp/volumes/docs/protect-data/replicate-ontap/overview)と[ボリューム移行](https://docs.cloud.google.com/netapp/volumes/docs/migrate/ontap/overview)で、ONTAP 系のシステムを元にして SnapMirror で受けます。許可リスト制の GA です
+- Azure NetApp Files と FSx for ONTAP の組み合わせは、上の Azure の文書に書かれていません。書かれていないことは、使えないことを意味しません。確かめる条件は、FSx for ONTAP のインタークラスター LIF と相手の LIF が、Direct Connect か Site-to-Site VPN 越しに互いに疎通し、クラスターピアの状態が Available になることを、1 ボリュームで確かめられることです
+
+---
+
 ## 改ざん耐性とアクセス制御
 
 **どちらも、バックアップの置き場所を本番から分けるところまでは同じ手段を使えます。** その先の手段は違います。
@@ -144,13 +193,23 @@ lang: ja
 | 論点 | Amazon EFS | FSx for ONTAP |
 |---|---|---|
 | バックアップの隔離 | AWS Backup の論理エアギャップボールトとクロスリージョン・クロスアカウントのコピーに対応します（AWS Backup の機能表、2026-12-25） | 同じです |
-| 復旧ポイントの削除の防止 | 既定のバックアップボールトのアクセスポリシーは、復旧ポイントの削除を拒否します。ポリシーを編集すると削除できます | 論理エアギャップボールトのほかに、ボリューム単位でスナップショットを不変にする機能（Tamperproof Snapshot、SnapLock）があります。保持期間は戻せないので、人の承認が前提です |
+| 復旧ポイントの削除の防止 | 既定のバックアップボールトのアクセスポリシーは、復旧ポイントの削除を拒否します。ポリシーを編集すると削除できます | 論理エアギャップボールトのほかに、ボリューム単位の Tamperproof スナップショットと SnapLock があります（違いは下の表）。保持期間は戻せないので、人の承認が前提です |
 | ランサムウェアの検知 | AWS Backup のマルウェア保護（Amazon GuardDuty 連携）は、EFS を対象にしません（機能表で「No」。スキャン対象は EC2、EBS、S3） | 同じく AWS Backup のマルウェア保護は対象外です。代わりに ONTAP の ARP をボリュームごとに有効にします。第 1 世代の新規ボリュームでは無効で、有効化が要りました（測定値） |
 | 権限の仕組み | POSIX の権限です。ACL、Kerberos、mandatory locking は EFS の Quotas に非対応と書かれています。IAM のポリシーとアクセスポイントで入口を絞ります | NFS と SMB の両方の権限モデルを使えます。詳細は [アクセスを絞る手立ての比較](access-restriction-options.md) にあります |
 
+**Tamperproof スナップショットと SnapLock は、守る範囲と、管理者でも消せないかが違います。**
+
+| 手段 | 守る対象 | 保持期限までの管理者による削除 | 補足 |
+|---|---|---|---|
+| Tamperproof スナップショット（Snapshot locking） | スナップショット | ONTAP の管理者でも消せません。SnapLock ボリュームでなくても使えます | SnapLock Compliance ほど「消せない」性質は強くありません（[NetApp の技術レポート](https://docs.netapp.com/us-en/ontap-technical-reports/ransomware-solutions/ransomware-snaplock-tamperproof-snapshots.html)）。AWS の API にパラメーターがありません |
+| SnapLock Compliance | ボリューム内のファイル | 消せません。管理者がアレイの再初期化を試みても同じです（同技術レポート） | 特権削除はありません。Legal Hold を使えます |
+| SnapLock Enterprise | ボリューム内のファイル | 特権削除で、認可された管理者は消せます | Compliance を使う前の検証向けです |
+
+EFS には、これらに当たる機能がありません。EFS で使える手段は、AWS Backup のボールトの隔離とボールトロックです（Hub の [SnapLock とランサムウェア対策の層](../../domains/data-protection/notes/snaplock-and-layered-ransomware-readiness.md)）。
+
 **「読み取り専用の複製」は、改ざんからの隔離ではありません。** EFS のレプリケーションも SnapMirror も、継続して更新される複製で、ソースで消したファイルは次の転送で宛先の最新状態からも消えます。世代を残す仕組み（バックアップのボールト、宛先のスナップショット）を別に持ってください。
 
-**戻せない設定を、保存先の選定の勢いで有効にしないでください。** FSx for ONTAP の SnapLock と Tamperproof Snapshot、AWS Backup のボールトロックは、保持期間が終わるまで削除できなくなります。設定前に、保持期間の値、影響が及ぶ範囲、早期に戻す手段の有無を決めて承認を得ます（[SnapLock とランサムウェア対策の層](../../domains/data-protection/notes/snaplock-and-layered-ransomware-readiness.md)、[論理エアギャップボールトの選び方](../../domains/data-protection/notes/aws-backup-air-gapped-vault-as-isolation-option.md)）。
+**戻せない設定を、保存先の選定の勢いで有効にしないでください。** FSx for ONTAP の Tamperproof スナップショットと SnapLock、AWS Backup のボールトロックは、保持期間が終わるまで削除できなくなります。設定前に、保持期間の値、影響が及ぶ範囲、早期に戻す手段の有無を決めて承認を得ます（[SnapLock とランサムウェア対策の層](../../domains/data-protection/notes/snaplock-and-layered-ransomware-readiness.md)、[論理エアギャップボールトの選び方](../../domains/data-protection/notes/aws-backup-air-gapped-vault-as-isolation-option.md)）。
 
 ---
 
@@ -271,6 +330,27 @@ $143 は、月 2 TiB の書き込みの課金です。One Zone と Single-AZ で
 
 ---
 
+## 読みの待ち時間
+
+**階層化しない層どうしでも、コールドデータの層どうしでも、同じ読み方の時間は読み方ごとに順序が変わります。** 東京の 1 つの構成で、同じデータ、同じクライアントの 7 つの読み方を測った値です（EC2 t3.micro 1 台。EFS は Regional の Elastic、FSx for ONTAP は第 1 世代 Single-AZ の 128 MBps。階層化しない層は 3 回の中央値、コールドデータの層は各 1 回）。単位は ms で、値は読み方 1 つ分の合計です。
+
+| 読み方 | EFS Standard | FSx for ONTAP `None` | EFS IA | FSx for ONTAP `All` | S3 Standard |
+|---|---|---|---|---|---|
+| 動画 3 本を 4 か所ずつシーク | 205.8 | 50.9 | 1,227.8 | 1,748.9 | 1,528.2 |
+| CSV の中ほどの 8 MiB | 35.5 | 27.0 | 155.7 | 810.2 | 281.1 |
+| Office 文書 10 個の全体読み | 183.5 | 59.9 | 1,406.5 | 679.3 | 1,136.6 |
+| 小さな文書 500 個 | 1,259.3 | 538.0 | 22,246.4 | 11,210.1 | 18,889.1 |
+
+出典は [同じ 7 つの読み方での比較](../../domains/performance/notes/cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md)で、表は 7 行のうち 4 行です。残りの 3 行も、`None` は EFS の Standard より短い時間でした。
+
+- 階層化しない層: 7 つの読み方のすべてで、FSx for ONTAP の `None` が EFS の Standard より短い時間でした（0.25〜0.76 倍。EFS の Standard は、3 回目に値が小さくなった読み方があります）。この差が選ぶ理由になるのは、アプリケーションの許容時間が、EFS の Standard の値を下回るときです
+- コールドデータの層: 順序は読み方で入れ替わりました。8 MiB の読みは EFS の IA が 155.7 ms で、FSx for ONTAP の `All` の 810.2 ms、`Auto`（取得ポリシー default）の 797.7 ms より短く、小さな文書 500 個は `All` が 11,210.1 ms、`Auto` が 1,635.8 ms で、EFS の IA の 22,246.4 ms より短い時間でした。`Auto` の値は、直前の読みで SSD へ戻ったブロックを含むと考えています（1 回の測定。[測定ノート](../../domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md)）
+- 待ち時間が選択を左右しない場合もあります。1 回の読みの許容がミリ秒単位で足りる、またはコールドデータを四半期に数回しか読まないなら、EFS の IA の数十 ms を許せるかで決まります
+
+構成（クライアントの大きさ、スループットの設定、AZ の構成）を変えると値は変わります。自分のアプリケーションの読み方に近い行を選び、同じ読み方で測り直してください。
+
+---
+
 ## 見落とされやすい観点
 
 | 観点 | 何が起きるか | 確認する先 |
@@ -287,6 +367,8 @@ $143 は、月 2 TiB の書き込みの課金です。One Zone と Single-AZ で
 
 ## 選び方
 
+**R1〜R5（[判定規則](#判定規則)）のどれか 1 つでも要るなら、EFS は選択肢から外れます。** どれにも当たらないときは、費用と待ち時間の 2 行（行 6 と行 9）だけを、自分のデータの量と読み方で測ります。
+
 次の表を上から当てます。**各行で、どちらの側にも制約を書いています。**
 
 | # | 確認項目 | Amazon EFS が合う状況（その制約） | FSx for ONTAP が合う状況（その制約） |
@@ -295,10 +377,11 @@ $143 は、月 2 TiB の書き込みの課金です。One Zone と Single-AZ で
 | 2 | S3 API 側の読み手が要る鮮度 | S3 側は分から時間の遅れで足りる（S3 へ写す経路を作って運用します。DataSync の最短は 1 時間） | ファイルと S3 API の両方で同じデータを、秒以内に使いたい（S3 Access Points の非対応機能があります） |
 | 3 | AI・分析サービスへの接続 | VPC 外のエージェントがマウントして読む（Bedrock Knowledge Bases は S3 経由かカスタムです） | S3 Access Points のエイリアスで、元のボリュームを直接読む（Lake Formation の認可は使えません） |
 | 4 | 復旧点の間隔と粒度 | 時間から日の単位の取得で足りる（復元物は復元用ディレクトリに出ます） | 分単位の複製や、利用者によるファイルの復元が要る（スナップショットが SSD 容量を使います） |
-| 5 | 改ざんへの備え | AWS Backup のボールトによる隔離で足りる | ボリューム単位の不変スナップショットや ARP も使いたい（戻せない設定の承認が前提です） |
+| 5 | 改ざんへの備え | AWS Backup のボールトによる隔離で足りる | Tamperproof スナップショット、SnapLock、ARP も使いたい（戻せない設定の承認が前提です） |
 | 6 | 費用の形 | 保存量が小さい、読み書きが少ない、使い方が不規則（読み取りが増えると従量が積み上がります） | 保存量が大きい、コールドデータが多い、読み取りが多い、重複排除と圧縮の削減幅が大きい（確保した量が固定費になります） |
 | 7 | 運用の範囲 | AWS が管理する範囲で完結させたい、Lambda や Fargate から使いたい | SVM、ボリューム、階層化、スナップショットのポリシーを運用できる |
-| 8 | 既存の資産 | ONTAP の資産がない | オンプレミスの ONTAP がある（SnapMirror、FlexCache） |
+| 8 | 既存の資産 | ONTAP の資産がない | オンプレミス、別の AWS アカウントや VPC の FSx for ONTAP、他クラウドの ONTAP 系サービスとつなぐ（SnapMirror、FlexCache。他クラウドとの組み合わせは文書が限られます。[接続範囲の違い](#接続範囲の違い)） |
+| 9 | 読みの待ち時間 | 1 回の読みの許容が数十 ms まであり、コールドデータを読む頻度が低い（測定した 7 つの読み方では、階層化しない層でも FSx for ONTAP の `None` より長い時間でした） | 階層化しない層でも短い時間が要る、またはコールドデータの一部を繰り返し読む（`All` の読みは 1 秒を超える読み方があり、SSD の確保が固定費になります） |
 
 次の図は、同じ判断の順序です。内容は上の表と同じです。
 
@@ -308,11 +391,26 @@ flowchart TD
     A -->|NFSv4 系の Linux のみ| B[S3 側の鮮度]
     B -->|秒以内で S3 API と共有| F
     B -->|分から時間でよい| C[復旧と改ざん耐性]
-    C -->|分単位の複製 ファイル復元 不変スナップショット| F
-    C -->|ボールト隔離で足りる| D[費用の形]
+    C -->|分単位の複製 ファイル復元 Tamperproof スナップショット SnapLock| F
+    C -->|ボールト隔離で足りる| L[読みの待ち時間]
+    L -->|階層化しない層でも短い時間が要る| F
+    L -->|数十 ms まで許せる| D[費用の形]
     D -->|保存量小 読み書き少 不規則| E[Amazon EFS]
     D -->|保存量大 コールドデータの量が多い| F
 ```
+
+---
+
+## EFS を使っていた構成を評価した公開事例
+
+**EFS を使っていた構成から FSx for ONTAP を評価した過程を、評価の観点つきで公開している事例は、2026-12-29 の調査で 1 件でした。** AWS、NetApp、事例を載せた各社のページと、一般のブログを検索し、全文を読んだ範囲です。見つかった資料の数は、実際に評価した組織の数を表しません。
+
+| 事例 | EFS について書かれていること | 評価の観点 | 公開された結論 |
+|---|---|---|---|
+| [MYCOM OSI（AWS Partner Network ブログ、2023 年公開）](https://aws.amazon.com/blogs/apn/how-mycom-osi-optimized-saas-storage-with-amazon-fsx-for-netapp-ontap/)（[日本語](https://aws.amazon.com/jp/blogs/news/how-mycom-osi-optimized-saas-storage-with-amazon-fsx-for-netapp-ontap/)） | EKS 上の SaaS が EFS を広く使っていた。保存量の増加を受けて、アプリ側でデータ効率化を実装せずに済む、マネージドの NFS の選択肢を評価した | 性能（スループットと IOPS を別に設定）、重複排除と圧縮、2 つの階層、スナップショットによる復旧、AZ をまたぐ NFS の利用（EFS の One Zone は同じ AZ からしかマウントできず、複数 AZ には Standard が要り費用が増える） | EFS と FSx for ONTAP の両方を提供し、利用する組織ごとにデータ量と可用性の要件で使い分ける。ベンチマークと圧縮率も載っていますが、比較の基準になった構成は書かれていません |
+| [PayPay カード（AWS 導入事例）](https://aws.amazon.com/jp/solutions/case-studies/paypay-card-case-study/) | EFS は出てきません | ファイル共有サービスに「レスポンス性」を考慮した、と書かれています | FSx for ONTAP を採用（メインフレームからの移行）。EFS と比べたかどうかは書かれていません |
+
+**MYCOM OSI の事例も、EFS を外す結論ではありません。** 読み取れるのは、保存量が増えるテレコムのデータで、評価の観点が性能、データ効率、階層、復旧、AZ をまたぐ利用にあったことです。この文書の行 6 と行 9 を含む観点と重なります。PayPay カードの事例は、EFS と比べたと書いていないので、EFS から選び直した例としては扱いません。比べた結果が公開されていない場合は、「選び方」の冒頭の条件（行 1、2、4、5、8）に当たるかを先に確認し、残りの行 6 と行 9 を自分のデータで測ってください。
 
 ---
 
@@ -320,7 +418,7 @@ flowchart TD
 
 | 段階 | 確認すること | Amazon EFS | FSx for ONTAP |
 |---|---|---|---|
-| 選定 | 要件を上の 8 項目に当てる。実データに近い形で PoC をする | 小さなファイルの多さと読み書きの量を測る | スループットキャパシティと SSD の使用率を測る |
+| 選定 | 要件を上の 9 項目に当てる。実データに近い形で PoC をする | 小さなファイルの多さと読み書きの量を測る | スループットキャパシティと SSD の使用率を測る |
 | 実装 | データの出口を決める | S3 へ写す経路（DataSync の間隔）、カスタムデータソース | S3 Access Points のポリシー、Internet origin の要否、NFS クライアントの属性キャッシュ |
 | 構築 | 保護の既定を確かめる | AWS Backup の自動バックアップ（CLI と API で作ったときは自分で有効化）、ライフサイクルポリシー、スループットモード | スナップショットポリシー、ARP の有効化、階層化ポリシーと冷却期間、SnapMirror の間隔 |
 | 運用 | 監視と訓練をする | `TimeSinceLastSync`、`StorageBytes`、復元訓練（復元用ディレクトリから戻す手順まで） | `SnapMirrorLagTime`、SSD 使用率 80% 以下、スナップショット容量、復元訓練 |
@@ -364,6 +462,8 @@ flowchart TD
 |---|---|---|
 | AWS: Amazon EFS and Amazon FSx for NetApp ONTAP の比較 | <https://aws.amazon.com/compare/efs-and-fsx-for-netapp-ontap/> | 比較の観点、料金モデル |
 | AWS ブログ: AWS ファイルストレージサービスの選び方 | <https://aws.amazon.com/jp/blogs/news/choose-filestorageservice/> | 選び方の観点、PoC の勧め |
+| AWS Partner Network ブログ: MYCOM OSI の SaaS ストレージ（読んだ日 2026-12-29） | <https://aws.amazon.com/blogs/apn/how-mycom-osi-optimized-saas-storage-with-amazon-fsx-for-netapp-ontap/> | EFS を使っていた構成の評価の観点 |
+| AWS 導入事例: PayPay カード（読んだ日 2026-12-29） | <https://aws.amazon.com/jp/solutions/case-studies/paypay-card-case-study/> | ファイル共有にレスポンス性で FSx for ONTAP を採用 |
 | AWS Well-Architected SAP Lens 14.3 | <https://docs.aws.amazon.com/wellarchitected/latest/sap-lens/best-practice-14-3.html> | アクセスパターン |
 | AWS: EFS ライフサイクル管理 | <https://docs.aws.amazon.com/efs/latest/ug/lifecycle-management-efs.html> | 階層化の仕組み |
 | AWS: EFS のメータリング | <https://docs.aws.amazon.com/efs/latest/ug/metered-sizes.html> | 128 KiB の最小課金 |

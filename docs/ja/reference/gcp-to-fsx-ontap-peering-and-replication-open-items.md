@@ -674,6 +674,7 @@ verified に昇格するために必要な記録
 ## Related documents
 
 - [GCP / FSx for ONTAP preflight and sample validation](gcp-to-fsx-ontap-preflight-and-sample-validation.md)
+- [Amazon EFS と FSx for ONTAP の選び分け](comparison/efs-and-fsx-for-ontap-selection.md): 他クラウドの ONTAP との接続を、判定規則の R3 と接続範囲の表で扱います
 - [Evidence policy](../evidence-policy.md)
 - [Localization workflow](../../agent/localization.md)
 - [Data protection](../domains/data-protection/)

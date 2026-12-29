@@ -673,6 +673,7 @@ This document does not execute deletion of peerings, replication relationships, 
 ## Related documents
 
 - [GCP / FSx for ONTAP preflight and sample validation](gcp-to-fsx-ontap-preflight-and-sample-validation.md)
+- [Choosing between EFS and FSx for ONTAP](comparison/efs-and-fsx-for-ontap-selection.md): connections to ONTAP in other clouds, in decision rule R3 and the connection scope table
 - [Evidence policy](../evidence-policy.md)
 - [Localization workflow](../../agent/localization.md)
 - [Data protection](../domains/data-protection/)
