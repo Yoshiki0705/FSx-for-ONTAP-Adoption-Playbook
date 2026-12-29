@@ -86,7 +86,7 @@ intermediate
 |---|---|---|
 | TLS | ONTAP は STARTTLS も暗黙 TLS も使いません。ポート 465 では `mail_server` の検証が `Timeout was reached` で失敗しました | TLS 必須の SMTP（Amazon SES など）へは、リレーを経由します。ONTAP からリレーまでは平文です |
 | SMTP 認証 | TLS なしで AUTH PLAIN を受け付けるサーバーでだけ成功しました。STARTTLS の後にだけ認証できるサーバーでは、ONTAP が AUTH を送らず `554` で拒否されました。誤ったパスワードは `535` | インターネット上の送信サーバーに認証付きで送る場合も、リレーで受けて、リレーから TLS と認証を付けて送ります |
-| ホスト名 | `mail_server` にホスト名を指定すると `Could not resolve hostname`。クラスタの DNS 設定と hosts テーブルの作成は fsxadmin で HTTP 403。データ SVM の DNS は EMS では使われませんでした。Amazon FSx の API にも DNS の項目はありません | SMTP サーバーとプロキシは IP アドレスで指定します。リレーの IP を固定します |
+| ホスト名 | `mail_server` にホスト名を指定すると `Could not resolve hostname`。クラスタの DNS 設定と hosts テーブルの作成は fsxadmin で HTTP 403。データ SVM の DNS は EMS では使われませんでした。Amazon FSx の API にも DNS の項目はありません | SMTP サーバーとプロキシは IP アドレスで指定します。リレーの IP を固定します。Syslog の宛先では、公開 DNS で引ける VPC エンドポイントの DNS 名は受け付けられました（[EMS の経路とユースケースのノート](ems-event-routes-by-use-case.md)） |
 | Multi-AZ のフェイルオーバー | 管理 LIF がスタンバイ側のノード（別の AZ）にあった約 12 分間、EMS は記録されましたが、優先サブネットのメールホストへは配信されず、フェイルバック後にも再送されませんでした。Single-AZ のフェイルオーバー中は配信されました | Multi-AZ では、フェイルオーバー中の通知を EMS 以外（Amazon CloudWatch のメトリクスなど）でも見ます |
 | 受信側の停止 | Postfix を止めている間に発生した通知は、通知履歴にも残らず、再開から 10 分待っても再送されませんでした。送信失敗を示す EMS イベントもありません | リレー・プロキシの可用性を設計します。通知の取りこぼしを前提に、ほかの監視手段を併用します |
 | Webhook の受け口が HTTP 500 | 10 分間の観測で再送はありませんでした | 受け口側で失敗時の処理を持ちます |
@@ -193,6 +193,7 @@ ONTAP 側のキャプチャにも UDP がないので、止まっている場所
 | ドキュメント | 関係 |
 |---|---|
 | [ARP/AI の検知を通知する EMS イベント](../../data-protection/notes/arp-detection-is-notified-by-callhome-arw-activity-seen.md) | 何を通知するか（このノートは、通知がどこまで到達するか） |
+| [EMS の経路とユースケース](ems-event-routes-by-use-case.md) | 読む方法と送る方法の一覧、ユースケースごとのイベント名、CloudWatch Logs の syslog 取り込み、SNMP |
 | [ONTAP 9.19.1P4 の第 1 世代では、新規ボリュームの ARP/AI は既定で無効](../../data-protection/notes/new-volumes-start-with-arp-disabled-on-first-generation.md) | 通知の前に、ボリュームごとの有効化が要ること |
 | [監視経路の選択 決定木](../../../reference/decision-trees/observability-route.md) | メトリクスの収集経路（EMS の通知とは別の経路） |
 | [`examples/arp-ems-mail-notification/`](../../../../../examples/arp-ems-mail-notification/) | このノートの検証環境を作り直すテンプレートとスクリプト |

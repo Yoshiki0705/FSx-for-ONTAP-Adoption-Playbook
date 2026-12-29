@@ -11,9 +11,11 @@ Environment (written to /etc/arp-verify.env by run.sh, or exported):
 Sub-commands:
   setup | p1 | p2-prepare | p2-run | p2-observe <iso-until> | p2-collect
   check-dns | check-dns-config | check-tls-relay | check-imap | diag | auth-tests | dns-tests | unreachable | syslog-stall | syslog-capture | tcpdump-probe | restore-attempt | fetch <file> <offset> <len> | pack
+  ems-rest-native | ems-catalog | ems-names <name...> | ems-find <pattern...> | ems-snmp | ems-hostname | ems-cwl-syslog
+  gen-probe <name...> | gen-deliver <name...> | cli-get <path...> | role-cmds <word...>
 """
 import base64, datetime, email, glob, imaplib, json, os, random, re, socket, ssl
-import subprocess, sys, threading, time, urllib.error, urllib.request
+import subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request
 
 EVID = "/var/tmp/evidence"
 os.makedirs(EVID, exist_ok=True)
@@ -30,7 +32,7 @@ def load_env():
     except FileNotFoundError:
         pass
     env.update({k: v for k, v in os.environ.items() if k in (
-        "AWS_REGION", "SECRET_ID", "MGMT_DNS", "SVM_NAME", "ARP_VOLUMES", "MAIL_HOST_IP", "RELAY_IP", "WEBHOOK_URL")})
+        "AWS_REGION", "SECRET_ID", "MGMT_DNS", "SVM_NAME", "ARP_VOLUMES", "MAIL_HOST_IP", "RELAY_IP", "WEBHOOK_URL", "VPCE_IP", "VPCE_DNS")})
     return env
 
 
@@ -68,7 +70,10 @@ class Ontap:
         self.ctx.verify_mode = ssl.CERT_NONE
 
     def call(self, method, path, query="", body=None, show=True):
-        url = "https://%s/api/private/cli/%s" % (ENV["MGMT_DNS"], path) + (("?" + query) if query else "")
+        if path.startswith("NATIVE:"):   # the documented REST API (/api/<path>), not the private CLI passthrough
+            url = "https://%s/api/%s" % (ENV["MGMT_DNS"], path[7:]) + (("?" + query) if query else "")
+        else:
+            url = "https://%s/api/private/cli/%s" % (ENV["MGMT_DNS"], path) + (("?" + query) if query else "")
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(url, method=method, data=data)
         req.add_header("Authorization", self._auth)
@@ -738,6 +743,273 @@ def phase_tcpdump_probe(o):
     o.call("POST", "event/notification/destination/check", "privilege_level=diagnostic", body={"node": node, "destination_name": "sl-tls"})
 
 
+def udp_sink(port, got, stop, label=""):
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    s.bind(("0.0.0.0", port)); s.settimeout(1)
+    while not stop.is_set():
+        try:
+            d, a = s.recvfrom(65535)
+            got.append((ts(), a[0], d))
+        except socket.timeout:
+            pass
+    s.close()
+
+
+def start_sinks(ports):
+    got = {p: [] for p in ports}
+    stop = threading.Event()
+    for p in ports:
+        threading.Thread(target=udp_sink, args=(p, got[p], stop), daemon=True).start()
+    time.sleep(1)
+    return got, stop
+
+
+def gen_callhome(o, label):
+    t0 = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    gen_event(o, "callhome.arw.activity.seen", ["%s-%s" % (label, t0), "probevol", U(0x60), "probesvm", U(0xb1)], show=False)
+    out("EVENT %s generated %s" % (label, ts()))
+    return t0
+
+
+def show_sink(got, name, limit=3):
+    out("SINK %s received=%d" % (name, len(got)))
+    for g in got[:limit]:
+        out("  %s from=<ip> %s" % (g[0], re.sub(r"\s+", " ", g[2].decode("utf-8", "replace"))[:200]))
+
+
+def phase_ems_rest_native(o):
+    """Create an EMS filter and a syslog destination through the documented REST API (/api/support/ems/*), then
+    send one event through them. Also reads the catalog, system filters and destinations."""
+    out("EMS_REST_NATIVE %s" % ts())
+    host = ENV["MAIL_HOST_IP"]
+    got, stop = start_sinks([514])
+    o.call("GET", "NATIVE:support/ems", "fields=*")
+    o.call("GET", "NATIVE:support/ems/filters", "fields=name,rules&return_records=true&max_records=20")
+    o.call("GET", "NATIVE:support/ems/destinations", "fields=*")
+    o.call("GET", "NATIVE:support/ems/messages", "name=callhome.arw.activity.seen&fields=name,severity,snmp_trap_type,deprecated")
+    c, j = o.call("POST", "NATIVE:support/ems/filters", body={"name": "rest-callhome", "rules": [
+        {"type": "include", "message_criteria": {"name_pattern": "callhome.arw.activity.seen"}}]})
+    c, j = o.call("POST", "NATIVE:support/ems/destinations", body={"name": "rest-sl-udp", "type": "syslog", "destination": host,
+        "syslog": {"transport": "udp_unencrypted", "format": {"message": "rfc_5424"}}, "filters": [{"name": "rest-callhome"}]})
+    o.call("GET", "NATIVE:support/ems/destinations", "name=rest-sl-udp&fields=*")
+    gen_callhome(o, "rest-native")
+    time.sleep(25)
+    show_sink(got[514], "udp514")
+    o.call("DELETE", "NATIVE:support/ems/destinations/rest-sl-udp")
+    o.call("DELETE", "NATIVE:support/ems/filters/rest-callhome")
+    stop.set()
+
+
+CATALOG_PATTERNS = {
+    "capacity": ["monitor.volume.*", "wafl.vol.autoSize.*", "wafl.vol.full*", "*quota*", "*snapshot*reserve*", "vol.*.full*"],
+    "ha-failover": ["cf.*", "ha.*", "sfo.*", "*takeover*", "*giveback*"],
+    "replication": ["*snapmirror*", "sm.*", "smc.*", "*flexcache*"],
+    "security-auth": ["*login*", "*auth*", "*password*", "*passwd*", "secd.*", "mgmt.*"],
+    "protocol": ["*cifs*", "*nfs*", "*iscsi*", "*nvme*", "*fpolicy*", "*s3*", "*objstore*"],
+    "protection": ["arw.*", "callhome.arw.*", "*snaplock*", "*tamperproof*"],
+    "hardware": ["*disk*", "*shelf*", "*fan*", "*psu*", "*nvram*", "*battery*"],
+    "system": ["callhome.*", "ems.*", "kern.*", "*health*"],
+}
+
+
+def phase_ems_catalog(o):
+    """What the file system's EMS catalog actually contains, per use case (counts, severities, SNMP trap type)."""
+    out("EMS_CATALOG %s" % ts())
+    c, j = o.call("GET", "version", "fields=version", show=False)
+    out("ONTAP_VERSION %s" % json.dumps(j.get("version", j))[:160])
+    c, j = o.call("GET", "NATIVE:support/ems/messages", "return_records=false", show=False)
+    out("TOTAL_MESSAGES %s" % j.get("num_records"))
+    for group, pats in CATALOG_PATTERNS.items():
+        seen = {}
+        for pat in pats:
+            c, j = o.call("GET", "NATIVE:support/ems/messages", "name=%s&fields=name,severity,snmp_trap_type,deprecated&max_records=500" % urllib.parse.quote(pat), show=False)
+            for r in j.get("records", []):
+                seen[r["name"]] = (r.get("severity"), r.get("snmp_trap_type"), r.get("deprecated"))
+        sev = {}
+        for n, (s, tt, dep) in seen.items():
+            sev[s] = sev.get(s, 0) + 1
+        out("GROUP %s patterns=%s distinct=%d by_severity=%s" % (group, pats, len(seen), json.dumps(sev)))
+        for n in sorted(seen)[:40]:
+            out("   %s %s trap=%s deprecated=%s" % (n, seen[n][0], seen[n][1], seen[n][2]))
+    for name in ("default-trap-events", "important-events", "no-info-debug-events"):
+        c, j = o.call("GET", "NATIVE:support/ems/filters/%s" % name, "fields=rules", show=False)
+        out("SYSTEM_FILTER %s -> http %s rules=%s" % (name, c, json.dumps(j.get("rules"))[:300]))
+
+
+def phase_ems_snmp(o):
+    """SNMP trap destination through the documented REST API: a traphost, an EMS destination of type snmp and a
+    filter, then one event; listens on UDP 162 on this host."""
+    out("EMS_SNMP %s" % ts())
+    host = ENV["MAIL_HOST_IP"]
+    got, stop = start_sinks([162])
+    o.call("GET", "NATIVE:support/snmp", "fields=*")
+    o.call("GET", "NATIVE:support/snmp/traphosts", "fields=*")
+    c, j = o.call("POST", "NATIVE:support/snmp/traphosts", body={"host": host})
+    o.call("GET", "NATIVE:support/snmp/traphosts", "fields=*")
+    o.call("POST", "NATIVE:support/ems/filters", body={"name": "snmp-callhome", "rules": [
+        {"type": "include", "message_criteria": {"name_pattern": "callhome.arw.activity.seen"}}]})
+    for body in ({"name": "snmp1", "type": "snmp", "filters": [{"name": "snmp-callhome"}]},
+                 {"name": "snmp1", "type": "snmp", "destination": "snmp-traphost", "filters": [{"name": "snmp-callhome"}]}):
+        c, j = o.call("POST", "NATIVE:support/ems/destinations", body=body)
+        if c in (200, 201):
+            break
+    o.call("GET", "NATIVE:support/ems/destinations", "name=snmp1&fields=*")
+    gen_callhome(o, "snmp")
+    time.sleep(30)
+    show_sink(got[162], "udp162")
+    for g in got[162][:2]:
+        out("  RAW %s bytes=%d printable=%r" % (g[0], len(g[2]), re.sub(rb"[^\x20-\x7e]", b".", g[2])[:200]))
+    o.call("DELETE", "NATIVE:support/ems/destinations/snmp1")
+    o.call("DELETE", "NATIVE:support/ems/filters/snmp-callhome")
+    o.call("DELETE", "NATIVE:support/snmp/traphosts/%s" % host)
+    stop.set()
+
+
+def phase_ems_hostname(o):
+    """Syslog destination given as a host name instead of an IP address (AWS: IP only; NetApp: name or IP)."""
+    out("EMS_HOSTNAME %s" % ts())
+    ip = ENV["MAIL_HOST_IP"]
+    tok = subprocess.run(["curl", "-s", "-X", "PUT", "-H", "X-aws-ec2-metadata-token-ttl-seconds: 60", "http://169.254.169.254/latest/api/token"], capture_output=True, text=True).stdout
+    name = subprocess.run(["curl", "-s", "-H", "X-aws-ec2-metadata-token: " + tok, "http://169.254.169.254/latest/meta-data/hostname"], capture_output=True, text=True).stdout.strip()
+    out("HOSTNAME_FORM %s" % re.sub(r"[0-9]+", "N", name))
+    out("HOSTNAME_USED %s" % ("<private DNS name of the receiver>" if name else name))
+    got, stop = start_sinks([514])
+    for d in ("hn-udp",):
+        c, j = o.call("POST", "event/notification/destination", body={"name": d, "syslog": name, "syslog_transport": "udp-unencrypted", "syslog_message_format": "rfc-5424"}, show=False)
+        out("destination create (host name) -> HTTP %s %s" % (c, re.sub(r"ip-[0-9-]+\.[a-z0-9.-]+", "<name>", json.dumps(j))[:200]))
+    o.call("POST", "event/filter", body={"filter_name": "hn-f"}, show=False)
+    o.call("POST", "event/filter/rule/add", body={"filter_name": "hn-f", "type": "include", "message_name": "callhome.arw.activity.seen"}, show=False)
+    c, j = o.call("POST", "event/notification", body={"filter_name": "hn-f", "destinations": ["hn-udp"]}, show=False)
+    out("notification create -> HTTP %s" % c)
+    gen_callhome(o, "hostname")
+    time.sleep(25)
+    show_sink(got[514], "udp514")
+    o.call("GET", "event/notification/history", "destination=hn-udp&fields=time,seqnum,message-name")
+    for r in o.call("GET", "event/notification", "fields=ID,filter-name,destinations", show=False)[1].get("records", []):
+        if r.get("filter_name") == "hn-f":
+            o.call("DELETE", "event/notification", "ID=%s" % r["ID"], show=False)
+    o.call("DELETE", "event/notification/destination", "name=hn-udp", show=False)
+    o.call("DELETE", "event/filter", "filter-name=hn-f", show=False)
+    stop.set()
+
+
+def phase_ems_cwl_syslog(o):
+    """Syslog to the CloudWatch Logs syslog ingestion VPC endpoint. ENV VPCE_IP / VPCE_DNS come from run.sh cwl-up."""
+    out("EMS_CWL_SYSLOG %s" % ts())
+    ip, dns = ENV.get("VPCE_IP", ""), ENV.get("VPCE_DNS", "")
+    if not ip:
+        raise SystemExit("VPCE_IP not set; run ./run.sh cwl-up first")
+    o.call("POST", "event/filter", body={"filter_name": "cwl-f"}, show=False)
+    o.call("POST", "event/filter/rule/add", body={"filter_name": "cwl-f", "type": "include", "message_name": "callhome.arw.activity.seen"}, show=False)
+    cases = [("cwl-udp", ip, "udp-unencrypted", None), ("cwl-tcp", ip, "tcp-unencrypted", 1514),
+             ("cwl-dns-udp", dns, "udp-unencrypted", None), ("cwl-udp2", ip, "udp-unencrypted", None),
+             ("cwl-dns-tcp", dns, "tcp-unencrypted", 1514), ("cwl-dns-tls", dns, "tcp-encrypted", None),
+             ("cwl-tls-ip", ip, "tcp-encrypted", None)]
+    for name, target, transport, port in cases:
+        body = {"name": name, "syslog": target, "syslog_transport": transport, "syslog_message_format": "rfc-5424"}
+        if port:
+            body["syslog_port"] = port
+        c, j = o.call("POST", "event/notification/destination", body=body, show=False)
+        shown = json.dumps(j).replace(dns, "<vpce-dns>") if dns else json.dumps(j)
+        out("destination create %s (%s, %s) -> HTTP %s %s" % (name, "ip" if target == ip else "dns", transport, c, shown[:160]))
+        if c not in (200, 201):
+            continue
+        c, j = o.call("POST", "event/notification", body={"filter_name": "cwl-f", "destinations": [name]}, show=False)
+        nid = j.get("ID")
+        t0 = gen_callhome(o, name)
+        time.sleep(45)
+        history(o, name)
+        if nid is not None:
+            o.call("DELETE", "event/notification", "ID=%s" % nid, show=False)
+        out("CASE_END %s %s" % (name, ts()))
+    for name, *_ in cases:
+        o.call("DELETE", "event/notification/destination", "name=%s" % name, show=False)
+    o.call("DELETE", "event/filter", "filter-name=cwl-f", show=False)
+    out("CWL_DONE %s" % ts())
+
+
+def phase_ems_names(o, names):
+    """Does each event name exist in this file system's EMS catalog? Prints severity, SNMP trap type and deprecation."""
+    out("EMS_NAMES %s" % ts())
+    for n in names:
+        c, j = o.call("GET", "NATIVE:support/ems/messages", "name=%s&fields=name,severity,snmp_trap_type,deprecated" % urllib.parse.quote(n), show=False)
+        recs = j.get("records", [])
+        if recs:
+            r = recs[0]
+            out("NAME %s present severity=%s trap=%s deprecated=%s" % (n, r.get("severity"), r.get("snmp_trap_type"), r.get("deprecated")))
+        else:
+            out("NAME %s ABSENT (http %s %s)" % (n, c, json.dumps(j.get("error"))[:120]))
+
+
+def phase_ems_find(o, patterns):
+    """List catalog names matching each pattern (severity, trap type, deprecated)."""
+    out("EMS_FIND %s" % ts())
+    for pat in patterns:
+        c, j = o.call("GET", "NATIVE:support/ems/messages", "name=%s&fields=name,severity,deprecated&max_records=300" % urllib.parse.quote(pat), show=False)
+        recs = [r for r in j.get("records", []) if not r.get("deprecated")]
+        out("FIND %s count=%d" % (pat, len(recs)))
+        for r in sorted(recs, key=lambda r: r["name"])[:60]:
+            out("   %s %s" % (r["name"], r["severity"]))
+
+
+def phase_cli_get(o, paths):
+    """GET each private-CLI path (read-only) and print the HTTP code and the start of the answer."""
+    out("CLI_GET %s" % ts())
+    for path in paths:
+        c, j = o.call("GET", path, show=False)
+        out("CLI_GET %s -> HTTP %s %s" % (path, c, json.dumps(j)[:220]))
+
+
+def phase_role_cmds(o, patterns):
+    """Command directories of the fsxadmin role whose name contains any of the patterns (with access level)."""
+    out("ROLE_CMDS %s" % ts())
+    c, j = o.call("GET", "security/login/role", "role=fsxadmin&fields=cmddirname,access&max_records=1000", show=False)
+    recs = j.get("records", [])
+    out("ROLE_ENTRIES total=%d" % len(recs))
+    for r in recs:
+        if any(x in r["cmddirname"] for x in patterns):
+            out("ROLE %s %s" % (r["cmddirname"], r.get("access")))
+
+
+def phase_gen_probe(o, names):
+    out("GEN_PROBE %s" % ts())
+    for n in names:
+        c, j = o.call("POST", "event/generate", body={"message_name": n, "values": []}, show=False)
+        out("GEN_PROBE %s -> HTTP %s %s" % (n, c, json.dumps(j.get("error", j))[:260]))
+
+
+def phase_gen_deliver(o, names):
+    """For each catalog event: generate it (placeholder arguments), then check the EMS log and a UDP syslog sink."""
+    out("GEN_DELIVER %s" % ts())
+    got, stop = start_sinks([514])
+    o.call("POST", "event/filter", body={"filter_name": "gen-f"}, show=False)
+    for n in names:
+        o.call("POST", "event/filter/rule/add", body={"filter_name": "gen-f", "type": "include", "message_name": n}, show=False)
+    o.call("POST", "event/notification/destination", body={"name": "gen-udp", "syslog": ENV["MAIL_HOST_IP"], "syslog_transport": "udp-unencrypted", "syslog_message_format": "rfc-5424"}, show=False)
+    c, j = o.call("POST", "event/notification", body={"filter_name": "gen-f", "destinations": ["gen-udp"]}, show=False)
+    nid = j.get("ID")
+    for n in names:
+        c, j = o.call("POST", "event/generate", body={"message_name": n, "values": []}, show=False)
+        m = re.search(r"requires (\d+) args", json.dumps(j))
+        k = int(m.group(1)) if m else 0
+        before = len(got[514])
+        t0 = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        c, j = o.call("POST", "event/generate", body={"message_name": n, "values": ["gen%d-%s" % (i, ts()) if i == 0 else "1" for i in range(k)]}, show=False)
+        time.sleep(4)
+        c2, jj = o.call("GET", "event/log", "severity=*&message-name=%s&time=>%s&fields=time,seqnum,severity" % (n, t0), show=False)
+        logged = len(jj.get("records", []))
+        sev = (jj.get("records") or [{}])[0].get("severity")
+        rec = [g for g in got[514][before:] if (" " + n + " ").encode() in g[2]]
+        out("GEN %s args=%d generate=HTTP %s %s ems_logged=%d severity=%s udp_received=%d" % (n, k, c, "" if c == 200 else json.dumps(j.get("error", j))[:100], logged, sev, len(rec)))
+        for g in rec[:1]:
+            out("   %s" % re.sub(r"\s+", " ", g[2].decode("utf-8", "replace"))[:230])
+    if nid is not None:
+        o.call("DELETE", "event/notification", "ID=%s" % nid, show=False)
+    o.call("DELETE", "event/notification/destination", "name=gen-udp", show=False)
+    o.call("DELETE", "event/filter", "filter-name=gen-f", show=False)
+    stop.set()
+
+
 def phase_restore_attempt(o):
     out("RESTORE_ATTEMPT %s (original values: mail_server=localhost, mail_from=admin@localhost)" % ts())
     for target in ("localhost", "localhost:25"):
@@ -790,6 +1062,17 @@ def main():
     elif cmd == "restore-attempt": phase_restore_attempt(o)
     elif cmd == "syslog-capture": phase_syslog_capture(o)
     elif cmd == "tcpdump-probe": phase_tcpdump_probe(o)
+    elif cmd == "ems-rest-native": phase_ems_rest_native(o)
+    elif cmd == "ems-catalog": phase_ems_catalog(o)
+    elif cmd == "ems-names": phase_ems_names(o, sys.argv[2:])
+    elif cmd == "ems-find": phase_ems_find(o, sys.argv[2:])
+    elif cmd == "ems-snmp": phase_ems_snmp(o)
+    elif cmd == "ems-hostname": phase_ems_hostname(o)
+    elif cmd == "ems-cwl-syslog": phase_ems_cwl_syslog(o)
+    elif cmd == "gen-probe": phase_gen_probe(o, sys.argv[2:])
+    elif cmd == "gen-deliver": phase_gen_deliver(o, sys.argv[2:])
+    elif cmd == "cli-get": phase_cli_get(o, sys.argv[2:])
+    elif cmd == "role-cmds": phase_role_cmds(o, sys.argv[2:])
     else:
         raise SystemExit("unknown sub-command " + cmd)
 
