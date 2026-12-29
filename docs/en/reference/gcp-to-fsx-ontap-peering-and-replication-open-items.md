@@ -109,14 +109,14 @@ Stop before replication when either read is unavailable, identities differ, or r
 >
 > The target SVM was `running`. The SVM peer was `peered` with `snapmirror, flexcache` applications. The corresponding cluster peer was `Unavailable`. An existing SnapMirror relationship reported `Snapmirrored`, `Idle`, and `Healthy true`.
 
-This confirms that an SVM peer and a SnapMirror relationship exist. The `Unavailable` cluster-peer state means that this read-only check does not establish end-to-end replication or Reverse Resync readiness. Do not create a new relationship, break, resync, or create a FlexCache relationship based on this observation.
+This confirms that an SVM peer and a SnapMirror relationship exist. The `Unavailable` cluster-peer state means that this read-only check does not establish end-to-end replication or Reverse Resync readiness. The relationship creation and Reverse Resync are recorded in [SnapMirror and Reverse Resync run record](#snapmirror-and-reverse-resync-run-record). Do not create a new relationship, break, resync, or create a FlexCache relationship based on this observation.
 
 ## FlexCache
 
 > **Status: open** (this repository's own real-environment record, and the direction with Google Cloud NetApp Volumes as the origin)
 >
 > - For FSx for ONTAP as the origin and Google Cloud NetApp Volumes (ONTAP mode) as the cache, the separate repository S3-Burst-on-ONTAP-Files holds a record of one real-system measurement made on 2026-12-17 (over HA VPN; NFS, SMB, and S3 Access Points). On 2026-12-18, newer ONTAP versions were also measured for write-back, the peer creation paths, and the cause of the extra spread of about one second in SMB. On 2026-12-19, authenticated cluster peers, the RPC breakdown of NFS, Google Cloud NetApp Volumes as the origin, SMB joined to Active Directory, where the delay occurs, and reads of small files were measured. All are in [FlexCache measurement results](#flexcache-measurement-results). Each is a single observation and is not generalized. The [cross-cloud note](../../ja/domains/data-utilization/notes/cross-cloud-analytics-without-extra-copies.md#構成ごとの確認状況) (日本語) also summarizes it.
-> - For Google Cloud NetApp Volumes as the origin, S3-Burst-on-ONTAP-Files holds one NFS measurement (64 B) made on 2026-12-19. There is no record for SMB, concurrency, other file sizes, or SnapMirror.
+> - For Google Cloud NetApp Volumes as the origin, S3-Burst-on-ONTAP-Files holds one NFS measurement (64 B) made on 2026-12-19. There is no record for SMB, concurrency, or other file sizes. SnapMirror has one separate record ([SnapMirror and Reverse Resync run record](#snapmirror-and-reverse-resync-run-record)).
 > - This repository's own record covers only two things. A FlexCache origin volume was prepared on FSx for ONTAP, separate from the SnapMirror volume. The SVM-peering application list included `flexcache`. This repository's real environment did not confirm the cache owner, the individual origin and cache resource identities, the read/write mode, or the cache state after creation.
 
 >
@@ -520,7 +520,22 @@ None of the measurements of 2026-12-17, 2026-12-18, and 2026-12-19 covered the f
 
 ## SnapMirror and Reverse Resync
 
-> **Status: open**
+### SnapMirror and Reverse Resync run record
+
+A SnapMirror relationship between FSx for ONTAP and Google Cloud NetApp Volumes (ONTAP mode) was created once, and after a Break it was resynchronized in the reverse direction (2026-09-29 to 10-06, `ap-northeast-1` and Google Cloud, HA VPN). An operator on the Google Cloud side ran the Google Cloud NetApp Volumes operations. The author of this repository ran and checked the FSx for ONTAP side.
+
+| Stage | Date (UTC) | Side that ran it | Recorded result |
+|---|---|---|---|
+| SVM peer | 2026-09-29 | Created on the Google Cloud NetApp Volumes side, accepted on FSx for ONTAP with `vserver peer accept` | `vserver peer show` reported `peered`, applications `snapmirror, flexcache` |
+| SnapMirror create and initialize | 2026-09-29 | Google Cloud NetApp Volumes side (destination) | Relationship with an FSx for ONTAP volume as the source and a Google Cloud NetApp Volumes volume as the destination. FSx for ONTAP kept a source-side destination registration |
+| Break and write | Before 2026-10-06 | Google Cloud NetApp Volumes side | The destination volume was made writable and files were placed on it (as reported by the Google Cloud operator) |
+| Reverse Resync | 2026-10-06 05:51 | FSx for ONTAP side, `snapmirror resync -destination-path <FSx for ONTAP SVM>:<volume> -source-path <Google Cloud NetApp Volumes SVM>:<volume>` | About two minutes later, `snapmirror show -instance` reported Google Cloud NetApp Volumes as the source, FSx for ONTAP as the destination, type `XDP`, policy `MirrorAndVault`, `Snapmirrored`, `Idle`, `Healthy true`. The last transfer was `resync`, 227.3 KB in 11 seconds, with one successful resync |
+| Later state | 2026-10-24, 11-29 | FSx for ONTAP side (read only) | `snapmirror show` (ONTAP 9.18.1P6) and the Amazon FSx `DescribeSnapmirrorRelationships` call showed the same relationship as `Snapmirrored`, healthy, last transfer successful |
+| Teardown | 2026-12-07 | FSx for ONTAP side | The source-side destination registration was released and the SVM peer was deleted |
+
+Three things were not checked in this record. Files written on the Google Cloud NetApp Volumes side were not read back and compared on FSx for ONTAP after the Reverse Resync. The transfer time and size are from one run with less than 1 MB of data. It used ONTAP operations between ONTAP-mode clusters, not Google Cloud NetApp Volumes external replication (Standard, Premium, and Extreme service levels). The condition to confirm the first item is that, after a Reverse Resync, the destination volume on FSx for ONTAP can be mounted read-only and the hashes of the files written on the Google Cloud NetApp Volumes side can be compared.
+
+> **Status: procedure not established**
 >
 > The control-plane ownership for FSx for ONTAP to Google Cloud NetApp Volumes create/initialize, Google Cloud NetApp Volumes stop/break, and Google Cloud NetApp Volumes to FSx for ONTAP Reverse Resync has not been established as a public, executable contract. This document therefore does not publish an unverified `snapmirror resync` or equivalent command as an execution step.
 

@@ -109,14 +109,14 @@ Expiry predicate: <documented-expiry-field-and-condition>
 >
 > 対象 SVM は `running` で、SVM peer は `peered`、applications は `snapmirror, flexcache` でした。一方、対応する cluster peer は `Unavailable` でした。既存の SnapMirror relationship は `Snapmirrored`、`Idle`、`Healthy true` でした。
 
-この結果は、SVM peer と SnapMirror relationship が存在することを示します。cluster peer の `Unavailable` が残っているため、この read-only 確認だけでは end-to-end の replication 成立や Reverse Resync の実行可否を証明しません。新しい relationship の作成、break、resync、FlexCache の作成には進みません。
+この結果は、SVM peer と SnapMirror relationship が存在することを示します。cluster peer の `Unavailable` が残っているため、この read-only 確認だけでは end-to-end の replication 成立や Reverse Resync の実行可否を証明しません。関係の作成と Reverse Resync の記録は、[SnapMirror と Reverse Resync の実機の記録](#snapmirror-と-reverse-resync-の実機の記録)にあります。新しい relationship の作成、break、resync、FlexCache の作成には進みません。
 
 ## FlexCache
 
 > **Status: open**（このリポジトリの実環境の記録と、Google Cloud NetApp Volumes を Origin とする向き）
 >
 > - FSx for ONTAP を Origin、Google Cloud NetApp Volumes（ONTAP モード）を Cache とする向きには、別リポジトリ S3-Burst-on-ONTAP-Files に、2026-12-17 に 1 回実機で測った記録があります（HA VPN 経由。NFS、SMB、S3 Access Points）。2026-12-18 には、より新しい ONTAP のバージョンで write-back、ピアの作成経路、SMB の約 1 秒の原因を測りました。2026-12-19 には、認証ありのクラスタピア、NFS の RPC の内訳、Google Cloud NetApp Volumes を Origin とする向き、Active Directory 参加の SMB、遅延の発生箇所、小さいファイルの読み取りを測りました。内容は [FlexCache の測定結果](#flexcache-の測定結果)にあります。いずれも 1 回の観測で、一般化しません。要約は[クロスクラウドのノート](../domains/data-utilization/notes/cross-cloud-analytics-without-extra-copies.md#構成ごとの確認状況)にもあります。
-> - Google Cloud NetApp Volumes を Origin とする向きには、S3-Burst-on-ONTAP-Files に、2026-12-19 に NFS（64 B）を 1 回測った記録があります。SMB、並列度、他のファイルサイズ、SnapMirror の記録はありません。
+> - Google Cloud NetApp Volumes を Origin とする向きには、S3-Burst-on-ONTAP-Files に、2026-12-19 に NFS（64 B）を 1 回測った記録があります。SMB、並列度、他のファイルサイズの記録はありません。SnapMirror は、FlexCache とは別に 1 回の記録があります（[SnapMirror と Reverse Resync の実機の記録](#snapmirror-と-reverse-resync-の実機の記録)）。
 > - このリポジトリ自身の記録は、FlexCache 用の Origin ボリュームを SnapMirror 用のボリュームとは別に FSx for ONTAP 側へ用意し、SVM ピアリングの applications に `flexcache` を含めたところまでです。Cache ボリュームの所有者、Origin と Cache の個々のリソースの識別子、読み書きのモード、作成後の Cache の状態は、このリポジトリの実環境では確認していません。
 
 >
@@ -520,7 +520,22 @@ S3-Burst-on-ONTAP-Files の検証記録が、ユースケースごとに整理�
 
 ## SnapMirror と Reverse Resync
 
-> **Status: open**
+### SnapMirror と Reverse Resync の実機の記録
+
+FSx for ONTAP と Google Cloud NetApp Volumes（ONTAP モード）の間で、SnapMirror の関係を作り、Break のあとに向きを逆にして同期し直したことが 1 回あります（2026-09-29〜10-06、`ap-northeast-1` と Google Cloud、HA VPN）。Google Cloud NetApp Volumes 側の操作は、Google Cloud 側の担当者が行いました。FSx for ONTAP 側の操作と確認は、このリポジトリの作者が行いました。
+
+| 段階 | 日付（UTC） | 操作した側 | 記録に残る結果 |
+|---|---|---|---|
+| SVM ピア | 2026-09-29 | Google Cloud NetApp Volumes 側が作成し、FSx for ONTAP 側で `vserver peer accept` | `vserver peer show` で `peered`、applications は `snapmirror, flexcache` |
+| SnapMirror の作成と初期化 | 2026-09-29 | Google Cloud NetApp Volumes 側（宛先） | FSx for ONTAP のボリュームを送信元、Google Cloud NetApp Volumes のボリュームを宛先とする関係。FSx for ONTAP 側には、送信元としての宛先の登録が残った |
+| Break と書き込み | 2026-10-06 より前 | Google Cloud NetApp Volumes 側 | 宛先のボリュームを書き込み可能にして、ファイルを置いた（Google Cloud 側の担当者の連絡による） |
+| Reverse Resync | 2026-10-06 05:51 | FSx for ONTAP 側で `snapmirror resync -destination-path <FSx for ONTAP の SVM>:<ボリューム> -source-path <Google Cloud NetApp Volumes の SVM>:<ボリューム>` | 約 2 分後の `snapmirror show -instance` で、送信元が Google Cloud NetApp Volumes、宛先が FSx for ONTAP、種類 `XDP`、ポリシー `MirrorAndVault`、`Snapmirrored`、`Idle`、`Healthy true`。直近の転送は `resync`、227.3 KB、11 秒、Resync の成功 1 回 |
+| その後の状態 | 2026-10-24、11-29 | FSx for ONTAP 側（読み取りだけ） | `snapmirror show`（ONTAP 9.18.1P6）と Amazon FSx の `DescribeSnapmirrorRelationships` で、同じ関係が `Snapmirrored`、正常、直近の転送は成功 |
+| 撤去 | 2026-12-07 | FSx for ONTAP 側 | 送信元としての宛先の登録を外し、SVM ピアを削除した |
+
+この記録で確かめていないことは 3 つです。Reverse Resync のあと、Google Cloud NetApp Volumes 側で書いたファイルを FSx for ONTAP 側で読んで照合していません。転送の時間と量は 1 回の値で、データは 1 MB 未満です。Google Cloud NetApp Volumes の外部レプリケーション（Standard、Premium、Extreme のサービスレベル）ではなく、ONTAP モードどうしの ONTAP の操作です。1 つ目の確かめる条件は、Reverse Resync のあとに FSx for ONTAP 側で宛先のボリュームを読み取り専用でマウントし、Google Cloud NetApp Volumes 側で書いたファイルのハッシュと一致するかを見られることです。
+
+> **Status: 手順は未確定**
 >
 > FSx for ONTAP → Google Cloud NetApp Volumes の relationship create/initialize、Google Cloud NetApp Volumes 側の break/stop、Google Cloud NetApp Volumes → FSx for ONTAP の Reverse Resync について、provider control plane と ONTAP command の責任分界を公開手順として確定していません。したがって、この文書は `snapmirror resync` などの未確認コマンドを実行手順として掲載しません。
 
