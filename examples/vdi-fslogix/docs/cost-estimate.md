@@ -93,11 +93,11 @@ ONTAP は、データの一部を容量プールに置いて SSD を減らせま
 | SSD（USD/GB・月） | 0.300 | 0.150 | 0.300 | 0.150 | 0.276 | 0.156 | `APN1-Storage.MAZ2:SSD`、`...SAZ_2N2:SSD`、`...MAZ:SSD`、`...SAZ_2N:SSD`、`APN1-Storage.MultiAZ:SSD`、`APN1-Storage` |
 | スループット（USD/MBps・月） | 3.148 | 2.013 | 1.511 | 0.906 | 5.175 | 2.530 | `APN1-ThroughputCapacity.*` |
 | 追加の SSD IOPS（USD/IOPS・月） | 0.0408 | 0.0204 | 0.0408 | 0.0204 | 0.0288 | 0.0144 | `APN1-ProvisionedSSDIOPS.*` |
-| 容量プール（USD/GB・月） | 未確認 | 未確認 | 0.0476 | 0.0238 | 該当なし | 該当なし | `APN1-Storage.MAZ:CPoolStd`、`...SAZ_2N:CPoolStd` |
-| 容量プールのアクセス（USD/操作） | 読み 0.00000037、書き 0.0000047（Multi-AZ と Single-AZ の第 1 世代の行。第 2 世代の行は未確認） | 同左 | 同左 | 同左 | 該当なし | 該当なし | `APN1-Requests.*:CPoolStdRd`、`...Wr` |
+| 容量プール（USD/GB・月） | 0.0476 | 0.0238 | 0.0476 | 0.0238 | 該当なし | 該当なし | `APN1-Storage.MAZ:CPoolStd`、`...SAZ_2N:CPoolStd` |
+| 容量プールのアクセス（USD/操作） | 読み 0.00000037、書き 0.0000047（世代に共通の行） | 同左 | 同左 | 同左 | 該当なし | 該当なし | `APN1-Requests.*:CPoolStdRd`、`...Wr` |
 | バックアップ（USD/GB・月） | 0.05 | 0.05 | 0.05 | 0.05 | 0.05 | 0.05 | `APN1-BackupUsage*` |
 
-第 2 世代（Multi-AZ と Single-AZ）の容量プールの単価は、Price List API に独立した行がありません（SSD、スループット、IOPS は第 2 世代の行がある）。請求書または料金ページで確認するまで、この表では未確認とします。
+第 2 世代（Multi-AZ と Single-AZ）の容量プールの単価は、Price List API に独立した行がありません（SSD、スループット、IOPS は第 2 世代の行がある）。[請求と使用状況レポートのページ](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/FSxONTAP-Billing.html)は、容量プールの保管とリクエストの使用タイプ（`MAZ:CPoolStd`、`SAZ_2N:CPoolStd` など）を、第 1〜第 3 世代に共通の表に載せています（2026-12-29 に確認）。そのため、この表の第 2 世代の列には第 1 世代と同じ行の単価を入れました。Price List で第 2 世代の行を選ぶとき、`deploymentOption`（`Multi-AZ-2` など）で絞ると容量プールの行が外れるので、`usagetype` で絞ります。
 
 EC2、EBS、Managed AD、NAT の単価は、スクリプトの定数に出典の usagetype を併記しています。
 

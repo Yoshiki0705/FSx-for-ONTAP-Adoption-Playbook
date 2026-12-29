@@ -193,7 +193,7 @@ lang: ja
 - EFS の Price List には、One Zone 専用の Elastic の行がありません。Regional と同じ単価で計算しました
 - EFS の Archive は、Regional のファイルシステムだけのストレージクラスです（[EFS storage classes](https://aws.amazon.com/efs/storage-classes/)、2026-12-29 に確認）
 - EFS の One Zone の Elastic と Provisioned の上限は、読み取り 3 GiBps、書き込み 1 GiBps で、引き上げられません。Regional の Elastic は、東京で読み取り 60 GiBps、書き込み 5 GiBps です（[Amazon EFS quotas](https://docs.aws.amazon.com/efs/latest/ug/limits.html)、2026-12-29 に確認）
-- FSx for ONTAP の第 2 世代 Single-AZ の容量プールは、Price List に専用の行がないので、$0.0238 で計算しました
+- FSx for ONTAP の第 2 世代 Single-AZ の容量プールは、第 1 世代と同じ行（`SAZ_2N:CPoolStd`、$0.0238）で計算しました。Price List に第 2 世代専用の行はなく、[請求と使用状況レポートのページ](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/FSxONTAP-Billing.html)の使用タイプの表は、容量プールの行を第 1〜第 3 世代に共通としています（2026-12-29 に確認）
 
 - Single-AZ では、ホットデータが 5% の行を除いて、FSx for ONTAP が EFS より低くなりました。EFS の One Zone は保管料だけが下がり、読み書きの課金（この前提で月 $471）は Regional と同じです
 - 5% の行では、EFS One Zone（約 $465）が FSx for ONTAP（約 $501）より低くなります。差は、FSx for ONTAP の SSD の最小 1,024 GiB によります
