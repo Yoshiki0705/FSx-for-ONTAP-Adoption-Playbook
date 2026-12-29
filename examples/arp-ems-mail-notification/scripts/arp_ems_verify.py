@@ -13,6 +13,9 @@ Sub-commands:
   check-dns | check-dns-config | check-tls-relay | check-imap | diag | auth-tests | dns-tests | unreachable | syslog-stall | syslog-capture | tcpdump-probe | restore-attempt | fetch <file> <offset> <len> | pack
   ems-rest-native | ems-catalog | ems-names <name...> | ems-find <pattern...> | ems-snmp | ems-hostname | ems-cwl-syslog
   gen-probe <name...> | gen-deliver <name...> | cli-get <path...> | role-cmds <word...>
+  Multi-AZ (STANDBY_IP set): sink <seconds> | maz-dual <minutes> | maz-check <minutes> | gen-node | mail-node <MAIL_HOST_IP|STANDBY_IP>
+  | wh-node <MAIL_HOST_IP|STANDBY_IP> | dest-check | host-capture | ems-cleanup | ems-reset-probe
+  cli-get accepts ^ in place of & in a query, because & would split the SSM shell line
 """
 import base64, datetime, email, glob, imaplib, json, os, random, re, socket, ssl
 import subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request
@@ -32,7 +35,7 @@ def load_env():
     except FileNotFoundError:
         pass
     env.update({k: v for k, v in os.environ.items() if k in (
-        "AWS_REGION", "SECRET_ID", "MGMT_DNS", "SVM_NAME", "ARP_VOLUMES", "MAIL_HOST_IP", "RELAY_IP", "WEBHOOK_URL", "VPCE_IP", "VPCE_DNS")})
+        "AWS_REGION", "SECRET_ID", "MGMT_DNS", "SVM_NAME", "ARP_VOLUMES", "MAIL_HOST_IP", "RELAY_IP", "WEBHOOK_URL", "VPCE_IP", "VPCE_DNS", "STANDBY_IP")})
     return env
 
 
@@ -956,6 +959,7 @@ def phase_cli_get(o, paths):
     """GET each private-CLI path (read-only) and print the HTTP code and the start of the answer."""
     out("CLI_GET %s" % ts())
     for path in paths:
+        path = path.replace("^", "&")   # a literal & would split the SSM shell line
         c, j = o.call("GET", path, show=False)
         out("CLI_GET %s -> HTTP %s %s" % (path, c, json.dumps(j)[:220]))
 
@@ -1010,6 +1014,475 @@ def phase_gen_deliver(o, names):
     stop.set()
 
 
+LABEL_RE = re.compile(r'(mz\d+-[A-Za-z0-9:+-]+)')
+
+
+def http_sink(port, sink, stop):
+    import http.server
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            if "chunked" in (self.headers.get("Transfer-Encoding") or "").lower():
+                parts = []
+                while True:
+                    size = int(self.rfile.readline().strip().split(b";")[0] or b"0", 16)
+                    if size == 0:
+                        self.rfile.readline()
+                        break
+                    parts.append(self.rfile.read(size)); self.rfile.readline()
+                raw = b"".join(parts)
+            else:
+                raw = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            sink.append((ts(), self.client_address[0], raw.decode("utf-8", "replace")))
+            self.send_response(200); self.end_headers(); self.wfile.write(b"ok")
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("0.0.0.0", port), H)
+    srv.timeout = 1
+    while not stop.is_set():
+        srv.handle_request()
+    srv.server_close()
+
+
+def labels_in(items, idx):
+    found = []
+    for it in items:
+        txt = it[idx].decode("utf-8", "replace") if isinstance(it[idx], bytes) else it[idx]
+        m = LABEL_RE.search(txt)
+        if m:
+            found.append((it[0], m.group(1)))
+    return found
+
+
+def mailbox_labels(tag):
+    files = glob.glob("/home/arp-test/Maildir/new/*") + glob.glob("/home/arp-test/Maildir/cur/*")
+    for f in sorted(files, key=os.path.getmtime):
+        import quopri
+        raw = quopri.decodestring(open(f, "rb").read()).decode("utf-8", "replace")
+        m = LABEL_RE.search(raw)
+        mt = datetime.datetime.fromtimestamp(os.path.getmtime(f), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        if m:
+            out("%s MAIL %s %s" % (tag, mt, m.group(1)))
+
+
+def phase_sink(o_unused, seconds):
+    """Receivers only (UDP 514, HTTP 8080) for the given seconds; then list what arrived, and the mailbox."""
+    out("SINK %s for %ss" % (ts(), seconds))
+    udp_got, http_got, stop = [], [], threading.Event()
+    threading.Thread(target=udp_sink, args=(514, udp_got, stop), daemon=True).start()
+    threading.Thread(target=http_sink, args=(8080, http_got, stop), daemon=True).start()
+    time.sleep(int(seconds))
+    stop.set()
+    for at, lab in labels_in([(g[0], g[2]) for g in udp_got], 1):
+        out("SINK UDP %s %s" % (at, lab))
+    for at, lab in labels_in([(g[0], g[2]) for g in http_got], 1):
+        out("SINK HTTP %s %s" % (at, lab))
+    out("SINK totals udp=%d http=%d" % (len(udp_got), len(http_got)))
+    for g in udp_got:
+        m = re.search(r"gn-[0-9a-z]+-[0-9TZ-]+", g[2].decode("utf-8", "replace"))
+        out("SINK UDP_SRC %s %s %s" % (g[0], g[1], m.group(0) if m else "-"))
+    try:
+        sq = [l for l in open("/var/log/squid/access.log").read().splitlines() if "CONNECT" in l]
+        out("SINK SQUID_CONNECT %d" % len(sq))
+        for l in sq:
+            out("SINK SQUID %s %s" % (datetime.datetime.fromtimestamp(float(l.split()[0]), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), " ".join(l.split()[3:4])))
+    except FileNotFoundError:
+        out("SINK no squid log")
+    mailbox_labels("SINK")
+
+
+def lif_node(o, cvs):
+    c, j = o.call("GET", "network/interface", "vserver=%s&lif=fsxadmin&fields=curr-node,home-node" % cvs, show=False)
+    r = (j.get("records") or [{}])[0]
+    return (r.get("curr_node") or "?")[-3:]
+
+
+def phase_maz_dual(o, minutes):
+    """Multi-AZ failover: destinations on both subnets, one probe event every 45 s, mail_server switched by node."""
+    out("MAZ_DUAL %s minutes=%s" % (ts(), minutes))
+    a, c = ENV["MAIL_HOST_IP"], ENV["STANDBY_IP"]
+    cvs = cluster_vserver(o)
+    udp_got, http_got, stop = [], [], threading.Event()
+    threading.Thread(target=udp_sink, args=(514, udp_got, stop), daemon=True).start()
+    threading.Thread(target=http_sink, args=(8080, http_got, stop), daemon=True).start()
+    time.sleep(1)
+    # leftovers from an earlier run of this phase
+    c0, j0 = o.call("GET", "event/notification", "fields=ID,filter-name", show=False)
+    for r in j0.get("records", []):
+        if r.get("filter_name") == "maz-f":
+            o.call("DELETE", "event/notification", "ID=%s" % r["ID"], show=False)
+    for name in ("sl-a", "sl-c", "rest-a", "rest-c", "mail-a", "wh-proxy"):
+        o.call("DELETE", "event/notification/destination", "name=%s" % name, show=False)
+    o.call("DELETE", "event/filter", "filter-name=maz-f", show=False)
+    o.call("POST", "event/filter", body={"filter_name": "maz-f"}, show=False)
+    o.call("POST", "event/filter/rule/add", body={"filter_name": "maz-f", "type": "include", "message_name": "callhome.arw.activity.seen"}, show=False)
+    dests = [("sl-a", {"syslog": a, "syslog_transport": "udp-unencrypted", "syslog_message_format": "rfc-5424"}),
+             ("sl-c", {"syslog": c, "syslog_transport": "udp-unencrypted", "syslog_message_format": "rfc-5424"}),
+             ("rest-a", {"rest_api_url": "http://%s:8080/ems" % a}),
+             ("rest-c", {"rest_api_url": "http://%s:8080/ems" % c}),
+             ("mail-a", {"email": "arp-test@arp-test.local"})]
+    if ENV.get("WEBHOOK_URL"):
+        dests.append(("wh-proxy", {"rest_api_url": ENV["WEBHOOK_URL"].rstrip("/") + "/maz"}))
+        code, j = o.call("PATCH", "event/config", body={"proxy_url": "http://%s:3128" % a}, show=False)
+        out("PROXY_SET preferred-host http=%s" % code)
+    set_mail_server(o, "%s:25" % a)
+    nids = {}
+    for name, body in dests:
+        b = dict(body); b["name"] = name
+        code, j = o.call("POST", "event/notification/destination", body=b, show=False)
+        out("DEST %s -> HTTP %s %s" % (name, code, "" if code in (200, 201) else json.dumps(j)[:160]))
+        code, j = o.call("POST", "event/notification", body={"filter_name": "maz-f", "destinations": [name]}, show=False)
+        nids[name] = j.get("ID")
+    end = time.time() + int(minutes) * 60
+    n, last = 0, lif_node(o, cvs)
+    out("LIF_START node=%s %s" % (last, ts()))
+    while time.time() < end:
+        node = lif_node(o, cvs)
+        if node != last:
+            out("LIF_CHANGE %s -> %s at %s" % (last, node, ts()))
+            target = c if node.endswith("02") else a
+            t0 = time.time()
+            for attempt in range(1, 9):
+                code, j = o.call("PATCH", "event/config", body={"mail_server": "%s:25" % target, "mail_from": "arp-test@arp-test.local"}, show=False)
+                if code == 200:
+                    break
+                out("MAIL_SWITCH_RETRY attempt=%d http=%s %s" % (attempt, code, json.dumps(j)[:140]))
+                time.sleep(15)
+            out("MAIL_SWITCH to=%s http=%s elapsed=%.1fs %s" % ("standby-host" if target == c else "preferred-host", code, time.time() - t0, "" if code == 200 else json.dumps(j)[:150]))
+            if ENV.get("WEBHOOK_URL"):
+                t0 = time.time()
+                for attempt in range(1, 9):
+                    code2, j2 = o.call("PATCH", "event/config", body={"proxy_url": "http://%s:3128" % target}, show=False)
+                    if code2 == 200:
+                        break
+                    out("PROXY_SWITCH_RETRY attempt=%d http=%s %s" % (attempt, code2, json.dumps(j2)[:140]))
+                    time.sleep(15)
+                out("PROXY_SWITCH to=%s http=%s elapsed=%.1fs %s" % ("standby-host" if target == c else "preferred-host", code2, time.time() - t0, "" if code2 == 200 else json.dumps(j2)[:150]))
+            if code == 200:
+                time.sleep(15)
+            last = node
+        n += 1
+        label = "mz%d-%s-%s" % (n, node, ts().replace(":", ""))
+        gen_event(o, "callhome.arw.activity.seen", [label, "probevol", U(0x60), "probesvm", U(0xb1)], show=False)
+        out("PROBE %s node=%s at %s" % (label, node, ts()))
+        time.sleep(45)
+    out("LOOP_END %s" % ts())
+    time.sleep(20)
+    for name in nids:
+        history(o, name)
+    stop.set()
+    for at, lab in labels_in([(g[0], g[2]) for g in udp_got], 1):
+        out("A UDP %s %s" % (at, lab))
+    for at, lab in labels_in([(g[0], g[2]) for g in http_got], 1):
+        out("A HTTP %s %s" % (at, lab))
+    out("A totals udp=%d http=%d" % (len(udp_got), len(http_got)))
+    try:
+        sq = [l for l in open("/var/log/squid/access.log").read().splitlines() if "CONNECT" in l]
+        out("A SQUID_CONNECT %d" % len(sq))
+        for l in sq:
+            out("A SQUID %s %s" % (datetime.datetime.fromtimestamp(float(l.split()[0]), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), " ".join(l.split()[3:4])))
+    except FileNotFoundError:
+        out("A no squid log")
+    if http_got:
+        out("A HTTP_SAMPLE %r" % re.sub(r"\d+\.\d+\.\d+\.\d+", "<ip>", http_got[0][2])[:700])
+    try:
+        pl = open("/var/log/postfix.log").read().splitlines()
+        bad = [l for l in pl if re.search(r"NOQUEUE|reject|deferred|bounced|warning|fatal", l)]
+        out("POSTFIX_ISSUES %d" % len(bad))
+        for l in bad[-8:]:
+            out("  " + re.sub(r"\d+\.\d+\.\d+\.\d+", "<ip>", l)[:220])
+    except FileNotFoundError:
+        pass
+    mailbox_labels("A")
+    c2, j = o.call("GET", "event/log", "severity=*&message-name=callhome.arw.activity.seen&fields=time,node,seqnum,event&max_records=500", show=False)
+    for r in sorted(j.get("records", []), key=lambda r: r["time"]):
+        m = LABEL_RE.search(r.get("event", ""))
+        if m:
+            out("EMS %s %s seq=%s %s" % (r["time"], r["node"][-3:], r["seqnum"], m.group(1)))
+    for name, nid in nids.items():
+        if nid is not None:
+            o.call("DELETE", "event/notification", "ID=%s" % nid, show=False)
+        o.call("DELETE", "event/notification/destination", "name=%s" % name, show=False)
+    o.call("DELETE", "event/filter", "filter-name=maz-f", show=False)
+    if ENV.get("WEBHOOK_URL"):
+        o.call("PATCH", "event/config", body={"proxy_url": "-"}, show=False)
+
+
+def phase_ems_reset_probe(o):
+    """List and remove every notification and non-system destination, clear proxy_url, then probe UDP and mail to this host."""
+    out("RESET_PROBE %s" % ts())
+    c, j = o.call("GET", "event/notification", "fields=ID,filter-name,destinations", show=False)
+    for r in j.get("records", []):
+        out("NOTIF %s %s %s" % (r["ID"], r.get("filter_name"), r.get("destinations")))
+        o.call("DELETE", "event/notification", "ID=%s" % r["ID"], show=False)
+    c, j = o.call("GET", "event/notification/destination", "fields=name,type", show=False)
+    for r in j.get("records", []):
+        out("DEST_EXISTING %s %s" % (r["name"], r.get("type")))
+        if r["name"] not in ("snmp-traphost",):
+            o.call("DELETE", "event/notification/destination", "name=%s" % r["name"], show=False)
+    c, j = o.call("PATCH", "event/config", body={"proxy_url": "-"}, show=False)
+    out("PROXY_CLEARED http=%s" % c)
+    got, stop = start_sinks([514])
+    ok = set_mail_server(o, "%s:25" % ENV["MAIL_HOST_IP"], attempts=2)
+    out("MAIL_SERVER_OK %s" % ok)
+    o.call("POST", "event/filter", body={"filter_name": "rp-f"}, show=False)
+    o.call("POST", "event/filter/rule/add", body={"filter_name": "rp-f", "type": "include", "message_name": "callhome.arw.activity.seen"}, show=False)
+    o.call("POST", "event/notification/destination", body={"name": "rp-udp", "syslog": ENV["MAIL_HOST_IP"], "syslog_transport": "udp-unencrypted", "syslog_message_format": "rfc-5424"}, show=False)
+    c, j = o.call("POST", "event/notification", body={"filter_name": "rp-f", "destinations": ["rp-udp"]}, show=False)
+    nid = j.get("ID")
+    gen_callhome(o, "mz900-reset")
+    time.sleep(20)
+    out("RESET_UDP received=%d" % len(got[514]))
+    o.call("DELETE", "event/notification", "ID=%s" % nid, show=False)
+    o.call("DELETE", "event/notification/destination", "name=rp-udp", show=False)
+    o.call("DELETE", "event/filter", "filter-name=rp-f", show=False)
+    stop.set()
+
+
+def phase_host_capture(o):
+    """tcpdump on this host while ONTAP validates mail_server and sends one UDP syslog probe; list LIFs and routes."""
+    out("HOST_CAPTURE %s" % ts())
+    o.call("GET", "network/interface", "fields=lif,vserver,role,home-node,curr-node,address,status-oper,status-admin,is-home,service-policy")
+    o.call("GET", "network/route", "fields=vserver,destination,gateway,metric")
+    cap = subprocess.Popen(["tcpdump", "-n", "-i", "any", "-l", "(tcp port 25 or udp port 514) and not host 127.0.0.1"],
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    lines = []
+    threading.Thread(target=lambda: [lines.append(l.rstrip()) for l in cap.stdout], daemon=True).start()
+    time.sleep(2)
+    got, stop = start_sinks([514])
+    set_mail_server(o, "%s:25" % ENV["MAIL_HOST_IP"], attempts=1, settle=2)
+    o.call("POST", "event/filter", body={"filter_name": "hc-f"}, show=False)
+    o.call("POST", "event/filter/rule/add", body={"filter_name": "hc-f", "type": "include", "message_name": "callhome.arw.activity.seen"}, show=False)
+    o.call("POST", "event/notification/destination", body={"name": "hc-udp", "syslog": ENV["MAIL_HOST_IP"], "syslog_transport": "udp-unencrypted", "syslog_message_format": "rfc-5424"})
+    c, j = o.call("POST", "event/notification", body={"filter_name": "hc-f", "destinations": ["hc-udp"]})
+    nid = j.get("ID")
+    gen_callhome(o, "hc901")
+    time.sleep(25)
+    out("HC_UDP received=%d" % len(got[514]))
+    history(o, "hc-udp")
+    o.call("GET", "event/log", "severity=*&message-name=*notify*|*ems.*|*smtp*|*syslog*&time=>%s&fields=time,node,message-name,event&max_records=40" %
+           (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=30)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    if nid is not None:
+        o.call("DELETE", "event/notification", "ID=%s" % nid, show=False)
+    o.call("DELETE", "event/notification/destination", "name=hc-udp", show=False)
+    o.call("DELETE", "event/filter", "filter-name=hc-f", show=False)
+    stop.set()
+    cap.terminate()
+    time.sleep(1)
+    out("TCPDUMP lines=%d" % len(lines))
+    for l in lines[:40]:
+        out("  " + l[:200])
+
+
+def phase_gen_node(o):
+    """Generate one probe event per node (event generate -node) and see which reaches the UDP sink on this host."""
+    out("GEN_NODE %s" % ts())
+    got, stop = start_sinks([514])
+    o.call("POST", "event/filter", body={"filter_name": "gn-f"}, show=False)
+    o.call("POST", "event/filter/rule/add", body={"filter_name": "gn-f", "type": "include", "message_name": "callhome.arw.activity.seen"}, show=False)
+    o.call("POST", "event/notification/destination", body={"name": "gn-udp", "syslog": ENV["MAIL_HOST_IP"], "syslog_transport": "udp-unencrypted", "syslog_message_format": "rfc-5424"}, show=False)
+    dnames = ["gn-udp"]
+    if ENV.get("STANDBY_IP"):
+        o.call("POST", "event/notification/destination", body={"name": "gn-udp-c", "syslog": ENV["STANDBY_IP"], "syslog_transport": "udp-unencrypted", "syslog_message_format": "rfc-5424"}, show=False)
+        dnames.append("gn-udp-c")
+    c, j = o.call("POST", "event/notification", body={"filter_name": "gn-f", "destinations": dnames}, show=False)
+    nid = j.get("ID")
+    c, j = o.call("GET", "node", "fields=node", show=False)
+    nodes = sorted(r["node"] for r in j.get("records", []))
+    for node in nodes + [None]:
+        label = "gn-%s-%s" % (node[-2:] if node else "default", ts().replace(":", ""))
+        body = {"message_name": "callhome.arw.activity.seen", "values": [label, "probevol", U(0x60), "probesvm", U(0xb1)]}
+        if node:
+            body["node"] = node
+        before = len(got[514])
+        o.call("POST", "event/generate", body=body)
+        time.sleep(15)
+        out("GEN_NODE label=%s requested_node=%s udp_new=%d src=%s" % (label, node[-3:] if node else "default", len(got[514]) - before,
+                                                                    ",".join(g[1] for g in got[514][before:])))
+    for d in dnames:
+        history(o, d)
+    if nid is not None:
+        o.call("DELETE", "event/notification", "ID=%s" % nid, show=False)
+    for d in dnames:
+        o.call("DELETE", "event/notification/destination", "name=%s" % d, show=False)
+    o.call("DELETE", "event/filter", "filter-name=gn-f", show=False)
+    stop.set()
+
+
+def phase_mail_node(o, target):
+    """Set mail_server to target, then generate one probe per node to an email destination; history shows the sending node."""
+    out("MAIL_NODE %s target=%s" % (ts(), "standby-host" if target == ENV.get("STANDBY_IP") else "preferred-host" if target == ENV["MAIL_HOST_IP"] else target))
+    ok = set_mail_server(o, "%s:25" % target, attempts=1, settle=5)
+    out("MAIL_NODE set_ok=%s" % ok)
+    o.call("GET", "event/config", "fields=mail-server", show=True)
+    o.call("POST", "event/filter", body={"filter_name": "mn-f"}, show=False)
+    o.call("POST", "event/filter/rule/add", body={"filter_name": "mn-f", "type": "include", "message_name": "callhome.arw.activity.seen"}, show=False)
+    o.call("POST", "event/notification/destination", body={"name": "mn-mail", "email": "arp-test@arp-test.local"}, show=False)
+    c, j = o.call("POST", "event/notification", body={"filter_name": "mn-f", "destinations": ["mn-mail"]}, show=False)
+    nid = j.get("ID")
+    c, j = o.call("GET", "node", "fields=node", show=False)
+    for node in sorted(r["node"] for r in j.get("records", [])):
+        label = "gn-m%s-%s" % (node[-2:], ts().replace(":", ""))
+        o.call("POST", "event/generate", body={"message_name": "callhome.arw.activity.seen", "node": node,
+                                               "values": [label, "probevol", U(0x60), "probesvm", U(0xb1)]}, show=False)
+        out("MAIL_NODE generated %s on %s" % (label, node[-3:]))
+        time.sleep(20)
+    history(o, "mn-mail")
+    if nid is not None:
+        o.call("DELETE", "event/notification", "ID=%s" % nid, show=False)
+    o.call("DELETE", "event/notification/destination", "name=mn-mail", show=False)
+    o.call("DELETE", "event/filter", "filter-name=mn-f", show=False)
+    mailbox_labels("MAIL_NODE")
+
+
+def phase_wh_node(o, proxy_host_key):
+    """proxy_url to the host named by the env key; internet webhook; destination check and one probe per node; Squid log."""
+    proxy_ip = ENV[proxy_host_key]
+    out("WH_NODE %s proxy=%s" % (ts(), proxy_host_key))
+    c, j = o.call("PATCH", "event/config", body={"proxy_url": "http://%s:3128" % proxy_ip}, show=False)
+    out("PROXY_SET http=%s %s" % (c, "" if c == 200 else json.dumps(j)[:200]))
+    url = ENV["WEBHOOK_URL"].rstrip("/") + "/whnode"
+    o.call("POST", "event/filter", body={"filter_name": "wn-f"}, show=False)
+    o.call("POST", "event/filter/rule/add", body={"filter_name": "wn-f", "type": "include", "message_name": "callhome.arw.activity.seen"}, show=False)
+    c, j = o.call("POST", "event/notification/destination", body={"name": "wn-wh", "rest_api_url": url}, show=False)
+    out("DEST wn-wh -> HTTP %s" % c)
+    c, j = o.call("POST", "event/notification", body={"filter_name": "wn-f", "destinations": ["wn-wh"]}, show=False)
+    nid = j.get("ID")
+    c, j = o.call("GET", "node", "fields=node", show=False)
+    nodes = sorted(r["node"] for r in j.get("records", []))
+    for node in nodes:
+        c, j = o.call("POST", "event/notification/destination/check", body={"node": node, "destination_name": "wn-wh"}, show=False)
+        out("CHECK wn-wh node=%s -> HTTP %s %s" % (node[-3:], c, re.sub(r"https?://\S+", "<url>", json.dumps(j))[:240]))
+    for node in nodes:
+        label = "gn-w%s-%s" % (node[-2:], ts().replace(":", ""))
+        o.call("POST", "event/generate", body={"message_name": "callhome.arw.activity.seen", "node": node,
+                                               "values": [label, "probevol", U(0x60), "probesvm", U(0xb1)]}, show=False)
+        out("WH_NODE generated %s on %s" % (label, node[-3:]))
+        time.sleep(45)
+    history(o, "wn-wh")
+    if nid is not None:
+        o.call("DELETE", "event/notification", "ID=%s" % nid, show=False)
+    o.call("DELETE", "event/notification/destination", "name=wn-wh", show=False)
+    o.call("DELETE", "event/filter", "filter-name=wn-f", show=False)
+    c, j = o.call("PATCH", "event/config", body={"proxy_url": "-"}, show=False)
+    out("PROXY_CLEARED http=%s" % c)
+    try:
+        log = open("/var/log/squid/access.log").read().splitlines()
+        for l in log[-6:]:
+            p = l.split()
+            out("SQUID %s client=%s result=%s method=%s" % (datetime.datetime.fromtimestamp(float(p[0]), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), p[2], p[3], p[5]))
+    except (FileNotFoundError, IndexError):
+        out("no squid log on this host")
+
+
+def phase_dest_check(o):
+    """event notification destination check from each node to syslog destinations on both hosts."""
+    out("DEST_CHECK %s" % ts())
+    targets = [("dc-a", ENV["MAIL_HOST_IP"])] + ([("dc-c", ENV["STANDBY_IP"])] if ENV.get("STANDBY_IP") else [])
+    for name, ip in targets:
+        o.call("POST", "event/notification/destination", body={"name": name, "rest_api_url": "http://%s:8080/check" % ip}, show=False)
+    http_got, stop = [], threading.Event()
+    threading.Thread(target=http_sink, args=(8080, http_got, stop), daemon=True).start()
+    time.sleep(1)
+    c, j = o.call("GET", "node", "fields=node", show=False)
+    for node in sorted(r["node"] for r in j.get("records", [])):
+        for name, ip in targets:
+            c, j = o.call("POST", "event/notification/destination/check", body={"node": node, "destination_name": name}, show=False)
+            out("CHECK %s node=%s -> HTTP %s %s" % (name, node[-3:], c, re.sub(r"\d+\.\d+\.\d+\.\d+", "<ip>", json.dumps(j))[:240]))
+    stop.set()
+    out("A HTTP received=%d" % len(http_got))
+    for name, ip in targets:
+        o.call("DELETE", "event/notification/destination", "name=%s" % name, show=False)
+
+
+def phase_maz_check(o, minutes):
+    """Failover matrix, one row per cycle: management LIF node, the node that runs a command without -node,
+    mail_server validation to each host, direct HTTP check from each node to each host (no proxy),
+    and the internet webhook check from each node through a proxy on each host."""
+    a, c = ENV["MAIL_HOST_IP"], ENV["STANDBY_IP"]
+    out("MAZ_CHECK %s minutes=%s" % (ts(), minutes))
+    cvs = cluster_vserver(o)
+    http_got, stop = [], threading.Event()
+    threading.Thread(target=http_sink, args=(8080, http_got, stop), daemon=True).start()
+    time.sleep(1)
+    o.call("PATCH", "event/config", body={"proxy_url": "-"}, show=False)
+    for name, body in (("mc-a", {"rest_api_url": "http://%s:8080/mc" % a}), ("mc-c", {"rest_api_url": "http://%s:8080/mc" % c}),
+                       ("mc-wh", {"rest_api_url": ENV["WEBHOOK_URL"].rstrip("/") + "/mazcheck"})):
+        b = dict(body); b["name"] = name
+        code, j = o.call("POST", "event/notification/destination", body=b, show=False)
+        out("DEST %s -> HTTP %s" % (name, code))
+    c0, j = o.call("GET", "node", "fields=node", show=False)
+    nodes = sorted(r["node"] for r in j.get("records", []))
+
+    def chk(node, dest):
+        cc, jj = o.call("POST", "event/notification/destination/check", body={"node": node, "destination_name": dest}, show=False)
+        if cc != 200:
+            return "E%s" % cc
+        return "ok" if jj.get("check_passed") else "x"
+
+    end, n = time.time() + int(minutes) * 60, 0
+    while time.time() < end:
+        n += 1
+        t0 = time.time()
+        lif = lif_node(o, cvs)
+        label = "mc%d-%s" % (n, ts().replace(":", ""))
+        gen_event(o, "callhome.arw.activity.seen", [label, "probevol", U(0x60), "probesvm", U(0xb1)], show=False)
+        time.sleep(2)
+        cl, jl = o.call("GET", "event/log", "message-name=callhome.arw.activity.seen&event=*%s*&fields=node" % label, show=False)
+        execn = ",".join(r["node"][-2:] for r in jl.get("records", [])) or "?"
+        mails = []
+        for key, ip in (("A", a), ("C", c)):
+            cm, jm = o.call("PATCH", "event/config", body={"mail_server": "%s:25" % ip, "mail_from": "arp-test@arp-test.local"}, show=False)
+            mails.append("%s:%s" % (key, "ok" if cm == 200 else ("ring" if "ring" in json.dumps(jm) else "x")))
+        o.call("PATCH", "event/config", body={"proxy_url": "-"}, show=False)
+        direct = ["%s>%s:%s" % (nd[-2:], d[-1].upper(), chk(nd, d)) for nd in nodes for d in ("mc-a", "mc-c")]
+        prox = []
+        for key, ip in (("A", a), ("C", c)):
+            cp, jp = o.call("PATCH", "event/config", body={"proxy_url": "http://%s:3128" % ip}, show=False)
+            prox += ["%s>WH@%s:%s" % (nd[-2:], key, chk(nd, "mc-wh") if cp == 200 else "setE%s" % cp) for nd in nodes]
+        o.call("PATCH", "event/config", body={"proxy_url": "-"}, show=False)
+        out("ROW %s lif=%s exec=%s mail[%s] direct[%s] proxy[%s] (%.0fs)" % (ts(), lif[-2:], execn, " ".join(mails), " ".join(direct), " ".join(prox), time.time() - t0))
+        time.sleep(max(5, 60 - (time.time() - t0)))
+    stop.set()
+    out("A HTTP received=%d" % len(http_got))
+    for name in ("mc-a", "mc-c", "mc-wh"):
+        o.call("DELETE", "event/notification/destination", "name=%s" % name, show=False)
+    o.call("PATCH", "event/config", body={"proxy_url": "-"}, show=False)
+    out("MAZ_CHECK_END %s" % ts())
+
+
+def phase_ems_cleanup(o):
+    """Delete leftover notifications, destinations and filters with responses shown; try the documented REST API too; read back."""
+    out("CLEANUP %s" % ts())
+    o.call("GET", "event/notification", "fields=ID,filter-name,destinations")
+    o.call("GET", "event/notification/destination", "fields=name,type,destination")
+    o.call("GET", "event/filter", "fields=filter-name")
+    c, j = o.call("GET", "event/notification", "fields=ID", show=False)
+    for r in j.get("records", []):
+        o.call("DELETE", "event/notification", "ID=%s" % r["ID"])
+    c, j = o.call("GET", "event/notification", "fields=ID", show=False)
+    for r in j.get("records", []):
+        o.call("DELETE", "NATIVE:support/ems/notifications/%s" % r["ID"])
+    c, j = o.call("GET", "event/notification/destination", "fields=name", show=False)
+    for r in j.get("records", []):
+        if r["name"] != "snmp-traphost":
+            o.call("DELETE", "event/notification/destination", "name=%s" % r["name"])
+    c, j = o.call("GET", "NATIVE:support/ems/destinations", "fields=name,type,destination", show=True)
+    for r in j.get("records", []):
+        if r["name"] != "snmp-traphost" and r.get("type") != "snmp":
+            o.call("DELETE", "NATIVE:support/ems/destinations/%s" % urllib.parse.quote(r["name"]))
+    c, j = o.call("GET", "event/filter", "fields=filter-name", show=False)
+    for r in j.get("records", []):
+        if r["filter_name"] in ("maz-f", "rp-f"):
+            o.call("DELETE", "event/filter", "filter-name=%s" % r["filter_name"])
+    out("== AFTER")
+    o.call("GET", "event/notification", "fields=ID,filter-name,destinations")
+    o.call("GET", "event/notification/destination", "fields=name,type,destination")
+    o.call("GET", "event/config", "fields=mail-server,mail-from,proxy-url")
+
+
 def phase_restore_attempt(o):
     out("RESTORE_ATTEMPT %s (original values: mail_server=localhost, mail_from=admin@localhost)" % ts())
     for target in ("localhost", "localhost:25"):
@@ -1041,6 +1514,8 @@ def main():
     if cmd == "pack":
         phase_pack(); return
     LOGFILE = "%s/%s.log" % (EVID, cmd)
+    if cmd == "sink":
+        phase_sink(None, sys.argv[2]); return
     o = Ontap()
     if cmd == "setup": phase_setup(o)
     elif cmd == "p1": phase_p1(o)
@@ -1064,6 +1539,15 @@ def main():
     elif cmd == "tcpdump-probe": phase_tcpdump_probe(o)
     elif cmd == "ems-rest-native": phase_ems_rest_native(o)
     elif cmd == "ems-catalog": phase_ems_catalog(o)
+    elif cmd == "ems-reset-probe": phase_ems_reset_probe(o)
+    elif cmd == "ems-cleanup": phase_ems_cleanup(o)
+    elif cmd == "host-capture": phase_host_capture(o)
+    elif cmd == "gen-node": phase_gen_node(o)
+    elif cmd == "wh-node": phase_wh_node(o, sys.argv[2])
+    elif cmd == "dest-check": phase_dest_check(o)
+    elif cmd == "maz-check": phase_maz_check(o, sys.argv[2])
+    elif cmd == "mail-node": phase_mail_node(o, ENV[sys.argv[2]])
+    elif cmd == "maz-dual": phase_maz_dual(o, sys.argv[2])
     elif cmd == "ems-names": phase_ems_names(o, sys.argv[2:])
     elif cmd == "ems-find": phase_ems_find(o, sys.argv[2:])
     elif cmd == "ems-snmp": phase_ems_snmp(o)
