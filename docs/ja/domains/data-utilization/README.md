@@ -21,6 +21,7 @@ NAS 上のデータを、コピーを増やさずに分析・AI・アプリケ�
 | **ファイルの到着でパイプラインを起動したい** | [FPolicy が適合するかは、データをどう読むかではなく、どう書くかで決まる](notes/fpolicy-fits-by-how-writes-land.md) | **判定は書き込みが着地するプロトコルです。** 読む側は入りません |
 | **ゲノム / HPC の解析データをどこに置くか迷う** | [ゲノム・HPC パイプラインのデータは 3 か所に分かれる](notes/where-genomics-pipeline-data-lives.md) | **マネージドなオブジェクトストアは POSIX 共有ファイル層を置き換えません。** 共有層を自分で用意するかは実行基盤ごとに違います（HealthOmics の run は自前で提供） |
 | **バケットとボリュームの間で、選んだファイルを `CopyObject` で写したい（アーカイブ以外の用途）** | [S3 Access Points のサーバー側コピーは、どの用途で使い、どの用途で使わないか](notes/s3-access-points-server-side-copy-use-cases.md) | **直接読めるなら、コピーは要りません。** 属性は写らず、S3 Glacier 系から戻すときは先に復元が要ります |
+| **Access Point から汎用バケットへの `CopyObject` が `403 AccessDenied` になる** | [Access Point をコピー元にしたサーバー側コピーが 403 になる事象の記録](notes/access-point-to-bucket-copy-denied.md) | **ONTAP に届く前に AWS 側で拒否されています。** 同じ日にバケットから Access Point へのコピーは成功し、`GetObject` と `PutObject` の組み合わせは通りました |
 | **アーカイブレス（アーカイブしたデータの所在を意識しなくてよくする考え方）のうち、S3 Glacier 系へ移して取り除くアーカイブ処理が、自分のデータに適しているか知りたい** | [アーカイブレス: S3 Glacier 系へ移して取り除く用途と連携先](notes/archive-use-cases-and-integrations.md) | **アーカイブ処理に適しているのは、元のパスで開けなくなってよく、戻しの待ち（クラスと取り出し階層によって数分から 48 時間）に耐えられるデータです。** 取り込み処理の権限と監査は、[取り込んだファイルの所有者・ACL・監査](../security-governance/notes/access-point-authorization-layers.md#取り込みcopyobjectで作ったファイルの所有者acl監査)にあります。 連携できる AWS サービスの多くは、Access Points ではなく、アーカイブ用のバケットでだけ使えます。元のパスで開き続けたいファイルは、容量プールの階層化で扱います |
 | **S3 のオブジェクトをボリュームへ取り込み、ファイルの権限と監査の下に置きたい** | [取り込んだファイルの所有者・ACL・監査](../security-governance/notes/access-point-authorization-layers.md#取り込みcopyobjectで作ったファイルの所有者acl監査) | **所有者は Access Point に結び付けたユーザーで、ACL は置き先の親から継承されます。** 呼び出し元の IAM の ID は ONTAP の監査に残らず、CloudTrail のデータイベントを構成していれば CloudTrail に残ります |
 | **S3 Files のバケットと FSx for ONTAP の間で、選んだファイルを渡したい** | [S3 Files のバケットと FSx for ONTAP のボリュームをサーバー側コピーでつなぐ](notes/s3-files-and-access-points-bridged-by-copy.md) | **属性は既定では写りません。** 反映の待ちは、ボリュームから S3 Files へ約 1.5 秒、S3 Files からボリュームへ約 60 秒 |
@@ -59,6 +60,7 @@ NAS 上のデータを、コピーを増やさずに分析・AI・アプリケ�
 | 18 | VPC 外で動くエージェントは、FSx for ONTAP のデータへどの経路で届くか（2026-12 のアップデート後） | [VPC 外のエージェントからデータへ届く経路](notes/agent-access-routes-after-reinvent-2026.md) |
 | 19 | Azure NetApp Files が同じファイルデータに用意する入口は何で、FSx for ONTAP のどの機能が近いか | [Azure NetApp Files の 3 つの入口と FSx for ONTAP の対応する機能](notes/azure-netapp-files-entrances-and-fsx-ontap-equivalents.md) |
 | 20 | FSx for ONTAP の文書は、コピーせずに AWS Context へ入れられるか。ACL はどう扱われるか | [FSx for ONTAP の文書を、コピーせずに AWS Context へ入れられるか？](notes/aws-context-paths-from-fsx-for-ontap.md) |
+| 21 | Access Point から汎用バケットへのサーバー側コピーが `403 AccessDenied` になるとき、何が分かっていて、代わりに何が通るか | [Access Point をコピー元にしたサーバー側コピーが 403 になる事象の記録](notes/access-point-to-bucket-copy-denied.md) |
 
 ---
 

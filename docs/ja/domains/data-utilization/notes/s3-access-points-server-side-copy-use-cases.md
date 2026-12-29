@@ -42,6 +42,8 @@ intermediate
 
 Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）のボリュームに付けた S3 Access Points と、Amazon S3 の汎用バケットの間で、`CopyObject` と `UploadPartCopy` によるサーバー側のコピーができます（[What's New、2026-11-22](https://aws.amazon.com/about-aws/whats-new/2026/11/s3-access-points-server-side-copy-fsx/)）。データはコピーを指示したクライアントを通りません。これまでは、EC2 や AWS Lambda がオブジェクトを一度取得し、アップロードし直していました。
 
+> **2026-12-21 の観測**: このノートの結果は、この日より前のものです。2026-12-21 には、検証したアカウントで、Access Point をコピー元、汎用バケットをコピー先とする `CopyObject` と `UploadPartCopy` が、試した 9 条件のすべてで `403 AccessDenied` になりました。バケットから Access Point へのコピーと、同じ Access Point の中のコピーは成功しました。条件と、代わりに通った方法は[別のノート](access-point-to-bucket-copy-denied.md)にあります。
+
 用途は次の 3 つに分かれます。
 
 | 用途の型 | 例 | コピーが要る理由 |
