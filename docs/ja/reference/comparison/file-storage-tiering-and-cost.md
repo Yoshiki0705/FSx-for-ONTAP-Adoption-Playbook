@@ -109,7 +109,7 @@ lang: ja
 
 読み取りの時間は、[Windows の 1 台から SMB、S3 Access Points、S3 Standard を同じサイズのファイルで読んだ記録](../../domains/performance/notes/smb-s3-access-points-and-s3-standard-first-read-from-one-windows-client.md)にあります。この表は費用だけです。
 
-**S3 は SMB で読めません。** S3 API で読む別の保管先なので、SMB のクライアントや FSLogix の VHDX を置く先の選択肢ではなく、課金の形を見る参考行です。同じ前提（10,240 GiB、2 TiB を月に 4 回すべて読む、月に 2 TiB を書く、コールドデータは読まない）で、東京の S3 Standard $0.025、S3 Standard-IA $0.0138 / GB-月、GET $0.00000037、PUT $0.0000047 / リクエスト（Standard-IA の GET は $0.000001）から計算した導出値です（Price List API、2026-12-28）。リクエスト数は、読み書きの量を 1 オブジェクトの大きさで割った仮置きです。データ転送は含めません。
+**S3 は SMB で読めません。** S3 API で読む別の保管先なので、SMB のクライアントや FSLogix の VHDX を置く先の選択肢ではなく、課金の形を見る参考行です。同じ前提（10,240 GiB、2 TiB を月に 4 回すべて読む、月に 2 TiB を書く、コールドデータは読まない）で、東京の S3 Standard $0.025、S3 Standard-IA $0.0138、S3 Glacier Instant Retrieval $0.005、S3 Intelligent-Tiering の Archive Instant Access 層 $0.005 / GB-月（監視と自動化は 1,000 オブジェクトあたり $0.0025、2026-12-29）、GET $0.00000037、PUT $0.0000047 / リクエスト（Standard-IA の GET は $0.000001）から計算した導出値です（Price List API、2026-12-28）。リクエスト数は、読み書きの量を 1 オブジェクトの大きさで割った仮置きです。データ転送は含めません。
 
 | 構成 | オブジェクトの大きさ | 保管 | リクエスト | 合計 |
 |---|---|---|---|---|
@@ -117,10 +117,44 @@ lang: ja
 | S3 Standard に全量 | 128 KiB | $256 | $103.68 | 約 $360 |
 | コールドデータ 80% を S3 Standard-IA へ | 1 MiB | $164 | $12.96 | 約 $177 |
 | コールドデータ 80% を S3 Standard-IA へ | 128 KiB | $164 | $103.68 | 約 $268 |
+| コールドデータ 80% を S3 Glacier Instant Retrieval へ | 1 MiB | $92 | $12.96 | 約 $105 |
+| コールドデータ 80% を S3 Glacier Instant Retrieval へ | 128 KiB | $92 | $103.68 | 約 $196 |
+| S3 Intelligent-Tiering（コールドデータが Archive Instant Access 層へ移った後） | 1 MiB | $92、監視と自動化 $26 | $12.96 | 約 $131 |
 
 - スループットキャパシティの課金はありません。ホットデータの読み書きのリクエスト課金（128 KiB で $103.68）が、1 MiB の約 8 倍になる点が、表の他の行と違う形です
 - S3 Standard-IA には、30 日の最小保管期間と 128 KB の最小課金サイズがあり、読んだ量に取り出し料金（$0.01 / GB）がかかります。コールドデータを読まない前提なので、取り出し料金は 0 です。128 KiB のオブジェクトは最小課金サイズの境界です
 - Standard から Standard-IA へ移すライフサイクルの遷移リクエスト（$0.00001 / リクエスト）は含めていません。コールドデータ 8,192 GiB を移す 1 回の費用は、1 MiB で約 $84、128 KiB で約 $671 です
+
+---
+
+## 階層化しない構成と、階層化で変わる部分
+
+**階層化で下がるのは保管料で、スループットの課金は変わりません。** 同じ 10 TiB（ホットデータ 2 TiB を月に 4 回読み、月に 2 TiB を書き、コールドデータは読まない）を、3 つのサービスの階層化しない構成と階層化した構成に置いた月額を、保管料、スループット、コールドデータへのアクセスに分けました。東京、Multi-AZ（EFS は Regional、S3 は 3 つ以上の AZ）、単価からの導出値で、請求額ではありません。前提は[月額の試算](#月額の試算)と、[参考: S3 汎用バケットに 10 TiB を置いた月額](#参考-s3-汎用バケットに-10-tib-を置いた月額)と同じです。S3 のリクエスト数は、1 オブジェクトを 1 MiB とした仮置きです。
+
+| サービス | 構成 | 保管料 | スループットとリクエスト | コールドデータへのアクセス（読む場合の単価） | 合計 |
+|---|---|---|---|---|---|
+| Amazon EFS | 階層化しない（Standard だけ） | $3,686 | Elastic の読み書き $471 | なし | 約 $4,157 |
+| Amazon EFS | コールドデータ 80% を IA へ | $901 | Elastic の読み書き $471 | IA からの読み取り $0.012 / GB | 約 $1,372 |
+| FSx for ONTAP | 階層化しない（階層化ポリシー `None`、SSD 13,184 GiB） | $3,955 | スループットキャパシティ 128 MBps の確保 $193 | なし | 約 $4,149 |
+| FSx for ONTAP | コールドデータ 80% を容量プールへ（SSD 2,944 GiB） | $1,273 | 128 MBps の確保 $193、容量プールへの書き込み約 $2 | 1,000 リクエストあたり $0.00037 | 約 $1,469 |
+| Amazon S3 | 階層化しない（S3 Standard だけ） | $256 | リクエスト $12.96 | なし | 約 $269 |
+| Amazon S3 | コールドデータ 80% を S3 Standard-IA へ | $164 | リクエスト $12.96 | 取り出し $0.01 / GB | 約 $177 |
+| Amazon S3 | コールドデータ 80% を S3 Glacier Instant Retrieval へ | $92 | リクエスト $12.96 | 取り出し $0.03 / GB | 約 $105 |
+| Amazon S3 | S3 Intelligent-Tiering（90 日アクセスのないコールドデータが Archive Instant Access 層へ移った後） | $92、監視と自動化 $26 | リクエスト $12.96 | 取り出しの料金なし | 約 $131 |
+
+![3 つのサービスの月額の横棒。EFS は階層化しないと $4,157、コールドデータ 80% を IA へ移すと $1,372。FSx for ONTAP は $4,149 と $1,469。S3 は $269 と $177。](../../../_assets/images/charts/chart-tiering-untiered-vs-tiered-cost.svg)
+
+図の数値は、上の表と同じです（[暗い背景の版](../../../_assets/images/charts/chart-tiering-untiered-vs-tiered-cost-dark.svg)、[English](../../../_assets/images/charts/chart-tiering-untiered-vs-tiered-cost-en.svg)）。
+
+- **階層化で下がった月額は、EFS が約 $2,785、FSx for ONTAP が約 $2,680、S3 が約 $92〜$164 でした。** どれも保管料の差で、スループットとリクエストの列は、階層化しない構成と同じです
+- **スループットの課金の形が、サービスごとに違います。** EFS の Elastic は読み書きした量に比例し（読み $0.04、書き $0.07 / GB）、この前提では $471 です。読み書きが増えると、この列が増えます。FSx for ONTAP は確保したスループットキャパシティの額で、読み書きの量では変わりません。最大の要求が 128 MBps を超えるなら、確保量を上げます（[スループットと IOPS の課金](#スループットと-iops-の課金)）。S3 にはスループットの課金がなく、リクエスト数に課金されます
+- **S3 は NFS と SMB で読めません。** S3 の行は課金の形を見る参考で、ファイル共有の置き場所の選択肢として並べてはいません
+- **S3 のストレージクラスには、最小保管期間と最小課金サイズがあります。** S3 Standard-IA は 30 日と 128 KB、S3 Glacier Instant Retrieval は 90 日と 128 KB です。S3 Intelligent-Tiering は、30 日アクセスのないオブジェクトを Infrequent Access 層へ、90 日アクセスのないオブジェクトを Archive Instant Access 層へ移し、128 KB 未満のオブジェクトは監視せず Frequent Access 層に置きます。監視と自動化の料金は、1,000 オブジェクトあたり $0.0025 です（[Understanding and managing Amazon S3 storage classes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html)、Price List API、どちらも 2026-12-29 に確認）。Infrequent Access 層に移った時点では、コールドデータの保管料が $113（$0.0138 / GB-月）で、合計は約 $203 です
+- S3 のストレージクラスの読み取りの時間は、このリポジトリでは S3 Standard しか測っていません（[測っていないこと](#測っていないこと)）。AWS のドキュメントは、S3 Standard-IA と S3 Glacier Instant Retrieval をミリ秒単位でアクセスできる、S3 Intelligent-Tiering の 3 つのアクセス層を低いレイテンシと書いています（同じページ）
+
+**階層化の代償は、コールドデータを読む時間です。** 同じ 7 つの読み方で測った値は、EFS の IA が Standard の 4.4〜17.7 倍、FSx for ONTAP の容量プール（`All`）が `None` の 9.9〜34 倍でした（[階層化しない層での同じ 7 つの操作](../../domains/performance/notes/cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md#階層化しない層での同じ-7-つの操作)、東京、2026-12-25〜29）。階層化しない構成の性能が要るデータは、FSx for ONTAP ではボリュームごとに `None` を、EFS ではライフサイクルポリシーを設定しないファイルシステムを分けて使います。
+
+**同じことを、Amazon EBS と S3 を自分で組み合わせて作ることもできます。** たとえば、EBS を付けた Amazon EC2 で NFS や SMB のサーバーを動かし、使われないファイルを S3 へ移すジョブを自分で書く構成です。NetApp の Cloud Volumes ONTAP は、EC2 の上で ONTAP を動かし、EBS（gp3、gp2、io1）を性能層、S3 を容量層にして、同じ階層化ポリシーでブロックを移します（[Learn about data tiering with Cloud Volumes ONTAP](https://docs.netapp.com/us-en/storage-management-cloud-volumes-ontap/concept-data-tiering.html)、2026-12-29 に確認）。どちらの構成でも、インスタンスの大きさ、可用性の構成、ソフトウェアの更新、EBS の容量と性能の確保は、使う側が決めて運用します。この文書では、自分で組む構成の月額は試算していません（理由: 範囲外。台数と冗長化の組み方で額が大きく変わり、1 つの値に固定できません）。
 
 ---
 
@@ -369,6 +403,7 @@ HDD と階層化ポリシー `All` の値は、東京リージョンで、SSD �
 - 重複排除による削減率（理由: 範囲外。ユーザーガイドの値を引用しました）
 - コールドデータを読むときの FSx for ONTAP の容量プールの操作数と、請求されるリクエスト数の対応（理由: 時間。操作数は検証済みのノートにあり、請求の反映には日数がかかります）
 - データ転送とバックアップの費用（理由: 範囲外。試算に含めていません）
+- S3 Standard-IA、S3 Glacier Instant Retrieval、S3 Intelligent-Tiering の読み取りの時間（理由: 範囲外。確かめる条件は、同じデータを各ストレージクラスに置き、7 つの操作のスクリプトで 3 回読めること）
 - FSx for ONTAP の S3 Access Points で読むときの S3 リクエストの単価（理由: 時間。FSx for ONTAP の料金ページは S3 の料金を参照するとだけ書きます）
 - 階層化ポリシー `Auto` を SMB の 21 本のテストにかけた値と、1 つのファイルシステムに 3 つのポリシーを同時に置いた構成（理由: 予算と時間）
 - FSx for ONTAP の第 3 世代の月額（理由: 範囲外）

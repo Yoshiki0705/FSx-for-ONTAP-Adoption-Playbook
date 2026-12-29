@@ -1,0 +1,162 @@
+{
+  "id": "untiered-and-cold-seven-operations",
+  "type": "hbar",
+  "log": true,
+  "docs": [
+    "docs/ja/domains/performance/notes/cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md"
+  ],
+  "title": {
+    "ja": "同じ 6 つの読み方で、コールドデータの層は階層化しない層の 4.4〜34 倍の時間がかかった",
+    "en": "With the same six read patterns, cold tiers took 4.4 to 34 times as long as the untiered tiers"
+  },
+  "unit": {
+    "ja": "操作の開始から終了までの時間（ms）。東京、t3.micro。Standard と None は 3 回の中央値、IA と All は 1 回、S3 Standard は 3 回の 1 回目の中央値",
+    "en": "Time from start to end of each operation (ms). Tokyo, t3.micro. Standard and None: median of three runs; IA and All: one run; S3 Standard: median of the first of three runs"
+  },
+  "categories": [
+    {
+      "ja": "動画 3 本を 4 か所ずつシーク",
+      "en": "Seek 4 places in each of 3 videos"
+    },
+    {
+      "ja": "CSV の中ほどの 8 MiB",
+      "en": "8 MiB from the middle of a CSV"
+    },
+    {
+      "ja": "テキストのランダムな 64 KiB × 200",
+      "en": "200 random 64 KiB reads of text"
+    },
+    {
+      "ja": "zip から 2 MiB のファイル 1 つ",
+      "en": "One 2 MiB file from a zip"
+    },
+    {
+      "ja": "Office 文書 10 個",
+      "en": "10 Office documents"
+    },
+    {
+      "ja": "小さな文書 500 個",
+      "en": "500 small documents"
+    }
+  ],
+  "series": [
+    {
+      "name": {
+        "ja": "EFS Standard",
+        "en": "EFS Standard"
+      },
+      "values": [
+        205.8,
+        35.5,
+        937.5,
+        40.4,
+        183.5,
+        1259.3
+      ],
+      "text": [
+        "205.8",
+        "35.5",
+        "937.5",
+        "40.4",
+        "183.5",
+        "1,259.3"
+      ]
+    },
+    {
+      "name": {
+        "ja": "EFS IA",
+        "en": "EFS IA"
+      },
+      "values": [
+        1227.8,
+        155.7,
+        5481.6,
+        332.2,
+        1406.5,
+        22246.4
+      ],
+      "text": [
+        "1,227.8",
+        "155.7",
+        "5,481.6",
+        "332.2",
+        "1,406.5",
+        "22,246.4"
+      ]
+    },
+    {
+      "name": {
+        "ja": "FSx for ONTAP（None）",
+        "en": "FSx for ONTAP (None)"
+      },
+      "values": [
+        50.9,
+        27.0,
+        368.9,
+        24.4,
+        59.9,
+        538.0
+      ],
+      "text": [
+        "50.9",
+        "27.0",
+        "368.9",
+        "24.4",
+        "59.9",
+        "538.0"
+      ]
+    },
+    {
+      "name": {
+        "ja": "FSx for ONTAP（All）",
+        "en": "FSx for ONTAP (All)"
+      },
+      "values": [
+        1748.9,
+        810.2,
+        5690.0,
+        240.8,
+        679.3,
+        11210.1
+      ],
+      "text": [
+        "1,748.9",
+        "810.2",
+        "5,690.0",
+        "240.8",
+        "679.3",
+        "11,210.1"
+      ]
+    },
+    {
+      "name": {
+        "ja": "S3 Standard",
+        "en": "S3 Standard"
+      },
+      "values": [
+        1528.2,
+        281.1,
+        6747.0,
+        416.1,
+        1136.6,
+        18889.1
+      ],
+      "text": [
+        "1,528.2",
+        "281.1",
+        "6,747.0",
+        "416.1",
+        "1,136.6",
+        "18,889.1"
+      ]
+    }
+  ],
+  "caption": {
+    "ja": "Standard と None は 2026-12-29、IA と All は 2026-12-25〜26、S3 Standard は 2026-12-28 の測定。All の 6 つは、容量プールから読んだことを CloudWatch で確かめた。",
+    "en": "Standard and None measured 2026-12-29, IA and All 2026-12-25 to 26, S3 Standard 2026-12-28. CloudWatch confirmed that all six All operations read from the capacity pool."
+  },
+  "alt": {
+    "ja": "6 つの読み方の時間の横棒（対数目盛）。どの読み方でも、EFS Standard は EFS IA より、FSx for ONTAP の None は All より短い。None は 6 つすべてで EFS Standard より短い。S3 Standard は EFS IA と同じ桁。",
+    "en": "Horizontal bars (log scale) of six read patterns. In every pattern EFS Standard is shorter than EFS IA and FSx for ONTAP None is shorter than All. None is shorter than EFS Standard in all six. S3 Standard is in the same order of magnitude as EFS IA."
+  }
+}
