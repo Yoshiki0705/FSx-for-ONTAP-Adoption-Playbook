@@ -47,7 +47,7 @@ iSCSI と NVMe/TCP で LUN・namespace を提供するときの設計・構築�
 | 18 | いま EBS で回している構成と費用を比べたい | [EBS が安くなくなる境目は台数ではなく同じデータの複製の数](notes/when-ebs-stops-being-the-cheaper-answer.md) |
 | 19 | LUN の中身を NFS / SMB / S3 API から読めるか | [LUN の中身はファイルプロトコルに現れない](notes/lun-contents-do-not-reach-file-protocols.md) |
 | 20 | ボリュームを別の SVM へ移すと何が変わり、何が失われるか | [`volume rehost` が変えるのは所有 SVM だけで、中身は変わらない](notes/volume-rehost-changes-ownership-not-contents.md) |
-| 21 | FlexClone のボリュームを別の SVM へ移せるか | **split が前提です。** 容量共有は失われますが、親を触らないという性質は残ります（[FlexClone との排他と split の代償](notes/volume-rehost-changes-ownership-not-contents.md#flexclone-との排他と-split-の代償)） |
+| 21 | FlexClone のボリュームを別の SVM へ移せるか | **split が前提です。** 容量共有は失われますが、親を触らないという性質は残ります（[FlexClone との排他と split の考慮事項](notes/volume-rehost-changes-ownership-not-contents.md#flexclone-との排他と-split-の考慮事項)） |
 | 22 | 本番に影響を与えずにブロックのデータを分析したい | [ブロックからファイルへ運ぶ経路の比較](../../reference/comparison/block-to-file-routes.md) |
 | 23 | AZ 障害に備える 1 台のホストのブロックは、EBS のマルチ AZ ボリュームと FSx for ONTAP マルチ AZ のどちらか | [EBS マルチ AZ ボリュームと FSx for ONTAP マルチ AZ の使い分け](notes/ebs-multi-az-volumes-and-fsx-multi-az.md) |
 | 24 | 使った容量に課金される EBS の `gp3a` で、1 台用のボリュームの費用はどう変わるか | [EBS の Adaptive Volumes と TRIM](notes/ebs-adaptive-volumes-and-trim.md) |

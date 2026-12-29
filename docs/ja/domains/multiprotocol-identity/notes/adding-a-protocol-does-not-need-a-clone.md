@@ -148,7 +148,7 @@ intermediate
 - [Domain — マルチプロトコル・ID](../README.md) — このモジュールのハブ
 - [`examples/multiprotocol-ad/`](../../../../../examples/multiprotocol-ad/) — **この 4 つを自分の環境で確かめる最小構成**。CloudFormation 1 本と ONTAP REST のスクリプト
 - [セキュリティスタイルが権限評価のモデルを決める](security-style-and-permission-evaluation.md) — スタイルが決めている中身
-- [`volume rehost` が変えるものと変えないもの](../../block-storage/notes/volume-rehost-changes-ownership-not-contents.md) — クローンとの排他、split の代償
+- [`volume rehost` が変えるものと変えないもの](../../block-storage/notes/volume-rehost-changes-ownership-not-contents.md) — クローンとの排他、split の考慮事項
 - [LUN の中身はファイルプロトコルに現れない](../../block-storage/notes/lun-contents-do-not-reach-file-protocols.md) — プロトコルの追加で越えられない境界
 - [ブロックからファイルへ運ぶ経路の比較](../../../reference/comparison/block-to-file-routes.md) — 境界を越える必要がある場合
 - [設定がどちらの面にあるかの決定木](../../../reference/decision-trees/where-a-setting-is-created.md) — ルートボリュームのスタイルが置き換えである理由
