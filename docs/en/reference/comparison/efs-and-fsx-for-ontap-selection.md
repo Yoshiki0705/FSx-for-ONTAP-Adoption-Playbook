@@ -14,13 +14,14 @@ lang: en
 
 ## Conclusion
 
-**When NFSv4 Linux clients are all you need, both Amazon EFS and Amazon FSx for NetApp ONTAP (FSx for ONTAP below) are valid choices.** What protocols and operating systems decide is covered in [Comparing file storage options](../../../ja/reference/comparison/file-storage-options.md) (日本語). This document covers the four axes that remain after that.
+**When NFSv4 Linux clients are all you need, both Amazon EFS and Amazon FSx for NetApp ONTAP (FSx for ONTAP below) are valid choices.** What protocols and operating systems decide is covered in [Comparing file storage options](../../../ja/reference/comparison/file-storage-options.md) (日本語). This document covers the five axes that remain after that.
 
 | Axis | Amazon EFS | FSx for ONTAP |
 |---|---|---|
 | Data freshness | Readers that mount the file system see no replication delay. Reading through the S3 API needs a copy to S3, and a scheduled DataSync run is at most once an hour | The same volume is read directly through S3 Access Points, so there is no replication delay. Measured time from a write to the first read through the opposite path is p50 44 ms or less in all four directions |
 | Recovery point and recovery | AWS Backup runs at most once an hour, and the EFS replication RPO is 15 minutes. Restored data lands in a recovery directory, not in the original location | Users can restore their own files from snapshots. SnapMirror can run every 5 minutes, and AWS Backup at most once an hour |
 | Tamper resistance | Isolate backups with an AWS Backup vault | Besides vaults, you can use volume-level immutable snapshots and ARP. Immutable snapshots are a setting that cannot be undone |
+| Read latency | Standard took about 3 ms to the first byte, and IA and Archive took 77.6 to 119.2 ms (Tokyo, one run) | A 64 KiB read took 1.8 ms on SSD (`None`) and 28.5 ms on the capacity pool (`All`), per read. Across the same seven read patterns, `None` took 0.25 to 0.76 times as long as EFS Standard ([Read latency](#read-latency)) |
 | Billing unit and tiering | Billed by what you use (stored data and read/write volume). There is no minimum size | Billed by what you provision (SSD, throughput, IOPS). Cold data moves to the capacity pool, and reads from it are billed per request |
 
 **Neither option is better in every case.** In the same-conditions estimate, EFS costs less when the stored volume is small and reads and writes are few, and the gap to the fixed cost of FSx for ONTAP narrows as read volume grows ([Monthly cost estimate](#monthly-cost-estimate)). When your requirements sit on the freshness and recovery side, apply the checklist in [How to choose](#how-to-choose) from the top.
@@ -63,7 +64,7 @@ The external explainer also recommends modeling restore time, transfer capacity,
 | 4 | Recovery points and recovery time | Capture interval, restore granularity, where restored data lands | [Recovery points and recovery time](#recovery-points-and-recovery-time) |
 | 5 | Tamper resistance and access control | Vaults, immutable snapshots, permission models | [Tamper resistance and access control](#tamper-resistance-and-access-control) |
 | 6 | Cost structure and tiering | Billing units, minimum size, tiering differences, break-even by access pattern | [Cost structure and tiering](#cost-structure-and-tiering) |
-| 7 | Shape of performance | Per-client limits, `nconnect` | [Existing comparison](../../../ja/reference/comparison/file-storage-options.md) (日本語) |
+| 7 | Shape of performance and read latency | Per-client limits, `nconnect`, time per read on each tier | [Existing comparison](../../../ja/reference/comparison/file-storage-options.md) (日本語), [Read latency](#read-latency) |
 | 8 | Easily overlooked criteria | Small files, Regions, change detection, exit paths | [Easily overlooked criteria](#easily-overlooked-criteria) |
 
 ---
@@ -271,6 +272,27 @@ The effect of tuning depends on how the data is read. Check the read pattern (wh
 
 ---
 
+## Read latency
+
+**The order of the tiers changes with the read pattern, both between the untiered tiers and between the cold tiers.** These values come from one Tokyo configuration, the same data and the same client, with seven read patterns (one EC2 t3.micro. EFS is Regional with Elastic throughput. FSx for ONTAP is first generation, Single-AZ, 128 MBps. Untiered tiers are the median of three runs, and cold tiers are one run each). The unit is ms, and each value is the total for one read pattern.
+
+| Read pattern | EFS Standard | FSx for ONTAP `None` | EFS IA | FSx for ONTAP `All` | S3 Standard |
+|---|---|---|---|---|---|
+| Seek 4 places in each of 3 videos | 205.8 | 50.9 | 1,227.8 | 1,748.9 | 1,528.2 |
+| 8 MiB from the middle of a CSV | 35.5 | 27.0 | 155.7 | 810.2 | 281.1 |
+| Read 10 Office documents in full | 183.5 | 59.9 | 1,406.5 | 679.3 | 1,136.6 |
+| 500 small documents | 1,259.3 | 538.0 | 22,246.4 | 11,210.1 | 18,889.1 |
+
+The source is the [comparison of the same seven read patterns](../../../ja/domains/performance/notes/cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md) (日本語). The table shows 4 of the 7 rows. In the other 3 rows, `None` was also shorter than EFS Standard.
+
+- Untiered tiers: in all seven read patterns, FSx for ONTAP `None` took less time than EFS Standard (0.25 to 0.76 times; EFS Standard had patterns where the third run was lower). The gap is a reason to choose only when the application's time budget is below the EFS Standard value
+- Cold tiers: the order changed by pattern. The 8 MiB read took 155.7 ms on EFS IA, shorter than 810.2 ms on FSx for ONTAP `All` and 797.7 ms on `Auto` (retrieval policy default). For 500 small documents, `All` took 11,210.1 ms and `Auto` took 1,635.8 ms, both shorter than 22,246.4 ms on EFS IA. I think the `Auto` values include blocks returned to SSD by the previous read (one run; [measurement note](../../../ja/domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md) (日本語))
+- Latency does not decide the choice in some cases. If milliseconds per read are enough, or cold data is read only a few times a quarter, the question is whether tens of ms on EFS IA is acceptable
+
+Values change with the configuration (client size, throughput setting, AZ layout). Pick the row closest to your application's read pattern and measure it again the same way.
+
+---
+
 ## Easily overlooked criteria
 
 | Criterion | What happens | Where to check |
@@ -287,6 +309,16 @@ The effect of tuning depends on how the data is read. Check the read pattern (wh
 
 ## How to choose
 
+**If you need any one of the following, EFS is not an option.** There is nothing to compare.
+
+- Clients that use NFSv3, SMB, iSCSI, Windows, or macOS (row 1)
+- A link to on-premises ONTAP with SnapMirror or FlexCache (row 8)
+- Volume-level immutable snapshots or ARP (row 5)
+- File restores from snapshots by users, or replication in minutes (row 4)
+- The same data through files and the S3 API within seconds, without a copy in between (row 2)
+
+**If none of these applies (NFSv4 Linux clients are enough, and vault isolation and recovery points by the hour or day are enough), the two rows that separate the options are cost and read latency (rows 6 and 9).** Measure only those two with your own data volume and read pattern.
+
 Apply the table from the top. **Each row lists the constraints of both sides.**
 
 | # | Check | When Amazon EFS fits (its constraint) | When FSx for ONTAP fits (its constraint) |
@@ -299,6 +331,7 @@ Apply the table from the top. **Each row lists the constraints of both sides.**
 | 6 | Shape of cost | Small stored volume, few reads and writes, irregular use (usage charges add up as reads grow) | Large stored volume, much cold data, many reads, efficiency gains apply (the provisioned amount is a fixed cost) |
 | 7 | Scope of operations | You want to stay within what AWS manages, or use it from Lambda or Fargate | You can operate SVMs, volumes, tiering, and snapshot policies |
 | 8 | Existing assets | No ONTAP assets | You have on-premises ONTAP (SnapMirror, FlexCache) |
+| 9 | Read latency | A per-read budget of up to tens of ms is fine, and cold data is read rarely (in the seven measured read patterns, FSx for ONTAP `None` was faster even than EFS Standard) | You need short times even on the untiered tier, or you repeatedly read parts of cold data (some `All` reads took more than a second, and the provisioned SSD is a fixed cost) |
 
 The diagram shows the same order of decisions. Its content is the same as the table above.
 
@@ -309,10 +342,25 @@ flowchart TD
     B -->|Seconds, shared with S3 API| F
     B -->|Minutes to hours is fine| C[Recovery and tamper resistance]
     C -->|Minute-level replication, file restore, immutable snapshots| F
-    C -->|Vault isolation is enough| D[Shape of cost]
+    C -->|Vault isolation is enough| L[Read latency]
+    L -->|Short times needed even untiered| F
+    L -->|Tens of ms is acceptable| D[Shape of cost]
     D -->|Small volume, few reads and writes, irregular| E[Amazon EFS]
     D -->|Large volume, much cold data| F
 ```
+
+---
+
+## Public cases that evaluated a setup using EFS
+
+**In the search on 2026-12-29, one public case described how a setup using EFS was evaluated for FSx for ONTAP, with the evaluation criteria.** I searched AWS, NetApp, the pages of companies that publish cases, and general blogs, and read the full text. The number of documents found does not represent how many organizations actually evaluated the two.
+
+| Case | What it says about EFS | Evaluation criteria | Published conclusion |
+|---|---|---|---|
+| [MYCOM OSI (AWS Partner Network blog, 2023)](https://aws.amazon.com/blogs/apn/how-mycom-osi-optimized-saas-storage-with-amazon-fsx-for-netapp-ontap/) | A SaaS on EKS used EFS extensively. As stored data grew, the team evaluated managed NFS alternatives that avoid implementing data efficiency in the application | Performance (throughput and IOPS set separately), deduplication and compression, two tiers, recovery from snapshots, and NFS use across AZs (EFS One Zone mounts only from the same AZ, and multiple AZs need Standard at a higher cost) | It offers both EFS and FSx for ONTAP, and chooses per tenant by data volume and availability requirements. Benchmarks and a compression ratio are published, but the baseline configuration is not stated |
+| [PayPay Card (AWS case study, Japanese)](https://aws.amazon.com/jp/solutions/case-studies/paypay-card-case-study/) | EFS does not appear | It says responsiveness was considered for the file sharing service | Adopted FSx for ONTAP (in a mainframe migration). It does not say whether EFS was compared |
+
+**The MYCOM OSI case does not conclude against EFS either.** What it shows is that, for telco data whose volume keeps growing, the evaluation criteria were performance, data efficiency, tiers, recovery, and use across AZs. These overlap with rows 6 and 9 of this document. The PayPay Card case does not say EFS was compared, so it is not treated as an example of choosing again after EFS. When no comparison result is public, first check the conditions at the top of "How to choose" (rows 1, 2, 4, 5, and 8), then measure rows 6 and 9 with your own data.
 
 ---
 
@@ -320,7 +368,7 @@ flowchart TD
 
 | Stage | What to check | Amazon EFS | FSx for ONTAP |
 |---|---|---|---|
-| Selection | Apply requirements to the 8 items above. Run a PoC with realistic data | Measure small-file counts and read/write volume | Measure throughput capacity and SSD utilization |
+| Selection | Apply requirements to the 9 items above. Run a PoC with realistic data | Measure small-file counts and read/write volume | Measure throughput capacity and SSD utilization |
 | Implementation | Decide how data leaves | The path to S3 (DataSync interval), a custom data source | S3 Access Points policy, whether Internet origin is needed, NFS client attribute cache |
 | Build | Confirm the protection defaults | AWS Backup automatic backups (turn them on yourself when created with the CLI or API), lifecycle policy, throughput mode | Snapshot policy, enabling ARP, tiering policy and cooling period, SnapMirror interval |
 | Operation | Monitor and rehearse | `TimeSinceLastSync`, `StorageBytes`, restore rehearsal (down to moving data back from the recovery directory) | `SnapMirrorLagTime`, SSD utilization at 80% or less, snapshot capacity, restore rehearsal |
@@ -364,6 +412,8 @@ All were read on 2026-12-25.
 |---|---|---|
 | AWS: Amazon EFS and Amazon FSx for NetApp ONTAP comparison | <https://aws.amazon.com/compare/efs-and-fsx-for-netapp-ontap/> | Comparison criteria, pricing model |
 | AWS blog: How to choose an AWS file storage service (Japanese) | <https://aws.amazon.com/jp/blogs/news/choose-filestorageservice/> | Selection criteria, the PoC recommendation |
+| AWS Partner Network blog: MYCOM OSI SaaS storage (read on 2026-12-29) | <https://aws.amazon.com/blogs/apn/how-mycom-osi-optimized-saas-storage-with-amazon-fsx-for-netapp-ontap/> | Evaluation criteria for a setup that used EFS |
+| AWS case study: PayPay Card (Japanese, read on 2026-12-29) | <https://aws.amazon.com/jp/solutions/case-studies/paypay-card-case-study/> | FSx for ONTAP chosen for file sharing for responsiveness |
 | AWS Well-Architected SAP Lens 14.3 | <https://docs.aws.amazon.com/wellarchitected/latest/sap-lens/best-practice-14-3.html> | Access patterns |
 | AWS: EFS lifecycle management | <https://docs.aws.amazon.com/efs/latest/ug/lifecycle-management-efs.html> | How tiering works |
 | AWS: EFS metering | <https://docs.aws.amazon.com/efs/latest/ug/metered-sizes.html> | The 128 KiB minimum charge |
