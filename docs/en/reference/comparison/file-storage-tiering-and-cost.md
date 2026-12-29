@@ -109,7 +109,7 @@ The about $988 excludes capacity pool request charges. Under `All`, reads and wr
 
 Read times are in [a measurement that reads files of the same size over SMB, S3 Access Points and S3 Standard from one Windows client](../../../ja/domains/performance/notes/smb-s3-access-points-and-s3-standard-first-read-from-one-windows-client.md) (日本語). This table is about cost only.
 
-**S3 cannot be read over SMB.** It is a separate store read through the S3 API, so it is not an option for SMB clients or for FSLogix VHDX files. These rows show the shape of the bill only. They use the same assumptions (10,240 GiB, 2 TiB read in full 4 times a month, 2 TiB written per month, cold data not read) with Tokyo prices of S3 Standard $0.025 and S3 Standard-IA $0.0138 per GB-month, GET $0.00000037 and PUT $0.0000047 per request (Standard-IA GET $0.000001), read from the Price List API on 2026-12-28. Derived values. The request counts are placeholders: the read and write volume divided by the object size. Data transfer is not included.
+**S3 cannot be read over SMB.** It is a separate store read through the S3 API, so it is not an option for SMB clients or for FSLogix VHDX files. These rows show the shape of the bill only. They use the same assumptions (10,240 GiB, 2 TiB read in full 4 times a month, 2 TiB written per month, cold data not read) with Tokyo prices of S3 Standard $0.025 and S3 Standard-IA $0.0138, S3 Glacier Instant Retrieval $0.005 and the S3 Intelligent-Tiering Archive Instant Access tier $0.005 per GB-month (monitoring and automation $0.0025 per 1,000 objects, 2026-12-29), GET $0.00000037 and PUT $0.0000047 per request (Standard-IA GET $0.000001), read from the Price List API on 2026-12-28. Derived values. The request counts are placeholders: the read and write volume divided by the object size. Data transfer is not included.
 
 | Configuration | Object size | Storage | Requests | Total |
 |---|---|---|---|---|
@@ -117,10 +117,40 @@ Read times are in [a measurement that reads files of the same size over SMB, S3 
 | All data in S3 Standard | 128 KiB | $256 | $103.68 | About $360 |
 | Cold 80% in S3 Standard-IA | 1 MiB | $164 | $12.96 | About $177 |
 | Cold 80% in S3 Standard-IA | 128 KiB | $164 | $103.68 | About $268 |
+| Cold 80% in S3 Glacier Instant Retrieval | 1 MiB | $92 | $12.96 | About $105 |
+| Cold 80% in S3 Glacier Instant Retrieval | 128 KiB | $92 | $103.68 | About $196 |
+| S3 Intelligent-Tiering (after cold data moves to the Archive Instant Access tier) | 1 MiB | $92, monitoring and automation $26 | $12.96 | About $131 |
 
 - There is no throughput capacity charge. Request charges for the hot data (about 8 times higher at 128 KiB, $103.68, than at 1 MiB) are the shape that differs from the other rows
 - S3 Standard-IA has a 30-day minimum storage duration and a 128 KB minimum billable object size, and charges $0.01 per GB retrieved. Cold data is not read here, so retrieval is $0. A 128 KiB object sits at the minimum billable size boundary
 - The lifecycle transition requests from Standard to Standard-IA ($0.00001 per request) are not included. Moving the 8,192 GiB of cold data once costs about $84 at 1 MiB and about $671 at 128 KiB
+
+---
+
+## Configurations without tiering, and what tiering changes
+
+**Tiering lowers the storage charge; it does not change the throughput charge.** The table puts the same 10 TiB (2 TiB of hot data read 4 times a month, 2 TiB written per month, cold data not read) in a configuration without tiering and a tiered configuration on each of the three services, split into storage, throughput, and access to cold data. Tokyo, Multi-AZ (EFS Regional; S3 stores data across three or more AZs). Derived from unit prices, not invoices. The assumptions are those of [Monthly cost estimate](#monthly-cost-estimate) and [Reference: monthly cost of 10 TiB in an S3 general purpose bucket](#reference-monthly-cost-of-10-tib-in-an-s3-general-purpose-bucket). S3 request counts assume 1 MiB objects, a placeholder.
+
+| Service | Configuration | Storage | Throughput and requests | Access to cold data (unit price if read) | Total |
+|---|---|---|---|---|---|
+| Amazon EFS | No tiering (Standard only) | $3,686 | Elastic reads and writes $471 | None | About $4,157 |
+| Amazon EFS | Cold 80% in IA | $901 | Elastic reads and writes $471 | Reads from IA $0.012 per GB | About $1,372 |
+| FSx for ONTAP | No tiering (tiering policy `None`, SSD 13,184 GiB) | $3,955 | 128 MBps of throughput capacity $193 | None | About $4,149 |
+| FSx for ONTAP | Cold 80% in the capacity pool (SSD 2,944 GiB) | $1,273 | 128 MBps $193, capacity pool writes about $2 | $0.00037 per 1,000 requests | About $1,469 |
+| Amazon S3 | No tiering (S3 Standard only) | $256 | Requests $12.96 | None | About $269 |
+| Amazon S3 | Cold 80% in S3 Standard-IA | $164 | Requests $12.96 | Retrieval $0.01 per GB | About $177 |
+| Amazon S3 | Cold 80% in S3 Glacier Instant Retrieval | $92 | Requests $12.96 | Retrieval $0.03 per GB | About $105 |
+| Amazon S3 | S3 Intelligent-Tiering (after cold data not accessed for 90 days moves to the Archive Instant Access tier) | $92, monitoring and automation $26 | Requests $12.96 | No retrieval charge | About $131 |
+
+- **Tiering lowered the monthly cost by about $2,785 on EFS, about $2,680 on FSx for ONTAP, and about $92 to $164 on S3.** All of it is the storage charge; the throughput and request column is the same as without tiering
+- **Throughput is billed differently on each service.** EFS Elastic scales with the amount read and written ($0.04 per GB read, $0.07 per GB written), $471 under these assumptions, and this column grows as reads and writes grow. FSx for ONTAP charges for the throughput capacity provisioned, which does not change with the amount read or written; if peak demand exceeds 128 MBps, provision more ([Throughput and IOPS billing](#throughput-and-iops-billing)). S3 has no throughput charge and bills per request
+- **S3 cannot be read over NFS or SMB.** The S3 rows show the shape of the bill and are not listed as a place for a file share
+- **S3 storage classes have a minimum storage duration and a minimum billable object size.** S3 Standard-IA has 30 days and 128 KB; S3 Glacier Instant Retrieval has 90 days and 128 KB. S3 Intelligent-Tiering moves objects not accessed for 30 days to the Infrequent Access tier and for 90 days to the Archive Instant Access tier, and keeps objects smaller than 128 KB in the Frequent Access tier without monitoring them. Monitoring and automation cost $0.0025 per 1,000 objects ([Understanding and managing Amazon S3 storage classes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html) and the Price List API, both checked 2026-12-29). While the cold data is in the Infrequent Access tier, its storage is $113 ($0.0138 per GB-month) and the total is about $203
+- This repository measured read times on S3 Standard only. AWS documentation describes S3 Standard-IA and S3 Glacier Instant Retrieval as available for millisecond access, and the three access tiers of S3 Intelligent-Tiering as low latency (same page)
+
+**What tiering costs is the time to read cold data.** With the same seven read patterns, EFS IA took 4.4 to 17.7 times as long as Standard, and the FSx for ONTAP capacity pool (`All`) took 9.9 to 34 times as long as `None` ([The same seven operations on tiers without tiering](../../../ja/domains/performance/notes/cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md#階層化しない層での同じ-7-つの操作) (日本語), Tokyo, 2026-12-25 to 29). Data that needs the performance of the untiered configuration goes on separate `None` volumes on FSx for ONTAP, or on an EFS file system without a lifecycle policy.
+
+**You can also build the same thing yourself from Amazon EBS and S3.** One example is an NFS or SMB server on Amazon EC2 with EBS volumes and a job you write to move unused files to S3. NetApp Cloud Volumes ONTAP runs ONTAP on EC2, uses EBS (gp3, gp2 or io1) as the performance tier and S3 as the capacity tier, and moves blocks with the same tiering policies ([Learn about data tiering with Cloud Volumes ONTAP](https://docs.netapp.com/us-en/storage-management-cloud-volumes-ontap/concept-data-tiering.html), checked 2026-12-29). In both, you decide and operate the instance size, the availability design, software updates, and EBS capacity and performance. This document does not estimate a self-built configuration (reason: out of scope. The cost depends heavily on the number of instances and the redundancy design, so it cannot be fixed to one value).
 
 ---
 
