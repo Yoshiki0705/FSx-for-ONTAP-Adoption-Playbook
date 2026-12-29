@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="649" viewBox="0 0 880 649" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
 <title id="t">Derived monthly cost of 10 TiB: EFS and FSx for ONTAP fall when cold data moves to a cheaper tier; FSx for Windows, with no tiering, is cheap only with all data on HDD</title>
-<desc id="d">Stacked bars of the monthly cost of six configurations: about $1,372 for EFS, $1,351 for FSx for ONTAP with the cold 80% in the capacity pool, $4,033 for tiering policy None with everything on SSD, $3,489 for FSx for Windows SSD, $970 for HDD, and $988 for FSx for ONTAP tiering policy All with all data in the capacity pool.</desc>
+<desc id="d">Stacked bars of the monthly cost of six configurations: about $1,372 for EFS, $1,467 for FSx for ONTAP with the cold 80% in the capacity pool, $4,149 for tiering policy None with everything on SSD, $3,489 for FSx for Windows SSD, $970 for HDD, and $988 for FSx for ONTAP tiering policy All with all data in the capacity pool.</desc>
 <rect width="880" height="649" fill="#232F3E"/>
 <text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">Derived monthly cost of 10 TiB: EFS and FSx for ONTAP fall when cold</text>
 <text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">data moves to a cheaper tier; FSx for Windows, with no tiering, is</text>
@@ -34,17 +34,17 @@
 <text x="466.3" y="222.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="bold">$1,372</text>
 <text x="320.0" y="262.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">FSx for ONTAP gen 1 (capacity</text>
 <text x="320.0" y="281.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">pool)</text>
-<rect x="332.0" y="250.0" width="70.7" height="30.0" fill="#6CB6FF" stroke="#232F3E" stroke-width="1"/>
-<text x="367.4" y="272.0" font-size="16" text-anchor="middle" fill="#000000" font-weight="normal">$768</text>
-<rect x="402.7" y="250.0" width="35.9" height="30.0" fill="#FFA94D" stroke="#232F3E" stroke-width="1"/>
-<rect x="438.6" y="250.0" width="17.8" height="30.0" fill="#7BD66B" stroke="#232F3E" stroke-width="1"/>
-<text x="464.4" y="272.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="bold">$1,351</text>
+<rect x="332.0" y="250.0" width="81.3" height="30.0" fill="#6CB6FF" stroke="#232F3E" stroke-width="1"/>
+<text x="372.6" y="272.0" font-size="16" text-anchor="middle" fill="#000000" font-weight="normal">$883</text>
+<rect x="413.3" y="250.0" width="35.9" height="30.0" fill="#FFA94D" stroke="#232F3E" stroke-width="1"/>
+<rect x="449.2" y="250.0" width="17.8" height="30.0" fill="#7BD66B" stroke="#232F3E" stroke-width="1"/>
+<text x="475.0" y="272.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="bold">$1,467</text>
 <text x="320.0" y="316.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">FSx for ONTAP gen 1 (tiering</text>
 <text x="320.0" y="335.0" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">policy None, all on SSD)</text>
-<rect x="332.0" y="304.0" width="353.5" height="30.0" fill="#6CB6FF" stroke="#232F3E" stroke-width="1"/>
-<text x="508.8" y="326.0" font-size="16" text-anchor="middle" fill="#000000" font-weight="normal">$3,840</text>
-<rect x="685.5" y="304.0" width="17.8" height="30.0" fill="#7BD66B" stroke="#232F3E" stroke-width="1"/>
-<text x="711.3" y="326.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="bold">$4,033</text>
+<rect x="332.0" y="304.0" width="364.1" height="30.0" fill="#6CB6FF" stroke="#232F3E" stroke-width="1"/>
+<text x="514.1" y="326.0" font-size="16" text-anchor="middle" fill="#000000" font-weight="normal">$3,955</text>
+<rect x="696.1" y="304.0" width="17.8" height="30.0" fill="#7BD66B" stroke="#232F3E" stroke-width="1"/>
+<text x="721.9" y="326.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="bold">$4,149</text>
 <text x="320.0" y="375.5" font-size="16" text-anchor="end" fill="#FFFFFF" font-weight="normal">FSx for Windows (SSD, no tiers)</text>
 <rect x="332.0" y="354.0" width="260.2" height="30.0" fill="#6CB6FF" stroke="#232F3E" stroke-width="1"/>
 <text x="462.1" y="376.0" font-size="16" text-anchor="middle" fill="#000000" font-weight="normal">$2,826</text>
