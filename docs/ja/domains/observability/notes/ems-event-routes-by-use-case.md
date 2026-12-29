@@ -23,7 +23,7 @@ Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）の EMS（Event Management 
 
 - 通知が届く範囲（優先サブネット）、TLS、SMTP 認証、再送の有無の詳細。[EMS 通知は優先サブネットの外へ直接は出ないノート](ems-notifications-stay-in-the-preferred-subnet.md)にあります
 - ARP/AI の検知の試し方。[ARP/AI の検知を通知する EMS イベントのノート](../../data-protection/notes/arp-detection-is-notified-by-callhome-arw-activity-seen.md)にあります
-- 第 2 世代と第 3 世代での挙動（測っていません。検証環境のテンプレートは選べるようにしてあります）
+- 第 2 世代と第 3 世代での挙動（測っていません。[測っていないこと](#測っていないこと)。検証環境のテンプレートは選べるようにしてあります）
 - AWS と NetApp の正式なサポート範囲。メールと REST API（Webhook）の通知先がサポート対象かは、AWS に問い合わせ中です
 
 ## 前提レベル
@@ -83,7 +83,7 @@ REST API の `/api/support/ems/events` を読むときは、`severity` ではな
 | REST API（Webhook）の通知先（`-rest-api-url`） | NetApp に記載。AWS は記載なし | 使えた。インターネット上の受け口へは、優先サブネットの HTTP プロキシが要った。本文は XML |
 | SNMP トラップの通知先 | NetApp に記載 | **作れなかった**。`/api/support/snmp` は HTTP 403（not authorized）。`snmp` 型の通知先の作成は「The creation of "snmp" type destinations is not allowed.」で拒否された。fsxadmin のロールで `snmp` のコマンドは `none` |
 
-**Syslog の宛先の名前について。** AWS のドキュメントは Syslog の宛先を IP アドレスで指定するとしています。実機では、Amazon EC2 のプライベート DNS 名（`ip-…compute.internal`）は「Unknown host」で拒否されました。一方で、CloudWatch Logs の VPC エンドポイントの DNS 名は受け付けられ、ログが届きました。理由は確認していません。VPC の内部でだけ引ける名前は使えず、公開 DNS で引ける名前は使えた、という観測です。
+**Syslog の宛先の名前について。** AWS のドキュメントは Syslog の宛先を IP アドレスで指定するとしています。実機では、Amazon EC2 のプライベート DNS 名（`ip-…compute.internal`）は「Unknown host」で拒否されました。一方で、CloudWatch Logs の VPC エンドポイントの DNS 名は受け付けられ、ログが届きました。理由は確認していません（[測っていないこと](#測っていないこと)）。VPC の内部でだけ引ける名前は使えず、公開 DNS で引ける名前は使えた、という観測です。
 
 ---
 
@@ -102,7 +102,7 @@ CloudWatch Logs の syslog 取り込みは、VPC エンドポイントで Syslog
 | VPC エンドポイントの DNS 名 | TLS（6514） | 2 回とも届いた |
 | VPC エンドポイントの IP アドレス | TLS（6514） | 3 回とも届かず、通知履歴にも記録がなかった |
 
-TLS は DNS 名で指定したときだけ届きました。CloudWatch Logs の TLS は AWS が管理する証明書で終端すると記載されており、ONTAP は宛先の証明書を検証すると AWS が記載しています。IP アドレスで指定すると、証明書の名前と合わないためと考えています（未確認）。UDP はベストエフォートと CloudWatch Logs が記載しており、確実に記録したいなら TCP か TLS を選びます。
+TLS は DNS 名で指定したときだけ届きました。CloudWatch Logs の TLS は AWS が管理する証明書で終端すると記載されており、ONTAP は宛先の証明書を検証すると AWS が記載しています。IP アドレスで指定すると、証明書の名前と合わないためと考えています（未確認。[測っていないこと](#測っていないこと)）。UDP はベストエフォートと CloudWatch Logs が記載しており、確実に記録したいなら TCP か TLS を選びます。
 
 メッセージは RFC 5424 の形式で、ノード名、`notifyd`、イベント名、本文がそのまま入りました。CloudWatch Logs のメトリクスフィルター、サブスクリプションフィルター、ログのアラームへのつなぎ方は CloudWatch のドキュメントにあり、このノートの試験では試していません。
 
@@ -115,13 +115,13 @@ TLS は DNS 名で指定したときだけ届きました。CloudWatch Logs の 
 | ユースケース | イベント名（severity） | `event generate` から届いたか | 実際の事象で確かめたか |
 |---|---|---|---|
 | ランサムウェア検知 | `callhome.arw.activity.seen`（alert） | 届いた | 確かめた（ダミーデータの暗号化で 15 ボリューム） |
-| ボリュームの容量 | `monitor.volume.full`（alert）、`monitor.volume.nearlyFull`（error）、`wafl.vol.full`（alert） | 届いた | 確かめていない |
-| ボリュームの自動拡張 | `wafl.vol.autoSize.done`（notice）、`wafl.vol.autoSize.fail`（notice） | 届いた | 確かめていない |
-| クォータ | `quota.softlimit.exceeded`（notice） | 届いた | 確かめていない |
-| アグリゲートの容量 | `aggr.full`（alert） | 届いた | 確かめていない |
-| 認証の問題 | `secd.cifsAuth.problem`（error）、`secd.nfsAuth.problem`（error）、`iscsi.loginFailure`（notice） | 届いた | 確かめていない |
-| パスワードの変更 | `passwd.changed`（notice） | 届いた | 確かめていない |
-| SnapMirror の失敗 | `snapmirror.copy.FailedErr`（error）、`snapmirror.src.markedCorrupt`（alert） | 届いた | 確かめていない |
+| ボリュームの容量 | `monitor.volume.full`（alert）、`monitor.volume.nearlyFull`（error）、`wafl.vol.full`（alert） | 届いた | 確かめていない（[測っていないこと](#測っていないこと)） |
+| ボリュームの自動拡張 | `wafl.vol.autoSize.done`（notice）、`wafl.vol.autoSize.fail`（notice） | 届いた | 確かめていない（[測っていないこと](#測っていないこと)） |
+| クォータ | `quota.softlimit.exceeded`（notice） | 届いた | 確かめていない（[測っていないこと](#測っていないこと)） |
+| アグリゲートの容量 | `aggr.full`（alert） | 届いた | 確かめていない（[測っていないこと](#測っていないこと)） |
+| 認証の問題 | `secd.cifsAuth.problem`（error）、`secd.nfsAuth.problem`（error）、`iscsi.loginFailure`（notice） | 届いた | 確かめていない（[測っていないこと](#測っていないこと)） |
+| パスワードの変更 | `passwd.changed`（notice） | 届いた | 確かめていない（[測っていないこと](#測っていないこと)） |
+| SnapMirror の失敗 | `snapmirror.copy.FailedErr`（error）、`snapmirror.src.markedCorrupt`（alert） | 届いた | 確かめていない（[測っていないこと](#測っていないこと)） |
 | ARP の状態変化 | `arw.volume.state`（notice） | 届いた | 確かめた（有効化と無効化） |
 
 **一覧になかったイベント名**: 次の名前は、ほかの資料で FSx for ONTAP の監視例として挙がっていますが、試験したファイルシステムの一覧にはありませんでした。フィルターに入れても何も届きません。
@@ -184,7 +184,20 @@ flowchart TD
 | `event filter` | all（`create`、`delete`、`show` などの個別の行は none。ただし REST API と CLI パススルーではフィルターを作れた） |
 | `snmp`、`security snmpusers` | none |
 
-`event filter create` の行が none なのにフィルターを作れた理由は確認していません。
+`event filter create` の行が none なのにフィルターを作れた理由は確認していません（[測っていないこと](#測っていないこと)）。
+
+---
+
+### 測っていないこと
+
+| 項目 | 確かめる条件 |
+|---|---|
+| 容量、自動拡張、クォータ、アグリゲート、認証、パスワード変更、SnapMirror のイベントが、実際の事象で出るか | 検証用のボリュームを満杯にする、クォータを超える書き込みをする、誤ったパスワードで SMB に接続する、SnapMirror の宛先を壊すなどの操作をして、EMS の記録と Syslog の受け手を見る |
+| 第 2 世代と第 3 世代で、同じ経路と同じイベント名が使えるか | テンプレートの `DeploymentType` を `_2` か `_3` にして同じフェーズを実行する（Issue で追跡） |
+| EC2 のプライベート DNS 名が拒否され、VPC エンドポイントの DNS 名が受け付けられた理由 | ONTAP が名前の解決に使う DNS サーバーを特定し、VPC の内部の名前と公開の名前をそれぞれ引けるかを確かめる |
+| TLS を IP アドレスで指定すると届かなかった理由 | TLS の受け手で証明書の検証の失敗が記録されるか、ONTAP 側のパケットで TLS のハンドシェイクを見る |
+| `event filter create` のロールの行が none なのにフィルターを作れた理由 | 別のロールを作って `event filter` の各行の権限を変え、作成できるかを比べる |
+| CloudWatch Logs から AWS Lambda や Amazon FSx の API までの自動対処 | サブスクリプションフィルターで Lambda を起動し、Lambda から `CreateSnapshot` を呼んで Snapshot ができるかを確かめる |
 
 ---
 
