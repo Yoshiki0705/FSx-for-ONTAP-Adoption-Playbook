@@ -35,7 +35,7 @@ Amazon FSx for NetApp ONTAP を本番に入れる直前に確認する項目で�
 - [ ] **SnapLock を使うかどうかを決めた**。有効化は不可逆です。「機能を有効にする」ことと「実際にロックがかかる」ことは別で、ロックを発生させるのは保持期間の設定です
 - [ ] **特権削除を使うかどうかを決めた**。使う場合は同一 SVM に監査ログボリュームが必要で、**それを作った時点でボリューム・SVM・ファイルシステムが最低 6 か月削除できなくなります**（Enterprise モードでも例外なし）。使わない判断をすれば、このロックは発生しません。詳細は [不可逆な操作の承認は作業の承認とは別に取る](../../../domains/security-governance/notes/irreversible-operations-need-separate-approval.md)
 - [ ] **Snapshot locking（Tamperproof Snapshot）を使うかどうかを決めた**。**SnapLock を使っていなくても有効にできます。** 有効化すると全ロック済み Snapshot の失効まで無効化できず、未期限のロック済み Snapshot があるボリュームは削除できません。**保持期間 × スケジュール頻度が 1 ボリューム 1,023 個を超えないことを計算**してください（ロック済み Snapshot には世代数の上限が適用されません）
-- [ ] **Snapshot locking と階層化の併用可否を確認した**。ONTAP のドキュメントは FabricPool を非サポートとし、FSx for ONTAP を例外とする NetApp KB もあります。**容量プール階層化は FabricPool なので、同一ボリュームでの併用は設計レビューで確認**してください
+- [ ] **Snapshot locking と階層化を同じボリュームで使う前提を確認した**。FSx for ONTAP では、Tamperproof Snapshot と SnapLock のボリュームも容量プール階層へ階層化できます（[AWS: How SnapLock works](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/how-snaplock-works.html)、[NetApp KB](https://kb.netapp.com/on-prem/ontap/DP/SnapLock/SnapLock-KBs/Why_is_TPS_supported_on_fabricpool_volumes_in_FSx_but_not_on-prem_ONTAP)）。 オンプレミスの ONTAP の文書にある FabricPool の非サポートは、オンプレミスの ONTAP の制約です。保持期間の値と対象のボリュームは、有効化の前に決めてください
 - [ ] **不可逆な操作を実行する前の承認手順を決めた**。保持期間の値・最も広い影響範囲・その期間のコスト・早期解除の経路を提示してから実行する運用になっているか。自動化や AI エージェントに実行させる場合も同じです
 - [ ] **ONTAP CLI / REST に到達できる資格情報の範囲を確認した**。Snapshot locking は **AWS API にパラメータがないため、IAM 条件キーやコンソール警告では止められません。** ONTAP へ到達できる資格情報は、そのまま削除ロックを作れる権限です
 - [ ] **S3 Access Point の `NetworkOrigin`（`Internet` / `VPC`）を決めた**。作成後に変更できません。VPC 内で発生した通信はゲートウェイエンドポイントを使えます。VPN / Direct Connect / Transit Gateway / ピアリング経由で VPC に入る通信を私設経路に限定する場合は、インターフェイスエンドポイントが必要です
