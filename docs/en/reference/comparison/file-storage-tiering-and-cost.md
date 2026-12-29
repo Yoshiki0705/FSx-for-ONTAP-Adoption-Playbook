@@ -444,6 +444,7 @@ Information as of 2026-12-26. **Features and prices change.** Check each source'
 - [How tiering policy All and FSx for Windows HDD differ from SSD in the same tests](../../../ja/domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md) (日本語)
 - [How FSx for ONTAP with tiering policy None compares with FSx for Windows SSD on the same tests](../../../ja/domains/performance/notes/tiering-none-and-windows-ssd-same-tests.md) (日本語)
 - [Choosing None, Auto and All per volume in one FSx for ONTAP file system](../../../ja/domains/cost/notes/fsx-ontap-per-volume-tiering-hybrid-design.md) (日本語)
+- [A test environment that runs VDI FSLogix profiles on FSx for ONTAP and FSx for Windows under the same conditions](../../../../examples/vdi-fslogix/README.md) (日本語): performance, DFS and failover results for profiles on SMB
 - [Evidence policy](../../evidence-policy.md)
 
 ---

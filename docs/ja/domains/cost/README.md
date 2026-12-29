@@ -43,6 +43,7 @@
 | 16 | 1 つの FSx for ONTAP で、ボリュームごとに階層化ポリシーを使い分けるとどうなるか（設計案） | [FSx for ONTAP は 1 つのファイルシステムの中でボリュームごとに階層化ポリシーを分けられる。FSx for Windows の「全共有が同じ層」にない配置の設計案（未検証の組み合わせ）](notes/fsx-ontap-per-volume-tiering-hybrid-design.md) |
 | 17 | コンソールが効率化を Disabled と表示するのはなぜか。後処理の圧縮は何をすれば有効になるか | [効率化の既定と、コンソールの Enabled / Disabled の意味](notes/storage-efficiency-defaults-and-console-status.md) |
 | 18 | ONTAP の df、volume show-footprint、論理容量の表示は、それぞれ何を数えるか | [ONTAP の容量は df が空きを、volume show-footprint が階層ごとの使用量を数え、論理容量の表示が used と空きの基準を変える](notes/capacity-commands-df-footprint-and-logical-reporting.md) |
+| 19 | VDI の FSLogix のプロファイルを SMB で置くとき、使われないデータの保管料と、階層化したデータを読んだときの IOPS と遅延はどう決まるか | [VDI の検証環境](../../../../examples/vdi-fslogix/README.md)（保管料は[階層化とコストの比較](../../reference/comparison/file-storage-tiering-and-cost.md)、読みは[階層化ポリシー None と FSx for Windows の SSD](../performance/notes/tiering-none-and-windows-ssd-same-tests.md)、[All と HDD](../performance/notes/tiering-all-and-hdd-compared-with-ssd.md)） |
 
 ---
 

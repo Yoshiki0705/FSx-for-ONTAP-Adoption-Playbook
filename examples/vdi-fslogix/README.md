@@ -44,6 +44,8 @@ Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）と Amazon FSx for Windows 
 | [CA の共有に置く FSLogix のコンテナー](../../docs/ja/domains/client-access/notes/fslogix-containers-on-continuously-available-shares.md) | 30 秒の切断とファイルサーバーの切り替えでの、プロファイルの I/O |
 | [SMB の暗号化と署名の費用](../../docs/ja/domains/performance/notes/smb-encryption-and-signing-cost-in-this-test.md) | 暗号化と署名の有無による性能の差と、両サービスの既定値 |
 | [1 つのファイルへの I/O の測り方](../../docs/ja/domains/performance/notes/single-file-io-depends-on-file-count-and-prior-caching.md) | ファイルの数と直前の書き込みのキャッシュが値を変える条件 |
+| [ファイルストレージの階層化とコスト](../../docs/ja/reference/comparison/file-storage-tiering-and-cost.md) | プロファイルのうち使われないデータの保管料を、FSx for ONTAP の容量プール、FSx for Windows の HDD、Amazon EFS で比べた月額 |
+| [階層化ポリシー None の FSx for ONTAP と FSx for Windows の SSD](../../docs/ja/domains/performance/notes/tiering-none-and-windows-ssd-same-tests.md)、[階層化ポリシー All と FSx for Windows の HDD](../../docs/ja/domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md) | 同じ 21 本のテストでの IOPS と遅延。コールドデータの層に置いたあとの読みの遅さ |
 
 ## 作られるもの
 
