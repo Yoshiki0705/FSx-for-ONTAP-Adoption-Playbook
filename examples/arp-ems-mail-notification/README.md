@@ -84,6 +84,25 @@ other than the file system's, and the webhook phases need `ENABLE_WEBHOOK=true`.
 
 `syslog-capture` repeats `syslog-stall` while capturing packets on both sides: `tcpdump` on the receiver (`syslog_tls_udp.pcap`) and `debug network tcpdump` on the file system (`syslog_stall_ontap.trc`, written to the first test volume and copied back over NFS). `./run.sh pack` brings both files back with the other evidence. `tcpdump-probe` only checks that the diagnostic-privilege commands work.
 
+### Phases for Multi-AZ reach
+
+These reproduce the [Multi-AZ section of the reach note](../../docs/ja/domains/observability/notes/ems-notifications-stay-in-the-preferred-subnet.md#multi-az-でノードごとに到達した範囲) (日本語).
+Deploy with `DEPLOYMENT_TYPE=MULTI_AZ_1 ENABLE_STANDBY_HOST=true` to get a second host (`StandbyHost`)
+with the same receivers in the standby subnet. Add `ENABLE_WEBHOOK=true` for the internet webhook checks.
+
+| Phase | What it checks |
+|---|---|
+| `maz-check <minutes>` | About once a minute: which node holds the management LIF, `mail_server` validation to each host, `event notification destination check -node` from each node to each host, and the internet webhook through the proxy on each host |
+| `maz-dual <minutes>` | One probe event every 45 s to destinations on both hosts; switches `mail_server` and `proxy_url` when the management LIF moves |
+| `gen-node` | One probe per node with `event generate -node`, to a UDP syslog destination on each host |
+| `mail-node <MAIL_HOST_IP\|STANDBY_IP>` / `wh-node <...>` | The same per-node probe by mail, or by internet webhook through the proxy on the named host |
+| `dest-check` | `event notification destination check` from each node to an HTTP destination on each host |
+| `ems-cleanup` | Deletes leftover notifications, destinations and test filters, and reads them back |
+
+Run the receiver on the standby host at the same time with `./run.sh phase-standby sink <seconds>`.
+Trigger a failover by changing the throughput capacity (`aws fsx update-file-system ... ThroughputCapacity=<new value>`);
+on the measured run the management LIF moved about 2 minutes after the request and came back about 12 minutes later.
+
 ### Phases for the EMS access methods
 
 These reproduce the [EMS routes and use cases note](../../docs/ja/domains/observability/notes/ems-event-routes-by-use-case.md) (日本語).
@@ -157,7 +176,7 @@ Each item was observed once unless a count is given.
 | TLS | ONTAP uses neither STARTTLS nor implicit TLS, even when the server advertises STARTTLS. Port 465 fails validation with `Timeout was reached` |
 | SMTP AUTH | Succeeds only against a server that accepts AUTH PLAIN without TLS. A server that allows AUTH only after STARTTLS rejects the mail with `554` |
 | Host names | `mail_server` must be an IP address (a syslog destination accepted the publicly resolvable DNS name of a VPC endpoint). A host name returns `Could not resolve hostname`; creating cluster DNS or a hosts entry as fsxadmin returns HTTP 403, and the data SVM's DNS is not used by EMS |
-| Multi-AZ failover | While the management LIF ran on the standby node, notifications were not delivered to the preferred-subnet receiver and were not resent after failback. On Single-AZ, delivery continued during failover |
+| Multi-AZ failover | While the management LIF ran on the standby node, notifications were not delivered to the preferred-subnet receiver and were not resent after failback; a receiver in the standby subnet got them (2026-12-29). Only the node holding the management LIF delivered over TCP, and only to its own subnet. `mail_server` and `proxy_url` are cluster-wide and must be switched; right after the move the change failed with `ring "Management" is offline` for about a minute. On Single-AZ, delivery continued during failover |
 | Receiver down | ONTAP neither kept nor resent the mail within 10 minutes. Nothing was recorded in the notification history and no EMS event marked the failure |
 | Webhook receiver returns HTTP 500 | No retry within 10 minutes |
 | Validation on change | Changing `mail_server` makes ONTAP connect to the new server; if that fails, the setting is not changed |

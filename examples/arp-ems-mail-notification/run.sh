@@ -66,6 +66,7 @@ case "${1:-}" in
       --parameters ParameterKey=VpcId,ParameterValue="$VPC_ID" ParameterKey=SubnetId,ParameterValue="$SUBNET_ID" \
                    ParameterKey=EnableTlsRelayHost,ParameterValue="$RELAY" \
                    ParameterKey=EnableWebhookProbe,ParameterValue="${ENABLE_WEBHOOK:-false}" \
+                   ParameterKey=EnableStandbyHost,ParameterValue="${ENABLE_STANDBY_HOST:-false}" \
                    ParameterKey=DeploymentType,ParameterValue="${DEPLOYMENT_TYPE:-SINGLE_AZ_1}" \
                    ParameterKey=HAPairs,ParameterValue="${HA_PAIRS:-1}" \
                    ParameterKey=ThroughputCapacityPerHAPair,ParameterValue="${THROUGHPUT_PER_HA:-128}" \
@@ -99,12 +100,13 @@ case "${1:-}" in
     MGMT=$(cf_out ManagementDnsName); SECRET=$(cf_out AdminSecretArn)
     RIP=""; [ "$RELAY" = true ] && RIP=$(cf_out RelayHostPrivateIp)
     WURL=""; [ "${ENABLE_WEBHOOK:-false}" = true ] && WURL=$(cf_out WebhookUrlOutput)
-    B64=$(base64 < "$HERE/scripts/arp_ems_verify.py" | tr -d '\n')
+    B64=$(gzip -9c < "$HERE/scripts/arp_ems_verify.py" | base64 | tr -d "\n")
     VIP=""; VDNS=""
+    SBIP=""; [ "${ENABLE_STANDBY_HOST:-false}" = true ] && SBIP=$(cf_out StandbyHostPrivateIp)
     # shellcheck disable=SC1090,SC1091
     [ -f "$EVD/cwl.env" ] && . "$EVD/cwl.env" && VIP=$CWL_VPCE_IP && VDNS=$CWL_VPCE_DNS
-    ENVTXT="AWS_REGION=$REGION\nSECRET_ID=$SECRET\nMGMT_DNS=$MGMT\nSVM_NAME=arpsvm\nARP_VOLUMES=arpvol1,arpvol2,arpvol3\nMAIL_HOST_IP=$MIP\nRELAY_IP=$RIP\nWEBHOOK_URL=$WURL\nVPCE_IP=$VIP\nVPCE_DNS=$VDNS"
-    ssm_cmd "$MAIL" 7200 "echo $B64 | base64 -d > /opt/arp_ems_verify.py; printf '$ENVTXT\n' > /etc/arp-verify.env; chmod 600 /etc/arp-verify.env; set -f; set -a; . /etc/arp-verify.env; set +a; python3 /opt/arp_ems_verify.py $*" \
+    ENVTXT="AWS_REGION=$REGION\nSECRET_ID=$SECRET\nMGMT_DNS=$MGMT\nSVM_NAME=arpsvm\nARP_VOLUMES=arpvol1,arpvol2,arpvol3\nMAIL_HOST_IP=$MIP\nRELAY_IP=$RIP\nWEBHOOK_URL=$WURL\nVPCE_IP=$VIP\nVPCE_DNS=$VDNS\nSTANDBY_IP=$SBIP"
+    ssm_cmd "$MAIL" 7200 "echo $B64 | base64 -d | gunzip > /opt/arp_ems_verify.py; printf '$ENVTXT\n' > /etc/arp-verify.env; chmod 600 /etc/arp-verify.env; set -f; set -a; . /etc/arp-verify.env; set +a; python3 /opt/arp_ems_verify.py $*" \
       | tee "$EVD/phase_$NAME.out"
     ;;
   cwl-up)   # CloudWatch Logs syslog ingestion: log group, VPC endpoint in the file system subnet, policy, configuration
@@ -139,6 +141,15 @@ case "${1:-}" in
     aws logs delete-resource-policy --region "$REGION" --policy-name "syslog-$STACK"
     aws logs delete-log-group --region "$REGION" --log-group-name "$CWL_LG"
     echo "cwl-down done"
+    ;;
+  phase-standby)   # run a phase on the standby-subnet host (EnableStandbyHost=true)
+    shift; NAME=$1
+    SB=$(cf_out StandbyHostInstanceId); SIP=$(cf_out StandbyHostPrivateIp)
+    MGMT=$(cf_out ManagementDnsName); SECRET=$(cf_out AdminSecretArn)
+    B64=$(gzip -9c < "$HERE/scripts/arp_ems_verify.py" | base64 | tr -d "\n")
+    ENVTXT="AWS_REGION=$REGION\nSECRET_ID=$SECRET\nMGMT_DNS=$MGMT\nSVM_NAME=arpsvm\nARP_VOLUMES=arpvol1,arpvol2,arpvol3\nMAIL_HOST_IP=$SIP"
+    ssm_cmd "$SB" 7200 "echo $B64 | base64 -d | gunzip > /opt/arp_ems_verify.py; printf '$ENVTXT\n' > /etc/arp-verify.env; chmod 600 /etc/arp-verify.env; set -f; set -a; . /etc/arp-verify.env; set +a; python3 /opt/arp_ems_verify.py $*" \
+      | tee "$EVD/standby_$NAME.out"
     ;;
   relaylog)
     RELAYID=$(cf_out RelayHostInstanceId)
