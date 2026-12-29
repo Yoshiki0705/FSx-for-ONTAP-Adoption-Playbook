@@ -79,7 +79,7 @@ lang: ja
 |---|---|---|
 | 大きなデータの移行 | 書いたデータは、いったん SSD に入ってから移ります。書く速さが移る速さを超えると、移行が止まり、SSD が 98% を超えると階層化も止まります。Cloud Write は、容量プールへ直接書く機能です | NFS だけが対象です。ボリュームの階層化ポリシーは All、バージョンは 9.14.1P5 以上です。SnapMirror の送信元や宛先にはできず、既存のバックアップがあるボリュームでは有効にできません。無効にしたあとは、バックアップを有効にします。SMB の移行は SSD へ書かれます。インラインの重複排除と圧縮は効きますが、SSD 上のバックグラウンドの重複排除と圧縮は効かないので、下の効率の例とは同じになりません |
 | SSD の大きさの見積もり | コールドデータとホットデータの比率（例として 80 対 20）で、SSD を小さく見積もります。容量プールに置くデータ 10 GiB ごとに、メタデータ用の SSD を 1 GiB 見込みます | 比率が分からないときは、Snapshot-only から始めます |
-| ストレージ効率が高いワークロード | ファイル共有、バックアップ、ソースコードのリポジトリ、メディア、EDA、ビッグデータの前処理、ゲノム解析。効率の例は、ホームディレクトリで圧縮と重複排除の合計 65%、仮想マシンで 70%、データベースで 65〜70%、EDA で 75% | 例の数値で、測定ではありません。自分のデータの効率は、パイロットで確認します |
+| ストレージ効率が高いワークロード | ファイル共有、バックアップ、ソースコードのリポジトリ、メディア、EDA、ビッグデータの前処理、ゲノム解析。効率の例は、ホームディレクトリで圧縮と重複排除の合計 65%、仮想マシンで 70%、データベースで 65〜70%、EDA で 75% | 例の数値で、測定ではありません。自身の環境で得られるデータの効率化機能の期待値は、検証で確認しましょう |
 | 拠点（支店）のファイル共有 | Multi-AZ の FSx for ONTAP を中心に、拠点側へ FlexCache を置きます。構成例では、SSD と容量プールの比率を 30 対 70、スループットを 256 MBps、容量を 100 TB で見積もっています | FlexCache のライトバックは、書き込み元と書き込み先の遅延が 8 ms を超えるあたりから効果が出ると、資料は書いています。ONTAP 9.15.1 以上が条件です |
 
 出典: [AWS Storage Blog: Cloud Write](https://aws.amazon.com/blogs/storage/streamline-petabyte-scale-data-migrations-with-cloud-write-mode-on-amazon-fsx-for-netapp-ontap/)、[AWS Storage Blog: サイジング](https://aws.amazon.com/blogs/storage/how-to-size-an-amazon-fsx-for-netapp-ontap-file-system/)、[AWS Storage Blog: 拠点のファイル共有](https://aws.amazon.com/blogs/storage/how-a-customer-reduced-storage-tco-by-28-with-amazon-fsx-for-netapp-ontap/)（いずれも 2026-12-26 に全文）。
@@ -128,7 +128,7 @@ lang: ja
 
 **Amazon EFS には、FSx for ONTAP の S3 Access Points のように、ファイルシステムのファイルを S3 API で読み書きさせる機能はありません。** EFS のユーザーガイド、Amazon Bedrock Knowledge Bases のデータソースの一覧（[Create a managed knowledge base](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-create.html)）、AWS の What's New を、2026-12-28 に探した範囲です。EFS の「アクセスポイント」は、NFS でマウントするときの入口で、S3 API の入口ではありません。取れる手段は次の 4 つです。
 
-| 手段 | できること | 代償 |
+| 手段 | できること | 考慮事項 |
 |---|---|---|
 | EFS をマウントできるサービスから読む | AWS Lambda、Amazon ECS、Amazon EKS、Amazon SageMaker の学習ジョブ（[FileSystemDataSource](https://docs.aws.amazon.com/sagemaker/latest/APIReference/API_FileSystemDataSource.html)）、Amazon Bedrock AgentCore の Runtime（EFS のアクセスポイントを指定してマウントする。[What's New](https://aws.amazon.com/about-aws/whats-new/2026/05/amazon-bedrock-agentcore-runtime/)） | S3 を入口にするサービス（Athena、Bedrock Knowledge Bases の S3 データソースなど）からは読めない |
 | AWS DataSync で S3 バケットへコピーする | S3 を入口にするサービスで使える（[DataSync で EFS から S3 へ転送する手順](https://repost.aws/knowledge-center/datasync-transfer-efs-s3)） | データが 2 か所になる。コピー先の保管料と DataSync の料金、反映までの遅れ、権限を 2 か所で管理する手間 |
