@@ -63,7 +63,7 @@ DFS の委任グループに入れた試験用のユーザーで、Windows Serve
 | サービス | 記載 |
 |---|---|
 | FSx for Windows | Multi-AZ と Single-AZ 2 では DFS-R を構成できないと明記しています（[You can't configure DFS-R on a Multi-AZ or Single-AZ 2 file system](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/dfs-r.html)）。デプロイタイプ別の[機能の表](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/high-availability-multiAZ.html#deployment-type-features-summary)は、Single-AZ 1 を DFS-R に対応としています（2026-12-29 に確認）。Multi-AZ と Single-AZ 2 のエラーは、この記載と一致しました。Single-AZ 1 で追加できなかった結果は、この記載と食い違います（1 回） |
-| FSx for ONTAP | ユーザーガイドに DFS-R の記載はありません（2026-12-12 に全文を検索）。AWS Prescriptive Guidance の「[Choose the right SMB file storage](https://docs.aws.amazon.com/prescriptive-guidance/latest/optimize-costs-microsoft-workloads/storage-fsx-smb.html)」は、DFS-R に対応するのは FSx for Windows の Single-AZ 1 だけと書いています（2026-12-29 に確認）。NetApp の SMB の文書は、旧世代の複製サービス（FRS）を非対応と書いています（[SMB server support](https://docs.netapp.com/us-en/ontap/pdfs/sidebar/SMB_server_support.pdf)） |
+| FSx for ONTAP | ユーザーガイドに DFS-R の記載はありません（2026-12-12 に全文を検索）。AWS Prescriptive Guidance の「[Choose the right SMB file storage](https://docs.aws.amazon.com/prescriptive-guidance/latest/optimize-costs-microsoft-workloads/storage-fsx-smb.html)」は、DFS-R に対応するのは FSx for Windows の Single-AZ 1 だけと書いています。同じページは、FSx for ONTAP が Multi-AZ と Single-AZ の両方で DFS 名前空間に対応するとも書いています（2026-12-29 に確認）。FSx for ONTAP のユーザーガイドにこの扱いを載せる依頼を、2026-12-29 に AWS へ出しました。NetApp の SMB の文書は、旧世代の複製サービス（FRS）を非対応と書いています（[SMB server support](https://docs.netapp.com/us-en/ontap/pdfs/sidebar/SMB_server_support.pdf)） |
 
 ---
 

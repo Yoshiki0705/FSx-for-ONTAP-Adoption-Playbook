@@ -193,7 +193,7 @@ The figure carries the same numbers as the table above ([dark theme](../../../_a
 - The EFS Price List has no Elastic row specific to One Zone, so the Regional prices are used
 - EFS Archive is a storage class of Regional file systems only ([EFS storage classes](https://aws.amazon.com/efs/storage-classes/), checked 2026-12-29)
 - The EFS One Zone Elastic and Provisioned quotas are 3 GiBps read and 1 GiBps write and cannot be increased. Regional Elastic in Tokyo is 60 GiBps read and 5 GiBps write ([Amazon EFS quotas](https://docs.aws.amazon.com/efs/latest/ug/limits.html), checked 2026-12-29)
-- The Price List has no capacity pool row for second-generation Single-AZ FSx for ONTAP, so $0.0238 is used
+- Second-generation Single-AZ FSx for ONTAP capacity pool storage uses the same row as the first generation (`SAZ_2N:CPoolStd`, $0.0238). The Price List has no row specific to the second generation, and the usage type table on the [billing and usage reports page](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/FSxONTAP-Billing.html) lists the capacity pool rows as shared by the first, second and third generations (checked 2026-12-29)
 
 - On Single-AZ, FSx for ONTAP is lower than EFS in every row except 5%. EFS One Zone lowers only storage; read and write charges ($471 a month here) are the same as Regional
 - In the 5% row, EFS One Zone (about $465) is lower than FSx for ONTAP (about $501). The difference comes from the 1,024 GiB SSD minimum of FSx for ONTAP

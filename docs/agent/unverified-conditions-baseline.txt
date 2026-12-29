@@ -56,7 +56,7 @@
 1	docs/ja/domains/data-utilization/README.md
 6	docs/ja/domains/data-utilization/notes/a-console-clone-attaches-s3-access-points-in-minutes.md
 3	docs/ja/domains/data-utilization/notes/agent-memory-tiers-and-forgetting.md
-23	docs/ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md
+22	docs/ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md
 3	docs/ja/domains/data-utilization/notes/aws-context-paths-from-fsx-for-ontap.md
 2	docs/ja/domains/data-utilization/notes/azure-netapp-files-entrances-and-fsx-ontap-equivalents.md
 2	docs/ja/domains/data-utilization/notes/cross-cloud-analytics-without-extra-copies.md
@@ -123,7 +123,7 @@
 2	docs/ja/playbooks/05-operate/notes/admin-account-lockout-and-recovery.md
 1	docs/ja/reference/aws-emulator-fsx-ontap-scope.md
 1	docs/ja/reference/block-storage-resource-map.md
-14	docs/ja/reference/comparison/archive-tiering-library-options.md
+13	docs/ja/reference/comparison/archive-tiering-library-options.md
 1	docs/ja/reference/comparison/block-to-file-routes.md
 3	docs/ja/reference/comparison/client-endpoint-capabilities.md
 4	docs/ja/reference/comparison/data-protection-methods.md

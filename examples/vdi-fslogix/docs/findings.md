@@ -73,6 +73,7 @@ FSx for ONTAP と FSx for Windows File Server を同じ条件で動かす中で�
 - **関連ドキュメント**: AW13、AW14。
 - **原因の仮説**: API リファレンスの記述が、FSx for ONTAP の SMB 対応より前の内容のまま残っている。確認していない。
 - **未確認事項**: なし（FSx for Windows を転送元にした組み合わせについて）。
+- **要望**: API リファレンスの対象範囲の記述を直す依頼を、2026-12-29 に AWS へ出した。
 
 ## F-005 DFS の名前空間と DFS-R の扱い
 
@@ -82,7 +83,9 @@ FSx for ONTAP と FSx for Windows File Server を同じ条件で動かす中で�
 - **期待結果**: FSx for Windows のガイドと同様に、DFS の名前空間のターゲットとして使う手順と、DFS-R の可否が書かれている。
 - **実際の結果**: FSx for Windows のガイドには DFS の記載が 35 行あり、Multi-AZ と Single-AZ 2 で DFS-R が使えないと明記している。FSx for ONTAP のガイドは 0 行。NetApp の KB が、ONTAP の共有を DFS ターゲットにする構成を前提にしている（NA6、NA7）。
 - **関連ドキュメント**: AW8、AW9、NA6、NA7。
-- **原因の仮説**: ONTAP の共有は標準の SMB 共有なので、DFS のターゲットにできると扱われ、個別の文書がない。
+- **公開文書の記載**（2026-12-29 に確認）: AWS Prescriptive Guidance の [Choose the right SMB file storage](https://docs.aws.amazon.com/prescriptive-guidance/latest/optimize-costs-microsoft-workloads/storage-fsx-smb.html) は、FSx for Windows と FSx for ONTAP が、Multi-AZ と Single-AZ の両方で DFS 名前空間に対応すると書いている。DFS-R に対応するのは FSx for Windows の Single-AZ 1 だけと書いている。FSx for ONTAP のユーザーガイドには、どちらの記載もない。
+- **原因の仮説**: ONTAP の共有は標準の SMB 共有なので、DFS のターゲットにできると扱われ、ユーザーガイドに個別の記載がない。
+- **要望**: FSx for ONTAP のユーザーガイドに DFS 名前空間と DFS-R の扱いを載せる依頼を、2026-12-29 に AWS へ出した。
 - **未確認事項**: 移行後に一部のユーザーからフォルダーが見えなくなった事例（NA6）の原因。属性（Hidden、System）が移行ツールで付くか。
 - **実機の結果**（2026-12-13、A-16）: FSx for ONTAP の SVM のコンピューターアカウントを DFS-R のレプリケーショングループに追加すると、「The member is running a down level operating system」で失敗した。SVM に DFSR サービスはない。FSx for Windows（Multi-AZ）は「The RPC server is unavailable」で失敗した（2026-12-12）。両サービスとも、DFS-R のメンバーにはできない。
 
@@ -115,9 +118,10 @@ FSx for ONTAP と FSx for Windows File Server を同じ条件で動かす中で�
 - **再現手順**: `aws pricing get-products --service-code AmazonFSx --filters Type=TERM_MATCH,Field=regionCode,Value=ap-northeast-1` を実行し、`usagetype` の `CPoolStd` を含む行を調べる。
 - **期待結果**: 第 2 世代 Multi-AZ と Single-AZ の容量プールの行がある。
 - **実際の結果**: 第 2 世代の SSD、スループット、IOPS の行はあるが、容量プールの行は第 1 世代の行（`MAZ`、`SAZ_2N`）しかない。
-- **関連ドキュメント**: AWS の料金ページ。
-- **原因の仮説**: 世代をまたいで同じ単価で、行を分けていない。仮説であり、確認していない。
-- **未確認事項**: 第 2 世代の請求の単価。
+- **関連ドキュメント**: AWS の料金ページと、[請求と使用状況レポートのページ](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/FSxONTAP-Billing.html)。後者は、容量プールの保管の使用タイプを「第 1、第 2、第 3 世代の Single-AZ（または Multi-AZ）」に共通と書き、リクエストの使用タイプも世代を分けずに載せている（2026-12-29 に確認）。
+- **原因**: 容量プールの行は世代に共通で、世代ごとの行がない（上の文書の記載）。
+- **未確認事項**: なし。第 2 世代の請求での使用タイプは、この検証では請求書と突き合わせていない。
+- **要望**: Price List か料金ページに、この適用関係を載せる要望を 2026-12-29 に AWS へ出した。
 
 ## F-010 フェイルオーバーの試験操作
 
@@ -127,8 +131,10 @@ FSx for ONTAP と FSx for Windows File Server を同じ条件で動かす中で�
 - **期待結果**: 構成と課金を変えずに、フェイルオーバーを起こせる操作がある。
 - **実際の結果**: 両ガイドが示す試験方法は、スループットキャパシティの変更だけ。変更には、構成の変更と、変更後の容量での課金が伴う。
 - **関連ドキュメント**: AW2、AW3。
-- **原因の仮説**: 未確認。
-- **未確認事項**: 同じ値への変更が受け付けられるか。ほかの試験手段が存在するか。
+- **ほかの試験手段の調査**（2026-12-29）: FSx for ONTAP と FSx for Windows に共通の [API の操作一覧](https://docs.aws.amazon.com/fsx/latest/APIReference/API_Operations.html)に、フェイルオーバーを起こす操作はない。AWS Fault Injection Service の[アクションの一覧](https://docs.aws.amazon.com/fis/latest/userguide/fis-actions-reference.html)にも、FSx for ONTAP と FSx for Windows を対象にするアクションはない。AWS Fault Injection Service で AZ をまたぐ通信を拒否しても、フェイルオーバーは起きなかった（[CA の共有に FSLogix のコンテナーを置く試験](../../../docs/ja/domains/client-access/notes/fslogix-containers-on-continuously-available-shares.md)、2026-12-27、1 回）。
+- **原因の仮説**: なし（操作が用意されていない）。
+- **未確認事項**: 同じ値への変更が受け付けられるか。
+- **要望**: 構成を変えずにフェイルオーバーとフェイルバックを起こす操作の要望を、両サービスについて 2026-12-29 に AWS へ出した。
 
 ## F-011 FSx for Windows の `New-FSxSmbShare` と非対話の実行
 
