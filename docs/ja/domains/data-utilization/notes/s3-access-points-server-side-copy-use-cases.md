@@ -108,7 +108,7 @@ Amazon Athena、AWS Glue、Amazon Bedrock Knowledge Bases のように Access Po
 | バケットへ書くオブジェクト全体 | 48.8 TiB（[S3 の上限](https://docs.aws.amazon.com/AmazonS3/latest/userguide/qfacts.html)） | コピー先が汎用バケットのとき | - |
 | ボリュームから読む大きさ | 上限なし（[対応表](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/access-points-for-fsxn-object-api-support.html)） | コピー元が FSx for ONTAP のボリュームのとき | - |
 
-`UploadPartCopy` そのものに 50 GiB の上限があるわけではありません。50 GiB は、ボリューム側に置けるオブジェクトの上限です。AWS CLI の `aws s3 cp` と `aws s3 sync` は、コピー元のファイルが 5 GiB を超えると、1 回の `CopyObject` から `UploadPartCopy` を使うマルチパートのコピーへ自動で切り替えます。50 GiB を超えるファイルをバケットからボリュームへ移すときは、ファイルを NFS / SMB でボリュームへ書き込みます（AWS DataSync など）。ボリュームからバケットへ 50 GiB を超えるファイルを写す方向は試していません。ツールによっては 5 GiB を超えるサーバー側コピーに対応していません（[サーバー側コピーとクライアントツール](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/docs/server-side-copy.md)）。
+`UploadPartCopy` そのものに 50 GiB の上限があるわけではありません。50 GiB は、ボリューム側に置けるオブジェクトの上限です。AWS CLI の `aws s3 cp` と `aws s3 sync` は、コピー元のファイルが 5 GiB を超えると、1 回の `CopyObject` から `UploadPartCopy` を使うマルチパートのコピーへ自動で切り替えます。50 GiB を超えるファイルをバケットからボリュームへ移すときは、ファイルを NFS / SMB でボリュームへ書き込みます（AWS DataSync など）。ボリュームからバケットへ 50 GiB を超えるファイルを写す方向は試していません。クライアントツールでも結果が分かれます。コピー元が 5 GiB を超えるとき、`aws s3api copy-object` と `s5cmd cp` は単一の `CopyObject` で `InvalidRequest` になり、`aws s3 cp` と `rclone copyto` はマルチパートのコピーで成功しました（6 GiB、両方向、各 1 回。[サーバー側コピーとクライアントツール](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns/blob/main/docs/server-side-copy.md)）。
 
 ---
 
