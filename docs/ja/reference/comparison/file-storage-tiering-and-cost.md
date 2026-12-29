@@ -150,7 +150,7 @@ lang: ja
 - **スループットの課金の形が、サービスごとに違います。** EFS の Elastic は読み書きした量に比例し（読み $0.04、書き $0.07 / GB）、この前提では $471 です。読み書きが増えると、この列が増えます。FSx for ONTAP は確保したスループットキャパシティの額で、読み書きの量では変わりません。最大の要求が 128 MBps を超えるなら、確保量を上げます（[スループットと IOPS の課金](#スループットと-iops-の課金)）。S3 にはスループットの課金がなく、リクエスト数に課金されます
 - **S3 は NFS と SMB で読めません。** S3 の行は課金の形を見る参考で、ファイル共有の置き場所の選択肢として並べてはいません
 - **S3 のストレージクラスには、最小保管期間と最小課金サイズがあります。** S3 Standard-IA は 30 日と 128 KB、S3 Glacier Instant Retrieval は 90 日と 128 KB です。S3 Intelligent-Tiering は、30 日アクセスのないオブジェクトを Infrequent Access 層へ、90 日アクセスのないオブジェクトを Archive Instant Access 層へ移し、128 KB 未満のオブジェクトは監視せず Frequent Access 層に置きます。監視と自動化の料金は、1,000 オブジェクトあたり $0.0025 です（[Understanding and managing Amazon S3 storage classes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html)、Price List API、どちらも 2026-12-29 に確認）。Infrequent Access 層に移った時点では、コールドデータの保管料が $113（$0.0138 / GB-月）で、合計は約 $203 です
-- S3 のストレージクラスの読み取りの時間は、このリポジトリでは S3 Standard しか測っていません。AWS のドキュメントは、S3 Standard-IA と S3 Glacier Instant Retrieval をミリ秒単位でアクセスできる、S3 Intelligent-Tiering の 3 つのアクセス層を低いレイテンシと書いています（同じページ）
+- S3 のストレージクラスの読み取りの時間は、このリポジトリでは S3 Standard しか測っていません（[測っていないこと](#測っていないこと)）。AWS のドキュメントは、S3 Standard-IA と S3 Glacier Instant Retrieval をミリ秒単位でアクセスできる、S3 Intelligent-Tiering の 3 つのアクセス層を低いレイテンシと書いています（同じページ）
 
 **階層化の代償は、コールドデータを読む時間です。** 同じ 7 つの読み方で測った値は、EFS の IA が Standard の 4.4〜17.7 倍、FSx for ONTAP の容量プール（`All`）が `None` の 9.9〜34 倍でした（[階層化しない層での同じ 7 つの操作](../../domains/performance/notes/cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md#階層化しない層での同じ-7-つの操作)、東京、2026-12-25〜29）。階層化しない構成の性能が要るデータは、FSx for ONTAP ではボリュームごとに `None` を、EFS ではライフサイクルポリシーを設定しないファイルシステムを分けて使います。
 
@@ -403,6 +403,7 @@ HDD と階層化ポリシー `All` の値は、東京リージョンで、SSD �
 - 重複排除による削減率（理由: 範囲外。ユーザーガイドの値を引用しました）
 - コールドデータを読むときの FSx for ONTAP の容量プールの操作数と、請求されるリクエスト数の対応（理由: 時間。操作数は検証済みのノートにあり、請求の反映には日数がかかります）
 - データ転送とバックアップの費用（理由: 範囲外。試算に含めていません）
+- S3 Standard-IA、S3 Glacier Instant Retrieval、S3 Intelligent-Tiering の読み取りの時間（理由: 範囲外。確かめる条件は、同じデータを各ストレージクラスに置き、7 つの操作のスクリプトで 3 回読めること）
 - FSx for ONTAP の S3 Access Points で読むときの S3 リクエストの単価（理由: 時間。FSx for ONTAP の料金ページは S3 の料金を参照するとだけ書きます）
 - 階層化ポリシー `Auto` を SMB の 21 本のテストにかけた値と、1 つのファイルシステムに 3 つのポリシーを同時に置いた構成（理由: 予算と時間）
 - FSx for ONTAP の第 3 世代の月額（理由: 範囲外）
