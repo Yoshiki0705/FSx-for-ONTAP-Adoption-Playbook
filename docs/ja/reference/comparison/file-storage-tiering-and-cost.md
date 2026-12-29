@@ -142,6 +142,10 @@ lang: ja
 | Amazon S3 | コールドデータ 80% を S3 Glacier Instant Retrieval へ | $92 | リクエスト $12.96 | 取り出し $0.03 / GB | 約 $105 |
 | Amazon S3 | S3 Intelligent-Tiering（90 日アクセスのないコールドデータが Archive Instant Access 層へ移った後） | $92、監視と自動化 $26 | リクエスト $12.96 | 取り出しの料金なし | 約 $131 |
 
+![3 つのサービスの月額の横棒。EFS は階層化しないと $4,157、コールドデータ 80% を IA へ移すと $1,372。FSx for ONTAP は $4,149 と $1,469。S3 は $269 と $177。](../../../_assets/images/charts/chart-tiering-untiered-vs-tiered-cost.svg)
+
+図の数値は、上の表と同じです（[暗い背景の版](../../../_assets/images/charts/chart-tiering-untiered-vs-tiered-cost-dark.svg)、[English](../../../_assets/images/charts/chart-tiering-untiered-vs-tiered-cost-en.svg)）。
+
 - **階層化で下がった月額は、EFS が約 $2,785、FSx for ONTAP が約 $2,680、S3 が約 $92〜$164 でした。** どれも保管料の差で、スループットとリクエストの列は、階層化しない構成と同じです
 - **スループットの課金の形が、サービスごとに違います。** EFS の Elastic は読み書きした量に比例し（読み $0.04、書き $0.07 / GB）、この前提では $471 です。読み書きが増えると、この列が増えます。FSx for ONTAP は確保したスループットキャパシティの額で、読み書きの量では変わりません。最大の要求が 128 MBps を超えるなら、確保量を上げます（[スループットと IOPS の課金](#スループットと-iops-の課金)）。S3 にはスループットの課金がなく、リクエスト数に課金されます
 - **S3 は NFS と SMB で読めません。** S3 の行は課金の形を見る参考で、ファイル共有の置き場所の選択肢として並べてはいません

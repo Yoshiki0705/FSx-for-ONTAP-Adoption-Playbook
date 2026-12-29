@@ -104,6 +104,10 @@ EFS の最初のアクセスで戻す設定（FS-C）を含めると、ランダ
 | 画像 20 枚の全体と 50 枚の先頭 64 KiB | 538.4（223.9〜542.2） | 9,555.6 | 183.1（181.1〜184.1） | 313.2（キャッシュから読んだ値） | 6,041.1 |
 | 小さな文書 500 個 | 1,259.3（1,076.6〜1,281.7） | 22,246.4 | 538.0（537.8〜547.2） | 11,210.1 | 18,889.1 |
 
+![6 つの読み方の時間の横棒（対数目盛）。どの読み方でも、EFS Standard は EFS IA より、FSx for ONTAP の None は All より短い。None は 6 つすべてで EFS Standard より短い。S3 Standard は EFS IA と同じ桁。](../../../../_assets/images/charts/chart-untiered-and-cold-seven-operations.svg)
+
+図の数値は、上の表の画像以外の 6 行です（[暗い背景の版](../../../../_assets/images/charts/chart-untiered-and-cold-seven-operations-dark.svg)、[English](../../../../_assets/images/charts/chart-untiered-and-cold-seven-operations-en.svg)）。
+
 - コールドデータの層の値を、階層化しない層の値で割ると、EFS の IA は 4.4〜17.7 倍、FSx for ONTAP の `All` は 9.9〜34 倍でした（画像の行の FSx for ONTAP は、キャッシュから読んだ値なので除きます）。FSx for ONTAP の倍率が大きいのは `None` の値が小さいためで、コールドデータの層どうしの時間の順序は、[7 つの操作の時間](#7-つの操作の時間)の表のとおり読み方ごとに入れ替わります
 - 階層化しない層どうしでは、7 つの操作のすべてで、FSx for ONTAP の `None` が EFS の Standard より短い時間でした。1 回あたりにすると、ランダムな 64 KiB は 1.8 ms と 4.7 ms、小さな文書は 1.1 ms と 2.5 ms です
 - S3 Standard は、層を持たないストレージクラスですが、7 つの操作のすべてで、EFS の IA と同じ桁の時間でした。S3 Standard の値には、リクエストごとの HTTPS の往復が含まれます（[読み方による値の違い](#読み方による値の違い)）

@@ -142,6 +142,10 @@ Read times are in [a measurement that reads files of the same size over SMB, S3 
 | Amazon S3 | Cold 80% in S3 Glacier Instant Retrieval | $92 | Requests $12.96 | Retrieval $0.03 per GB | About $105 |
 | Amazon S3 | S3 Intelligent-Tiering (after cold data not accessed for 90 days moves to the Archive Instant Access tier) | $92, monitoring and automation $26 | Requests $12.96 | No retrieval charge | About $131 |
 
+![Horizontal bars of the monthly cost of three services. EFS: $4,157 without tiering, $1,372 with 80% cold data in IA. FSx for ONTAP: $4,149 and $1,469. S3: $269 and $177.](../../../_assets/images/charts/chart-tiering-untiered-vs-tiered-cost-en.svg)
+
+The figure carries the same numbers as the table above ([dark theme](../../../_assets/images/charts/chart-tiering-untiered-vs-tiered-cost-en-dark.svg), [Japanese](../../../_assets/images/charts/chart-tiering-untiered-vs-tiered-cost.svg)).
+
 - **Tiering lowered the monthly cost by about $2,785 on EFS, about $2,680 on FSx for ONTAP, and about $92 to $164 on S3.** All of it is the storage charge; the throughput and request column is the same as without tiering
 - **Throughput is billed differently on each service.** EFS Elastic scales with the amount read and written ($0.04 per GB read, $0.07 per GB written), $471 under these assumptions, and this column grows as reads and writes grow. FSx for ONTAP charges for the throughput capacity provisioned, which does not change with the amount read or written; if peak demand exceeds 128 MBps, provision more ([Throughput and IOPS billing](#throughput-and-iops-billing)). S3 has no throughput charge and bills per request
 - **S3 cannot be read over NFS or SMB.** The S3 rows show the shape of the bill and are not listed as a place for a file share

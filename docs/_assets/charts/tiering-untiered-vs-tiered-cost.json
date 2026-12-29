@@ -1,0 +1,72 @@
+{
+  "id": "tiering-untiered-vs-tiered-cost",
+  "type": "hbar",
+  "docs": [
+    "docs/ja/reference/comparison/file-storage-tiering-and-cost.md",
+    "docs/en/reference/comparison/file-storage-tiering-and-cost.md"
+  ],
+  "title": {
+    "ja": "10 TiB の月額（試算）。コールドデータ 80% を安い層へ移すと、保管料が下がる",
+    "en": "Estimated monthly cost of 10 TiB: moving 80% cold data to a cheaper tier lowers the storage charge"
+  },
+  "unit": {
+    "ja": "月額（USD、東京の単価からの導出値。請求額ではない）",
+    "en": "Monthly cost (USD, derived from Tokyo unit prices, not invoices)"
+  },
+  "categories": [
+    {
+      "ja": "Amazon EFS",
+      "en": "Amazon EFS"
+    },
+    {
+      "ja": "FSx for ONTAP",
+      "en": "FSx for ONTAP"
+    },
+    {
+      "ja": "Amazon S3（参考。NFS では読めない）",
+      "en": "Amazon S3 (reference; not readable over NFS)"
+    }
+  ],
+  "series": [
+    {
+      "name": {
+        "ja": "階層化しない（Standard、None、S3 Standard）",
+        "en": "No tiering (Standard, None, S3 Standard)"
+      },
+      "values": [
+        4157,
+        4149,
+        269
+      ],
+      "text": [
+        "$4,157",
+        "$4,149",
+        "$269"
+      ]
+    },
+    {
+      "name": {
+        "ja": "コールドデータ 80% を安い層へ（IA、容量プール、S3 Standard-IA）",
+        "en": "Cold 80% in a cheaper tier (IA, capacity pool, S3 Standard-IA)"
+      },
+      "values": [
+        1372,
+        1469,
+        177
+      ],
+      "text": [
+        "$1,372",
+        "$1,469",
+        "$177"
+      ]
+    }
+  ],
+  "caption": {
+    "ja": "ホットデータ 2 TiB を月に 4 回読み、月に 2 TiB を書く。Multi-AZ（EFS は Regional）。スループットの課金（EFS の Elastic $471、FSx for ONTAP の 128 MBps $193）は、両方の構成で同じ。S3 は 1 MiB のオブジェクトの仮置き。",
+    "en": "2 TiB of hot data read 4 times a month, 2 TiB written per month. Multi-AZ (EFS Regional). Throughput charges (EFS Elastic $471, FSx for ONTAP 128 MBps $193) are the same in both configurations. S3 assumes 1 MiB objects."
+  },
+  "alt": {
+    "ja": "3 つのサービスの月額の横棒。EFS は階層化しないと $4,157、コールドデータ 80% を IA へ移すと $1,372。FSx for ONTAP は $4,149 と $1,469。S3 は $269 と $177。",
+    "en": "Horizontal bars of the monthly cost of three services. EFS: $4,157 without tiering, $1,372 with 80% cold data in IA. FSx for ONTAP: $4,149 and $1,469. S3: $269 and $177."
+  }
+}
