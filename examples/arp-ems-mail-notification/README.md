@@ -23,7 +23,7 @@ file systems (see [Constraints found on the test file systems](#constraints-foun
 
 | Part | What | How |
 |---|---|---|
-| FSx for ONTAP | A first-generation file system (`SINGLE_AZ_1` by default, `MULTI_AZ_1` optional), one SVM, three test volumes (4 GiB each, UNIX) | `template.yaml` (`AWS::FSx::FileSystem`, `StorageVirtualMachine`, `Volume`). Automatic backups are off (0 days) |
+| FSx for ONTAP | A file system of the chosen deployment type (`SINGLE_AZ_1` by default; see [Choosing the generation](#choosing-the-generation)), one SVM, three test volumes (4 GiB each, UNIX) | `template.yaml` (`AWS::FSx::FileSystem`, `StorageVirtualMachine`, `Volume`). Automatic backups are off (0 days) |
 | fsxadmin password | Generated in AWS Secrets Manager | `template.yaml`. Only the mail host's role can read it |
 | Mail host | Amazon EC2 with Postfix (25 plain, 587 TLS required, 2525 and 2526 for the SMTP AUTH tests), a local Maildir, Dovecot IMAP on 127.0.0.1 only | `template.yaml` UserData |
 | Relay host (optional) | Amazon EC2 with Postfix that accepts plain SMTP from ONTAP and forwards to the mail host's 587 with TLS required | `EnableTlsRelayHost=true` |
@@ -60,6 +60,7 @@ empty by default.
 VPC_CIDR=<unused /16> ./run.sh net-deploy
 export STACK=arp-ems-mail-demo VPC_ID=<vpc-id> SUBNET_ID=<subnet-id> ENABLE_TLS_RELAY=true
 # Multi-AZ: also DEPLOYMENT_TYPE=MULTI_AZ_1 STANDBY_SUBNET_ID=<subnet-id> ROUTE_TABLE_IDS=<rtb-id>
+# Other generations: DEPLOYMENT_TYPE=SINGLE_AZ_2 THROUGHPUT_PER_HA=1536 [HA_PAIRS=2] (see below)
 ./run.sh deploy                     # CloudFormation, about 18 minutes
 ./run.sh ready                      # waits until the mail host is ready
 ./run.sh phase setup                # ONTAP notification settings
@@ -83,7 +84,53 @@ other than the file system's, and the webhook phases need `ENABLE_WEBHOOK=true`.
 
 `syslog-capture` repeats `syslog-stall` while capturing packets on both sides: `tcpdump` on the receiver (`syslog_tls_udp.pcap`) and `debug network tcpdump` on the file system (`syslog_stall_ontap.trc`, written to the first test volume and copied back over NFS). `./run.sh pack` brings both files back with the other evidence. `tcpdump-probe` only checks that the diagnostic-privilege commands work.
 
+### Phases for the EMS access methods
+
+These reproduce the [EMS routes and use cases note](../../docs/ja/domains/observability/notes/ems-event-routes-by-use-case.md) (日本語).
+
+| Phase | What it checks |
+|---|---|
+| `ems-rest-native` | Creates a filter and a syslog destination through the documented REST API (`/api/support/ems/filters`, `/destinations`) and sends one event through them |
+| `ems-catalog` | Counts the EMS catalog by use case (capacity, replication, authentication, protocols, protection, hardware) and reads the three built-in filters |
+| `ems-names <name...>` / `ems-find <pattern...>` | Whether event names exist in the catalog, and which names match a pattern |
+| `gen-deliver <name...>` | Generates each event with placeholder arguments and checks the EMS log and a UDP syslog receiver |
+| `ems-snmp` | Tries to add an SNMP traphost and an `snmp` destination (both were refused for fsxadmin) |
+| `ems-hostname` | A syslog destination given as the EC2 private DNS name instead of an IP address |
+| `role-cmds <word...>` | The fsxadmin role's command directories that contain the given words |
+
+CloudWatch Logs syslog ingestion runs from the operator machine:
+
+```bash
+export AWS_SYSLOG_CLI=<aws CLI that has `logs put-syslog-configuration`>
+./run.sh cwl-up                 # log group, VPC endpoint in SUBNET_ID, resource policy, syslog configuration
+./run.sh phase ems-cwl-syslog   # one event per destination form (IP or DNS name; UDP, TCP 1514, TLS 6514)
+./run.sh cwl-query              # what reached the log group in the last hour
+./run.sh cwl-down               # delete what cwl-up created
+```
+
+`AWS_SYSLOG_CLI` exists because the syslog configuration API is newer than some AWS CLI installs. On the
+measured run the Homebrew AWS CLI v2 2.38.3 lacked it, and a `pip`-installed AWS CLI 1.46.3 (botocore 1.43.62)
+had it.
+
 `evidence/` is ignored by git. It holds the stack outputs and test output of your own run.
+
+### Choosing the generation
+
+`DEPLOYMENT_TYPE` takes `SINGLE_AZ_1`, `MULTI_AZ_1`, `SINGLE_AZ_2`, `MULTI_AZ_2`, `SINGLE_AZ_3` and `MULTI_AZ_3`.
+`THROUGHPUT_PER_HA` sets `ThroughputCapacityPerHAPair` and `HA_PAIRS` sets `HAPairs` (more than 1 only for
+`SINGLE_AZ_2` and `SINGLE_AZ_3`). The template's `Rules` reject a throughput value that does not belong to the
+chosen type before any resource is created; the values are those listed for `ThroughputCapacityPerHAPair` in the
+[CloudFormation reference](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-properties-fsx-filesystem-ontapconfiguration.html).
+
+| Generation | Measured here | Notes |
+|---|---|---|
+| First (`_1`) | Yes, Single-AZ and Multi-AZ | All results in the notes |
+| Second (`_2`) | No | The template accepts it; no stack has been created with it. Storage capacity and costs are higher than the first generation |
+| Third (`_3`) | No | Same as the second generation |
+
+Four invalid combinations (`SINGLE_AZ_2` at 128 MBps, `SINGLE_AZ_1` with 2 HA pairs, `MULTI_AZ_3` at 1024 MBps,
+`SINGLE_AZ_1` at 384 MBps) were rejected by the `Rules` with no resource created (`create-stack`, 2026-12-29). A change set
+created with the same values reached `CREATE_COMPLETE`, so check the values with `create-stack`, not with a change set.
 
 ## ONTAP settings the script applies
 
@@ -109,7 +156,7 @@ Each item was observed once unless a count is given.
 | Where the receiver can be | Only in the file system's preferred subnet. The cluster's management vserver has no routes and fsxadmin cannot add one (`network route create` returns HTTP 403). No TCP SYN reached a receiver in another subnet. Reach anything further away through a relay or proxy in that subnet |
 | TLS | ONTAP uses neither STARTTLS nor implicit TLS, even when the server advertises STARTTLS. Port 465 fails validation with `Timeout was reached` |
 | SMTP AUTH | Succeeds only against a server that accepts AUTH PLAIN without TLS. A server that allows AUTH only after STARTTLS rejects the mail with `554` |
-| Host names | `mail_server` must be an IP address. A host name returns `Could not resolve hostname`; creating cluster DNS or a hosts entry as fsxadmin returns HTTP 403, and the data SVM's DNS is not used by EMS |
+| Host names | `mail_server` must be an IP address (a syslog destination accepted the publicly resolvable DNS name of a VPC endpoint). A host name returns `Could not resolve hostname`; creating cluster DNS or a hosts entry as fsxadmin returns HTTP 403, and the data SVM's DNS is not used by EMS |
 | Multi-AZ failover | While the management LIF ran on the standby node, notifications were not delivered to the preferred-subnet receiver and were not resent after failback. On Single-AZ, delivery continued during failover |
 | Receiver down | ONTAP neither kept nor resent the mail within 10 minutes. Nothing was recorded in the notification history and no EMS event marked the failure |
 | Webhook receiver returns HTTP 500 | No retry within 10 minutes |

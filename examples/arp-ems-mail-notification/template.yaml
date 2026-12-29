@@ -21,25 +21,37 @@ Parameters:
   DeploymentType:
     Type: String
     Default: SINGLE_AZ_1
-    AllowedValues: [SINGLE_AZ_1, MULTI_AZ_1]
+    AllowedValues: [SINGLE_AZ_1, MULTI_AZ_1, SINGLE_AZ_2, MULTI_AZ_2, SINGLE_AZ_3, MULTI_AZ_3]
+    Description: >-
+      The generation is the number at the end (_1, _2, _3). Only the _1 types were measured (see the README);
+      the _2 and _3 types are expressed here so the same tests can be run on them, and have not been deployed.
   StandbySubnetId:
     Type: String
     Default: ""
-    Description: Second subnet in another AZ. Required for MULTI_AZ_1.
+    Description: Second subnet in another AZ. Required for the MULTI_AZ_* types.
   RouteTableIds:
     Type: CommaDelimitedList
     Default: ""
-    Description: Route tables that receive the floating-IP routes for MULTI_AZ_1 (include the hosts' route table).
+    Description: Route tables that receive the floating-IP routes for the MULTI_AZ_* types (include the hosts' route table).
   FileSystemStorageCapacityGiB:
     Type: Number
     Default: 1024
     MinValue: 1024
     Description: SSD storage capacity in GiB (minimum for a first-generation Single-AZ file system).
-  FileSystemThroughputMBps:
+  HAPairs:
+    Type: Number
+    Default: 1
+    MinValue: 1
+    MaxValue: 12
+    Description: Number of HA pairs. More than 1 is only valid for SINGLE_AZ_2 and SINGLE_AZ_3.
+  ThroughputCapacityPerHAPair:
     Type: Number
     Default: 128
-    AllowedValues: [128, 256, 512]
-    Description: Throughput capacity in MBps.
+    AllowedValues: [128, 256, 384, 512, 768, 1024, 1536, 2048, 3072, 4096, 6144, 12288, 18432]
+    Description: >-
+      Throughput capacity per HA pair in MBps. The valid values depend on DeploymentType (see the Rules section):
+      _1 types 128 to 4096, SINGLE_AZ_2 1536 to 6144, MULTI_AZ_2 384 to 6144, SINGLE_AZ_3 1536 to 18432,
+      MULTI_AZ_3 384 to 18432.
   HostInstanceType:
     Type: String
     Default: t3.small
@@ -62,9 +74,40 @@ Parameters:
 Conditions:
   HasRelayHost: !Equals [!Ref EnableTlsRelayHost, "true"]
   HasWebhookProbe: !Equals [!Ref EnableWebhookProbe, "true"]
-  IsMultiAz: !Equals [!Ref DeploymentType, MULTI_AZ_1]
+  IsMultiAz: !Or [!Equals [!Ref DeploymentType, MULTI_AZ_1], !Equals [!Ref DeploymentType, MULTI_AZ_2], !Equals [!Ref DeploymentType, MULTI_AZ_3]]
   HasHostSubnet: !Not [!Equals [!Ref HostSubnetId, ""]]
 
+Rules:
+  Gen1Throughput:
+    RuleCondition: !Or [!Equals [!Ref DeploymentType, SINGLE_AZ_1], !Equals [!Ref DeploymentType, MULTI_AZ_1]]
+    Assertions:
+      - Assert: !Contains [["128", "256", "512", "1024", "2048", "4096"], !Ref ThroughputCapacityPerHAPair]
+        AssertDescription: First-generation throughput capacity is 128, 256, 512, 1024, 2048 or 4096 MBps.
+  SingleAz2Throughput:
+    RuleCondition: !Equals [!Ref DeploymentType, SINGLE_AZ_2]
+    Assertions:
+      - Assert: !Contains [["1536", "3072", "6144"], !Ref ThroughputCapacityPerHAPair]
+        AssertDescription: SINGLE_AZ_2 throughput capacity per HA pair is 1536, 3072 or 6144 MBps.
+  MultiAz2Throughput:
+    RuleCondition: !Equals [!Ref DeploymentType, MULTI_AZ_2]
+    Assertions:
+      - Assert: !Contains [["384", "768", "1536", "3072", "6144"], !Ref ThroughputCapacityPerHAPair]
+        AssertDescription: MULTI_AZ_2 throughput capacity is 384, 768, 1536, 3072 or 6144 MBps.
+  SingleAz3Throughput:
+    RuleCondition: !Equals [!Ref DeploymentType, SINGLE_AZ_3]
+    Assertions:
+      - Assert: !Contains [["1536", "3072", "6144", "12288", "18432"], !Ref ThroughputCapacityPerHAPair]
+        AssertDescription: SINGLE_AZ_3 throughput capacity per HA pair is 1536, 3072, 6144, 12288 or 18432 MBps.
+  MultiAz3Throughput:
+    RuleCondition: !Equals [!Ref DeploymentType, MULTI_AZ_3]
+    Assertions:
+      - Assert: !Contains [["384", "768", "1536", "3072", "6144", "12288", "18432"], !Ref ThroughputCapacityPerHAPair]
+        AssertDescription: MULTI_AZ_3 throughput capacity is 384, 768, 1536, 3072, 6144, 12288 or 18432 MBps.
+  HaPairsOnlySingleAz2And3:
+    RuleCondition: !Not [!Or [!Equals [!Ref DeploymentType, SINGLE_AZ_2], !Equals [!Ref DeploymentType, SINGLE_AZ_3]]]
+    Assertions:
+      - Assert: !Equals [!Ref HAPairs, "1"]
+        AssertDescription: More than one HA pair is only valid for SINGLE_AZ_2 and SINGLE_AZ_3.
 Resources:
   # ---- Network access: everything talks to everything inside this one security group only ----
   VerificationSecurityGroup:
@@ -134,7 +177,8 @@ Resources:
         DeploymentType: !Ref DeploymentType
         PreferredSubnetId: !If [IsMultiAz, !Ref SubnetId, !Ref "AWS::NoValue"]
         RouteTableIds: !If [IsMultiAz, !Ref RouteTableIds, !Ref "AWS::NoValue"]
-        ThroughputCapacity: !Ref FileSystemThroughputMBps
+        HAPairs: !Ref HAPairs
+        ThroughputCapacityPerHAPair: !Ref ThroughputCapacityPerHAPair
         AutomaticBackupRetentionDays: 0
         FsxAdminPassword: !Sub "{{resolve:secretsmanager:${FsxAdminSecret}:SecretString:password}}"
       Tags:

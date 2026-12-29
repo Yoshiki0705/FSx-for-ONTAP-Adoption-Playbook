@@ -5,6 +5,8 @@
 #   ./run.sh ready
 #   ./run.sh phase setup | p1 | p2-prepare | p2-run | p2-observe <ISO-UTC-until> | p2-collect
 #   ./run.sh phase check-dns | check-tls-relay | check-imap | syslog-stall | restore-attempt
+#   ./run.sh phase ems-rest-native | ems-catalog | ems-names <n..> | ems-find <p..> | ems-snmp | ems-hostname | gen-deliver <n..>
+#   ./run.sh cwl-up | phase ems-cwl-syslog | cwl-query | cwl-down   # needs AWS_SYSLOG_CLI (see the README)
 #   ./run.sh relaylog            # relay host Postfix log (only with EnableTlsRelayHost=true)
 #   ./run.sh pack                # copy all evidence from the mail host to ./evidence/<stack>/
 #   ./run.sh destroy             # delete the stack, then check for leftovers
@@ -65,6 +67,8 @@ case "${1:-}" in
                    ParameterKey=EnableTlsRelayHost,ParameterValue="$RELAY" \
                    ParameterKey=EnableWebhookProbe,ParameterValue="${ENABLE_WEBHOOK:-false}" \
                    ParameterKey=DeploymentType,ParameterValue="${DEPLOYMENT_TYPE:-SINGLE_AZ_1}" \
+                   ParameterKey=HAPairs,ParameterValue="${HA_PAIRS:-1}" \
+                   ParameterKey=ThroughputCapacityPerHAPair,ParameterValue="${THROUGHPUT_PER_HA:-128}" \
                    ParameterKey=HostSubnetId,ParameterValue="${HOST_SUBNET_ID:-}" \
                    ParameterKey=StandbySubnetId,ParameterValue="${STANDBY_SUBNET_ID:-}" \
                    "ParameterKey=RouteTableIds,ParameterValue=${ROUTE_TABLE_IDS:-}" \
@@ -96,9 +100,45 @@ case "${1:-}" in
     RIP=""; [ "$RELAY" = true ] && RIP=$(cf_out RelayHostPrivateIp)
     WURL=""; [ "${ENABLE_WEBHOOK:-false}" = true ] && WURL=$(cf_out WebhookUrlOutput)
     B64=$(base64 < "$HERE/scripts/arp_ems_verify.py" | tr -d '\n')
-    ENVTXT="AWS_REGION=$REGION\nSECRET_ID=$SECRET\nMGMT_DNS=$MGMT\nSVM_NAME=arpsvm\nARP_VOLUMES=arpvol1,arpvol2,arpvol3\nMAIL_HOST_IP=$MIP\nRELAY_IP=$RIP\nWEBHOOK_URL=$WURL"
-    ssm_cmd "$MAIL" 7200 "echo $B64 | base64 -d > /opt/arp_ems_verify.py; printf '$ENVTXT\n' > /etc/arp-verify.env; chmod 600 /etc/arp-verify.env; set -a; . /etc/arp-verify.env; set +a; python3 /opt/arp_ems_verify.py $*" \
+    VIP=""; VDNS=""
+    # shellcheck disable=SC1090,SC1091
+    [ -f "$EVD/cwl.env" ] && . "$EVD/cwl.env" && VIP=$CWL_VPCE_IP && VDNS=$CWL_VPCE_DNS
+    ENVTXT="AWS_REGION=$REGION\nSECRET_ID=$SECRET\nMGMT_DNS=$MGMT\nSVM_NAME=arpsvm\nARP_VOLUMES=arpvol1,arpvol2,arpvol3\nMAIL_HOST_IP=$MIP\nRELAY_IP=$RIP\nWEBHOOK_URL=$WURL\nVPCE_IP=$VIP\nVPCE_DNS=$VDNS"
+    ssm_cmd "$MAIL" 7200 "echo $B64 | base64 -d > /opt/arp_ems_verify.py; printf '$ENVTXT\n' > /etc/arp-verify.env; chmod 600 /etc/arp-verify.env; set -f; set -a; . /etc/arp-verify.env; set +a; python3 /opt/arp_ems_verify.py $*" \
       | tee "$EVD/phase_$NAME.out"
+    ;;
+  cwl-up)   # CloudWatch Logs syslog ingestion: log group, VPC endpoint in the file system subnet, policy, configuration
+    : "${VPC_ID:?set VPC_ID}" "${SUBNET_ID:?set SUBNET_ID}"
+    LG=/syslog/${STACK}; ACCT=$(aws sts get-caller-identity --query Account --output text)
+    SG=$(aws cloudformation describe-stack-resource --region "$REGION" --stack-name "$STACK" --logical-resource-id VerificationSecurityGroup --query StackResourceDetail.PhysicalResourceId --output text)
+    aws logs create-log-group --region "$REGION" --log-group-name "$LG" || exit 1
+    VPCE=$(aws ec2 create-vpc-endpoint --region "$REGION" --vpc-id "$VPC_ID" --service-name "com.amazonaws.${REGION}.syslog-logs" \
+      --vpc-endpoint-type Interface --subnet-ids "$SUBNET_ID" --security-group-ids "$SG" --tag-specifications "ResourceType=vpc-endpoint,Tags=[{Key=Purpose,Value=arp-ems-mail-test}]" \
+      --query VpcEndpoint.VpcEndpointId --output text) || exit 1
+    for _ in $(seq 1 30); do
+      [ "$(aws ec2 describe-vpc-endpoints --region "$REGION" --vpc-endpoint-ids "$VPCE" --query 'VpcEndpoints[0].State' --output text)" = available ] && break; sleep 10
+    done
+    aws logs put-resource-policy --region "$REGION" --policy-name "syslog-$STACK" --policy-document "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"syslog.logs.amazonaws.com\"},\"Action\":[\"logs:PutLogEvents\",\"logs:CreateLogStream\"],\"Resource\":\"arn:aws:logs:${REGION}:${ACCT}:log-group:${LG}:*\",\"Condition\":{\"StringEquals\":{\"aws:SourceAccount\":\"${ACCT}\"},\"ArnEquals\":{\"aws:SourceArn\":\"arn:aws:ec2:${REGION}:${ACCT}:vpc-endpoint/${VPCE}\"}}}]}" || exit 1
+    "${AWS_SYSLOG_CLI:-aws}" logs put-syslog-configuration --region "$REGION" --log-group-identifier "$LG" --vpc-endpoint-id "$VPCE" || exit 1
+    ENI=$(aws ec2 describe-vpc-endpoints --region "$REGION" --vpc-endpoint-ids "$VPCE" --query 'VpcEndpoints[0].NetworkInterfaceIds[0]' --output text)
+    IP=$(aws ec2 describe-network-interfaces --region "$REGION" --network-interface-ids "$ENI" --query 'NetworkInterfaces[0].PrivateIpAddress' --output text)
+    DNS=$(aws ec2 describe-vpc-endpoints --region "$REGION" --vpc-endpoint-ids "$VPCE" --query 'VpcEndpoints[0].DnsEntries[0].DnsName' --output text)
+    printf 'CWL_VPCE=%s\nCWL_LG=%s\nCWL_VPCE_IP=%s\nCWL_VPCE_DNS=%s\n' "$VPCE" "$LG" "$IP" "$DNS" > "$EVD/cwl.env"
+    echo "cwl-up: endpoint $VPCE log group $LG (ip and dns saved to $EVD/cwl.env)"
+    ;;
+  cwl-query)   # messages that reached the log group (raw), newest first
+    # shellcheck disable=SC1090,SC1091
+    . "$EVD/cwl.env"
+    aws logs filter-log-events --region "$REGION" --log-group-name "$CWL_LG" --start-time "$(( $(date +%s) - ${CWL_WINDOW:-3600} ))000" --query 'events[].[timestamp,message]' --output text | cut -c1-260
+    ;;
+  cwl-down)
+    # shellcheck disable=SC1090,SC1091
+    . "$EVD/cwl.env"
+    "${AWS_SYSLOG_CLI:-aws}" logs delete-syslog-configuration --region "$REGION" --log-group-identifier "$CWL_LG" --vpc-endpoint-id "$CWL_VPCE" 2>&1 | tail -1
+    aws ec2 delete-vpc-endpoints --region "$REGION" --vpc-endpoint-ids "$CWL_VPCE" --query Unsuccessful --output text
+    aws logs delete-resource-policy --region "$REGION" --policy-name "syslog-$STACK"
+    aws logs delete-log-group --region "$REGION" --log-group-name "$CWL_LG"
+    echo "cwl-down done"
     ;;
   relaylog)
     RELAYID=$(cf_out RelayHostInstanceId)
