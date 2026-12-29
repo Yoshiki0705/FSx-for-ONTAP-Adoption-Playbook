@@ -37,6 +37,8 @@ advanced
 
 FSx for ONTAP S3 AP を使えば、ファイルデータを S3 API で読めます。ただし、**Amazon S3 バケットに付ける Access Point とは制約が違います**。「S3 として扱える」前提で設計すると、次の 3 点で詰まります。
 
+> **2026-12-21 の観測**: このノートの結果は、この日より前のものです。2026-12-21 には、検証したアカウントで、Access Point をコピー元、汎用バケットをコピー先とする `CopyObject` と `UploadPartCopy` が、試した 9 条件のすべてで `403 AccessDenied` になりました。バケットから Access Point へのコピーと、同じ Access Point の中のコピーは成功しました。条件と、代わりに通った方法は[別のノート](access-point-to-bucket-copy-denied.md)にあります。
+
 | 制約 | 影響 |
 |---|---|
 | ONTAP 9.17.1 以降が必須 | 既存ファイルシステムのバージョンが下回る場合、まずアップグレードの検討が必要です |

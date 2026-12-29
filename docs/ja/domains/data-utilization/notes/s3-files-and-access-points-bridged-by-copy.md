@@ -14,6 +14,8 @@ lang: ja
 
 データの正本を Amazon S3 のバケットに置き Amazon S3 Files でファイルとして読む構成と、正本を Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）のボリュームに置き S3 Access Points で S3 API から読む構成は、S3 Access Points のサーバー側コピーで、選んだファイルだけを行き来させられます。2026-11-25 に東京リージョンで 1 回ずつ（反復は下の表）確かめた結果は次のとおりです（バケットからボリュームへのコピーの所要時間と、メタデータの追加の確認は 2026-11-30）。
 
+> **2026-12-21 の観測**: このノートの結果は、この日より前のものです。2026-12-21 には、検証したアカウントで、Access Point をコピー元、汎用バケットをコピー先とする `CopyObject` と `UploadPartCopy` が、試した 9 条件のすべてで `403 AccessDenied` になりました。バケットから Access Point へのコピーと、同じ Access Point の中のコピーは成功しました。条件と、代わりに通った方法は[別のノート](access-point-to-bucket-copy-denied.md)にあります。
+
 - ボリュームの Access Point からバケットへ `CopyObject` したファイルは、S3 Files のマウントで p50 約 1.5 秒（64 B）、p50 約 1.1 秒（8 MiB）で読めました
 - S3 Files で書いたファイルがバケットに出るまでは p50 約 64 秒で、S3 Files のエクスポートの待ち（約 60 秒）がそのまま乗ります。その後のバケットからボリュームへのコピーにかかった時間は、この測定では記録していません。別に 2026-11-30 に測った、汎用バケットから Access Point への `CopyObject` は、64 B で 71〜281 ms、1 GiB で 11.6〜19.8 秒でした（下の表）。逆向き（ボリュームからバケット）の 64 B の `CopyObject` は 21 回とも 0.07〜0.35 秒でした
 - バケットからボリュームへ `CopyObject` したときの `Content-Type` とユーザー定義のメタデータは、Access Point の `HeadObject` で返りました。`file-owner`、`file-group`、`file-permissions` を付けても、NFS で見る所有者とモードは変わりませんでした（2026-11-30）

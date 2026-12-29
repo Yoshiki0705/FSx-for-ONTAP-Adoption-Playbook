@@ -48,6 +48,8 @@ intermediate
 > **この区分に入らないもの**: この版で足した、値の調べ方の `aws` コマンド、ONTAP の設定値を読むコマンド、出力 `FsxSecurityGroupId`、`ontap-setup.py` が出す `volume UUID:` の行は、2026-12-07 の通しの後で足しました。静的検査（`cfn-lint`、`shellcheck`、関数を差し替えた呼び出し）は通しましたが、実機では実行していません。
 >
 
+> **2026-12-21 の観測**: 2026-12-21 には、検証したアカウントで、Access Point をコピー元、汎用バケットをコピー先とする `CopyObject` と `UploadPartCopy` が、試した 9 条件のすべてで `403 AccessDenied` になりました。バケットから Access Point へのコピーと、同じ Access Point の中のコピーは成功しました。条件と、代わりに通った方法は[別のノート](access-point-to-bucket-copy-denied.md)にあります。
+
 ### この環境を使う検証
 
 | ノート | 必要なもの |
