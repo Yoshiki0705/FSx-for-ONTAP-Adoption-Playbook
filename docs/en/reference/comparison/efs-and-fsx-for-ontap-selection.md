@@ -14,13 +14,14 @@ lang: en
 
 ## Conclusion
 
-**When NFSv4 Linux clients are all you need, both Amazon EFS and Amazon FSx for NetApp ONTAP (FSx for ONTAP below) are valid choices.** What protocols and operating systems decide is covered in [Comparing file storage options](../../../ja/reference/comparison/file-storage-options.md) (日本語). This document covers the five axes that remain after that.
+**When NFSv4 Linux clients are all you need, both Amazon EFS and Amazon FSx for NetApp ONTAP (FSx for ONTAP below) are valid choices.** What protocols and operating systems decide is covered in [Comparing file storage options](../../../ja/reference/comparison/file-storage-options.md) (日本語). This document covers the six axes that remain after that.
 
 | Axis | Amazon EFS | FSx for ONTAP |
 |---|---|---|
 | Data freshness | Readers that mount the file system see no replication delay. Reading through the S3 API needs a copy to S3, and a scheduled DataSync run is at most once an hour | The same volume is read directly through S3 Access Points, so there is no replication delay. Measured time from a write to the first read through the opposite path is p50 44 ms or less in all four directions |
 | Recovery point and recovery | AWS Backup runs at most once an hour, and the EFS replication RPO is 15 minutes. Restored data lands in a recovery directory, not in the original location | Users can restore their own files from snapshots. SnapMirror can run every 5 minutes, and AWS Backup at most once an hour |
-| Tamper resistance | Isolate backups with an AWS Backup vault | Besides vaults, you can use volume-level immutable snapshots and ARP. Immutable snapshots are a setting that cannot be undone |
+| Tamper resistance | Isolate backups with an AWS Backup vault | Besides vaults, you can use volume-level Tamperproof Snapshot and SnapLock, and ARP. Tamperproof Snapshot and SnapLock are settings that cannot be undone |
+| Connection scope | Mount from other VPCs, including VPCs in other accounts, and replicate to EFS in another account. There is no replication with ONTAP | The same connections, plus SnapMirror and FlexCache with ONTAP on premises and in other AWS accounts. Combinations with ONTAP-based services in other clouds have limited documentation ([Connection scope](#connection-scope)) |
 | Read latency | Standard took about 3 ms to the first byte, and IA and Archive took 77.6 to 119.2 ms (Tokyo, one run) | A 64 KiB read took 1.8 ms on SSD (`None`) and 28.5 ms on the capacity pool (`All`), per read. Across the same seven read patterns, `None` took 0.25 to 0.76 times as long as EFS Standard ([Read latency](#read-latency)) |
 | Billing unit and tiering | Billed by what you use (stored data and read/write volume). There is no minimum size | Billed by what you provision (SSD, throughput, IOPS). Cold data moves to the capacity pool, and reads from it are billed per request |
 
@@ -29,6 +30,29 @@ lang: en
 > **Classification**: `documented`. It is based on AWS public documentation and the Price List API as read on 2026-12-25. Values marked "measured" are quoted from other notes in this repository, measured in the Tokyo Region; this document measures nothing new. Monthly amounts are derived from unit prices and are not billed amounts.
 >
 > **No measured recovery time is included.** To state an RTO, you need to measure how long a restore takes.
+
+---
+
+## Decision rules
+
+**This document is about choosing between two AWS services.** Like the AWS blog [How to choose an AWS file storage service](https://aws.amazon.com/jp/blogs/news/choose-filestorageservice/) (Japanese), it narrows the options from requirements. A person or an AI agent reaches the same result with these steps.
+
+1. Mark each requirement R1 to R5 below as "needed", "not needed" or "unknown"
+2. If any is "needed", that row's verdict is the result. Write the matching IDs in the result
+3. If all are "not needed", measure cost (C1) and read latency (C2) with your own data volume and read pattern, and decide
+4. If any is "unknown", do not give a result. Write the unknown IDs and the requirement to confirm
+
+| ID | Requirement | Amazon EFS | FSx for ONTAP | Verdict when needed |
+|---|---|---|---|---|
+| R1 | Clients that use NFSv3, SMB, iSCSI, Windows, or macOS | Not available (NFSv4 Linux only) | Available | FSx for ONTAP |
+| R2 | The same data through files and the S3 API within seconds, without a copy in between | A copy to S3 is needed (DataSync runs at most hourly) | S3 Access Points read the same volume directly | FSx for ONTAP |
+| R3 | A link to existing ONTAP (on premises, other clouds, FSx for ONTAP in another AWS account or VPC) with SnapMirror or FlexCache | Not possible (data moves by copy) | Possible (for other clouds, see [Connection scope](#connection-scope)) | FSx for ONTAP |
+| R4 | Tamperproof Snapshot, SnapLock, or ARP | Not available (vault isolation and lock only) | Available (settings that cannot be undone) | FSx for ONTAP |
+| R5 | Users restore files from snapshots themselves, or the recovery point interval is under 15 minutes | Restores land in a recovery directory, and the replication RPO is 15 minutes | Restore from snapshots, and SnapMirror runs at most every 5 minutes | FSx for ONTAP |
+| C1 | Small stored volume, few reads and writes, irregular use | Billed by what you use, with no minimum | The provisioned amount is a fixed cost | Measure and decide ([Monthly cost estimate](#monthly-cost-estimate)) |
+| C2 | A short per-read time budget, or repeated reads of parts of cold data | The seven read patterns on Standard took 1.3 to 4.0 times as long as FSx for ONTAP `None` | `None` is short, and some `All` reads took more than a second | Measure and decide ([Read latency](#read-latency)) |
+
+Only when none of R1 to R5 applies do the two services not split on requirements. What remains is C1 and C2. **Neither is better in every case.** R1 to R5 are decided because EFS has no such feature.
 
 ---
 
@@ -62,10 +86,11 @@ The external explainer also recommends modeling restore time, transfer capacity,
 | 2 | Data freshness | Time until written data can be read through the S3 API or an analytics platform | [Data freshness](#data-freshness) |
 | 3 | Connection points to AI and analytics services | Bedrock Knowledge Bases, agents outside a VPC, Glue | [Connection points to AI and analytics services](#connection-points-to-ai-and-analytics-services) |
 | 4 | Recovery points and recovery time | Capture interval, restore granularity, where restored data lands | [Recovery points and recovery time](#recovery-points-and-recovery-time) |
-| 5 | Tamper resistance and access control | Vaults, immutable snapshots, permission models | [Tamper resistance and access control](#tamper-resistance-and-access-control) |
+| 5 | Tamper resistance and access control | Vaults, Tamperproof Snapshot and SnapLock, permission models | [Tamper resistance and access control](#tamper-resistance-and-access-control) |
 | 6 | Cost structure and tiering | Billing units, minimum size, tiering differences, break-even by access pattern | [Cost structure and tiering](#cost-structure-and-tiering) |
 | 7 | Shape of performance and read latency | Per-client limits, `nconnect`, time per read on each tier | [Existing comparison](../../../ja/reference/comparison/file-storage-options.md) (日本語), [Read latency](#read-latency) |
-| 8 | Easily overlooked criteria | Small files, Regions, change detection, exit paths | [Easily overlooked criteria](#easily-overlooked-criteria) |
+| 8 | Connection scope | Links to other VPCs, accounts, on-premises, and ONTAP in other clouds | [Connection scope](#connection-scope) |
+| 9 | Easily overlooked criteria | Small files, Regions, change detection, exit paths | [Easily overlooked criteria](#easily-overlooked-criteria) |
 
 ---
 
@@ -138,6 +163,27 @@ The documentation says the slower rate governs, so for 1 TiB in 10 million files
 
 ---
 
+## Connection scope
+
+**Across VPCs, accounts, and clouds, the difference comes down to whether you can connect to ONTAP.** The table reflects AWS and vendor documentation read on 2026-12-29.
+
+| Setup | Amazon EFS | FSx for ONTAP |
+|---|---|---|
+| Use from a client in another VPC | Connect with VPC peering or Transit Gateway. VPCs in other accounts also work ([EFS tutorial](https://docs.aws.amazon.com/efs/latest/ug/efs-different-vpc.html)) | Clients in other VPCs, including other accounts and Regions, can use it. For Multi-AZ, NFS, SMB, and management access from outside the deployment VPC needs Transit Gateway. Single-AZ does not ([client access](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/supported-fsx-clients.html)) |
+| Replicate to another AWS account | EFS replication supports other accounts. You must specify an IAM role ([EFS replication](https://docs.aws.amazon.com/efs/latest/ug/efs-replication.html)). The RPO is 15 minutes | SnapMirror. Both sides create a cluster peer, and in another account the other administrator creates the matching peer. The console's Replicate volume works only within the same account and Region. The interval is at least 5 minutes ([SnapMirror](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/scheduled-replication.html)) |
+| Replicate or cache with FSx for ONTAP in another VPC | EFS replicates only between EFS file systems | SnapMirror and FlexCache work between networks linked by VPC peering, Transit Gateway, Direct Connect, or Site-to-Site VPN. Every inter-cluster LIF must reach every other, and the security groups must allow the traffic ([cluster peer](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/creating-cluster-peers.html)). SnapMirror and FlexCache do not need Transit Gateway ([client access](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/supported-fsx-clients.html)) |
+| On-premises ONTAP | There is no replication with ONTAP. Move data by copy, for example with DataSync | SnapMirror works in both directions. FlexCache has three configurations: on-premises origin with an FSx for ONTAP cache, FSx for ONTAP origin with an on-premises cache, and FSx for ONTAP to FSx for ONTAP ([FlexCache](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/using-flexcache.html)) |
+| ONTAP-based services in other clouds | Same as above | See the notes below |
+
+**Combinations with ONTAP-based services in other clouds have limited documentation.**
+
+- AWS documentation names another FSx for ONTAP file system and on-premises ONTAP as SnapMirror peers. The FlexCache configurations are the three above. A 2022 [AWS Storage Blog](https://aws.amazon.com/blogs/storage/caching-data-using-amazon-fsx-for-netapp-ontap/) also lists Cloud Volumes ONTAP as an origin
+- The Azure NetApp Files [migration assistant](https://learn.microsoft.com/en-us/azure/azure-netapp-files/migrate-volumes) accepts on-premises ONTAP and Cloud Volumes ONTAP (ONTAP 9.14.1 or later) as the source. Snapshot locking must be turned off on the source volumes, so a volume that uses Tamperproof Snapshot cannot be a source as it is
+- Google Cloud NetApp Volumes [external replication](https://docs.cloud.google.com/netapp/volumes/docs/protect-data/replicate-ontap/overview) and [volume migration](https://docs.cloud.google.com/netapp/volumes/docs/migrate/ontap/overview) use SnapMirror from ONTAP-based systems. For the Standard, Premium, and Extreme service levels, they are allow-listed GA
+- None of these documents names FSx for ONTAP as a source or a peer. That does not mean it cannot be used. The condition to confirm is that, on one volume, the inter-cluster LIFs of FSx for ONTAP and the other side reach each other over Direct Connect or Site-to-Site VPN and the cluster peer reaches Available
+
+---
+
 ## Tamper resistance and access control
 
 **Both can separate the backup location from production with the same tools.** Beyond that, the tools differ.
@@ -145,13 +191,23 @@ The documentation says the slower rate governs, so for 1 TiB in 10 million files
 | Topic | Amazon EFS | FSx for ONTAP |
 |---|---|---|
 | Backup isolation | Supports AWS Backup logically air-gapped vaults and cross-Region and cross-account copies (AWS Backup feature table, 2026-12-25) | Same |
-| Preventing deletion of recovery points | The default backup vault access policy denies deleting recovery points. Editing the policy allows deletion | Besides logically air-gapped vaults, features make snapshots immutable per volume (Tamperproof Snapshot, SnapLock). Retention periods cannot be undone, so human approval comes first |
+| Preventing deletion of recovery points | The default backup vault access policy denies deleting recovery points. Editing the policy allows deletion | Besides logically air-gapped vaults, there are volume-level Tamperproof Snapshot and SnapLock (differences in the table below). Retention periods cannot be undone, so human approval comes first |
 | Ransomware detection | AWS Backup malware protection (Amazon GuardDuty integration) does not cover EFS (the feature table says "No"; scan targets are EC2, EBS, S3) | AWS Backup malware protection does not cover it either. ONTAP ARP is enabled per volume instead. It was disabled on new first-generation volumes and had to be turned on (measured) |
 | Permission model | POSIX permissions. The EFS quotas page lists ACLs, Kerberos, and mandatory locking as unsupported. Narrow the entry point with IAM policies and access points | Both NFS and SMB permission models are available. See [Comparing ways to restrict access](../../../ja/reference/comparison/access-restriction-options.md) (日本語) |
 
+**Tamperproof Snapshot and SnapLock differ in what they protect and in whether an administrator can still delete.**
+
+| Mechanism | What it protects | Deletion by an administrator before expiry | Notes |
+|---|---|---|---|
+| Tamperproof Snapshot (snapshot locking) | Snapshots | Not even an ONTAP administrator can delete. It works on volumes that are not SnapLock volumes | It is less indelible than SnapLock Compliance ([NetApp technical report](https://docs.netapp.com/us-en/ontap-technical-reports/ransomware-solutions/ransomware-snaplock-tamperproof-snapshots.html)). The AWS API has no parameter for it |
+| SnapLock Compliance | Files in the volume | Cannot be deleted, even if an administrator tries to re-initialize the array (same report) | No privileged delete. Legal hold is available |
+| SnapLock Enterprise | Files in the volume | An authorized administrator can delete with privileged delete | Meant for testing before Compliance |
+
+EFS has no equivalent. What you can use with EFS is vault isolation and vault lock in AWS Backup ([SnapLock and layered ransomware readiness](../../../ja/domains/data-protection/notes/snaplock-and-layered-ransomware-readiness.md) (日本語)).
+
 **A read-only replica is not isolation from tampering.** Both EFS replication and SnapMirror are continuously updated copies; a file deleted at the source disappears from the latest state at the destination on the next transfer. Keep a mechanism that retains generations, such as a backup vault or snapshots at the destination.
 
-**Do not enable settings that cannot be undone in the momentum of choosing storage.** FSx for ONTAP SnapLock and Tamperproof Snapshot, and AWS Backup vault lock, make data undeletable until the retention period ends. Before setting them, decide the retention value, the scope affected, and whether any early reversal exists, and get approval ([SnapLock and layered ransomware readiness](../../../ja/domains/data-protection/notes/snaplock-and-layered-ransomware-readiness.md) (日本語); [Choosing an AWS Backup logically air-gapped vault](../../../ja/domains/data-protection/notes/aws-backup-air-gapped-vault-as-isolation-option.md) (日本語)).
+**Do not enable settings that cannot be undone in the momentum of choosing storage.** FSx for ONTAP Tamperproof Snapshot and SnapLock, and AWS Backup vault lock, make data undeletable until the retention period ends. Before setting them, decide the retention value, the scope affected, and whether any early reversal exists, and get approval ([SnapLock and layered ransomware readiness](../../../ja/domains/data-protection/notes/snaplock-and-layered-ransomware-readiness.md) (日本語); [Choosing an AWS Backup logically air-gapped vault](../../../ja/domains/data-protection/notes/aws-backup-air-gapped-vault-as-isolation-option.md) (日本語)).
 
 ---
 
@@ -309,15 +365,7 @@ Values change with the configuration (client size, throughput setting, AZ layout
 
 ## How to choose
 
-**If you need any one of the following, EFS is not an option.** There is nothing to compare.
-
-- Clients that use NFSv3, SMB, iSCSI, Windows, or macOS (row 1)
-- A link to on-premises ONTAP with SnapMirror or FlexCache (row 8)
-- Volume-level immutable snapshots or ARP (row 5)
-- File restores from snapshots by users, or replication in minutes (row 4)
-- The same data through files and the S3 API within seconds, without a copy in between (row 2)
-
-**If none of these applies (NFSv4 Linux clients are enough, and vault isolation and recovery points by the hour or day are enough), the two rows that separate the options are cost and read latency (rows 6 and 9).** Measure only those two with your own data volume and read pattern.
+**If any of R1 to R5 ([Decision rules](#decision-rules)) is needed, EFS is not an option.** If none applies, measure only the two rows for cost and read latency (rows 6 and 9) with your own data volume and read pattern.
 
 Apply the table from the top. **Each row lists the constraints of both sides.**
 
@@ -327,10 +375,10 @@ Apply the table from the top. **Each row lists the constraints of both sides.**
 | 2 | Freshness for readers on the S3 API side | A delay of minutes to hours is fine on the S3 side (you build and run the copy path to S3; DataSync is at most hourly) | You want the same data in files and through the S3 API within seconds (some S3 Access Points features are unsupported) |
 | 3 | Connection to AI and analytics services | Agents outside a VPC mount and read (Bedrock Knowledge Bases goes through S3 or a custom source) | Read the original volume directly through an S3 Access Point alias (Lake Formation authorization is not available) |
 | 4 | Recovery point interval and granularity | Capture by the hour or by the day is enough (restored data lands in a recovery directory) | You need replication in minutes, or file restores by users (snapshots use SSD capacity) |
-| 5 | Protection against tampering | Isolation with an AWS Backup vault is enough | You also want volume-level immutable snapshots or ARP (the settings that cannot be undone need approval) |
+| 5 | Protection against tampering | Isolation with an AWS Backup vault is enough | You also want Tamperproof Snapshot, SnapLock, or ARP (the settings that cannot be undone need approval) |
 | 6 | Shape of cost | Small stored volume, few reads and writes, irregular use (usage charges add up as reads grow) | Large stored volume, much cold data, many reads, efficiency gains apply (the provisioned amount is a fixed cost) |
 | 7 | Scope of operations | You want to stay within what AWS manages, or use it from Lambda or Fargate | You can operate SVMs, volumes, tiering, and snapshot policies |
-| 8 | Existing assets | No ONTAP assets | You have on-premises ONTAP (SnapMirror, FlexCache) |
+| 8 | Existing assets | No ONTAP assets | You connect to on-premises ONTAP, FSx for ONTAP in another AWS account or VPC, or ONTAP-based services in other clouds (SnapMirror, FlexCache; documentation for other clouds is limited, see [Connection scope](#connection-scope)) |
 | 9 | Read latency | A per-read budget of up to tens of ms is fine, and cold data is read rarely (in the seven measured read patterns, FSx for ONTAP `None` was faster even than EFS Standard) | You need short times even on the untiered tier, or you repeatedly read parts of cold data (some `All` reads took more than a second, and the provisioned SSD is a fixed cost) |
 
 The diagram shows the same order of decisions. Its content is the same as the table above.
@@ -341,7 +389,7 @@ flowchart TD
     A -->|NFSv4 Linux only| B[Freshness on the S3 side]
     B -->|Seconds, shared with S3 API| F
     B -->|Minutes to hours is fine| C[Recovery and tamper resistance]
-    C -->|Minute-level replication, file restore, immutable snapshots| F
+    C -->|Minute-level replication, file restore, Tamperproof Snapshot, SnapLock| F
     C -->|Vault isolation is enough| L[Read latency]
     L -->|Short times needed even untiered| F
     L -->|Tens of ms is acceptable| D[Shape of cost]
