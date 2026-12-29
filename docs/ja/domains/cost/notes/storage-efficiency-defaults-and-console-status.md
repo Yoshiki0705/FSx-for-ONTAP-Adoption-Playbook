@@ -39,7 +39,7 @@ lang: ja
 - コンソール、API、AWS CLI が `Enabled` と報告するのは、AWS の文書によると、ONTAP のボリュームの設定が FSx for ONTAP の 4 つの設定と一致するときだけです。ただし、実機で `Enabled` だった RW ボリュームは、ONTAP の `compression`（後処理の圧縮）が `false` でした。AWS の文書の ONTAP CLI の手順は `-compression true` を含み、実機の `compression`（`false`）と食い違います。コンソールの `Enabled` が、ONTAP の `compression` の値を判定に使うのか、4 つの設定との一致だけで決まるのかは、確かめていません（確かめる条件は[測っていないこと](#測っていないこと)の表）。AWS CLI で有効にする方法を先に使います。
 - ONTAP CLI や REST API で設定を変えたボリュームと、オンプレミスの ONTAP から移したボリュームは、効率化が働いていても `Disabled` と報告されます。戻し方は 2 つあります（[戻し方](#戻し方)）。
 - 後処理の圧縮（inactive data compression。SSD 上のコールドデータを後から圧縮する機能）は、性能への影響のため既定で無効です。有効にするには、ONTAP CLI で diagnostic 権限（advanced より上の権限）に入る必要があり、対象は SSD に 14 日以上置かれたデータです（[有効化の手順](#有効化の手順)）。
-- 背景の効率化は、capacity pool（階層化されたデータを置く層）へ階層化されたあとのデータには行われません。SSD にいる間に得た削減は、階層化されても保たれます。
+- 背景の効率化は、容量プール（階層化されたデータを置く層）へ階層化されたあとのデータには行われません。SSD にいる間に得た削減は、階層化されても保たれます。
 
 ---
 
@@ -72,14 +72,14 @@ AWS の「Managing storage efficiencies」ページは、効率化の 2 つの�
 
 - 背景の効率化と、SSD にいる間に得た削減の扱いは、結論の最後の項目のとおりです。
 - 階層化ポリシーが `Auto` のとき、データは冷却期間（アクセスされない日数がこの値に達すると、コールドと判定される。既定 31 日）のあいだ SSD に置かれ、その間に背景の重複排除が定期的に走ります。頻度はデータの変化率で自動調整されます（AWS の「Volume storage capacity」ページ）。
-- 階層化ポリシーが `All` のとき、データは SSD に書かれたあと、背景の処理で capacity pool へ移ります（AWS の「Volume storage capacity」ページ）。
+- 階層化ポリシーが `All` のとき、データは SSD に書かれたあと、背景の処理で容量プールへ移ります（AWS の「Volume storage capacity」ページ）。
 - AWS の移行のページは、この階層化は即時ではないと書いています。
-- 階層化ポリシーと取得ポリシーの測定ノートでは、`All` のボリュームに書いたデータのうち、書き込みを終えた時刻を含む 5 分間の測定点までに capacity pool へ階層化された割合が 72.7% でした。この割合は、CloudWatch の階層別の使用量のうち、capacity pool が占める割合です（東京リージョン、第 1 世代 Single-AZ、スループットキャパシティ 128 MBps、2026-12-25。[測定](fsx-ontap-tiering-and-retrieval-policy-measured.md)）。
+- 階層化ポリシーと取得ポリシーの測定ノートでは、`All` のボリュームに書いたデータのうち、書き込みを終えた時刻を含む 5 分間の測定点までに容量プールへ階層化された割合が 72.7% でした。この割合は、CloudWatch の階層別の使用量のうち、容量プールが占める割合です（東京リージョン、第 1 世代 Single-AZ、スループットキャパシティ 128 MBps、2026-12-25。[測定](fsx-ontap-tiering-and-retrieval-policy-measured.md)）。
 
 次の 2 つは、Tech Deep Dive の 372 ページの記述です。ONTAP 9.11.1P3 の新規ボリュームの場合で、2023 年時点です。
 
-- `All`: インラインの重複排除と圧縮のあと SSD に書かれ、書き込み直後に読み出して capacity pool へ階層化されるので、後処理の重複排除は行われません。この記述は Tech Deep Dive のもので、現行の AWS の文書は、`All` の SSD 滞在中の効率化に触れていません。
-- `Auto`: インライン処理のあと、自動の後処理の重複排除で減らされ、指定の期間（既定 31 日）SSD にとどまります。その間アクセスされないブロックは、4 KB のブロック 1,024 個（4 MB）で 1 つのオブジェクトになって capacity pool に階層化されます。このオブジェクトの大きさの記述は、現行の AWS の文書にはありません。
+- `All`: インラインの重複排除と圧縮のあと SSD に書かれ、書き込み直後に読み出して容量プールへ階層化されるので、後処理の重複排除は行われません。この記述は Tech Deep Dive のもので、現行の AWS の文書は、`All` の SSD 滞在中の効率化に触れていません。
+- `Auto`: インライン処理のあと、自動の後処理の重複排除で減らされ、指定の期間（既定 31 日）SSD にとどまります。その間アクセスされないブロックは、4 KB のブロック 1,024 個（4 MB）で 1 つのオブジェクトになって容量プールに階層化されます。このオブジェクトの大きさの記述は、現行の AWS の文書にはありません。
 
 階層化ポリシーの選び方は[階層化ポリシーの比較](../../../reference/comparison/tiering-policies.md)に書いています。
 
@@ -186,7 +186,7 @@ SnapMirror で移すと、重複排除と圧縮をかけたデータは、その
 | インライン圧縮は、圧縮で 50% を超えて小さくなる場合だけ圧縮する。二次圧縮は 25% を超える場合だけである（76 ページ） | AWS の文書に、この割合の記述はない | AWS の「Managing storage efficiencies」ページ、「Volume storage capacity」ページ |
 | ONTAP 9.5 以降は、コンパクションと組み合わせると、この閾値以下でも圧縮される（76 ページ。NetApp の TR-4476 の記述） | AWS の文書に、この組み合わせの記述はない | AWS の「Managing storage efficiencies」ページ |
 | 既定の効率化の出力（`volume efficiency show`、ONTAP 9.10.0）は、Compression が Disabled、Inline Compression が Enabled、Efficiency Policy が auto（103〜105 ページ） | ONTAP 9.19.1P4D3 の実機で、背景の圧縮が false、インライン圧縮が true、ポリシーが auto（[実機での確認](#実機での確認)） | Tech Deep Dive、実機の読み取り |
-| `All` は、インラインの重複排除と圧縮のあと SSD に書かれ、書き込み直後に読み出して capacity pool へ階層化される（372 ページ） | AWS の移行のページは、`All` の階層化は即時ではないと書く。「直後」がどのくらいかは、AWS の文書にない | AWS の「Migrating to Amazon FSx for NetApp ONTAP」ページ |
+| `All` は、インラインの重複排除と圧縮のあと SSD に書かれ、書き込み直後に読み出して容量プールへ階層化される（372 ページ） | AWS の移行のページは、`All` の階層化は即時ではないと書く。「直後」がどのくらいかは、AWS の文書にない | AWS の「Migrating to Amazon FSx for NetApp ONTAP」ページ |
 
 50% と 25% の閾値が FSx for ONTAP でも同じかは、確かめていません（確かめる条件は[測っていないこと](#測っていないこと)の表）。
 

@@ -46,7 +46,7 @@ lang: ja
 - **Active Directory に参加した SVM の NTFS ボリュームで、WINDOWS の識別をもつ S3 Access Points の読み取り時間。** 同じ構成のエラーの挙動は [AD の DC に届かないときの S3 Access Points のエラー](../../multiprotocol-identity/notes/ad-unreachable-s3-access-point-errors.md)にあります。遅延の値はありませんでした。
 - **[Linux の 1 台から S3 Standard を NFS と同じ 7 つの読み方で読んだ測定](cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md)とは、クライアントも読み方も違います。** この測定は Windows で、1 ファイル 1 オブジェクトの読みと、1 つの大きなファイルの中のランダム読みです。両者の値は並べません。
 
-この測定が答えないことは、書き込み、capacity pool に置いたデータの読み取り、Multi-AZ、インターネット経由のクライアント、FSLogix のプロファイルコンテナ（VHDx）の動作です。FSLogix の VHDx は SMB で使い、S3 から使えません。この測定で読んだのは、同じ共有に置いた通常のファイルです。
+この測定が答えないことは、書き込み、容量プールに置いたデータの読み取り、Multi-AZ、インターネット経由のクライアント、FSLogix のプロファイルコンテナ（VHDx）の動作です。FSLogix の VHDx は SMB で使い、S3 から使えません。この測定で読んだのは、同じ共有に置いた通常のファイルです。
 
 ---
 
@@ -177,7 +177,7 @@ S3 側の読み取り/秒は、並列度 32 と 80 で約 240〜430 回/秒で�
 
 ## キャッシュの分類
 
-ONTAP のサーバー側のメモリは制御できません。そこで、ブロック（1 つの読み先の 1 回の繰り返し）ごとに、ファイルシステムの `DiskReadBytes` を、ボリュームの `DataReadBytes` で割った比を使って分類しました。0.9 以上を「ディスクから読んだブロック」、0.1 以下を「キャッシュから返ったブロック」、その間は分類しません。S3-Burst-on-ONTAP-Files の[階層化の遅延の記録](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/verification/fsx-ontap-tier-latency-in-vpc-measured.md)が、`CapacityPoolReadOperations` が 0 のバッチを capacity pool の遅延として読まないのと同じ考え方です。
+ONTAP のサーバー側のメモリは制御できません。そこで、ブロック（1 つの読み先の 1 回の繰り返し）ごとに、ファイルシステムの `DiskReadBytes` を、ボリュームの `DataReadBytes` で割った比を使って分類しました。0.9 以上を「ディスクから読んだブロック」、0.1 以下を「キャッシュから返ったブロック」、その間は分類しません。S3-Burst-on-ONTAP-Files の[階層化の遅延の記録](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files/blob/main/docs/ja/verification/fsx-ontap-tier-latency-in-vpc-measured.md)が、`CapacityPoolReadOperations` が 0 のバッチを容量プールの遅延として読まないのと同じ考え方です。
 
 条件: 1 分粒度の FSx for ONTAP の CloudWatch 指標、ブロックの開始から終了の 120 秒後までの合計（`DiskReadBytes` は読み取りの数分後に計上されるため）。約 4 MB/分の背景を除いた。
 
@@ -292,7 +292,7 @@ ONTAP のサーバー側のメモリは制御できません。そこで、ブ�
 | 並列度 32 以上の S3 側の値が、クライアントの 1 プロセスの Python で決まっているか、ハーネスの IOPS が DiskSpd より少なかった原因 | 技術的に難しい | 同じクライアントで、ハーネスを複数プロセスにするか、より多くの vCPU のクライアントを使えること | 複数プロセスと、vCPU の多いクライアントで同じセルを測り、読み取り/秒が伸びるかを確かめる |
 | トラック R で後に読んだブロックが、先に読んだブロックのキャッシュを使ったか | 技術的に難しい | キャッシュの内容を読む手段があること。この測定は、ブロックごとの `DiskReadBytes` と `DataReadBytes` の比だけを使った | 読み先の順序を入れ替え、同じ位置を読むブロックで、後に読む側の `DiskReadBytes` が小さくなるかを確かめる |
 | 別の日、別のスループットキャパシティ、第 2 世代、Multi-AZ | 予算 | 別のファイルシステムを用意できること | 同じ手順を、別の構成のファイルシステムで実行する |
-| 書き込み、capacity pool のデータの読み取り、インターネット経由のクライアント | 範囲外 | [S3-Burst-on-ONTAP-Files](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files) に書き込みと capacity pool の記録がある | 同じ記録の手順に従う |
+| 書き込み、容量プールのデータの読み取り、インターネット経由のクライアント | 範囲外 | [S3-Burst-on-ONTAP-Files](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files) に書き込みと容量プールの記録がある | 同じ記録の手順に従う |
 | SMB のユーザーごとのアクセス権と、S3 Access Points の認可の違いによる時間の差 | 範囲外 | 複数のユーザーと権限構成を用意できること | ユーザーを変え、同じファイルを読む時間を比べる |
 | 費用の実績 | 時間 | 日次の請求の実績は翌日以降に出る | Cost Explorer の日次で、測定日の EC2 と S3 を確認する |
 

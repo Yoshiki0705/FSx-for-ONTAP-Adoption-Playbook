@@ -107,7 +107,7 @@ Ops Agent の Skills は、エージェントに調査手順とドメイン知�
 
 | Skill 候補 | 見る観点 | 備考 |
 |---|---|---|
-| 容量調査 | SSD 使用率、アグリゲート容量、ボリューム auto-grow、階層化（FabricPool / Capacity Pool）の逼迫 | CloudWatch のストレージ系列が起点。ONTAP 側の qtree / volume 使用率は MCP 経由 |
+| 容量調査 | SSD 使用率、アグリゲート容量、ボリューム auto-grow、階層化（FabricPool / 容量プール）の逼迫 | CloudWatch のストレージ系列が起点。ONTAP 側の qtree / volume 使用率は MCP 経由 |
 | 性能調査 | スループット / IOPS の頭打ち、スループット利用率、レイテンシ上昇 | SSD IOPS とスループットキャパシティは別の上限。[スループットは 1 つの設定値では決まらない](../../domains/performance/notes/where-throughput-is-determined-and-shared.md)を参照 |
 | SnapMirror / バックアップの調査 | レプリケーションの遅延と失敗の切り分け | Incident RCA / Mitigation 向け。**破壊的操作（切替・削除）を Skill の自動手順に含めない**（後述） |
 | マルチプロトコル / アクセス調査 | SMB 共有可視性、AD 参加 SVM の AccessDenied、name-mapping、S3 Access Points の到達性 | ドメイン参加 SVM では一部の到達性確認が誤って成功する場合がある。[AD への依存は参加時ではなく生涯続く](../../domains/multiprotocol-identity/notes/ad-dependency-lasts-the-lifetime.md)を参照 |

@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="516" viewBox="0 0 880 516" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
-<title id="t">階層化ポリシー All は書き込みの直後に約 96% を capacity pool へ移し、冷却期間 2 日の Auto はまだ移らない</title>
-<desc id="d">14:35 から 15:30 JST の capacity pool の割合。All は 0.0%、72.7%、96.3%、95.9%、95.6% と上がって止まり、Auto は 0.0% のまま。</desc>
+<title id="t">階層化ポリシー All は書き込みの直後に約 96% を容量プールへ移し、冷却期間 2 日の Auto はまだ移らない</title>
+<desc id="d">14:35 から 15:30 JST の容量プールの割合。All は 0.0%、72.7%、96.3%、95.9%、95.6% と上がって止まり、Auto は 0.0% のまま。</desc>
 <rect width="880" height="516" fill="#232F3E"/>
-<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">階層化ポリシー All は書き込みの直後に約 96% を capacity pool へ移し、冷却期間</text>
-<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">2 日の Auto はまだ移らない</text>
-<text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">ボリュームの使用量に占める capacity pool の割合（%）。5 分粒度、各 1 ボリューム</text>
+<text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">階層化ポリシー All は書き込みの直後に約 96% を容量プールへ移し、冷却期間 2 日の</text>
+<text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#FFFFFF" font-weight="bold">Auto はまだ移らない</text>
+<text x="20.0" y="76.0" font-size="16" text-anchor="start" fill="#C6CDD5" font-weight="normal">ボリュームの使用量に占める容量プールの割合（%）。5 分粒度、各 1 ボリューム</text>
 <circle cx="27.0" cy="99.0" r="5" fill="#6CB6FF"/>
 <text x="42.0" y="104.0" font-size="16" text-anchor="start" fill="#FFFFFF" font-weight="normal">階層化ポリシー All</text>
 <rect x="211.1" y="94.0" width="10" height="10" fill="#FFA94D"/>

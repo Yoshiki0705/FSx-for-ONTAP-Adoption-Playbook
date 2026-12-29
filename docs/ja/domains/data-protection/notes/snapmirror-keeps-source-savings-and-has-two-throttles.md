@@ -47,7 +47,7 @@ AWS の SnapMirror 移行ガイドは、SnapMirror で移すと重複排除・�
 | 送り元の RW ボリュームで得た削減 | 転送先の DP ボリュームに保たれる。DP ボリュームには効率化を有効にできない | AWS の「Managing storage efficiencies」 |
 | 送り元の後処理の圧縮の削減で、転送先の階層化ポリシーが `All` | 転送先に保たれない | AWS の SnapMirror 移行ガイド |
 | 送り元の後処理の圧縮の削減を保つため、転送先の階層化ポリシーを `Auto` にし、転送先で inactive-data-compression を有効にして削減を再適用する | 再適用すれば保てる | AWS の SnapMirror 移行ガイド |
-| 転送先で capacity pool へ階層化されたあとのデータ | 背景の効率化は行われない。SSD にあった間に得た削減は、階層化後も保たれる | AWS の「Managing storage efficiencies」 |
+| 転送先で容量プールへ階層化されたあとのデータ | 背景の効率化は行われない。SSD にあった間に得た削減は、階層化後も保たれる | AWS の「Managing storage efficiencies」 |
 
 FSx for ONTAP は、クライアントの通信を、階層化・ストレージ効率化・バックアップより優先します。移行中は、SSD 層の使用率が 80% を超えないかを監視します（AWS の SnapMirror 移行ガイド）。
 

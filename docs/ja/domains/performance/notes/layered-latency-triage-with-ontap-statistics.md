@@ -1,5 +1,5 @@
 ---
-title: 遅い読み書きは、ONTAP の qos statistics volume latency show で、ディスク、capacity pool、QoS の上限などの列に分けて読める
+title: 遅い読み書きは、ONTAP の qos statistics volume latency show で、ディスク、容量プール、QoS の上限などの列に分けて読める
 lifecycle: [operate]
 domains: [performance]
 evidence: documented
@@ -7,9 +7,9 @@ source: https://docs.netapp.com/us-en/ontap-cli/qos-statistics-volume-latency-sh
 lang: ja
 ---
 
-# 遅い読み書きは、ONTAP の qos statistics volume latency show で、ディスク、capacity pool、QoS の上限などの列に分けて読める
+# 遅い読み書きは、ONTAP の qos statistics volume latency show で、ディスク、容量プール、QoS の上限などの列に分けて読める
 
-Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）で、Amazon CloudWatch の指標から「このボリュームが遅い」と分かったあと、時間をどこで使っているかを知りたい読者に向けたノートです。ONTAP CLI の `qos statistics volume latency show` は、ボリュームの I/O 1 回あたりの平均遅延を、ディスク（Disk）、capacity pool（階層化されたデータを置く低コストの層。列名は Cloud）、QoS の上限（QoS Max）などの列に分けて表示します。このノートは、列の意味、値が大きいときに疑うもの、関連するコマンドと必要な権限を、NetApp と AWS の文書に沿って整理します。
+Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）で、Amazon CloudWatch の指標から「このボリュームが遅い」と分かったあと、時間をどこで使っているかを知りたい読者に向けたノートです。ONTAP CLI の `qos statistics volume latency show` は、ボリュームの I/O 1 回あたりの平均遅延を、ディスク（Disk）、容量プール（階層化されたデータを置く低コストの層。列名は Cloud）、QoS の上限（QoS Max）などの列に分けて表示します。このノートは、列の意味、値が大きいときに疑うもの、関連するコマンドと必要な権限を、NetApp と AWS の文書に沿って整理します。
 
 ## このノートで学べること
 
@@ -19,7 +19,7 @@ Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）で、Amazon CloudWatch の
 ## このノートが答えないこと
 
 - N-Blade、D-Blade、Network などの列の値を、ネットワークのどの区間の遅延かに結びつけること。NetApp のコマンドリファレンスは列の定義だけを書いており、対応づける根拠がないためです
-- `statistics show-periodic` の `total recv`、`disk read`、`data sent` から、capacity pool と SSD のどちらから読んでいるかを判定する方法。階層化ポリシーを `All` にしたあとのローカルキャッシュからの読み取りの扱いは、ノート「[階層化ポリシー All のボリュームで、capacity pool の読み取りが 7 時間以上 0 のままだった観測と、その読み方](tiering-local-cache-hides-capacity-pool-reads.md)」の範囲です
+- `statistics show-periodic` の `total recv`、`disk read`、`data sent` から、容量プールと SSD のどちらから読んでいるかを判定する方法。階層化ポリシーを `All` にしたあとのローカルキャッシュからの読み取りの扱いは、ノート「[階層化ポリシー All のボリュームで、容量プールの読み取りが 7 時間以上 0 のままだった観測と、その読み方](tiering-local-cache-hides-capacity-pool-reads.md)」の範囲です
 - 各列の値の大小から性能の良し悪しを決める基準（負荷をかけた測定をしていないため）
 
 ## 前提レベル
@@ -59,7 +59,7 @@ CloudWatch のボリュームの操作時間のメトリクスは、期間の平
 | Disk | Storage サブシステムの遅延 | キャッシュにないデータを SSD から読んでいる。AWS は、SSD の IOPS がキャッシュにないデータを読むときだけ使われると書いている | NetApp、AWS |
 | QoS Max | QoS ポリシーグループの上限（ceiling）による遅延 | 上限に当たっている（[QoS の上限とバースト](qos-ceiling-burst-use-cases.md)） | NetApp |
 | QoS Min | QoS ポリシーグループの下限（floor）に関連する遅延 | 下限を設定したワークロードがあるかを、`qos policy-group show` で確かめる。下限を設定していないボリュームでこの列が大きい理由は、NetApp の定義にない | NetApp |
-| Cloud | オブジェクトストアの操作の遅延 | capacity pool から読んでいる。AWS は、capacity pool の遅延が数十ミリ秒、SSD がサブミリ秒と書いている | NetApp、AWS |
+| Cloud | オブジェクトストアの操作の遅延 | 容量プールから読んでいる。AWS は、容量プールの遅延が数十ミリ秒、SSD がサブミリ秒と書いている | NetApp、AWS |
 | FlexCache | FlexCache の操作の遅延 | 元のボリューム（オリジン）への読みを待っている | NetApp |
 | SM Sync | SnapMirror Synchronous の操作の遅延 | そのボリュームに SnapMirror Synchronous の関係があるかを、`snapmirror show` で確かめる。同期の転送先への書き込みの待ちが入るかは、NetApp の定義になく、確かめていない（確かめる条件は[測っていないこと](#測っていないこと)の表） | NetApp |
 | Susp CP | CP（consistency point。書き込みをディスクへ確定する処理）に関連する理由で、WAFL（ONTAP のファイルシステム層）で待たされた I/O の遅延 | CP に関連する待ちが長い。原因（書き込みの量など）は、この列からは読めない | NetApp |
@@ -142,7 +142,7 @@ NetApp のコマンドリファレンスは、`statistics show-periodic` を非�
 
 ### CloudWatch と組み合わせた調べ方
 
-AWS は、FSx for ONTAP の性能が、ネットワーク I/O、ファイルサーバーのキャッシュの大きさ、ディスク I/O の 3 つの特性で決まると書いています（[AWS: Amazon FSx for NetApp ONTAP performance](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/performance.html)）。このコマンドの Disk 列は、ストレージサブシステムの遅延で、読み取りでは、キャッシュにないデータを読む時間が主に入ります。Cloud 列は、capacity pool（オブジェクトストア）の操作の遅延です。
+AWS は、FSx for ONTAP の性能が、ネットワーク I/O、ファイルサーバーのキャッシュの大きさ、ディスク I/O の 3 つの特性で決まると書いています（[AWS: Amazon FSx for NetApp ONTAP performance](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/performance.html)）。このコマンドの Disk 列は、ストレージサブシステムの遅延で、読み取りでは、キャッシュにないデータを読む時間が主に入ります。Cloud 列は、容量プール（オブジェクトストア）の操作の遅延です。
 
 遅い読み書きを調べる順序は、次のとおりです。
 
@@ -172,7 +172,7 @@ AWS は、FSx for ONTAP の性能が、ネットワーク I/O、ファイルサ�
 - advanced 権限で、`qos statistics latency show -iterations 1`（列は Policy Group から WAFL Resp）と `qos statistics performance show -iterations 1`（Is Adaptive? と Is Shared? の列を含む）も動きました
 - admin 権限で、`qos statistics workload characteristics show -iterations 1`、`statistics aggregate show -iterations 1`、`statistics volume show -iterations 1`、`statistics vserver show -iterations 1` が動きました。`qos statistics resource cpu show` と `qos statistics resource disk show` は、`-node` を付けないと `"node" is a required field` で失敗し、`-node <node>` を付けると動きました。列は「コマンドの使い分け」の節に書きました
 - advanced 権限で `statistics lif show -iterations 1` が動きました。列は LIF、Vserver、Recv Packet、Recv Data (Bps)、Recv Errors、Sent Packet、Sent Data (Bps)、Sent Errors、Current Port でした。Current Port の `e0e` がデータとクラスタ間の LIF、`e0a` が管理用の LIF で、Tech Deep Dive の 334 ページ（2021 年の出力）の記述（`e0e` が利用者の使う LIF、`e0a` と `e0b` が内部動作用）と一致しました。
-- advanced 権限で、`statistics catalog object show` と `statistics catalog counter show` を読みました。`fsxadmin` のロールが `statistics show -object` で許可した名前のうち、`buf_bufstats`、`buf_qtype`、`waflremote`、`readahead` は「There are no entries matching your query.」で、この検証用ファイルシステムのカタログにありませんでした。`ext_cache`（WAFL External Cache、NVMe のキャッシュ）と `ext_cache_obj` はあり、`ext_cache_obj` のカウンターには `hit`、`miss`、`hit_percent`、`disk_reads_replaced` などがあります。`volume` オブジェクトに、名前に `cloud` や `bin1` を含むカウンターはありませんでした。capacity pool への GET を数えるカウンターは、探した範囲では見つかっていません。第 1 世代の 128 MBps には NVMe キャッシュがない（AWS の Performance のページ）ので、`ext_cache_obj` が意味を持つのは NVMe キャッシュのある構成です
+- advanced 権限で、`statistics catalog object show` と `statistics catalog counter show` を読みました。`fsxadmin` のロールが `statistics show -object` で許可した名前のうち、`buf_bufstats`、`buf_qtype`、`waflremote`、`readahead` は「There are no entries matching your query.」で、この検証用ファイルシステムのカタログにありませんでした。`ext_cache`（WAFL External Cache、NVMe のキャッシュ）と `ext_cache_obj` はあり、`ext_cache_obj` のカウンターには `hit`、`miss`、`hit_percent`、`disk_reads_replaced` などがあります。`volume` オブジェクトに、名前に `cloud` や `bin1` を含むカウンターはありませんでした。容量プールへの GET を数えるカウンターは、探した範囲では見つかっていません。第 1 世代の 128 MBps には NVMe キャッシュがない（AWS の Performance のページ）ので、`ext_cache_obj` が意味を持つのは NVMe キャッシュのある構成です
 - `security login role show -role fsxadmin` の出力で、`fsxadmin` のロールが各コマンドに許すアクセスを読みました。`statistics show-periodic`、`statistics aggregate`、`statistics lif`、`statistics volume show` は `readonly` でした。`statistics show -object` は、対象のオブジェクトを限った一覧で `readonly` でした。`qos` のディレクトリ全体は `all` で許可されていました
 
 負荷のない時間帯の値です。cpu avg は 8% と 21%、`qos statistics volume latency show` の `-total-` は 0 ms、`qos statistics performance show` の `_System-Work`（ONTAP の内部ワークロード名）は 107 IOPS、6.13 KB/s、0 ms でした。値の大小は解釈に使いません。1 回の観測です。再現の確認は、[測っていないこと](#測っていないこと)の表の最初の行にあります。

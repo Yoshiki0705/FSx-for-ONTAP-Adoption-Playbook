@@ -1,5 +1,5 @@
 ---
-title: 同じ 7 つの読み方で EFS の IA・Archive、FSx for ONTAP の capacity pool、S3 Standard を読んだ時間は、読み方ごとに順序が入れ替わった
+title: 同じ 7 つの読み方で EFS の IA・Archive、FSx for ONTAP の容量プール、S3 Standard を読んだ時間は、読み方ごとに順序が入れ替わった
 lifecycle: [design, optimize]
 domains: [performance, cost]
 evidence: verified
@@ -9,7 +9,7 @@ ontap_version: 9.19.1P4D3
 lang: ja
 ---
 
-# 同じ 7 つの読み方で EFS の IA・Archive、FSx for ONTAP の capacity pool、S3 Standard を読んだ時間は、読み方ごとに順序が入れ替わった
+# 同じ 7 つの読み方で EFS の IA・Archive、FSx for ONTAP の容量プール、S3 Standard を読んだ時間は、読み方ごとに順序が入れ替わった
 
 [🏠 リポジトリトップ](../../../../../README.md) | [Domain — 性能](../README.md)
 
@@ -17,13 +17,13 @@ lang: ja
 
 ## 結論
 
-アプリの読み方を模した 7 つの操作を、Amazon EFS の IA と Archive、Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）の capacity pool、Amazon S3 の汎用バケットの S3 Standard（以下 S3 Standard）で、同じデータ、同じ種類のクライアント、同じ手順で読みました。7 つの操作の時間の順序は、読み方ごとに入れ替わりました。
+アプリの読み方を模した 7 つの操作を、Amazon EFS の IA と Archive、Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）の容量プール、Amazon S3 の汎用バケットの S3 Standard（以下 S3 Standard）で、同じデータ、同じ種類のクライアント、同じ手順で読みました。7 つの操作の時間の順序は、読み方ごとに入れ替わりました。
 
 - 大きなファイルの中ほどを 1 回で 8 MiB 読む操作は、EFS の IA と Archive が 155.7〜158.3 ms、S3 Standard が 281.1 ms、FSx for ONTAP が 810.2 ms でした。
 - ランダムな 64 KiB を 200 回読む操作は、1 回あたり EFS の IA と Archive が 27.4〜29.5 ms、FSx for ONTAP が 28.5 ms、S3 Standard が 33.7 ms で、差は 1 回あたり 7 ms 以内でした。
 - 小さな文書 500 個を 1 個ずつ読む操作は、1 個あたり EFS の IA と Archive が 42.9〜44.5 ms、S3 Standard が 37.8 ms、FSx for ONTAP が 22.4 ms でした。
 
-EFS と FSx for ONTAP の値は、コールドデータの層（EFS の IA と Archive、FSx for ONTAP の capacity pool）から読んだ値です。S3 Standard は、層を持たないストレージクラスから読んだ値です。EFS と FSx for ONTAP は NFS で、S3 Standard は S3 API（HTTPS）で読んでいます。どれも 1 回ずつの測定で、優劣ではなく、同じ読み方で何ミリ秒かかったかの値です。
+EFS と FSx for ONTAP の値は、コールドデータの層（EFS の IA と Archive、FSx for ONTAP の容量プール）から読んだ値です。S3 Standard は、層を持たないストレージクラスから読んだ値です。EFS と FSx for ONTAP は NFS で、S3 Standard は S3 API（HTTPS）で読んでいます。どれも 1 回ずつの測定で、優劣ではなく、同じ読み方で何ミリ秒かかったかの値です。
 
 このリポジトリの階層化の測定は 5 組あり、クライアントと読み方が組ごとに違います。数値を並べてよいのは、[測定の組み合わせ](#測定の組み合わせ)の表で「並べてよい相手」に挙げた組の間だけです。
 
@@ -37,10 +37,10 @@ EFS と FSx for ONTAP の値は、コールドデータの層（EFS の IA と A
 
 | 組 | 測定日（UTC） | 読んだもの | クライアント | 読み方 | 並べてよい相手 |
 |---|---|---|---|---|---|
-| 測定 1 | 2026-12-25〜26 | EFS の IA と Archive（3 台）、FSx for ONTAP の階層化ポリシー `All` のボリューム（capacity pool） | 同じ Amazon EC2 t3.micro 1 台に、EFS と FSx for ONTAP の両方をマウントした | 7 つの操作（[7 つの操作の時間](#7-つの操作の時間)）。データは 1 回だけ作り、全部の対象に写した | 測定 1 の中と、測定 5 |
+| 測定 1 | 2026-12-25〜26 | EFS の IA と Archive（3 台）、FSx for ONTAP の階層化ポリシー `All` のボリューム（容量プール） | 同じ Amazon EC2 t3.micro 1 台に、EFS と FSx for ONTAP の両方をマウントした | 7 つの操作（[7 つの操作の時間](#7-つの操作の時間)）。データは 1 回だけ作り、全部の対象に写した | 測定 1 の中と、測定 5 |
 | 測定 2 | 2026-12-26 | EFS の Standard、IA、Archive | 測定 1 と同じ | 先頭の 1 バイトまでの時間、ファイル全体、1 MiB の部分読み、4 KiB のファイル 200 個 | 測定 2 の中（EFS の層どうし） |
 | 測定 3 | 2026-12-25 | FSx for ONTAP の取得ポリシー別のボリューム（`default` と `on-read`） | 測定 1 と同じ | 64 KiB を 10 か所、その 64 KiB・1 MiB・8 MiB 先、100 MiB の順次読み取り | 測定 3 の中（FSx for ONTAP の取得ポリシーどうし） |
-| 測定 4 | 2026-12-28 | FSx for ONTAP の SSD（`None`）と capacity pool（`All`）。NFS と S3 Access Points | m6i.large（測定のためだけに作ったファイルシステム） | 4 KiB のランダム読み取り、1 MiB 単位の順次読み取り、64 KiB の範囲指定の GET、40 MiB の GET | 測定 4 の中（FSx for ONTAP の SSD と capacity pool） |
+| 測定 4 | 2026-12-28 | FSx for ONTAP の SSD（`None`）と容量プール（`All`）。NFS と S3 Access Points | m6i.large（測定のためだけに作ったファイルシステム） | 4 KiB のランダム読み取り、1 MiB 単位の順次読み取り、64 KiB の範囲指定の GET、40 MiB の GET | 測定 4 の中（FSx for ONTAP の SSD と容量プール） |
 | 測定 5 | 2026-12-28 | S3 Standard の汎用バケット | t3.micro（測定 1 と同じ種類の別の 1 台） | 測定 1 の 7 つの操作を、S3 API に置き換えた（[置き換えの対応](#s3-api-への置き換えの対応)） | 測定 1 |
 
 各組のノートは次のとおりです。
@@ -55,7 +55,7 @@ EFS と FSx for ONTAP の値は、コールドデータの層（EFS の IA と A
 
 ## 7 つの操作の時間
 
-表の値は、操作を始めてから終わるまでの時間（ms）です。EFS は、書き込みから約 24 時間後に IA と Archive へ移ったファイルを読みました。FSx for ONTAP は、capacity pool へ移ったデータを読みました（画像の行を除く 6 つの操作は、その 1 分間に `CapacityPoolReadOperations` が 0 でないことを CloudWatch で確かめました）。S3 Standard は、書いてから約 25 分以内のオブジェクトを読みました。EFS と FSx for ONTAP は各 1 回で、S3 Standard は 3 つのプレフィックスの同時実行を 3 回繰り返し、1 回目の 3 本の中央値と、9 本全部の最小〜最大を示します。
+表の値は、操作を始めてから終わるまでの時間（ms）です。EFS は、書き込みから約 24 時間後に IA と Archive へ移ったファイルを読みました。FSx for ONTAP は、容量プールへ移ったデータを読みました（画像の行を除く 6 つの操作は、その 1 分間に `CapacityPoolReadOperations` が 0 でないことを CloudWatch で確かめました）。S3 Standard は、書いてから約 25 分以内のオブジェクトを読みました。EFS と FSx for ONTAP は各 1 回で、S3 Standard は 3 つのプレフィックスの同時実行を 3 回繰り返し、1 回目の 3 本の中央値と、9 本全部の最小〜最大を示します。
 
 | 操作（実際の読み方） | 読んだ量（MB） | EFS IA | EFS Archive | FSx for ONTAP `All` | S3 Standard（1 回目の中央値） | S3 Standard（9 本の最小〜最大） |
 |---|---|---|---|---|---|---|
@@ -72,7 +72,7 @@ EFS と FSx for ONTAP の値は、コールドデータの層（EFS の IA と A
 図の数値は、上の表の画像以外の 6 行です（[暗い背景の版](../../../../_assets/images/charts/chart-cold-reads-seven-operations-dark.svg)、[English](../../../../_assets/images/charts/chart-cold-reads-seven-operations-en.svg)）。
 
 - EFS IA は「1 日後に IA へ移す」設定の 1 台（FS-A）、EFS Archive は「1 日後に Archive へ移す」設定の 1 台（FS-B）です。ファイルを最初のアクセスで Standard へ戻す設定の 1 台（FS-C）の値は、[EFS の測定](../../cost/notes/efs-tiering-transition-and-read-behavior-measured.md#コーパスの操作別の層の戻り)にあります。
-- 画像の行の FSx for ONTAP の 313.2 ms は、capacity pool からの読みではありません。その操作の 1 分間、ボリュームの `CapacityPoolReadOperations` が 0 で、ファイルサーバーのキャッシュから読んでいました。
+- 画像の行の FSx for ONTAP の 313.2 ms は、容量プールからの読みではありません。その操作の 1 分間、ボリュームの `CapacityPoolReadOperations` が 0 で、ファイルサーバーのキャッシュから読んでいました。
 - 読んだ量は、7 つの操作のすべてで、3 つのサービスで同じバイト数です。
 
 1 回あたり、1 個あたりの時間に直すと、次のとおりです（表の値を回数か個数で割った値）。
@@ -93,7 +93,7 @@ EFS の最初のアクセスで戻す設定（FS-C）を含めると、ランダ
 
 | 項目 | EFS | FSx for ONTAP | S3 Standard |
 |---|---|---|---|
-| 読んだ層 | IA と Archive（コールドデータの層） | capacity pool（コールドデータの層） | 層なし |
+| 読んだ層 | IA と Archive（コールドデータの層） | 容量プール（コールドデータの層） | 層なし |
 | 読み方 | NFSv4.1（`amazon-efs-utils` の TLS マウント） | NFSv3（`nconnect=4`） | S3 API（HTTPS、boto3） |
 | 1 回の読みの単位 | NFS の読み取り。クライアントのページキャッシュは操作の前に捨てた | 同じ | 1 回の読みが 1 リクエスト。小さな文書 500 個は GET 500 回と ListObjectsV2 10 回 |
 | 同時に動かしたもの | EFS 3 台の同じ操作 | FSx for ONTAP の 4 つのボリュームの同じ操作 | S3 の 3 つのプレフィックスの同じ操作 |
@@ -101,7 +101,7 @@ EFS の最初のアクセスで戻す設定（FS-C）を含めると、ランダ
 
 S3 Standard の値には、リクエストごとの HTTPS の往復が含まれます。ファイルを開く操作がないので、ファイルの大きさを知る必要がある 4 つの操作（動画、CSV、テキスト、zip）では、HeadObject を 1〜3 回送っています。EFS と FSx for ONTAP では、この部分は NFS の属性の取得にあたります。
 
-CSV の 8 MiB の読み取りで FSx for ONTAP が 810.2 ms だったのは、capacity pool から読んだ 1 回の値です。その操作の 1 分間（2026-12-25 09:41 UTC）の、ボリュームの `CapacityPoolReadOperations` は 467 回、`CapacityPoolReadBytes` は 9,936,000 バイトで、1 回あたり約 21 KB でした（2026-12-28 に CloudWatch の 1 分値で読みました）。測定 4 の専用のファイルシステムでは、順次読み取りの 1 回あたりは約 160 KB でした（[新しいファイルシステムでの測定](tiering-local-cache-hides-capacity-pool-reads.md#新しいファイルシステムでの測定)）。2 つの値が違う理由は分かっていません（確かめる条件は[測っていないこと](#測っていないこと)の表）。
+CSV の 8 MiB の読み取りで FSx for ONTAP が 810.2 ms だったのは、容量プールから読んだ 1 回の値です。その操作の 1 分間（2026-12-25 09:41 UTC）の、ボリュームの `CapacityPoolReadOperations` は 467 回、`CapacityPoolReadBytes` は 9,936,000 バイトで、1 回あたり約 21 KB でした（2026-12-28 に CloudWatch の 1 分値で読みました）。測定 4 の専用のファイルシステムでは、順次読み取りの 1 回あたりは約 160 KB でした（[新しいファイルシステムでの測定](tiering-local-cache-hides-capacity-pool-reads.md#新しいファイルシステムでの測定)）。2 つの値が違う理由は分かっていません（確かめる条件は[測っていないこと](#測っていないこと)の表）。
 
 ---
 
@@ -158,7 +158,7 @@ CSV の 8 MiB の読み取りで FSx for ONTAP が 810.2 ms だったのは、ca
 |---|---|---|---|
 | S3 Standard-IA と S3 Glacier Instant Retrieval で同じ 7 つの操作を読んだ時間 | 範囲外 | この測定は、S3 Standard を同じ条件で並べることが目的。取り出しの料金がかかるストレージクラスを並べるときに、同じデータを置けること | 同じデータを各ストレージクラスに置き、同じスクリプトで 3 回読む |
 | 3 つのサービスを同じ日に、同じ 1 台のクライアントから読んだ時間 | 時間 | EFS の IA と Archive への移行を待つ約 24 時間のあいだ、FSx for ONTAP と S3 のデータも置いておけること | 1 日目に 3 つのサービスへ書き、2 日目に同じクライアントから、同じ順序で読む |
-| 測定 1 と測定 4 で、順次読み取りの capacity pool の 1 回あたりの大きさ（約 21 KB と約 160 KB）が違う理由 | 時間 | 同じファイルシステムで、他のボリュームの読み書きがない時間帯を用意できること | 同じ 8 MiB の読み取りを、他の検証と共用のファイルシステムと専用のファイルシステムで行い、1 分ごとの `CapacityPoolReadOperations` と `CapacityPoolReadBytes` を比べる |
+| 測定 1 と測定 4 で、順次読み取りの容量プールの 1 回あたりの大きさ（約 21 KB と約 160 KB）が違う理由 | 時間 | 同じファイルシステムで、他のボリュームの読み書きがない時間帯を用意できること | 同じ 8 MiB の読み取りを、他の検証と共用のファイルシステムと専用のファイルシステムで行い、1 分ごとの `CapacityPoolReadOperations` と `CapacityPoolReadBytes` を比べる |
 | 複数のクライアントから同時に読んだ時間 | 予算 | クライアントを複数台用意できること | 同じ操作を複数台から同時に実行し、操作ごとの時間を記録する |
 | EFS と FSx for ONTAP を 2 回以上読んだときのばらつき | 時間 | 同じ条件で、コールドデータの層へ移ったデータを繰り返し用意できること | 層へ移るのを待ってから、同じ操作を 3 回以上読む |
 
@@ -178,7 +178,8 @@ CSV の 8 MiB の読み取りで FSx for ONTAP が 810.2 ms だったのは、ca
 
 - [EFS の測定](../../cost/notes/efs-tiering-transition-and-read-behavior-measured.md): 測定 1 と 2 の EFS 側。IA と Archive への移行時間、層の戻り方、課金の項目
 - [FSx for ONTAP の測定](../../cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md): 測定 1 と 3 の FSx for ONTAP 側。階層化ポリシーと取得ポリシーごとの戻り方
-- [階層化のローカルキャッシュ](tiering-local-cache-hides-capacity-pool-reads.md): 測定 4。capacity pool から読んだことの確かめ方
+- [階層化のローカルキャッシュ](tiering-local-cache-hides-capacity-pool-reads.md): 測定 4。容量プールから読んだことの確かめ方
+- [Windows の 1 台から SMB、S3 Access Points、S3 Standard を読んだ記録](smb-s3-access-points-and-s3-standard-first-read-from-one-windows-client.md): Windows のクライアントからの初回の読み取り。このノートの NFS と S3 API の読み方とは別の測定
 - [階層化の使いどころと連携先](../../../reference/comparison/tiering-use-cases-and-integrations.md): 用途ごとの選び方
 - [知見の分類ポリシー](../../../evidence-policy.md)
 
