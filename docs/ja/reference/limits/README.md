@@ -1050,28 +1050,19 @@ precedence.
 > 保持期間 × スケジュール頻度が 1,023 を超えないことを、有効化前に計算してください。
 > Calculate that retention × schedule frequency stays under 1,023 **before** enabling.
 
-### FabricPool との関係はドキュメント間で記述が異なります / The FabricPool relationship is stated differently across documents
+### FSx for ONTAP では階層化と併用できます / On FSx for ONTAP it works with tiering
 
-**FSx for ONTAP の容量プール階層化は FabricPool です。** そのため、この点は本サービスでは直接効きます。
+**FSx for ONTAP の容量プール階層化は FabricPool ですが、Tamperproof Snapshot と SnapLock は、階層化するボリュームでも使えます。** オンプレミスの ONTAP とは扱いが違います。
 
 | 出典 | 記載 |
 |---|---|
-| [NetApp Docs: Lock an ONTAP snapshot](https://docs.netapp.com/us-en/ontap/snaplock/snapshot-lock-concept.html) | **Unsupported features** に FabricPool を挙げ、FabricPool は削除能力を要するため snapshot lock と同一ボリュームで併用できないと記載 |
-| [NetApp KB: Setting up Tamperproof or Snapshot locking fails for FabricPool volumes](https://kb.netapp.com/onprem/ontap/dp/SnapLock/Setting_up_Tamperproof_or_Snapshot_locking_fails_for_FabricPool_volumes) | 階層化ポリシーが `none` 以外、またはオブジェクトストアへ階層化済みのボリュームでは有効化できないと記載 |
-| [NetApp KB: Why is TPS supported on fabricpool volumes in FSx but not on-prem ONTAP](https://kb.netapp.com/on-prem/ontap/DP/SnapLock-KBs/Why_is_TPS_supported_on_fabricpool_volumes_in_FSx_but_not_on-prem_ONTAP%3F) <!-- allow:naming --> | **FSx for ONTAP では** ONTAP インスタンスとオブジェクトストアが完全にマネージドでアクセス不能なため、SnapLock Compliance と Tamperproof Snapshot Locking をサポートできると記載 |
+| [AWS: How SnapLock works](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/how-snaplock-works.html) | FSx for ONTAP は、SnapLock の種別に関係なく、すべての SnapLock ボリュームで容量プールへの階層化に対応する（2026-12-30 に確認） |
+| [NetApp KB: Why is TPS supported on fabricpool volumes in FSx but not on-prem ONTAP](https://kb.netapp.com/on-prem/ontap/DP/SnapLock/SnapLock-KBs/Why_is_TPS_supported_on_fabricpool_volumes_in_FSx_but_not_on-prem_ONTAP) <!-- allow:naming --> | オンプレミスの ONTAP では、オブジェクトストアへ階層化したデータを改ざんできないものとして扱えない。FSx for ONTAP では ONTAP インスタンスとオブジェクトストアが完全にマネージドでアクセスできないため、SnapLock Compliance と Tamperproof Snapshot Locking に対応できる |
+| [NetApp Docs: Lock an ONTAP snapshot](https://docs.netapp.com/us-en/ontap/snaplock/snapshot-lock-concept.html) と [NetApp KB: Setting up Tamperproof or Snapshot locking fails for FabricPool volumes](https://kb.netapp.com/onprem/ontap/dp/SnapLock/Setting_up_Tamperproof_or_Snapshot_locking_fails_for_FabricPool_volumes) | オンプレミスの ONTAP の制約として、階層化ポリシーが `none` 以外、またはオブジェクトストアへ階層化済みのボリュームでは有効化できない |
 
-> **記述の緊張をそのまま記録します。断定しません。** オンプレミス ONTAP では階層化ポリシーが `none` で
-> かつ未階層のボリュームに限られる、という制約が示されており、FSx for ONTAP については別扱いという KB があります。
-> **本リポジトリでは実測していないため、どちらが FSx for ONTAP の正式な挙動かを断定しません。** AWS サポートに
-> 確認を依頼しています。
+> WORM で守るデータを容量プール階層に置けるので、保護したデータの保管料を下げられます。保持期間は有効化の前に決めます。
 >
-> **The tension is recorded as-is rather than resolved.** For on-premises ONTAP the constraint is a tiering
-> policy of `none` on a volume with nothing yet tiered; a separate KB treats FSx for ONTAP as an exception.
-> **This is not verified here, so no determination is made.** A clarification has been requested from AWS
-> Support.
-
-**実務上の含意は、どちらであっても同じ方向です。** 階層化を使う設計と Snapshot locking を使う設計は、
-少なくとも同一ボリューム上では衝突しうるため、**両方を前提にした設計をレビューで確認してください。**
+> WORM-protected data can sit on the capacity pool tier at its lower storage price. Decide the retention period before enabling it.
 
 ### Amazon FSx for NetApp ONTAP の API には該当パラメータがありません / The AWS API has no parameter for it
 
@@ -1097,7 +1088,6 @@ precedence.
 | 項目 | 理由 |
 |---|---|
 | **Snapshot locking の挙動全般** | **実施しません。** 有効化すると全ロック済み Snapshot の失効までボリュームを削除できなくなり、同種の削除ロックを新たに作ります。本リポジトリの[不可逆操作の承認ゲート](../../domains/security-governance/notes/irreversible-operations-need-separate-approval.md)に従い、値と範囲の合意なしには実行しません |
-| Snapshot locking と FabricPool の併用可否（FSx for ONTAP での正式な挙動） | 上記のとおりドキュメント間で記述が異なります。実測には有効化が必要なため行わず、AWS サポートに確認中です |
 | バックアップ 4,091 個の上限 | 現実的な回数ではありません |
 | SSD 90% / 98% での階層化の挙動変化 | **実施しませんでした。** 稼働ファイルシステムの SSD 層を意図的に埋める必要があり、同一ファイルシステムの全ボリュームに影響します。テストボリュームに隔離できません |
 | パッチ適用時の I/O 一時停止 | メンテナンスウィンドウの到来と、その間の継続的な I/O 負荷の両方が必要です |
