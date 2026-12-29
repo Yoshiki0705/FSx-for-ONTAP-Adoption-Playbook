@@ -9,6 +9,7 @@ version needs to know what changed. **Record demotions of an `evidence` tier her
 
 ### Fixed
 
+- **`make all` now runs `unverified-conditions`, the check that every unmeasured claim names the condition that would settle it.** The check was a step in `ci.yml` but not a prerequisite of `make all`, so a commit that passed the commit gate failed CI after the push. `test_ci_gate_parity.py` also compares the other direction now: a target `ci.yml` calls that `make all` does not reach fails the test, with one recorded exemption (`knowledge-quality-status-ci`, the CI variant of a gate `make all` runs). The test was run against the old Makefile and fails on exactly `unverified-conditions`.
 - **Japanese notes write the storage class as S3 Standard instead of translating it.** AWS names the class "S3 Standard"; eleven notes and comparisons used a translated form. Text quoted from other repositories in the cross-repo index is unchanged.
 - **The tiering and cost comparison (JA and EN) notes that the FSx for ONTAP capacity pool request prices equal S3 Standard GET and PUT prices, and adds a separate reference table for 10 TiB in an S3 general purpose bucket (not readable over SMB).** Tokyo, Price List API read 2026-12-28; derived values with 128 KiB and 1 MiB objects. The S3 Access Points request price is listed as not checked. No heading was renamed.
 
