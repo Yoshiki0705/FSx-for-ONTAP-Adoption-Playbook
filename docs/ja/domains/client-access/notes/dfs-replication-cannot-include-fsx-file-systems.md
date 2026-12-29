@@ -12,7 +12,7 @@ lang: ja
 
 # DFS-R のレプリケーショングループに、FSx for ONTAP や FSx for Windows を追加できるか？
 
-試験では、できませんでした。FSx for ONTAP の SVM も FSx for Windows File Server の Multi-AZ、Single-AZ 1、Single-AZ 2 も、追加の操作がエラーで止まりました。仕様では、FSx for Windows の Single-AZ 1 だけが DFS-R に対応します。Single-AZ 1 の失敗は仕様と食い違い、原因は確かめていません。
+試験では、できませんでした。FSx for ONTAP の SVM も FSx for Windows File Server の Multi-AZ、Single-AZ 1、Single-AZ 2 も、追加の操作がエラーで止まりました。仕様では、FSx for Windows の Single-AZ 1 だけが DFS-R に対応します。Single-AZ 1 の失敗は仕様と食い違い、原因は確かめていません（確かめる条件: Single-AZ 1 を作り直し、AD の計算機名で、同じ追加を試す）。
 
 ## このノートで学べること
 
