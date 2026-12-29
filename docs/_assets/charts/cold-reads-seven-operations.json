@@ -1,0 +1,140 @@
+{
+  "id": "cold-reads-seven-operations",
+  "type": "hbar",
+  "log": true,
+  "docs": [
+    "docs/ja/domains/performance/notes/cold-reads-efs-fsx-ontap-s3-standard-same-seven-operations.md"
+  ],
+  "title": {
+    "ja": "コールドデータを 6 つの読み方で読む時間は、読み方ごとに EFS、FSx for ONTAP、S3 Standard の順序が入れ替わる",
+    "en": "Read times for cold data in six read patterns: the order of EFS, FSx for ONTAP and S3 Standard changes by pattern"
+  },
+  "unit": {
+    "ja": "操作の開始から終了までの時間（ms、対数目盛）。東京、t3.micro 1 台、EFS と FSx for ONTAP は各 1 回、S3 Standard は 3 回の 1 回目の中央値",
+    "en": "Time from start to end of each operation (ms, log scale). Tokyo, one t3.micro; EFS and FSx for ONTAP one run each, S3 Standard median of the first of three runs"
+  },
+  "categories": [
+    {
+      "ja": "動画 3 本を 4 か所ずつシーク",
+      "en": "Seek 4 places in each of 3 videos"
+    },
+    {
+      "ja": "CSV の中ほどの 8 MiB",
+      "en": "8 MiB from the middle of a CSV"
+    },
+    {
+      "ja": "テキストのランダムな 64 KiB × 200",
+      "en": "200 random 64 KiB reads of text"
+    },
+    {
+      "ja": "zip から 2 MiB のファイル 1 つ",
+      "en": "One 2 MiB file from a zip"
+    },
+    {
+      "ja": "Office 文書 10 個",
+      "en": "10 Office documents"
+    },
+    {
+      "ja": "小さな文書 500 個",
+      "en": "500 small documents"
+    }
+  ],
+  "series": [
+    {
+      "name": {
+        "ja": "EFS IA",
+        "en": "EFS IA"
+      },
+      "values": [
+        1227.8,
+        155.7,
+        5481.6,
+        332.2,
+        1406.5,
+        22246.4
+      ],
+      "text": [
+        "1,227.8",
+        "155.7",
+        "5,481.6",
+        "332.2",
+        "1,406.5",
+        "22,246.4"
+      ]
+    },
+    {
+      "name": {
+        "ja": "EFS Archive",
+        "en": "EFS Archive"
+      },
+      "values": [
+        1424.9,
+        158.3,
+        5895.5,
+        336.5,
+        1592.5,
+        21437.4
+      ],
+      "text": [
+        "1,424.9",
+        "158.3",
+        "5,895.5",
+        "336.5",
+        "1,592.5",
+        "21,437.4"
+      ]
+    },
+    {
+      "name": {
+        "ja": "FSx for ONTAP（All）",
+        "en": "FSx for ONTAP (All)"
+      },
+      "values": [
+        1748.9,
+        810.2,
+        5690.0,
+        240.8,
+        679.3,
+        11210.1
+      ],
+      "text": [
+        "1,748.9",
+        "810.2",
+        "5,690.0",
+        "240.8",
+        "679.3",
+        "11,210.1"
+      ]
+    },
+    {
+      "name": {
+        "ja": "S3 Standard",
+        "en": "S3 Standard"
+      },
+      "values": [
+        1528.2,
+        281.1,
+        6747.0,
+        416.1,
+        1136.6,
+        18889.1
+      ],
+      "text": [
+        "1,528.2",
+        "281.1",
+        "6,747.0",
+        "416.1",
+        "1,136.6",
+        "18,889.1"
+      ]
+    }
+  ],
+  "caption": {
+    "ja": "EFS と FSx for ONTAP はコールドデータの層から読んだ値。FSx for ONTAP は、6 つとも capacity pool から読んだことを CloudWatch で確かめた。",
+    "en": "EFS and FSx for ONTAP were read from their cold tiers. CloudWatch confirmed that all six FSx for ONTAP operations read from the capacity pool."
+  },
+  "alt": {
+    "ja": "6 つの読み方の時間の横棒（対数目盛）。CSV の 8 MiB は EFS が 155.7〜158.3 ms で最も短く、FSx for ONTAP が 810.2 ms。Office 文書 10 個と小さな文書 500 個と zip のファイルは FSx for ONTAP が最も短い。動画のシークは EFS IA が最も短い。",
+    "en": "Horizontal bars (log scale) of six read patterns. The 8 MiB CSV read is shortest on EFS (155.7 to 158.3 ms) and longest on FSx for ONTAP (810.2 ms). 10 Office documents, 500 small documents and the zip member are shortest on FSx for ONTAP. The video seek is shortest on EFS IA."
+  }
+}

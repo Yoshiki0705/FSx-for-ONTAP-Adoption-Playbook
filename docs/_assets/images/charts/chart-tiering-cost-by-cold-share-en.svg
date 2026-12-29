@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="516" viewBox="0 0 880 516" font-family="'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif" role="img" aria-labelledby="t d">
 <title id="t">As the hot data share shrinks, the monthly cost of EFS and FSx for ONTAP falls and that of FSx for Windows stays flat</title>
-<desc id="d">Monthly cost lines when the share read often is 100%, 50%, 20% and 5%. EFS falls from $5,468 to $604 and FSx for ONTAP from $4,033 to $964. FSx for Windows stays at $3,489 on SSD and $970 on HDD.</desc>
+<desc id="d">Monthly cost lines when the share read often is 100%, 50%, 20% and 5%. EFS falls from $5,468 to $604 and FSx for ONTAP from $4,149 to $964. FSx for Windows stays at $3,489 on SSD and $970 on HDD.</desc>
 <rect width="880" height="516" fill="#FFFFFF"/>
 <text x="20.0" y="24.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">As the hot data share shrinks, the monthly cost of EFS and FSx for</text>
 <text x="20.0" y="48.0" font-size="20" text-anchor="start" fill="#232F3E" font-weight="bold">ONTAP falls and that of FSx for Windows stays flat</text>
@@ -34,10 +34,10 @@
 <circle cx="830.0" cy="375.8" r="5" fill="#0972D3"/>
 <text x="90.0" y="136.8" font-size="16" text-anchor="start" fill="#232F3E" font-weight="normal">$5,468</text>
 <text x="830.0" y="391.8" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">$604</text>
-<polyline points="90.0,215.8 336.7,294.0 583.3,341.0 830.0,359.0" fill="none" stroke="#C25400" stroke-width="2.5"/>
-<rect x="85.0" y="210.8" width="10" height="10" fill="#C25400"/>
-<rect x="331.7" y="289.0" width="10" height="10" fill="#C25400"/>
-<rect x="578.3" y="336.0" width="10" height="10" fill="#C25400"/>
+<polyline points="90.0,210.4 336.7,288.6 583.3,335.5 830.0,359.0" fill="none" stroke="#C25400" stroke-width="2.5"/>
+<rect x="85.0" y="205.4" width="10" height="10" fill="#C25400"/>
+<rect x="331.7" y="283.6" width="10" height="10" fill="#C25400"/>
+<rect x="578.3" y="330.5" width="10" height="10" fill="#C25400"/>
 <rect x="825.0" y="354.0" width="10" height="10" fill="#C25400"/>
 <text x="830.0" y="345.0" font-size="16" text-anchor="end" fill="#232F3E" font-weight="normal">$964</text>
 <polyline points="90.0,241.2 336.7,241.2 583.3,241.2 830.0,241.2" fill="none" stroke="#1D8102" stroke-width="2.5"/>

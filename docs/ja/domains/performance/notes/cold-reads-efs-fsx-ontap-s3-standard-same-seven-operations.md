@@ -67,6 +67,10 @@ EFS と FSx for ONTAP の値は、コールドデータの層（EFS の IA と A
 | 画像 20 枚の全体読みと 50 枚の先頭 64 KiB | 19.40 | 9,555.6 | 10,282.4 | 313.2（キャッシュから読んだ値） | 6,041.1 | 5,408.1〜6,189.5 |
 | 小さな文書 500 個 | 1.72 | 22,246.4 | 21,437.4 | 11,210.1 | 18,889.1 | 18,313.9〜19,894.7 |
 
+![6 つの読み方の時間の横棒（対数目盛）。CSV の 8 MiB は EFS が 155.7〜158.3 ms で最も短く、FSx for ONTAP が 810.2 ms。Office 文書 10 個と小さな文書 500 個と zip のファイルは FSx for ONTAP が最も短い。動画のシークは EFS IA が最も短い。](../../../../_assets/images/charts/chart-cold-reads-seven-operations.svg)
+
+図の数値は、上の表の画像以外の 6 行です（[暗い背景の版](../../../../_assets/images/charts/chart-cold-reads-seven-operations-dark.svg)、[English](../../../../_assets/images/charts/chart-cold-reads-seven-operations-en.svg)）。
+
 - EFS IA は「1 日後に IA へ移す」設定の 1 台（FS-A）、EFS Archive は「1 日後に Archive へ移す」設定の 1 台（FS-B）です。ファイルを最初のアクセスで Standard へ戻す設定の 1 台（FS-C）の値は、[EFS の測定](../../cost/notes/efs-tiering-transition-and-read-behavior-measured.md#コーパスの操作別の層の戻り)にあります。
 - 画像の行の FSx for ONTAP の 313.2 ms は、容量プールからの読みではありません。その操作の 1 分間、ボリュームの `CapacityPoolReadOperations` が 0 で、ファイルサーバーのキャッシュから読んでいました。
 - 読んだ量は、7 つの操作のすべてで、3 つのサービスで同じバイト数です。
