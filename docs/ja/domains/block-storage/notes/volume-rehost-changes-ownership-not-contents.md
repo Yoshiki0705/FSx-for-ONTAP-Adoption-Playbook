@@ -49,7 +49,7 @@ advanced
 
 それでも split して rehost する価値はあります。FlexClone の利点は 2 つあり、split が失わせるのは片方だけです。容量を消費しない共有は失いますが、親を触らないという性質は残ります。rehost は disruptive な操作ですが、disruptive なのはクローンに対してで、本番のボリュームは無影響です。
 
-代償は容量だけではありません。rehost 後に失われて手動で再設定が必要になる設定が 7 種あり、そのうち 1 つは権限に直結します。
+考慮が必要なのは容量だけではありません。rehost 後に失われて手動で再設定が必要になる設定が 7 種あり、そのうち 1 つは権限に直結します。
 
 そして実測すると、7 種のうち Snapshot ポリシーは「失われる」のではなく `default` に戻りました。取られないつもりのボリュームが既定スケジュールを獲得する側の事故です。セキュリティスタイルは保持され、AWS の制御面は約 14 分かけて追随しました。
 
@@ -110,7 +110,7 @@ LUN の再マップも忘れやすい。rehost は LUN を保持しますが unm
 
 ---
 
-### FlexClone との排他と split の代償
+### FlexClone との排他と split の考慮事項
 
 split は FlexClone の利点を半分だけ失わせます。この非対称が判断を決めます。
 
@@ -121,7 +121,7 @@ split は FlexClone の利点を半分だけ失わせます。この非対称が
 
 残る側が目的なら、split の容量コストは対価として成立します。本番の LUN を触らずに、クローンだけを別の SVM へ移して試せます。
 
-同じ構造がこのリポジトリに 1 件あります。AWS Transform の Finalize は FlexClone を親から分離する工程で、そこで物理容量が最大になります（[AWS Transform の Finalize は後片付けではなく、物理容量が最大になる工程](../../../playbooks/03-migrate/notes/atx-finalize-flexclone-capacity.md)）。rehost は同じ代償を別の入口から要求します。容量の見積りは、そちらの考え方をそのまま使えます。
+同じ構造がこのリポジトリに 1 件あります。AWS Transform の Finalize は FlexClone を親から分離する工程で、そこで物理容量が最大になります（[AWS Transform の Finalize は後片付けではなく、物理容量が最大になる工程](../../../playbooks/03-migrate/notes/atx-finalize-flexclone-capacity.md)）。rehost も、同じ容量の見積りを別の入口から求めます。容量の見積りは、そちらの考え方をそのまま使えます。
 
 ---
 

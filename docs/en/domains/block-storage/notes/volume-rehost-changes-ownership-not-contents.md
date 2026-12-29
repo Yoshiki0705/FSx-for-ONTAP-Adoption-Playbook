@@ -49,7 +49,7 @@ advanced
 
 It is still worth splitting and rehosting. FlexClone has two benefits, and split loses only one of them. It loses the capacity-free sharing, but the property of not touching the parent remains. rehost is a disruptive operation, but the disruptive part is to the clone, and the production volume is unaffected.
 
-The price is not capacity alone. There are seven settings lost after rehost that need to be reconfigured manually, and one of them bears directly on permissions.
+Capacity is not the only thing to consider. There are seven settings lost after rehost that need to be reconfigured manually, and one of them bears directly on permissions.
 
 **And measured, of the seven, the snapshot policy was not "lost" but reverted to `default`.** It is the accident on the side where a volume that was meant not to be snapshotted acquires the default schedule. The security style was kept, and the AWS control plane caught up over about 14 minutes.
 
@@ -110,7 +110,7 @@ The LUN remap is also easy to forget. rehost keeps the LUN but leaves it unmappe
 
 ---
 
-### The exclusivity with FlexClone and the price of split
+### The exclusivity with FlexClone and what to consider about split
 
 Split loses only half of FlexClone's benefits. This asymmetry decides the judgment.
 
@@ -121,7 +121,7 @@ Split loses only half of FlexClone's benefits. This asymmetry decides the judgme
 
 If the remaining side is the goal, the capacity cost of split holds as its consideration. You can move only the clone to another SVM and test it without touching the production LUN.
 
-There is one instance of the same structure in this repository. AWS Transform's Finalize is the step that separates a FlexClone from its parent, and physical capacity peaks there ([AWS Transform's Finalize is where physical capacity peaks (日本語)](../../../../ja/playbooks/03-migrate/notes/atx-finalize-flexclone-capacity.md)). rehost demands the same price from a different entrance. The capacity estimate can use that way of thinking as-is.
+There is one instance of the same structure in this repository. AWS Transform's Finalize is the step that separates a FlexClone from its parent, and physical capacity peaks there ([AWS Transform's Finalize is where physical capacity peaks (日本語)](../../../../ja/playbooks/03-migrate/notes/atx-finalize-flexclone-capacity.md)). rehost asks for the same capacity estimate from a different entrance. The capacity estimate can use that way of thinking as-is.
 
 ---
 
