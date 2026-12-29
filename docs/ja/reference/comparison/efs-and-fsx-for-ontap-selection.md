@@ -21,7 +21,7 @@ lang: ja
 | データの鮮度 | ファイルとして読む側に複製の遅れはありません。S3 API で読むには S3 へのコピーが要り、DataSync のスケジュール実行は最短 1 時間です | 同じボリュームを S3 Access Points で直接読むので、複製の遅れがありません。書いてから反対側の経路で読めるまでの測定値は、4 方向すべて p50 44 ms 以内です |
 | 復旧点と復旧 | AWS Backup は最短 1 時間、EFS レプリケーションの RPO は 15 分です。復元物は元の場所ではなく復元用ディレクトリに出ます | スナップショットから利用者が自分でファイルを戻せます。SnapMirror は最短 5 分、AWS Backup は最短 1 時間です |
 | 改ざん耐性 | AWS Backup のボールトで隔離します | ボールトに加えて、ボリューム単位の Tamperproof スナップショットと SnapLock、ARP を選べます。Tamperproof スナップショットと SnapLock は戻せない設定です |
-| 接続範囲 | 別 VPC と別アカウントの VPC からマウントでき、別アカウントの EFS へ複製できます。ONTAP との複製はありません | 同じ接続に加えて、オンプレミスと別アカウントの ONTAP と SnapMirror、FlexCache でつなげます。他クラウドの ONTAP 系サービスとの組み合わせは、文書が限られます（[接続範囲の違い](#接続範囲の違い)） |
+| 接続範囲 | 別 VPC と別アカウントの VPC からマウントでき、別アカウントの EFS へ複製できます。ONTAP との複製はありません | 同じ接続に加えて、オンプレミスと別アカウントの ONTAP と SnapMirror、FlexCache でつなげます。Google Cloud NetApp Volumes の ONTAP モードとの FlexCache は、両方の向きをこのリポジトリで測りました（[接続範囲の違い](#接続範囲の違い)） |
 | 読みの待ち時間 | Standard は先頭の 1 バイトまで約 3 ms、IA と Archive は 77.6〜119.2 ms でした（東京、1 回） | 64 KiB の読みは、SSD（`None`）が 1 回あたり 1.8 ms、容量プール（`All`）が 28.5 ms でした。同じ 7 つの読み方で、`None` は EFS の Standard の 0.25〜0.76 倍の時間でした（[読みの待ち時間](#読みの待ち時間)） |
 | 課金単位と階層化 | 使った量（保存量と読み書きの量）に課金します。最小構成はありません | 確保した量（SSD、スループット、IOPS）に課金します。コールドデータは容量プールへ移り、読み出しはリクエスト数で課金します |
 
@@ -46,7 +46,7 @@ lang: ja
 |---|---|---|---|---|
 | R1 | NFSv3、SMB、iSCSI、Windows、macOS のクライアントから使う | 使えません（NFSv4 系の Linux のみ） | 使えます | FSx for ONTAP |
 | R2 | 同じデータを、ファイルと S3 API の両方から、コピーを挟まず秒以内で使う | S3 へのコピーが要ります（DataSync は最短 1 時間） | S3 Access Points で同じボリュームを直接読みます | FSx for ONTAP |
-| R3 | 既存の ONTAP（オンプレミス、他クラウド、別の AWS アカウントや VPC の FSx for ONTAP）と、SnapMirror か FlexCache でつなぐ | つなげません（コピーで移します） | つなげます（他クラウドは[接続範囲の違い](#接続範囲の違い)を参照） | FSx for ONTAP |
+| R3 | 既存の ONTAP（オンプレミス、Google Cloud NetApp Volumes の ONTAP モードなどの他クラウドの ONTAP、別の AWS アカウントや VPC の FSx for ONTAP）と、SnapMirror か FlexCache でつなぐ | つなげません（コピーで移します） | つなげます（他クラウドごとの文書と測定は[接続範囲の違い](#接続範囲の違い)） | FSx for ONTAP |
 | R4 | Tamperproof スナップショット、SnapLock、ARP のいずれかを使う | 使えません（ボールトの隔離とロックのみ） | 使えます（戻せない設定です） | FSx for ONTAP |
 | R5 | 利用者が自分でスナップショットからファイルを戻す、または復旧点の間隔を 15 分未満にする | 復元は復元用ディレクトリへ、複製の RPO は 15 分です | スナップショットから戻せ、SnapMirror は最短 5 分です | FSx for ONTAP |
 | C1 | 保存量が小さく、読み書きが少なく、使い方が不規則 | 使った量に課金され、最小構成がありません | 確保した量が固定費です | 測って決める（[月額の試算](#月額の試算)） |
@@ -175,12 +175,14 @@ R1〜R5 のどれにも当たらない場合だけ、2 つは要件で分かれ�
 | オンプレミスの ONTAP | ONTAP との複製はありません。DataSync などのコピーで移します | SnapMirror は双方向です。FlexCache は、オンプレミスが origin で FSx for ONTAP がキャッシュ、FSx for ONTAP が origin でオンプレミスがキャッシュ、FSx for ONTAP 同士の 3 構成です（[FlexCache](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/using-flexcache.html)） |
 | 他クラウドの ONTAP 系サービス | 同上 | 下の補足 |
 
-**他クラウドの ONTAP 系サービスとの組み合わせは、文書が限られます。**
+**他クラウドの ONTAP 系サービスとの組み合わせは、サービスとモードで違います。**
 
 - AWS の文書が SnapMirror の相手に挙げるのは、別の FSx for ONTAP とオンプレミスの ONTAP です。FlexCache の構成も、上の 3 つです。2022 年の [AWS Storage Blog](https://aws.amazon.com/blogs/storage/caching-data-using-amazon-fsx-for-netapp-ontap/) は、origin に Cloud Volumes ONTAP も挙げています
 - Azure NetApp Files の[移行アシスタント](https://learn.microsoft.com/en-us/azure/azure-netapp-files/migrate-volumes)は、オンプレミスの ONTAP と Cloud Volumes ONTAP（ONTAP 9.14.1 以降）を元にできます。元のボリュームの Snapshot locking は、無効にする必要があります。Tamperproof スナップショットを使うボリュームは、そのままでは元にできません
-- Google Cloud NetApp Volumes の[外部レプリケーション](https://docs.cloud.google.com/netapp/volumes/docs/protect-data/replicate-ontap/overview)と[ボリューム移行](https://docs.cloud.google.com/netapp/volumes/docs/migrate/ontap/overview)は、ONTAP 系のシステムを元にして SnapMirror で行います。Standard、Premium、Extreme のサービスレベルでは、許可リスト制の GA です
-- FSx for ONTAP を、これらの元または相手にする組み合わせは、上の文書のどれにも書かれていません。書かれていないことは、使えないことを意味しません。確かめる条件は、FSx for ONTAP のインタークラスター LIF と相手の LIF が、Direct Connect か Site-to-Site VPN 越しに互いに疎通し、クラスターピアの状態が Available になることを、1 ボリュームで確かめられることです
+- Google Cloud NetApp Volumes の ONTAP モード（Flex Unified）は、ストレージプールが 1 つの ONTAP クラスターに当たり、ボリューム、スナップショット、レプリケーションを ONTAP の REST API で作って管理します（[ONTAP モードの概要](https://docs.cloud.google.com/netapp/volumes/docs/ontap/overview)）。クラスターピアと SVM ピアを作ると SnapMirror と FlexCache を使え、SnapMirror は、どの ONTAP からも ONTAP モードへ、ONTAP モードからどの ONTAP へも送れると書かれています（[Peer clusters and SVMs](https://docs.cloud.google.com/netapp/volumes/docs/ontap/peer-clusters-svms)、2026-12-29 に確認）
+- このリポジトリでは、FSx for ONTAP と Google Cloud NetApp Volumes の ONTAP モードの間で、クラスターピアと SVM ピア（SnapMirror と FlexCache の両方を許可）を作り、FlexCache を両方の向き（FSx for ONTAP が Origin、Google Cloud NetApp Volumes が Origin）で測りました（2026-12-17〜19、東京と asia-northeast1、HA VPN。[GCP と FSx for ONTAP のピアリングとレプリケーション](../gcp-to-fsx-ontap-peering-and-replication-open-items.md)）
+- Google Cloud NetApp Volumes の Standard、Premium、Extreme のサービスレベルは、[外部レプリケーション](https://docs.cloud.google.com/netapp/volumes/docs/protect-data/replicate-ontap/overview)と[ボリューム移行](https://docs.cloud.google.com/netapp/volumes/docs/migrate/ontap/overview)で、ONTAP 系のシステムを元にして SnapMirror で受けます。許可リスト制の GA です
+- Azure NetApp Files と FSx for ONTAP の組み合わせは、上の Azure の文書に書かれていません。書かれていないことは、使えないことを意味しません。確かめる条件は、FSx for ONTAP のインタークラスター LIF と相手の LIF が、Direct Connect か Site-to-Site VPN 越しに互いに疎通し、クラスターピアの状態が Available になることを、1 ボリュームで確かめられることです
 
 ---
 
