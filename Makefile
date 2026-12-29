@@ -347,7 +347,7 @@ links-external: ## Check internal + external links (network required)
 gate: ## Run `all` and assert it did not change the git index (what the hooks run)
 	@scripts/run_gate.sh /tmp/gate.log
 
-all: sweep-probes lint entry-points i18n-check switcher-check ja-markers audit allow-budget llms-length workflow-observability supply-chain-copy secrets links cross-repo source-freshness reachability reachability-signposted inbound-probes anchors knowledge-quality-status diagram-fonts diagram-flow diagram-overlaps charts-check drift test ## Run every check (commit gate)
+all: sweep-probes lint entry-points i18n-check switcher-check ja-markers audit allow-budget llms-length unverified-conditions workflow-observability supply-chain-copy secrets links cross-repo source-freshness reachability reachability-signposted inbound-probes anchors knowledge-quality-status diagram-fonts diagram-flow diagram-overlaps charts-check drift test ## Run every check (commit gate)
 	@echo "All checks passed."
 
 # In `all`, unlike `diagrams-check`: this reads the committed .drawio and .svg only, so it needs

@@ -20,6 +20,10 @@ Two exemptions are recorded below rather than pretended away, each because a wor
 same ground by a different mechanism. They are asserted to still be part of `make all`, so a rename
 cannot leave a dead exemption behind that quietly excuses a real gap.
 
+The reverse direction matters as much. `unverified-conditions` was a step in `ci.yml` and not a
+prerequisite of `make all`, so a commit gate that passed locally failed in CI after the push, and
+the fix needed a second round of the whole gate. A gate CI runs that the commit gate does not is the
+same silence read from the other side.
 The parser is checked against a deliberately broken workflow. Comparing two sets that are both
 empty reports agreement, so a regex that stopped matching would leave this test green forever —
 the same shape of silence it exists to catch.
@@ -54,6 +58,16 @@ COVERED_ANOTHER_WAY = {
         "because .private/ is gitignored and the ledger is never present in CI. The concern "
         "(a stale public aggregate) is the same; the CI variant reports INCONCLUSIVE rather "
         "than failing when the ledger is absent, while verifying the committed file is well-formed"
+    ),
+}
+
+
+# A target `ci.yml` calls that `make all` reaches under another name. Each key is asserted below to
+# be a real Makefile target, so a rename cannot leave a dead exemption behind.
+CI_ONLY = {
+    "knowledge-quality-status-ci": (
+        "the CI variant of knowledge-quality-status, which `make all` runs; it adds "
+        "--allow-missing-ledger because .private/ is gitignored and absent in CI"
     ),
 }
 
@@ -93,6 +107,19 @@ def leaf_gates(graph: dict[str, list[str]], root: str = "all") -> set[str]:
         else:
             leaves.add(target)
     return leaves
+
+
+def reachable(graph: dict[str, list[str]], root: str = "all") -> set[str]:
+    """Every target `root` runs, directly or through another target, root included."""
+    seen: set[str] = set()
+    stack = [root]
+    while stack:
+        target = stack.pop()
+        if target in seen:
+            continue
+        seen.add(target)
+        stack.extend(graph.get(target, []))
+    return seen
 
 
 def make_calls(workflow_source: str) -> set[str]:
@@ -142,6 +169,43 @@ class GateSetParity(unittest.TestCase):
             [],
             f"exempted but not part of `make all` any more: {stale}",
         )
+
+    def test_every_target_ci_runs_is_part_of_make_all(self) -> None:
+        """The reverse direction: a CI-only gate fails after the push, not at the commit."""
+        graph = prerequisites(MAKEFILE.read_text(encoding="utf-8"))
+        ci_calls = make_calls((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"))
+        ci_only = sorted(
+            target
+            for target in ci_calls
+            if target in graph
+            and target not in reachable(graph)
+            and target not in CI_ONLY
+        )
+        self.assertEqual(
+            ci_only,
+            [],
+            "ci.yml runs these targets but `make all` does not reach them, so a commit that "
+            f"passes the commit gate can still fail CI: {ci_only}. Add them to `make all`, or "
+            "record why in CI_ONLY.",
+        )
+
+    def test_no_ci_only_exemption_names_a_missing_target(self) -> None:
+        graph = prerequisites(MAKEFILE.read_text(encoding="utf-8"))
+        ci_calls = make_calls((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"))
+        stale = sorted(t for t in CI_ONLY if t not in graph or t not in ci_calls)
+        self.assertEqual(
+            stale, [], f"exempted but not a Makefile target ci.yml calls: {stale}"
+        )
+
+    def test_detects_a_ci_only_gate(self) -> None:
+        """The break case for the reverse direction."""
+        makefile = ".PHONY: all\nall: lint audit\nlint: python\nunverified-conditions:\n\t@true\n"
+        workflow = "      - run: make python\n      - run: make unverified-conditions\n"
+        graph = prerequisites(makefile)
+        ci_only = sorted(
+            t for t in make_calls(workflow) if t in graph and t not in reachable(graph)
+        )
+        self.assertEqual(ci_only, ["unverified-conditions"])
 
     def test_the_parsers_are_not_returning_empty_sets(self) -> None:
         """Both sides must be non-empty, or the comparison above is vacuous.
