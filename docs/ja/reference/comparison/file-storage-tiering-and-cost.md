@@ -444,6 +444,7 @@ HDD と階層化ポリシー `All` の値は、東京リージョンで、SSD �
 - [階層化ポリシー All と FSx for Windows の HDD は、SSD と同じテストでどう違うか？](../../domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md)
 - [階層化ポリシー None の FSx for ONTAP と FSx for Windows の SSD を、同じテストで比べるとどうなるか？](../../domains/performance/notes/tiering-none-and-windows-ssd-same-tests.md)
 - [1 つの FSx for ONTAP で、ボリュームごとに None、Auto、All を使い分ける設計案](../../domains/cost/notes/fsx-ontap-per-volume-tiering-hybrid-design.md)
+- [VDI の FSLogix を FSx for ONTAP と FSx for Windows で同じ条件で動かす検証環境](../../../../examples/vdi-fslogix/README.md): プロファイルを SMB で置くときの性能、DFS、フェイルオーバーの結果
 - [知見の分類ポリシー](../../evidence-policy.md)
 
 ---
