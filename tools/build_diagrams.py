@@ -189,6 +189,7 @@ ICONS = {
         "Resource-Icons_{d}/Res_Storage/"
         "Res_Amazon-Simple-Storage-Service_General-Access-Points_48.svg"
     ),
+    "backup_vault": "Resource-Icons_{d}/Res_Storage/Res_AWS-Backup_Backup-Vault_48.svg",
     "glue": "Architecture-Service-Icons_{d}/Arch_Analytics/64/Arch_AWS-Glue_64.svg",
     "transit_gateway": (
         "Architecture-Service-Icons_{d}/Arch_Networking-Content-Delivery/64/"
@@ -262,6 +263,7 @@ ICON_SIZE = {
     "secrets_manager": 80,
     "quick": 80,
     "s3_access_point": 48,
+    "backup_vault": 48,
     "s3_files": 48,
     "step_functions": 80,
     "dynamodb": 80,
@@ -5996,6 +5998,22 @@ LABELS.update(
             "ja": "ポリシーで<br>自動移動",
             "en": "Moved by the<br>lifecycle policy",
         },
+        "tum_prot_frame": {
+            "ja": "データ保護: 守ったまま容量プールへ階層化できる",
+            "en": "Data protection: protected data can still tier",
+        },
+        "tum_worm": {
+            "ja": "Tamperproof スナップショット<br>SnapLock（WORM）<br>容量プールへも階層化",
+            "en": "Tamperproof Snapshot<br>SnapLock (WORM)<br>also tiers to the pool",
+        },
+        "tum_vault": {
+            "ja": "AWS Backup の<br>論理エアギャップボールト",
+            "en": "AWS Backup logically<br>air-gapped vault",
+        },
+        "tum_vault_edge": {
+            "ja": "バックアップを<br>コピー",
+            "en": "Backup<br>copy",
+        },
     }
 )
 
@@ -6011,14 +6029,18 @@ def _tiering_use_cases_map() -> Diagram:
         name="tiering-use-cases-map",
         diagram_id="tiering-use-cases-map",
         width=1000,
-        height=815,
-        groups=(Group("aws_cloud", "aws_cloud", 210, 20, 770, 775),),
+        height=1120,
+        groups=(Group("aws_cloud", "aws_cloud", 210, 20, 770, 1080),),
         frames=(
             Frame("f_fsx", "tum_fsx_frame", 230, 65, 730, 170),
             Frame("f_s3", "tum_s3_frame", 230, 250, 730, 300),
             Frame("f_efs", "tum_efs_frame", 230, 565, 730, 205),
+            Frame("f_prot", "tum_prot_frame", 230, 785, 730, 300),
         ),
-        boxes=(Box("onprem", "tum_onprem", 20, 70, 170, 110),),
+        boxes=(
+            Box("onprem", "tum_onprem", 20, 70, 170, 110),
+            Box("worm", "tum_worm", 520, 830, 260, 100),
+        ),
         nodes=(
             Node("fsx_a", "fsx_ontap", "fsx_copy_volume", 280, 85),
             Node("pool", "disk", "tum_pool", 736, 101),
@@ -6029,6 +6051,8 @@ def _tiering_use_cases_map() -> Diagram:
             Node("ec2", "ec2", "tum_ec2", 280, 625),
             Node("efs", "efs", "tum_efs", 440, 625),
             Node("efs_ia", "disk", "tum_efs_ia", 736, 641),
+            Node("fsx_c", "fsx_ontap", "fsx_copy_volume", 280, 840),
+            Node("vault", "backup_vault", "tum_vault", 736, 975),
         ),
         edges=(
             Edge(
@@ -6073,6 +6097,17 @@ def _tiering_use_cases_map() -> Diagram:
                 exit_at=(1.0, 0.5),
                 entry_at=(0.0, 0.5),
                 label_offset=(10, 34),
+            ),
+            Edge("e_worm", "fsx_c", "worm", exit_at=(1.0, 0.5), entry_at=(0.0, 0.5)),
+            Edge(
+                "e_vault",
+                "fsx_c",
+                "vault",
+                "tum_vault_edge",
+                exit_at=(1.0, 0.95),
+                entry_at=(0.0, 0.5),
+                points=((450, 916), (450, 999)),
+                label_offset=(60, 30),
             ),
         ),
     )
