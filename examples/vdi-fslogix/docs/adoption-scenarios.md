@@ -75,6 +75,19 @@ FSx for ONTAP では、SnapLock のボリュームと Tamperproof スナップ�
 
 FSx for Windows のユーザーガイドのデータ保護のページは、Amazon FSx のバックアップ、AWS Backup、シャドウコピー、AWS DataSync による別のファイルシステムへの複製を挙げています（[Protecting your data](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/data-protection.html)）。バックアップを WORM にするなら、AWS Backup のボールトに Vault Lock をかけます（[AWS Backup Vault Lock](https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html)）。
 
+どちらのサービスでも、AWS Backup のバックアップを論理エアギャップボールトに置けます。論理エアギャップボールトは、Vault Lock のコンプライアンスモードで守られ、別のアカウントと共有して、そのアカウントから復元できます（[FSx for ONTAP のユーザーガイドのボリュームバックアップのページ](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/using-backups.html)、[AWS Backup の論理エアギャップボールトのページ](https://docs.aws.amazon.com/aws-backup/latest/devguide/logicallyairgappedvault.html)）。FSx for ONTAP は 2026 年 9 月に対象になり（[What's New](https://aws.amazon.com/about-aws/whats-new/2026/09/aws-backup-air-gapped-vault-fsx-ontap/)）、FSx for Windows は 2025 年に対象になりました（[AWS Backup 2025 year in review](https://aws.amazon.com/blogs/storage/aws-backup-2025-year-in-review-advancing-recovery-resilience/)）。採用の前に決める暗号化キーと保持期間は、[論理エアギャップボールトのノート](../../../docs/ja/domains/data-protection/notes/aws-backup-air-gapped-vault-as-isolation-option.md)にあります。
+
+![セッションホストから SMB で 2 つのファイルシステムへ接続する図。FSx for ONTAP はボリューム A（FSLogix のプロファイル、None、スナップショットのロック）、B（ホームフォルダー、Auto、スナップショットのロック）、C（保存期間のある文書、All、SnapLock）。FSx for Windows は全共有が同じ層でシャドウコピー。どちらも AWS Backup から論理エアギャップボールトへ。](../../../docs/_assets/images/vdi-data-protection.svg)
+
+図は、下の 2 つの表と同じ内容です（[暗い背景の版](../../../docs/_assets/images/vdi-data-protection-dark.svg)、[English](../../../docs/_assets/images/vdi-data-protection-en.svg)）。
+
+| 想定する事象 | 戻し方 | 上の文書の記述 |
+|---|---|---|
+| ランサムウェアによるファイルの暗号化 | ロックしたスナップショットから戻す | ロックしたスナップショットは期限まで削除できない（NetApp Docs） |
+| 正規の権限を持つ利用者や AI エージェントによる誤った削除や上書き | スナップショットから戻す | アクセス制御では止められない変更なので、変更の前の時点の写しから戻す |
+| 管理者の資格情報の侵害 | ロックしたスナップショット、SnapLock の Compliance | どちらも保持期間が終わるまで削除できない（NetApp Docs、How SnapLock works）。Enterprise は特権削除で消せる |
+| AWS アカウントの侵害 | 論理エアギャップボールトから、別のアカウントで復元する | ボールトは Vault Lock のコンプライアンスモードで守られ、別のアカウントと共有できる（AWS Backup のページ） |
+
 表の「保護の手段」は、ユーザーガイドの記述から導いた配置案で、この検証では SnapLock も Tamperproof スナップショットも有効にしていません。
 
 | 置くもの | 階層化ポリシーの案 | 保護の手段の案（FSx for ONTAP） | その理由 | FSx for Windows での手段 |
