@@ -246,7 +246,7 @@ FSx for ONTAP は、スループットキャパシティがファイルシステ
 - EFS は Regional（Single-AZ の列は One Zone）、Elastic スループット、コールドデータは IA です。One Zone の Elastic と Provisioned の上限は読み取り 3 GiBps で、引き上げられません（[Amazon EFS quotas](https://docs.aws.amazon.com/efs/latest/ug/limits.html)、2026-12-29 に確認）
 - FSx for ONTAP のコールドデータは容量プールです。SSD は、よく読む量と、ファイルのメタデータ（データの 3%）を、使用率 80% 以下に収める大きさにしました（最小 1,024 GiB）。メタデータは SSD に残り、平均 32 KB 以上のファイルでデータの 1〜3% です（[Managing storage capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-storage-capacity.html)、2026-12-29 に確認）。ONTAP 自身が使う SSD の領域（最大 16%）は含めていません
 - この大きさだと、ホットデータがそろったときの SSD の使用率は約 80% で、`Auto` が階層化を始める 50% を超えます（[Volume storage capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/volume-storage-capacity.html)）
-- FSx for ONTAP のスループットキャパシティは、最大の要求を満たす段階から選びました。東京の第 1 世代は最大 2,048 MBps なので、それを超える D の 100 TiB は第 2 世代（1 HA ペア、最大 6,144 MBps）です（[Performance](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/performance.html)）。第 2 世代の容量プールは、Price List に専用の行がないので、第 1 世代の単価で計算しました
+- FSx for ONTAP のスループットキャパシティは、最大の要求を満たす段階から選びました。東京の第 1 世代は最大 2,048 MBps なので、それを超える D の 100 TiB は第 2 世代（1 HA ペア、最大 6,144 MBps）です（[Performance](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/performance.html)）。第 2 世代の容量プールは、第 1 世代と同じ行の単価です（Price List に第 2 世代専用の行はなく、[請求と使用状況レポートのページ](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/FSxONTAP-Billing.html)が容量プールの使用タイプを第 1〜第 3 世代に共通としています。2026-12-30 に確認）
 - FSx for Windows の保管容量はデータ量と同じ大きさにしました。1 つのファイルシステムは最大 64 TiB なので（[Quotas](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/limits.html)）、100 TiB は 1,024 MBps のファイルシステム 2 つに分けました。月額は 1 つにまとめた場合と同じです
 - 重複排除と圧縮の削減は、A の「削減を見込む」の行だけに入れました。AWS のドキュメントの、一般的なファイル共有での典型値（FSx for ONTAP 65%、FSx for Windows 50〜60% のうち 50%）です。メタデータには削減がかかりません
 - 容量プールへのリクエストは、$1 以上になるものだけ含めました。B の範囲は、1 回の読み取りの大きさ（約 160 KB と約 56 KB）の違いです
@@ -270,8 +270,8 @@ FSx for ONTAP は、スループットキャパシティがファイルシステ
 | | EFS、Provisioned（128 MiBps、100 TiB は 1,280 MiBps） | $1,120 / $981 | $11,205 / $9,810 |
 | | FSx for ONTAP（最大の要求は 128 MBps のまま） | $964 / $501 | $7,898 / $3,970 |
 | | FSx for ONTAP（100 TiB で最大の要求が 1,280 MBps） | — | $10,800 / $5,709 |
-| D. 大きなファイル: よく読む 3 TiB、月 50 TiB 読み、1 TiB 書く。最大 512 MBps | EFS、Elastic | $3,369 / $2,813 | $33,690 / One Zone の上限を超える |
-| | EFS、Provisioned 512 MiBps | $3,856 / $3,300 | 既定の上限を超える |
+| D. 大きなファイル: よく読む 3 TiB、月 50 TiB 読み、1 TiB 書く。最大 512 MBps | EFS、Elastic | $3,369 / $2,813 | $33,690 / 1 つのファイルシステムでは不可（下の D の注） |
+| | EFS、Provisioned 512 MiBps | $3,856 / $3,300 | 1 つのファイルシステムでは既定の上限を超える（下の D の注） |
 | | FSx for ONTAP（100 TiB は第 2 世代） | $2,383 / $1,269 | $35,438 / $20,422 |
 
 ![10 TiB、Multi-AZ のパターンごとの月額の横棒。A は EFS（参考）$1,372、FSx for ONTAP $1,469。B は EFS $1,880、FSx for ONTAP $1,489。C は EFS $475、FSx for ONTAP $964。D は EFS $3,369、FSx for ONTAP $2,383。](../../../_assets/images/charts/chart-tiering-pattern-monthly-cost.svg)
@@ -285,7 +285,18 @@ FSx for ONTAP は、スループットキャパシティがファイルシステ
 - **A**: 削減率はデータの中身で変わります。docx、xlsx、PDF はファイル形式の中で圧縮されていることが多く、この試算の削減率は AWS の典型値で、この比較の試験データで測った値ではありません。FSx for Windows の保管容量は後から減らせないので、削減が見込みより小さいと容量を増やす必要があります。重複排除には、スループットキャパシティに応じたメモリが要ります
 - **B**: どの規模と配置でも FSx for ONTAP が低くなりました。EFS は月に読む量（10 TiB では 18 TiB）に比例して課金されます。FSx for ONTAP の 128 MBps で 10 TiB を読むと約 24 時間、512 MBps なら約 6 時間、100 TiB を 2,048 MBps で読むと約 15 時間です。スループットキャパシティ、SSD 容量、IOPS の変更は、合わせて 24 時間に 4 回までです（[Managing throughput capacity](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-throughput-capacity.html)）。A と同じ Windows の共有を全件読むなら、比べる相手は FSx for Windows です
 - **C**: どの規模と配置でも EFS が低くなりました。FSx for ONTAP は SSD の最小 1,024 GiB と容量プールの保管料が、EFS の IA より高い単価です。EFS の Archive は Regional の Elastic だけで使え、最低保管期間は 90 日です。Provisioned は、Standard の量で決まる基準（0.5 TiB で 25 MiBps）を超えた分に課金されます
-- **D**: 10 TiB では FSx for ONTAP が低く、100 TiB の Multi-AZ では EFS が約 $1,748 低くなりました。FSx for ONTAP は第 2 世代になり、スループットキャパシティの単価が約 2 倍になります。100 TiB の One Zone は、最大の要求 5,120 MiBps が上限の 3 GiBps を超えるので、Regional にするかファイルシステムを分けます。EFS の Provisioned も、東京の既定の上限（読み取り 3 GiBps）を超えます
+- **D**: 10 TiB では FSx for ONTAP が低く、100 TiB の Multi-AZ では EFS が約 $1,748 低くなりました。FSx for ONTAP は第 2 世代になり、スループットキャパシティの単価が約 2 倍になります
+- **D の 100 TiB の「1 つのファイルシステムでは不可」**: 費用やファイルの大きさではなく、性能の上限によります。最大の要求（10 TiB の 512 MBps の 10 倍で 5,120 MBps）が、EFS の 1 つのファイルシステムが出せる読み取りの上限を超えます。上限と打ち手は次の表のとおりです（[Amazon EFS quotas](https://docs.aws.amazon.com/efs/latest/ug/limits.html)、2026-12-30 に確認）
+
+| 打ち手 | 1 つのファイルシステムの読み取りの上限 | 月額（100 TiB、試算） | 考慮事項 |
+|---|---|---|---|
+| EFS Regional の Elastic にする | 東京は 60 GiBps（書き込み 5 GiBps）。AWS Support に引き上げを申請できる | $33,690（Multi-AZ の列と同じ） | One Zone より保管料が高く、2 つ以上の AZ にデータを置く |
+| EFS One Zone の Elastic を 2 つに分ける | 1 つあたり 3 GiBps（約 3,221 MBps、書き込み 1 GiBps）。引き上げられない | 約 $28,130（10 TiB の One Zone の値の 10 倍。EFS にはファイルシステムごとの固定費がない） | データとクライアントを 2 つに分け、それぞれの最大の要求を 3 GiBps 以下に収める。1 つの名前空間ではなくなる |
+| EFS Regional の Provisioned にする | 東京の既定は 3 GiBps（書き込み 1 GiBps）。AWS Support に引き上げを申請できる | 申請の結果による | 引き上げは個別に審査される |
+| EFS One Zone の Provisioned にする | 3 GiBps。引き上げられない | 1 つでは不可 | One Zone の Elastic と同じく、分ける必要がある |
+| FSx for ONTAP 第 2 世代の Single-AZ にする | 1 HA ペアで 6,144 MBps | $20,422（表の値） | スループットキャパシティの単価が第 1 世代の約 2 倍 |
+
+どの打ち手でも、EFS の NFS クライアント 1 台あたりの読み書きは合計 1,500 MiBps（Elastic、amazon-efs-utils 2.0 以降でマウントした場合）までです。5,120 MBps を読むには、クライアントを 4 台以上に分けます。
 
 EFS は、ほとんどの費目が量に比例して 10 倍になります。FSx for ONTAP は、保管料は量に比例しますが、スループットキャパシティは段階で上がり、第 1 世代の上限を超えると第 2 世代の単価になります。規模を見積もるときは、データの量に加えて、最大の要求がどの段階に入るかを先に決めます。
 
