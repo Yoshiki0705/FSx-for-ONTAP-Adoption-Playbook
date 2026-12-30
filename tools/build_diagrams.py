@@ -681,7 +681,7 @@ LABELS: dict[str, dict[str, str]] = {
             "<b>※2 多数のファイルへの<br>同時の I/O</b><br>両方とも SSD の IOPS<br>（3,072）が上限<br><br>"
             "<b>※3 1 ファイルの<br>8 KiB ランダム</b><br>FSx for ONTAP<br>　77,912 IOPS<br>"
             "FSx for Windows<br>　約 925 IOPS<br>　（最初の 3 回）<br>　約 3,120 IOPS<br>　（後の 3 回）<br><br>"
-            "<b>※4 壊れた VHDX の復元</b><br>FSx for ONTAP は<br>Snapshot から 0.5 秒<br>FSx for Windows は<br>シャドウコピーを<br>同じ方法で開けず"
+            "<b>※4 壊れた VHDX の復元</b><br>FSx for ONTAP は<br>Snapshot から 0.5 秒<br>FSx for Windows は<br>一覧の更新の後に<br>@GMT のパスで開けた"
         ),
         "en": (
             "<b>Notes</b><br><br>"
@@ -689,7 +689,7 @@ LABELS: dict[str, dict[str, str]] = {
             "<b>*2 I/O to many files</b><br>Both capped by<br>SSD IOPS (3,072)<br><br>"
             "<b>*3 8 KiB random<br>to one file</b><br>FSx for ONTAP<br>&nbsp;&nbsp;77,912 IOPS<br>"
             "FSx for Windows<br>&nbsp;&nbsp;about 925 IOPS<br>&nbsp;&nbsp;(first 3 runs)<br>&nbsp;&nbsp;about 3,120 IOPS<br>&nbsp;&nbsp;(later 3 runs)<br><br>"
-            "<b>*4 Broken VHDX restore</b><br>FSx for ONTAP: from<br>a Snapshot in 0.5 s<br>FSx for Windows: the<br>shadow copy did not<br>open the same way"
+            "<b>*4 Broken VHDX restore</b><br>FSx for ONTAP: from<br>a Snapshot in 0.5 s<br>FSx for Windows: the<br>@GMT path opened<br>after a list refresh"
         ),
     },
     # --- Tiering policy per volume (fsx-tiering-per-volume) ---

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Drives the DiskSpd load matrix (scripts/remote/perf/diskspd-matrix.ps1) on Load01.
-#   scripts/perf.sh start <ontap|windows> <rep> [duration] [warmup] [only]   prints the run ID
+#   scripts/perf.sh start <ontap|windows> <rep> [duration] [warmup] [only] [extra]   prints the run ID; extra = e.g. "Reconnect=1 SmbLog=1"
 #   scripts/perf.sh series [duration] [warmup]      ABBA x3 (ontap,windows,windows,ontap,ontap,windows) in one job
 #   scripts/perf.sh status <run-id>                                         progress on the client
 #   scripts/perf.sh fetch <run-id>                                          results to results/perf/<run-id>/
@@ -14,9 +14,9 @@ exec </dev/null
 cmd="${1:-}"; shift || true
 case "$cmd" in
   start)
-    svc="$1"; rep="$2"; dur="${3:-300}"; wu="${4:-60}"; only="${5:-}"
+    svc="$1"; rep="$2"; dur="${3:-300}"; wu="${4:-60}"; only="${5:-}"; extra="${6:-}"
     id="$(date -u +%Y%m%dT%H%M%SZ)-$svc-r$rep"
-    SCRIPT_ARGS="Service=$svc Rep=$rep Duration=$dur Warmup=$wu RunId=$id Bucket=$(out 01-network ArtifactBucketName)${only:+ Only=$only}" \
+    SCRIPT_ARGS="Service=$svc Rep=$rep Duration=$dur Warmup=$wu RunId=$id Bucket=$(out 01-network ArtifactBucketName)${only:+ Only=$only}${extra:+ $extra}" \
       ssm_run Load01 "$ROOT/scripts/remote/perf/diskspd-matrix.ps1" "$ROOT/results/logs/e/start-$id.log" >/dev/null
     grep started "$ROOT/results/logs/e/start-$id.log" || { cat "$ROOT/results/logs/e/start-$id.log"; exit 1; }
     echo "run-id: $id" ;;
