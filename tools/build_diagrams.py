@@ -768,8 +768,8 @@ LABELS: dict[str, dict[str, str]] = {
         "en": "B: Home folders<br><b>Auto</b><br>Locked snapshots",
     },
     "prot_vol_c": {
-        "ja": "C：保存期間のある文書<br><b>All</b><br>SnapLock",
-        "en": "C: Retained records<br><b>All</b><br>SnapLock",
+        "ja": "C：保存期間のある文書<br><b>All</b><br>SnapLock Compliance",
+        "en": "C: Retained records<br><b>All</b><br>SnapLock Compliance",
     },
     "prot_windows_box": {
         "ja": "全共有が<br>SSD か HDD<br>シャドウコピー",
@@ -783,14 +783,14 @@ LABELS: dict[str, dict[str, str]] = {
     "prot_smb": {"ja": "SMB", "en": "SMB"},
     "prot_notes": {
         "ja": (
-            "<b>想定する事象と<br>戻し方</b><br><br>"
+            "<b>想定する事象と<br>戻し方<br>（FSx for ONTAP）</b><br><br>"
             "<b>ランサムウェアの<br>暗号化</b><br>ロックした<br>スナップショット<br>から戻す<br><br>"
             "<b>正規の権限による<br>誤った変更（AI<br>エージェントを含む）</b><br>スナップショット<br>から戻す<br><br>"
             "<b>管理者の資格情報<br>の侵害</b><br>ロックした<br>スナップショットと<br>SnapLock Compliance<br>は期限まで消せない<br><br>"
             "<b>アカウントの侵害</b><br>論理エアギャップ<br>ボールトから、<br>別のアカウントで<br>復元する"
         ),
         "en": (
-            "<b>Events and how<br>to recover</b><br><br>"
+            "<b>Events and how<br>to recover<br>(FSx for ONTAP)</b><br><br>"
             "<b>Ransomware<br>encryption</b><br>Restore from a<br>locked snapshot<br><br>"
             "<b>Wrong changes by<br>valid accounts<br>(AI agents too)</b><br>Restore from<br>a snapshot<br><br>"
             "<b>Stolen admin<br>credentials</b><br>Locked snapshots<br>and SnapLock<br>Compliance cannot<br>be deleted early<br><br>"

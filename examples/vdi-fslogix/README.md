@@ -27,7 +27,7 @@ Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）と Amazon FSx for Windows 
 |---|---|
 | [最終報告](docs/final-report.md) | DFS 名前空間、FSLogix、障害時の挙動、性能、移行、費用の結果の要約。実施しなかった試験とその理由 |
 | [テストマトリクス](docs/test-matrix.md) | 試験ごとの目的、操作、合格条件、実測結果、判定 |
-| [性能試験の結果](docs/performance-results.md) | DiskSpd の負荷を ABBA の順に 3 回ずつかけた結果、上限に達したところ、SMB の暗号化と署名の影響 |
+| [性能試験の結果](docs/performance-results.md) | DiskSpd の負荷を、FSx for ONTAP と FSx for Windows を A→B→B→A の順（ABBA）に入れ替えて 3 回ずつかけた結果、上限に達したところ、SMB の暗号化と署名の影響 |
 | [課題の整理](docs/findings.md) | 文書の不足や食い違い、構築と試験で見つけた挙動（F-001〜F-029） |
 | [サポート範囲の整理](docs/supportability-matrix.md) | AWS、Microsoft、NetApp の公式ドキュメントが FSLogix、CA 共有、DFS、SMB について述べていること（2026-12-12 に読んだ範囲） |
 | [テスト計画](docs/test-plan.md) | 試験の範囲、順序、実行規則、原因の切り分け、障害注入の方針 |
@@ -70,7 +70,7 @@ Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）と Amazon FSx for Windows 
 | `scripts/b-series.sh` | RDP でのログオン、プロファイルの作成と復元、ネットワークの切断、同時利用 | `scripts/b-series.sh <ontap\|windows> [phase ...]`。フェーズは `b1-b8 b9 b12 b16 c1-c2 b11`。60 分の `c4` は単独で実行する |
 | `scripts/f-series.sh` | セッション中の障害（フェイルオーバー、クライアントの再起動、セッションホストの停止とクラッシュ、DFS 名前空間サーバーの停止、ドメインコントローラーと DNS の障害） | `scripts/f-series.sh <phase> [ontap\|windows]`。フェーズは `f1f2`、`f4`、`f5`、`f5crash`、`f6`、`f7`（ドメインコントローラーへの到達不能）、`f8`（DNS の障害）、`f10`（全コンテナーの読み取り専用の確認） |
 | `scripts/throughput-change.sh` | 両方のファイルシステムのスループットキャパシティを同じ値に変え、その間の I/O の挙動を記録する。AWS は、この操作を両サービスのフェイルオーバーの試験の方法として文書化している | `scripts/throughput-change.sh <MBps>` |
-| `scripts/perf.sh` | DiskSpd の負荷マトリクス。ONTAP と Windows を交互に入れ替えて 3 回ずつ測る（ABBA） | `scripts/perf.sh series 300 60`（測定 300 秒、準備運転 60 秒）。全マトリクスは 1 回あたり約 2 時間 20 分 |
+| `scripts/perf.sh` | DiskSpd の負荷マトリクス。FSx for ONTAP と FSx for Windows を A→B→B→A の順（ABBA）に入れ替えて 3 回ずつ測る | `scripts/perf.sh series 300 60`（測定 300 秒、準備運転 60 秒）。全マトリクスは 1 回あたり約 2 時間 20 分 |
 | `scripts/remeasure-m4.sh` | SMB の保護の 4 条件（暗号化あり、署名だけ、保護なし、暗号化ありの繰り返し）で、同じ 8 本の DiskSpd を両サービスに流す。条件ごとに `Signed` と `Encrypted` を読み、期待どおりのときだけ測る | `scripts/remeasure-m4.sh`（全条件、約 4 時間半）か `scripts/remeasure-m4.sh sign none` |
 | `scripts/remote/checks/q012-snapshot-enum.ps1` | FSx for Windows のシャドウコピーの一覧（`FSCTL_SRV_ENUMERATE_SNAPSHOTS`）を、ハンドルのアクセス、呼び出しの API、出力の大きさの組で取り、返ったトークンの `@GMT` のパスで開く（F-027） | `SCRIPT_ARGS="Share=home1 Run=1" scripts/run-on.sh Mgmt01 scripts/remote/checks/q012-snapshot-enum.ps1 <ログ>`。終わったら `Cleanup=1` |
 
