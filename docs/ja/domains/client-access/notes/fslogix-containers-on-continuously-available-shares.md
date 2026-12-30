@@ -12,7 +12,7 @@ lang: ja
 
 # FSLogix のコンテナーを置く共有は、継続的可用性（CA）にすべきか？
 
-CA にしてください。CA の共有では、ネットワークの 30 秒の切断とファイルサーバーの切り替えの間も、プロファイルへの I/O はエラーになりませんでした。CA のない共有では、どちらでもエラーが出ました。
+CA の共有では、ネットワークの 30 秒の切断とファイルサーバーの切り替えの間も、プロファイルへの I/O はエラーになりませんでした。CA のない共有では、どちらでもエラーが出ました。ただし FSx for ONTAP で FSLogix に CA の共有を使う扱いの記載は、AWS、NetApp、Microsoft のどの文書にも見つけられていません。CA を使う場合は、採用前に各社の文書で扱いを確かめてください。
 
 ## このノートで学べること
 
@@ -22,7 +22,8 @@ CA にしてください。CA の共有では、ネットワークの 30 秒の�
 ## このノートが答えないこと
 
 - 300 秒を超える切断。試していません（理由: 時間の都合）
-- AWS、NetApp、Microsoft が、FSx for ONTAP の CA の共有を FSLogix の保存先として扱うかどうか。どの文書にも記載がありません（2026-12-12 に検索）
+- AWS、NetApp、Microsoft が、FSx for ONTAP の CA の共有を FSLogix の保存先として扱うかどうか。どの文書にも記載を見つけられていません（2026-12-12 に検索し、NetApp の KB は 2026-12-30 に再確認）。FSx for Windows のユーザーガイドは CA の共有の作り方を書いていますが、FSLogix の記述は見つけられていません（2026-12-30 に確認）
+- CA なしの共有での、セッションホストのクラッシュ後のロックの解放時間。測ったのは CA の共有だけです（理由: 時間）
 
 ## 前提レベル
 
@@ -36,7 +37,7 @@ intermediate
 
 ### 結論
 
-**FSLogix のコンテナーを置く共有は、Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）でも Amazon FSx for Windows File Server（以下 FSx for Windows）でも、CA にします。** CA の共有では、開いたファイルのハンドルが切断と切り替えをまたいで保たれ、I/O は待たされても失敗しませんでした。
+**CA の共有では、Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）でも Amazon FSx for Windows File Server（以下 FSx for Windows）でも、開いたファイルのハンドルが切断と切り替えをまたいで保たれ、I/O は待たされても失敗しませんでした。CA なしの共有では、どちらもエラーが出ました。** ただし、NetApp の KB（オンプレミスの ONTAP 9 向け）は、CA の共有の用途を Hyper-V、SQL Server、Azure NetApp Files 上の FSLogix に限っており、FSx for ONTAP への適用は書いていません。FSx for Windows のユーザーガイドにも FSLogix の記述はありません。CA を使うかどうかは、各社の文書で扱いを確かめてから決めます。
 
 > **区分**: `verified` — 検証日 2026-12-12〜13 と、環境を作り直した 2026-12-27（再測定。ONTAP のバージョンは確認していません。確かめる条件: 同じテンプレートで作り直し、ONTAP REST の `/api/cluster` で版を読む）、`ap-northeast-1`、FSx for ONTAP 第 1 世代 `MULTI_AZ_1`（ONTAP 9.19.1P4D3）と FSx for Windows の `MULTI_AZ_1`、スループットキャパシティ 256 と 512 MBps、SMB 3.1.1（暗号化あり）。セッションホストは Windows Server 2025、FSLogix 3.26.826.17182。各条件 1 回の実測です（2026-12-27 のロックの解放は各 3 回、接続し直しの始まりは各条件 2 回）。環境とスクリプトは [`examples/vdi-fslogix/`](../../../../../examples/vdi-fslogix/README.md) にあります。
 
@@ -63,7 +64,7 @@ intermediate
 | 120 秒 | 待った書き込み 1 件が 121.2 秒後に失敗し、直後の読み取りも 1 件失敗した。FSLogix が約 1 秒後にデタッチを検知して接続し直し、コンテナーは接続された状態に戻った | 保存が 121.8 秒待たされて成功。エラー 0 件。デタッチなし |
 | 30 秒を 5 回 | 保存の最長 33.3 秒、エラー 0 件 | 保存の最長 33.5 秒、エラー 0 件 |
 
-120 秒の FSx for ONTAP の失敗は、2026-12-29 の再測定で 3 回とも再現しました（下の表）。時間切れがサーバー側かクライアント側か、値はいくつかは確かめていません。接続し直した後のデータの内容は確かめていません（確かめる条件: 同じ 120 秒の切断を 3 回以上繰り返し、クライアントの SMB のイベントログと、書いたデータのハッシュを切断の前後で記録する）。
+120 秒の FSx for ONTAP の失敗は、2026-12-29 の再測定で 3 回とも再現しました（下の表）。この再測定の FSx for ONTAP は Single-AZ 1（128 MBps、共有のファイルシステム）で、FSx for Windows は Multi-AZ（128 MBps）です。配置が違うので、失敗がサービスの性質か配置の違いかは分けられていません。時間切れがサーバー側かクライアント側か、値はいくつかは確かめていません。接続し直した後のデータの内容は確かめていません（確かめる条件: 同じ 120 秒の切断を 3 回以上繰り返し、クライアントの SMB のイベントログと、書いたデータのハッシュを切断の前後で記録する）。
 
 CA のない共有の 30 秒の切断も、2026-12-27 に各条件 2 回測りました。アダプターの無効化では、FSx for ONTAP の接続し直しの始まりは切断の +5.2 秒と +1.5 秒で、2 回とも SMB の再接続より前でした。FSx for Windows は、1 回が始まりなし、1 回が再接続の 6 秒後でした。Windows ファイアウォールで送信を遮断する条件（`fw`）は、サーバーとクライアントを分ける対比を作るつもりでしたが、SMB の切断が 0.5〜1.5 秒後に記録され、対比になりませんでした。始まりを決める側は、今回も特定できていません（確かめる条件: サーバーに届かない遮断を、クライアントの外側で作る。たとえばセキュリティグループで SMB だけを止め、SMB の切断が記録されないことを確かめてから比べる）。
 
@@ -81,7 +82,7 @@ CA のない共有の 30 秒の切断も、2026-12-27 に各条件 2 回測り�
 
 どの回も、終わったあとはコンテナーが接続された状態でした（`container_attached=True`）。読み取りの失敗の件数は、各回の保存の失敗と同じ数でした。
 
-この表から言えるのは、次の 2 点です。CA の共有でも、FSx for ONTAP では、約 2 分を超えて止まった書き込みは失敗し、切断が長いほど失敗が増えました。FSx for Windows では、120 秒までは書き込みが待って成功し、180 秒と 300 秒ではネットワークが戻った後に 1 件だけ失敗しました。約 2 分の値がどの設定で決まるかと、接続し直した後のデータの内容は確かめていません（理由: 技術的に難しい。サーバー側の時間切れの設定は、利用者の側から読めない。確かめる条件: サーバー側の SMB の時間切れにかかわる設定を読み、値を変えて同じ切断を流す）。
+この表から言えるのは、次の 2 点です（FSx for ONTAP は Single-AZ 1、FSx for Windows は Multi-AZ の値です）。CA の共有でも、FSx for ONTAP では、約 2 分を超えて止まった書き込みは失敗し、切断が長いほど失敗が増えました。FSx for Windows では、120 秒までは書き込みが待って成功し、180 秒と 300 秒ではネットワークが戻った後に 1 件だけ失敗しました。約 2 分の値がどの設定で決まるかと、接続し直した後のデータの内容は確かめていません（理由: 技術的に難しい。サーバー側の時間切れの設定は、利用者の側から読めない。確かめる条件: サーバー側の SMB の時間切れにかかわる設定を読み、値を変えて同じ切断を流す）。
 
 ---
 
@@ -95,7 +96,7 @@ CA のない共有の 30 秒の切断も、2026-12-27 に各条件 2 回測り�
 | 1 秒ごとの I/O（CA あり） | 最長の停止 4.1 秒、エラー 0 件 | 最長の停止 5.1 秒、エラー 0 件 |
 | 1 秒ごとの I/O（CA なし） | 最長の停止 6.1 秒、エラー 2 件 | 最長の停止 4.9 秒、エラー 1 件 |
 
-上の表は、512 から 256 MBps への変更（2026-12-13、FSLogix のセッションあり）です。256 から 512 MBps への変更（2026-12-12、セッションなしの I/O の観測）でも、CA の共有はエラー 0 件、CA のない共有は切り替えのたびに開いたハンドルが失われました（FSx for ONTAP 4 件、FSx for Windows 2 件）。切り替えの後のログオンは、両サービスとも通常のプロファイルでした。
+上の表は、512 から 256 MBps への変更（2026-12-13、FSLogix のセッションあり）です。256 から 512 MBps への変更（2026-12-12、セッションなしの I/O の観測）でも、CA の共有はエラー 0 件、CA のない共有は切り替えのたびに開いたハンドルが失われました（FSx for ONTAP 4 件、FSx for Windows 2 件）。切り替えの後のログオンは、両サービスとも通常のプロファイルでした。ここでの切り替えは、スループットキャパシティの変更で起こした計画した切り替えで、障害の検知にかかる時間は含みません。
 
 ---
 
@@ -110,9 +111,9 @@ CA のない共有の 30 秒の切断も、2026-12-27 に各条件 2 回測り�
 | VHDX を排他で開けるまで（2026-12-27、停止の要求から、各 3 回） | 188.6、191.4、191.5 秒 | 206.7、205.6、200.4 秒 |
 | 停止の前に書いたデータ | 読めた | 読めた |
 
-ロックが解放されるまで、2026-12-27 の測定で 188.6〜206.7 秒（約 3 分 10 秒〜3 分 27 秒）かかりました。管理用の EC2 から VHDX を 5 秒ごとに排他で開こうとして測り、各回、停止の前に共有違反（`busy`）を 13 回記録して、検出の対照を確認しています。FSx for ONTAP の時刻は 5 秒刻みの検出で、FSx for Windows の時刻は、約 180 秒かかった 1 回の開く操作の完了時刻です。解放の後のデータの読み戻しは見ていません（確かめる条件: 解放を検出した直後に、停止の前に書いたデータのハッシュを読み戻して比べる）。CA の共有の永続ハンドルを、ファイルサーバーが一定時間保持してから解放したと考えています。サーバー側のハンドルの保持時間を読む手段は用意しておらず、確かめていません。
+ロックが解放されるまで、2026-12-27 の測定で 188.6〜206.7 秒（約 3 分 10 秒〜3 分 27 秒）かかりました。管理用の EC2 から VHDX を 5 秒ごとに排他で開こうとして測り、各回、停止の前に共有違反（`busy`）を 13 回記録して、検出の対照を確認しています。FSx for ONTAP の時刻は 5 秒刻みの検出で、FSx for Windows の時刻は、約 180 秒かかった 1 回の開く操作の完了時刻です。解放の後のデータの読み戻しは見ていません（確かめる条件: 解放を検出した直後に、停止の前に書いたデータのハッシュを読み戻して比べる）。CA の共有の永続ハンドルを、ファイルサーバーが一定時間保持してから解放したと考えています。MS-SMB2 の Product Behavior の注記（[注記 248](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/a64e55aa-1152-48e4-8206-edd96444e7f7)、2026-12-30 に確認）は、永続ハンドルを持つオープンのリース解除の待ちを、Windows 8.1 / Windows Server 2012 R2 以降で 180 秒、永続でないオープンを 35 秒としています。FSx for Windows の約 180 秒かかった開く操作はこの値と合いますが、サーバー側の記録がないので、同じ待ちかは確かめていません。FSx for ONTAP の 188.6〜191.5 秒には、対応する記述を見つけられていません（NetApp の文書は、再接続を許す猶予を 60 秒としています: [SMB 3.0 の永続ハンドル](https://docs.netapp.com/us-en/ontap/smb-hyper-v-sql/smb-30-supports-nondisruptive-operations-concept.html)）。
 
-**運用では、クラッシュの直後に別のホストへログオンするとローカルのプロファイルになることを、手順に書いておきます。** 停止から約 3 分 30 秒（210 秒。測った 6 回すべてを超えた値）待ってから再ログオンする案内を入れるか、FSLogix の `PreventLoginWithFailure=1` で、ローカルのプロファイルの代わりにサインアウトの案内にします。
+**運用では、クラッシュの直後に別のホストへログオンするとローカルのプロファイルになることを、手順に書いておきます。** 停止から約 3 分 30 秒（210 秒。CA の共有で測った 6 回すべてを超えた値）待ってから再ログオンする案内を入れるか、FSLogix の `PreventLoginWithFailure=1` で、ローカルのプロファイルの代わりにサインアウトの案内にします。
 
 なお、`aws ec2 stop-instances --force` では Windows が正常に終了し、クラッシュの再現になりませんでした。
 
@@ -128,7 +129,7 @@ AWS Fault Injection Service で、優先サーバーがあるサブネットへ�
 
 | サービス | 作り方 | ドキュメント |
 |---|---|---|
-| FSx for ONTAP | ONTAP REST の共有の `continuously_available` プロパティ（`examples/vdi-fslogix/scripts/remote/setup/20-ontap-shares.ps1`） | ユーザーガイドに CA の共有の記載はありません。NetApp の KB は、CA の共有の用途を Hyper-V over SMB、SQL Server over SMB、Azure NetApp Files 上の FSLogix としています（[What are SMB Continuous Availability (CA) Shares](https://kb.netapp.com/on-prem/ontap/da/NAS/NAS-KBs/What_are_SMB_Continuous_Availability_CA_Shares)） |
+| FSx for ONTAP | ONTAP REST の共有の `continuously_available` プロパティ（`examples/vdi-fslogix/scripts/remote/setup/20-ontap-shares.ps1`） | ユーザーガイドに CA の共有の記載はありません。オンプレミスの ONTAP 9 向けの NetApp の KB は、CA の共有の用途を Hyper-V over SMB、SQL Server over SMB、Azure NetApp Files 上の FSLogix としています。FSx for ONTAP への適用は KB に書かれていません（[What are SMB Continuous Availability (CA) Shares](https://kb.netapp.com/on-prem/ontap/da/NAS/NAS-KBs/What_are_SMB_Continuous_Availability_CA_Shares)） |
 | FSx for Windows | `New-FSxSmbShare -ContinuouslyAvailable`（`30-windows-shares.ps1`） | ユーザーガイドが、`New-FSxSmbShare` の `-ContinuouslyAvailable $True` で CA の共有を作る手順と、Multi-AZ では可用性も高くなることを書いています（[Managing file shares](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/managing-file-shares.html#create-ca-share)、2026-12-24 に確認） |
 
 Microsoft は、Azure NetApp Files に FSLogix のコンテナーを置くときに CA を有効にするよう書いています（[Store FSLogix profile containers on Azure NetApp Files](https://learn.microsoft.com/en-us/fslogix/how-to-configure-profile-container-netapp)）。

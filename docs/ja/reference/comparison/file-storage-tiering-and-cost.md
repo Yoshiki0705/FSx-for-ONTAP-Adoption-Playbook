@@ -69,6 +69,7 @@ lang: ja
 - 各セルは Multi-AZ / Single-AZ（EFS は Regional / One Zone）の順です。Single-AZ の単価は[Single-AZ の月額](#single-az-の月額)にあります
 - スループットキャパシティは、FSx for ONTAP の第 1 世代の最小（128 MBps）にそろえて、FSx for Windows も 128 MBps にしました。ユーザーガイドが勧める最小は、10 TiB の SSD で 512 MBps、10 TiB の HDD で 128 MBps です
 - 含めない費目: データ転送、バックアップの容量、重複排除による削減、EFS の計測の端数、FSx for ONTAP の容量プールへのリクエスト課金（構成 B の書き込みで月約 $2）。性能が同等という前提は置いていません
+- Amazon EFS は NFS のみで、SMB の共有や FSLogix の VHDX の置き場所にはなりません。EFS の行と列は、課金の形を見る参考です
 
 | 構成 | EFS | FSx for ONTAP（第 1 世代） | FSx for Windows（SSD） | FSx for Windows（HDD） |
 |---|---|---|---|---|
@@ -136,7 +137,7 @@ lang: ja
 | Amazon EFS | 階層化しない（Standard だけ） | $3,686 | Elastic の読み書き $471 | なし | 約 $4,157 |
 | Amazon EFS | コールドデータ 80% を IA へ | $901 | Elastic の読み書き $471 | IA からの読み取り $0.012 / GB | 約 $1,372 |
 | FSx for ONTAP | 階層化しない（階層化ポリシー `None`、SSD 13,184 GiB） | $3,955 | スループットキャパシティ 128 MBps の確保 $193 | なし | 約 $4,149 |
-| FSx for ONTAP | コールドデータ 80% を容量プールへ（SSD 2,944 GiB） | $1,273 | 128 MBps の確保 $193、容量プールへの書き込み約 $2 | 1,000 リクエストあたり $0.00037 | 約 $1,469 |
+| FSx for ONTAP | コールドデータ 80% を容量プールへ（SSD 2,944 GiB） | $1,273 | 128 MBps の確保 $193、容量プールへの書き込み約 $2 | 1,000 リクエストあたり $0.00037 | 約 $1,469（書き込み約 $2 を含む。含めない値は約 $1,467） |
 | Amazon S3 | 階層化しない（S3 Standard だけ） | $256 | リクエスト $12.96 | なし | 約 $269 |
 | Amazon S3 | コールドデータ 80% を S3 Standard-IA へ | $164 | リクエスト $12.96 | 取り出し $0.01 / GB | 約 $177 |
 | Amazon S3 | コールドデータ 80% を S3 Glacier Instant Retrieval へ | $92 | リクエスト $12.96 | 取り出し $0.03 / GB | 約 $105 |

@@ -36,7 +36,7 @@ intermediate
 
 ### 結論
 
-**この負荷では、SMB の暗号化の有無は、性能の比較やサービスの選択を左右する大きさではありませんでした。** ただし既定の状態は両サービスで違うので、そのまま比べると、暗号化と署名を比べることになります。比べる前に、両サービスの保護の状態をそろえてください。
+**この負荷では、SMB の暗号化の有無は、性能の比較やサービスの選択を左右する大きさではありませんでした。** ただし既定の状態は両サービスで違います。そのまま 2 つのサービスの値を比べると、サービスの差に、暗号化の有無の差が混ざります。比べる前に、両サービスの保護の状態をそろえてください。
 
 > **区分**: `verified` — 検証日 2026-12-12〜13、`ap-northeast-1`、FSx for ONTAP 第 1 世代 `MULTI_AZ_1`（ONTAP 9.19.1P4D3）と FSx for Windows の `MULTI_AZ_1`、SSD 1,024 GiB、SMB 3.1.1、Multichannel 有効。クライアントは m6in.2xlarge（Windows Server 2025）1 台、DiskSpd 2.3.0。各条件 1 回の実測です。値の全体は [`examples/vdi-fslogix/docs/performance-results.md`](../../../../../examples/vdi-fslogix/docs/performance-results.md) の「SMB の暗号化と署名の影響」にあります。
 

@@ -260,7 +260,7 @@ FSx for ONTAP と FSx for Windows File Server を同じ条件で動かす中で�
 - **関連ドキュメント**: 両サービスのユーザーガイドの「Testing failover」、CA 共有の作り方（FSx for Windows の `New-FSxSmbShare -ContinuouslyAvailable`、ONTAP の `continuously_available`）。
 - **原因の仮説**: CA 共有では永続ハンドル（persistent handle）がサーバーの切り替えをまたいで再接続される。CA のない共有では、再接続できないハンドルがある。SMB の仕様からの推測で、パケットでは確かめていない。
 - **未確認事項**: FSLogix の VHDX をマウントしたままの挙動（B 系列の後の F-1、F-2）。止まった時間の内訳（DNS、SMB の再接続、サーバー側の切り替え）。
-- **設計への反映**: FSLogix のコンテナーを置く共有は、両サービスとも CA にする。この検証の `profiles_ca` がその形で、`scripts/remote/setup/20-ontap-shares.ps1` と `30-windows-shares.ps1` が作る。
+- **設計への反映**: この検証の `profiles_ca` は、FSLogix のコンテナーを置く共有を両サービスとも CA にした形で、`scripts/remote/setup/20-ontap-shares.ps1` と `30-windows-shares.ps1` が作る。CA の共有では、30 秒の切断と計画した切り替えの間も I/O はエラーにならなかった（CA なしではエラー）。ただし FSx for ONTAP で FSLogix に CA を使う扱いは、AWS、NetApp、Microsoft のどの文書にも記載を見つけられていない（F-002）。CA を使う場合は、採用前に各社の文書で扱いを確かめる。
 
 ## F-021 FSx for Windows で、1 つのファイルへの書き込みスルーの I/O が約 925 IOPS で止まった回があった
 

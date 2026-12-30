@@ -69,6 +69,7 @@ lang: en
 - Each cell is Multi-AZ / Single-AZ (Regional / One Zone for EFS). Single-AZ prices are in [Monthly cost on Single-AZ](#monthly-cost-on-single-az)
 - Throughput capacity is 128 MBps for FSx for Windows too, matching the minimum of first-generation FSx for ONTAP. The User Guide's recommended minimum is 512 MBps for 10 TiB of SSD and 128 MBps for 10 TiB of HDD
 - Not included: data transfer, backup capacity, savings from deduplication, EFS metering rounding, FSx for ONTAP capacity pool request charges (about $2 a month for the writes in configuration B). No equal-performance assumption is made
+- Amazon EFS serves NFS only, so it cannot hold an SMB share or FSLogix VHDX files. Its row and column show the shape of the bill only
 
 | Configuration | EFS | FSx for ONTAP (first generation) | FSx for Windows (SSD) | FSx for Windows (HDD) |
 |---|---|---|---|---|
@@ -136,7 +137,7 @@ Read times are in [a measurement that reads files of the same size over SMB, S3 
 | Amazon EFS | No tiering (Standard only) | $3,686 | Elastic reads and writes $471 | None | About $4,157 |
 | Amazon EFS | Cold 80% in IA | $901 | Elastic reads and writes $471 | Reads from IA $0.012 per GB | About $1,372 |
 | FSx for ONTAP | No tiering (tiering policy `None`, SSD 13,184 GiB) | $3,955 | 128 MBps of throughput capacity $193 | None | About $4,149 |
-| FSx for ONTAP | Cold 80% in the capacity pool (SSD 2,944 GiB) | $1,273 | 128 MBps $193, capacity pool writes about $2 | $0.00037 per 1,000 requests | About $1,469 |
+| FSx for ONTAP | Cold 80% in the capacity pool (SSD 2,944 GiB) | $1,273 | 128 MBps $193, capacity pool writes about $2 | $0.00037 per 1,000 requests | About $1,469 (includes the writes, about $2; without them, about $1,467) |
 | Amazon S3 | No tiering (S3 Standard only) | $256 | Requests $12.96 | None | About $269 |
 | Amazon S3 | Cold 80% in S3 Standard-IA | $164 | Requests $12.96 | Retrieval $0.01 per GB | About $177 |
 | Amazon S3 | Cold 80% in S3 Glacier Instant Retrieval | $92 | Requests $12.96 | Retrieval $0.03 per GB | About $105 |

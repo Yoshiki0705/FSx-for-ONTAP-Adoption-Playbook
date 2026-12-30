@@ -56,7 +56,7 @@ advanced
 
 図の数値は、上の表と同じです（[暗い背景の版](../../../../_assets/images/charts/chart-single-file-versus-many-files-dark.svg)、[English](../../../../_assets/images/charts/chart-single-file-versus-many-files-en.svg)）。
 
-FSx for ONTAP の 1 ファイルの値が SSD の IOPS（3,072）を大きく超えたのは、20 GiB のファイルが NVMe のキャッシュ（512 MBps の構成で 536 GB）に収まり、読み取りがキャッシュから返ったためと考えています。読み取りの返り先は確かめていません。多数のファイルの負荷では、両サービスとも SSD の IOPS で止まりました。
+FSx for ONTAP の 1 ファイルの値が SSD の IOPS（3,072）を大きく超えたのは、20 GiB のファイルが NVMe のキャッシュ（512 MBps の構成で 536 GB）に収まり、読み取りがキャッシュから返ったためと考えています。読み取りの返り先は確かめていません。多数のファイルの負荷では、FSx for Windows は SSD の IOPS で止まりました。FSx for ONTAP も SSD の IOPS で止まりましたが、80 プロセスで 3,072 を超えた回があり、キャッシュから読まれた分と考えています（確かめていません）。
 
 ---
 
