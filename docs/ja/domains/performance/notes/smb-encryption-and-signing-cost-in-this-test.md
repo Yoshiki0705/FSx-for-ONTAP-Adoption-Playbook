@@ -3,7 +3,7 @@ title: SMB の暗号化と署名の有無で、ファイルの I/O の性能の�
 lifecycle: [design, build]
 domains: [performance, security-governance]
 evidence: verified
-verified_on: 2026-12-13
+verified_on: 2026-12-30
 region: ap-northeast-1
 ontap_version: 9.19.1P4D3
 deployment_type: MULTI_AZ_1
@@ -77,6 +77,33 @@ A と B の比（暗号化も署名もなし ÷ 暗号化あり）は、次の�
 
 **比べられたテストでは、暗号化と署名の有無による差は ±7% 以内でした。** C（署名だけ）は、スループットキャパシティが A と B と違うため、この比には入れていません。
 
+#### 2026-12-30 の測り直し（4 条件、同じ 128 MBps）
+
+署名だけの影響を暗号化と分けるため、同じスループットキャパシティで 4 条件を順に測りました。FSx for ONTAP は既存の第 1 世代 `SINGLE_AZ_1`（128 MBps、ONTAP 9.19.1P4D3、ほかの作業と共有のファイルシステム）に作った SVM、FSx for Windows は新しく作った `MULTI_AZ_1`（SSD 1,024 GiB、128 MBps）です。クライアントは m6in.2xlarge 1 台（Windows Server 2025）、テストは上と同じ 8 種類で、各 120 秒、準備運転 30 秒、各条件 1 回です。
+
+各条件では、サーバーとクライアントの設定を変え、クライアントを再起動してから、`Get-SmbConnection` の `Signed` と `Encrypted` が下の表のとおりであることを確かめて測りました。DiskSpd のジョブの側でも、自分の接続の状態を記録しています。手順は `examples/vdi-fslogix/scripts/remeasure-m4.sh` です。
+
+| 順 | 条件 | FSx for ONTAP の `smb_encryption` | FSx for Windows の `EncryptData` | クライアントの署名の要求 | 確かめた接続（`Signed`/`Encrypted`） |
+|---|---|---|---|---|---|
+| 1 | 暗号化あり | true | true | 要求する（既定） | False/True |
+| 2 | 署名だけ | false | false | 要求する（既定） | True/False |
+| 3 | 保護なし | false | false | 要求しない | False/False |
+| 4 | 暗号化あり（1 の繰り返し） | true | true | 要求する（既定） | False/True |
+
+1 に対する比（IOPS）は次のとおりです。4 と 1 の比は、条件を変えずに繰り返したときのずれです。
+
+| サービス | 比べられたテスト | 保護なし ÷ 暗号化あり | 署名だけ ÷ 暗号化あり | 繰り返し ÷ 1 回目 |
+|---|---|---|---|---|
+| FSx for ONTAP | 8 種類のうち 7 種類 | 0.98〜1.04 | 0.96〜1.01 | 0.99〜1.01 |
+| FSx for Windows | 8 種類のうち 6 種類 | 1.00〜1.04 | 1.00〜1.02 | 0.98〜1.00 |
+
+比べられなかったテストと、その理由は次のとおりです。
+
+- FSx for ONTAP の、キャッシュを通す読み書き混在: 同じ暗号化ありの 1 回目と 4 回目で 0.78 倍ずれ、保護の有無の差と切り分けられなかった
+- FSx for Windows の 1 MiB の順次の読み取りと書き込み: 4 条件のどれでも、どちらかが止まった（読み取りが約 9 IOPS で遅延の中央値約 875 ms、または書き込みが 0 IOPS）。暗号化ありの回でも出たので、保護の有無とは別の現象。[1 つのファイルへの I/O のノート](single-file-io-depends-on-file-count-and-prior-caching.md)の、時間が延びたテストと同じ形
+
+**署名だけの場合も、比べられたテストでは、暗号化ありとの差は ±4% 以内で、同じ条件を繰り返したときのずれ（±2%）と同じ程度でした。** FSx for ONTAP はほかの作業と共有のファイルシステムで、その作業の負荷が値に入った可能性があります。
+
 ---
 
 ### 本番での決め方
@@ -97,7 +124,8 @@ A と B の比（暗号化も署名もなし ÷ 暗号化あり）は、次の�
 | ONTAP バージョン | 9.19.1P4D3 |
 | リージョン | ap-northeast-1 |
 | 構成 | FSx for ONTAP 第 1 世代 `MULTI_AZ_1` と FSx for Windows `MULTI_AZ_1`（どちらも SSD 1,024 GiB、SSD IOPS 3,072、256 または 512 MBps）。クライアント 1 台（m6in.2xlarge、Windows Server 2025）。DiskSpd 2.3.0、書き込みのキャッシュを使わない（`-Sh`）、圧縮できない乱数 |
-| 検証日 | 2026-12-12〜13（日本時間） |
+| 構成（2026-12-30） | FSx for ONTAP 第 1 世代 `SINGLE_AZ_1`（128 MBps、共有のファイルシステム）の SVM と、FSx for Windows `MULTI_AZ_1`（SSD 1,024 GiB、128 MBps）。クライアント 1 台（m6in.2xlarge、Windows Server 2025）。DiskSpd 2.3.0、各 120 秒、準備運転 30 秒 |
+| 検証日 | 2026-12-12〜13、2026-12-30（日本時間） |
 
 > **注意**: 上記はこの環境での 1 回ずつの実測で、一般的なサービス上限や本番環境での再現を保証するものではありません。
 

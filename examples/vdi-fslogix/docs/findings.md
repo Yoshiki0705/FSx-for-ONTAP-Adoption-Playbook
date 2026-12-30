@@ -345,7 +345,7 @@ FSx for ONTAP と FSx for Windows File Server を同じ条件で動かす中で�
 - **原因の仮説**: クライアントがルートの参照を取得するとき、停止した dfsn01 への接続がタイムアウトするまで待ってから dfsn02 を使った。遅れはファイルサーバーではなく、名前空間の参照の取得で起きている。確認していない。
 - **運用への反映**: 名前空間サーバーの計画停止は、利用者のサインイン前の時間帯に行う。新しいセッションのログオンの直後にフォルダーリダイレクトやドライブのマッピングで名前空間を使う構成では、ログオン時間に最大でこの待ち時間が加わりうる。
 
-## F-027 FSx for Windows のシャドウコピーに、SMB の以前のバージョンのパスで届かなかった
+## F-027 FSx for Windows のシャドウコピーの一覧の、16 バイトの要求による更新の必要
 
 - **区分**: C。対象は FSx for Windows のシャドウコピー。
 - **構成情報**: F-021 と同じファイルシステム。クライアントは Mgmt01（Windows Server 2025）、ディレクトリの Admin で共有に接続。
@@ -353,7 +353,12 @@ FSx for ONTAP と FSx for Windows File Server を同じ条件で動かす中で�
 - **期待結果**: シャドウコピーの時点の内容が見える。FSx for ONTAP の Snapshot は、同じ方法で読めた（B-11）。
 - **実際の結果**（2026-12-13、1 回）: シャドウコピーは 1 件あり、作成時刻は 10:08:42（`Get-FsxShadowCopies`）。そのパスは「The system cannot find the file specified」で見つからなかった。作成時刻の前後 15 分の各秒と、前後 14 時間の各時（±2 秒）の `@GMT` も見つからなかった。CA なしの共有 `profiles` でも同じだった。`FSCTL_SRV_ENUMERATE_SNAPSHOTS` は ERROR_INVALID_FUNCTION を返した。
 - **関連ドキュメント**: FSx for Windows ユーザーガイドの「Protecting your data with shadow copies」と「Troubleshooting shadow copies」。利用者が Windows Explorer の以前のバージョンから戻せると書いている。このパスで届かない理由は書かれていない。
-- **原因の仮説**: 確認していない。Explorer の「以前のバージョン」の画面からの確認は、この検証では行っていない（画面を操作する手段がない）。
+- **2026-12-30 の確認**（新しく作った FSx for Windows `MULTI_AZ_1`、Mgmt01 の Windows Server 2025、ディレクトリの Admin、2 回）: `scripts/remote/checks/q012-snapshot-enum.ps1` で、新しいシャドウコピーを作った直後に `FSCTL_SRV_ENUMERATE_SNAPSHOTS` を次の組で発行した。
+  - ハンドルを `FILE_READ_ATTRIBUTES | SYNCHRONIZE`（0x00100080）だけで開くと、`DeviceIoControl` は win32 エラー 5、`NtFsControlFile` は `0xC0000022`（アクセス拒否）。2026-12-27〜28 の ACCESS_DENIED はこの形。
+  - 読み取りを足して（0x00100081）開くと、`DeviceIoControl` は win32 エラー 1（ERROR_INVALID_FUNCTION、2026-12-13 と同じ）、`NtFsControlFile` は成功した。`DeviceIoControl` が失敗する理由は分からない。
+  - 成功した組でも、65,536 バイトの要求だけでは、作ったばかりのシャドウコピーが一覧に入らなかった（1 回目は 0 件、2 回目は 1 つ前の 1 件だけ）。16 バイトの要求の後の 65,536 バイトの要求で、作ったシャドウコピーのトークンが返った。返ったトークンの `@GMT` のパスで、作成の前に置いたファイルを開けた。一覧の更新の後は、作成時刻から組み立てたパスでも開けた。
+  - [MS-SMB2 の Product Behavior](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/a64e55aa-1152-48e4-8206-edd96444e7f7) の注記 383 は、`MaxOutputResponse` が 16 バイトでないと、Windows ベースのサーバーはスナップショットの一覧を更新しないと書いている。2026-12-13 の手順（`b/b11-restore.ps1`）は一覧を更新せずに作成時刻からパスを組み立てていたので、この形に当たる。
+- **原因**: 上の 3 つの条件（読み取りを含むアクセス、`NtFsControlFile`、16 バイトの要求による一覧の更新）を満たさない呼び方だった。共有の設定は変えていない。
 - **扱い**: 壊した val-u001 のコンテナーは `Profile_val-u001.vhdx.b11-broken` に名前を変えて残し、次のログオンで新しいコンテナーが作られるようにした。シャドウコピーのストレージは、F 系列の前に削除した（`Remove-FsxShadowStorage`）。
 
 ## F-028 FSLogix のセッションがある状態でのファイルサーバーの切り替え

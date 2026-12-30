@@ -71,6 +71,8 @@ Amazon FSx for NetApp ONTAP（以下 FSx for ONTAP）と Amazon FSx for Windows 
 | `scripts/f-series.sh` | セッション中の障害（フェイルオーバー、クライアントの再起動、セッションホストの停止とクラッシュ、DFS 名前空間サーバーの停止、ドメインコントローラーと DNS の障害） | `scripts/f-series.sh <phase> [ontap\|windows]`。フェーズは `f1f2`、`f4`、`f5`、`f5crash`、`f6`、`f7`（ドメインコントローラーへの到達不能）、`f8`（DNS の障害）、`f10`（全コンテナーの読み取り専用の確認） |
 | `scripts/throughput-change.sh` | 両方のファイルシステムのスループットキャパシティを同じ値に変え、その間の I/O の挙動を記録する。AWS は、この操作を両サービスのフェイルオーバーの試験の方法として文書化している | `scripts/throughput-change.sh <MBps>` |
 | `scripts/perf.sh` | DiskSpd の負荷マトリクス。ONTAP と Windows を交互に入れ替えて 3 回ずつ測る（ABBA） | `scripts/perf.sh series 300 60`（測定 300 秒、準備運転 60 秒）。全マトリクスは 1 回あたり約 2 時間 20 分 |
+| `scripts/remeasure-m4.sh` | SMB の保護の 4 条件（暗号化あり、署名だけ、保護なし、暗号化ありの繰り返し）で、同じ 8 本の DiskSpd を両サービスに流す。条件ごとに `Signed` と `Encrypted` を読み、期待どおりのときだけ測る | `scripts/remeasure-m4.sh`（全条件、約 4 時間半）か `scripts/remeasure-m4.sh sign none` |
+| `scripts/remote/checks/q012-snapshot-enum.ps1` | FSx for Windows のシャドウコピーの一覧（`FSCTL_SRV_ENUMERATE_SNAPSHOTS`）を、ハンドルのアクセス、呼び出しの API、出力の大きさの組で取り、返ったトークンの `@GMT` のパスで開く（F-027） | `SCRIPT_ARGS="Share=home1 Run=1" scripts/run-on.sh Mgmt01 scripts/remote/checks/q012-snapshot-enum.ps1 <ログ>`。終わったら `Cleanup=1` |
 
 どれも `results/` 以下にログを残します。`results/` は git の対象外です。残したい結果は、削除の前に別の場所へ移してください。ユーザー `val-u001`〜`val-u004` だけが RDS SAL を購読しているので、セッションホストへのログオンはこの 4 人に限り、同時のセッションは 2 つ以下にします。
 
