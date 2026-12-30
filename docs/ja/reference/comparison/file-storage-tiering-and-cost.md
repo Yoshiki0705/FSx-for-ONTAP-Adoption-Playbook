@@ -296,7 +296,7 @@ FSx for ONTAP は、スループットキャパシティがファイルシステ
 | EFS One Zone の Provisioned にする | 3 GiBps。引き上げられない | 1 つでは不可 | One Zone の Elastic と同じく、分ける必要がある |
 | FSx for ONTAP 第 2 世代の Single-AZ にする | 1 HA ペアで 6,144 MBps | $20,422（表の値） | スループットキャパシティの単価が第 1 世代の約 2 倍 |
 
-どの打ち手でも、EFS の NFS クライアント 1 台あたりの読み書きは合計 1,500 MiBps（Elastic、amazon-efs-utils 2.0 以降でマウントした場合）までです。5,120 MBps を読むには、クライアントを 4 台以上に分けます。
+どの打ち手でも、EFS の NFS クライアント 1 台あたりの読み書きは合計 1,500 MiBps（Elastic、amazon-efs-utils 2.0 以降か EFS CSI ドライバーでマウントした場合）、それ以外は 500 MiBps までです。5,120 MBps を読むには、クライアントを 4 台以上（500 MiBps なら 10 台以上）に分けます。
 
 EFS は、ほとんどの費目が量に比例して 10 倍になります。FSx for ONTAP は、保管料は量に比例しますが、スループットキャパシティは段階で上がり、第 1 世代の上限を超えると第 2 世代の単価になります。規模を見積もるときは、データの量に加えて、最大の要求がどの段階に入るかを先に決めます。
 
@@ -346,7 +346,7 @@ EFS は、ほとんどの費目が量に比例して 10 倍になります。FSx
 |---|---|---|---|
 | コールドデータを読む | IA と Archive は、最初のバイトまで数十ミリ秒 | 容量プールは数十ミリ秒。階層化ポリシー `All` を測ると、遅延の中央値は 25〜30 ms の水準（キュー深度 4 以上） | コールドデータという区分がない。HDD はユーザーガイドが 1 桁ミリ秒台の遅延と書く |
 | 同時に I/O を出すと | EFS の文書にある範囲 | キュー深度に比例して IOPS が伸びた（73 から 7,893 IOPS） | SSD は SSD IOPS で止まる。HDD は約 160 IOPS で止まり、深度を増やしても伸びなかった |
-| ファイル単位かブロック単位か | ファイルごとに移る | ブロックごとに移る。読んだブロックだけを SSD に戻せる（`Auto`） | 区分なし |
+| ファイル単位かブロック単位か | ファイルごとに移る | ブロックごとに移る。ランダムに読んだブロックだけを SSD に戻せる（`Auto`。シーケンシャルな読みは戻らない） | 区分なし |
 
 HDD と階層化ポリシー `All` の値は、東京リージョンで、SSD と同じテストを流した測定です（[検証済みのノート](../../domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md)）。各 1 回の測定で、一般的な上限ではありません。**ファイルかブロックかの違いは、測定で次のように現れました。** EFS は、初回アクセス時に戻す設定だと 1 MiB の部分読みでもファイル全体が Standard へ戻り、戻さない設定では IA と Archive に残りました。FSx for ONTAP の `Auto`（取得ポリシー `default`）は、64 KiB を読んだ位置だけが SSD の速さに戻り、隣はコールドのままでした。各 1〜2 回の測定です（[EFS の測定](../../domains/cost/notes/efs-tiering-transition-and-read-behavior-measured.md)、[FSx for ONTAP の測定](../../domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md)）。
 

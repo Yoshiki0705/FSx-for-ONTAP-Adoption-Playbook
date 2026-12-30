@@ -296,7 +296,7 @@ The figure shows the 10 TiB, Multi-AZ values of the table above ([dark backgroun
 | Use EFS One Zone with Provisioned | 3 GiBps; cannot be raised | Not on one file system | Needs splitting, as with One Zone Elastic |
 | Use FSx for ONTAP second-generation Single-AZ | 6,144 MBps with one HA pair | $20,422 (the table value) | Throughput price about twice the first generation |
 
-With any option, one EFS NFS client reaches at most 1,500 MiBps of combined read and write (Elastic, mounted with amazon-efs-utils 2.0 or later). Reading 5,120 MBps needs four or more clients.
+With any option, one EFS NFS client reaches at most 1,500 MiBps of combined read and write (Elastic, mounted with amazon-efs-utils 2.0 or later or the EFS CSI driver), and 500 MiBps otherwise. Reading 5,120 MBps needs four or more clients (ten or more at 500 MiBps).
 
 On EFS almost every line grows tenfold with the amount. On FSx for ONTAP, storage grows with the amount, but throughput capacity rises in steps, and above the first-generation limit it moves to the second-generation price. When sizing, decide first which tier the peak demand falls into, not only the amount of data.
 
@@ -346,7 +346,7 @@ For read times, look up the rows that resemble each pattern in [the same-seven-r
 |---|---|---|---|
 | Reading cold data | IA and Archive: tens of milliseconds to the first byte | Capacity pool: tens of milliseconds. Measured with tiering policy `All`, the median latency was 25 to 30 ms (queue depth 4 and up) | There is no cold class. The User Guide gives single-digit milliseconds for HDD |
 | Issuing I/O in parallel | As documented for EFS | IOPS grew with queue depth (73 to 7,893 IOPS) | SSD stops at the SSD IOPS. HDD stopped at about 160 IOPS and did not grow with depth |
-| File or block | Moves per file | Moves per block. Under `Auto`, only blocks that were read go back to SSD | No such distinction |
+| File or block | Moves per file | Moves per block. Under `Auto`, only blocks read randomly go back to SSD (sequential reads stay cold) | No such distinction |
 
 The HDD and tiering policy `All` figures come from running the same tests as on SSD in the Tokyo Region ([verified note](../../../ja/domains/performance/notes/tiering-all-and-hdd-compared-with-ssd.md) (日本語)). They are one run each and not general limits. **The file-versus-block difference showed up in the measurements like this.** With return on first access, EFS returned the whole file to Standard even for a 1 MiB partial read, and with no return the file stayed in IA and Archive. FSx for ONTAP `Auto` with the `default` retrieval policy returned only the 64 KiB position that was read to SSD speed, and the neighbors stayed cold. One or two runs each ([EFS measurement](../../../ja/domains/cost/notes/efs-tiering-transition-and-read-behavior-measured.md) (日本語), [FSx for ONTAP measurement](../../../ja/domains/cost/notes/fsx-ontap-tiering-and-retrieval-policy-measured.md) (日本語)).
 
