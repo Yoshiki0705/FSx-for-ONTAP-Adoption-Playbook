@@ -746,6 +746,57 @@ LABELS: dict[str, dict[str, str]] = {
             "<b>FSx for Windows</b><br>Cannot split tiers<br>by folder"
         ),
     },
+    # --- Data protection per kind of VDI share (vdi-data-protection) ---
+    "prot_client": {
+        "ja": "Amazon EC2<br>（セッションホスト）",
+        "en": "Amazon EC2<br>(session host)",
+    },
+    "prot_ontap_frame": {
+        "ja": "ボリュームごとに層と保護を選ぶ",
+        "en": "Tier and protection per volume",
+    },
+    "prot_windows_frame": {
+        "ja": "全体で 1 つの層",
+        "en": "One tier for all",
+    },
+    "prot_vol_a": {
+        "ja": "A：FSLogix のプロファイル<br><b>None</b><br>スナップショットのロック",
+        "en": "A: FSLogix profiles<br><b>None</b><br>Locked snapshots",
+    },
+    "prot_vol_b": {
+        "ja": "B：ホームフォルダー<br><b>Auto</b><br>スナップショットのロック",
+        "en": "B: Home folders<br><b>Auto</b><br>Locked snapshots",
+    },
+    "prot_vol_c": {
+        "ja": "C：保存期間のある文書<br><b>All</b><br>SnapLock",
+        "en": "C: Retained records<br><b>All</b><br>SnapLock",
+    },
+    "prot_windows_box": {
+        "ja": "全共有が<br>SSD か HDD<br>シャドウコピー",
+        "en": "All shares on SSD<br>or HDD<br>Shadow copies",
+    },
+    "prot_backup": {"ja": "AWS Backup", "en": "AWS Backup"},
+    "prot_vault": {
+        "ja": "論理エアギャップ<br>ボールト<br>（別のアカウント<br>から復元できる）",
+        "en": "Logically air-gapped<br>vault<br>(restore from<br>another account)",
+    },
+    "prot_smb": {"ja": "SMB", "en": "SMB"},
+    "prot_notes": {
+        "ja": (
+            "<b>想定する事象と<br>戻し方</b><br><br>"
+            "<b>ランサムウェアの<br>暗号化</b><br>ロックした<br>スナップショット<br>から戻す<br><br>"
+            "<b>正規の権限による<br>誤った変更（AI<br>エージェントを含む）</b><br>スナップショット<br>から戻す<br><br>"
+            "<b>管理者の資格情報<br>の侵害</b><br>ロックした<br>スナップショットと<br>SnapLock Compliance<br>は期限まで消せない<br><br>"
+            "<b>アカウントの侵害</b><br>論理エアギャップ<br>ボールトから、<br>別のアカウントで<br>復元する"
+        ),
+        "en": (
+            "<b>Events and how<br>to recover</b><br><br>"
+            "<b>Ransomware<br>encryption</b><br>Restore from a<br>locked snapshot<br><br>"
+            "<b>Wrong changes by<br>valid accounts<br>(AI agents too)</b><br>Restore from<br>a snapshot<br><br>"
+            "<b>Stolen admin<br>credentials</b><br>Locked snapshots<br>and SnapLock<br>Compliance cannot<br>be deleted early<br><br>"
+            "<b>Account<br>compromise</b><br>Restore from the<br>logically air-gapped<br>vault in another<br>account"
+        ),
+    },
     # --- Leaving a DFS namespace for an alias path (ios-dfs-exit) ---
     "ios_client": {"ja": "iPhone<br>（ファイル App）", "en": "iPhone<br>(Files app)"},
     "ios_dfs_ec2": {
@@ -4602,6 +4653,98 @@ def _fsx_tiering_per_volume() -> Diagram:
     )
 
 
+def _vdi_data_protection() -> Diagram:
+    """Which protection fits each kind of VDI share, and the copy kept outside the account.
+
+    The session host reaches both file systems over SMB. In the FSx for ONTAP frame each volume has a
+    tiering policy and a protection (locked snapshots for profiles and home folders, SnapLock for
+    retained records). FSx for Windows has one tier and shadow copies. AWS Backup copies both into a
+    logically air-gapped vault. The notes column maps each event to the way back.
+    """
+    return Diagram(
+        name="vdi-data-protection",
+        diagram_id="vdi-data-protection",
+        width=1010,
+        height=815,
+        groups=(
+            Group("aws_cloud", "aws_cloud", 30, 30, 720, 765),
+            Group(
+                "region",
+                "region_apne1",
+                50,
+                75,
+                680,
+                700,
+                gr_icon="group_region",
+                kind="region",
+                dashed=True,
+            ),
+        ),
+        frames=(
+            Frame("windows", "prot_windows_frame", 70, 265, 180, 360),
+            Frame("ontap", "prot_ontap_frame", 270, 265, 440, 360),
+        ),
+        boxes=(
+            Box("win_box", "prot_windows_box", 80, 485, 160, 120),
+            Box("vol_a", "prot_vol_a", 415, 305, 280, 90),
+            Box("vol_b", "prot_vol_b", 415, 410, 280, 90),
+            Box("vol_c", "prot_vol_c", 415, 515, 280, 90),
+            Box("vault", "prot_vault", 520, 665, 190, 100),
+        ),
+        notes=(Note("notes", "prot_notes", 770, 30, 220, 765),),
+        nodes=(
+            Node("client", "ec2", "prot_client", 100, 130),
+            Node("fsx_windows", "fsx_windows", "tier_fsx_windows", 120, 330),
+            Node("fsx_ontap", "fsx_ontap", "tier_fsx_ontap", 300, 405),
+            Node("backup", "aws_backup", "prot_backup", 390, 665),
+        ),
+        edges=(
+            Edge(
+                "e_windows",
+                "client",
+                "windows",
+                "prot_smb",
+                exit_at=(1.0, 0.6),
+                entry_at=(0.89, 0.0),
+                label_offset=(22, 0),
+                points=((230, 178),),
+            ),
+            Edge(
+                "e_ontap",
+                "client",
+                "ontap",
+                "prot_smb",
+                exit_at=(1.0, 0.4),
+                entry_at=(0.5, 0.0),
+                label_offset=(0, -14),
+                points=((490, 162),),
+            ),
+            Edge(
+                "e_windows_backup",
+                "windows",
+                "backup",
+                exit_at=(0.5, 1.0),
+                entry_at=(0.0, 0.5),
+                points=((160, 705),),
+            ),
+            Edge(
+                "e_ontap_backup",
+                "ontap",
+                "backup",
+                exit_at=(0.364, 1.0),
+                entry_at=(0.5, 0.0),
+            ),
+            Edge(
+                "e_backup_vault",
+                "backup",
+                "vault",
+                exit_at=(1.0, 0.5),
+                entry_at=(0.0, 0.4),
+            ),
+        ),
+    )
+
+
 def _ios_dfs_exit() -> Diagram:
     """Before and after of leaving a DFS namespace for an SVM alias path.
     Top frame: the iPhone opens a DFS path, the namespace server answers with the target share, and
@@ -6141,6 +6284,7 @@ DIAGRAMS = (
     _ebs_adaptive_volumes_trim_check(),
     _vdi_fslogix_file_servers(),
     _fsx_tiering_per_volume(),
+    _vdi_data_protection(),
     _ios_dfs_exit(),
     _ems_notification_paths(),
     _ems_notification_unreachable(),
