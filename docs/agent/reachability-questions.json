@@ -846,6 +846,44 @@
         {"path": "docs/ja/reference/decision-trees/ai-agent-service-data-access.md"}
       ],
       "rationale": "The decision tree chooses by runtime, access method, private scope, and authorization unit, with volatile product status kept in a separate table."
+    },
+    {
+      "id": "wl-vdi-fslogix-storage",
+      "question": "We run VDI on AWS. Where should FSLogix profile containers go, and what does each vendor document as FSLogix storage?",
+      "keywords": [
+        {
+          "en": ["FSLogix", "profile container", "VDI", "virtual desktop"],
+          "ja": ["FSLogix", "プロファイル", "VDI", "仮想デスクトップ"]
+        }
+      ],
+      "category": "workload",
+      "scope": "hub",
+      "targets": [
+        {"path": "docs/ja/reference/vdi-scenario-map.md"},
+        {"path": "docs/en/reference/vdi-scenario-map.md", "anchor": "what-each-vendor-documents-as-fslogix-storage"}
+      ],
+      "rationale": "Entry page for VDI storage on AWS; the vendor documentation table is the part a reader asks for first."
+    },
+    {
+      "id": "wl-ai-agent-bulk-changes",
+      "question": "An AI agent with valid credentials could rewrite or delete many files on our file share. What stops it and how do we recover?",
+      "keywords": [
+        {
+          "en": ["AI agent", "AI agents"],
+          "ja": ["AI エージェント"]
+        },
+        {
+          "en": ["ransomware", "recover", "snapshot"],
+          "ja": ["ランサムウェア", "戻す", "スナップショット"]
+        }
+      ],
+      "category": "workload",
+      "scope": "hub",
+      "targets": [
+        {"path": "docs/ja/reference/vdi-scenario-map.md"},
+        {"path": "docs/en/reference/vdi-scenario-map.md", "anchor": "protection-against-ransomware-and-ai-agents"}
+      ],
+      "rationale": "The threat table by path (SMB, S3 Access Points, management plane, AWS API) is the Hub page that treats changes by AI agents as its own topic."
     }
   ]
 }
