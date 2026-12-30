@@ -63,11 +63,33 @@ UNC のサーバー名は、FSx for ONTAP では `<SVM の NetBIOS 名>.<ドメ�
 | フェイルオーバーの間にプロファイルが切れないか | F 系（スループットキャパシティの変更による切り替え） | CA 共有での永続ハンドルの扱い。切り替えにかかる時間 | CA 共有での永続ハンドルの扱い。切り替えにかかる時間 | ファイルの I/O の観測で、書き込みが止まった最長の時間は FSx for ONTAP が 3.3 秒、FSx for Windows が 8.1 秒。CA 共有では両方とも開いたハンドルが保たれた（F-020、1 回）。FSLogix のセッションでの観測は実行中 |
 | ログオンの集中に耐えるか | C 系、D1、E 系 | 同じスループットキャパシティでの遅延と IOPS | 同じスループットキャパシティでの遅延と IOPS | 多数のファイルへの同時の I/O は、両方とも SSD の IOPS（3,072）で上限に達した。1 つのファイルへの I/O は、FSx for ONTAP はキューの深さとともに伸び、FSx for Windows は約 925 IOPS で止まった（[性能試験の結果](performance-results.md)、F-021）。FSLogix の実際のログオンは測定中 |
 | DFS 名前空間と組み合わせられるか | A 系 | 名前空間のリンク先にする手順と、エイリアスの扱い | 名前空間のリンク先にする手順。Multi-AZ では DFS-R が使えないこと（AW9） | 両方とも名前空間のフォルダーターゲットにでき、同じ手順で切り替えられた。FSx for Windows の Multi-AZ では DFS-R を構成できなかった（A 系、A-16） |
-| データ保護と復旧 | B 系の一部、運用の確認 | Snapshot、FlexClone、SnapMirror。Snapshot からのプロファイルの復元 | シャドウコピー、AWS Backup。シャドウコピーからの復元 | 測定中（B-11） |
+| データ保護と復旧 | B 系の一部、運用の確認 | Snapshot、FlexClone、SnapMirror。Snapshot からのプロファイルの復元 | シャドウコピー、AWS Backup。シャドウコピーからの復元 | 測定中（B-11）。置くもの別の、階層化と WORM の機能の組み合わせは [4.1](#41-置くもの別の階層化とデータ保護の組み合わせ) |
 | 他のプロトコルとの共用 | 対象外 | NFS や iSCSI も同じファイルシステムで使える | SMB だけ | 試験の対象外（文書の記載） |
 | 費用 | G 系 | 容量プールへの階層化、重複排除と圧縮の効果（E-8） | 重複排除の効果（E-8） | 未実施 |
 
 両サービスとも、保存時は KMS の鍵で暗号化されます。転送中は SMB の暗号化を要求できます。この検証では両方で要求しています。どちらのサービスにも、表に書いた制約と、それぞれの文書にある制約があります。比べるときは、片方の制約だけを見ないようにしてください。
+
+### 4.1 置くもの別の、階層化とデータ保護の組み合わせ
+
+FSx for ONTAP では、SnapLock のボリュームと Tamperproof スナップショット（スナップショットのロック）を、容量プールへの階層化と同じボリュームで使えます。AWS のユーザーガイドは、SnapLock の種別（Compliance と Enterprise）に関係なく、すべての SnapLock ボリュームで容量プールへの階層化に対応し、SnapLock のボリュームには NFS と SMB の両方でアクセスできると書いています（[How SnapLock works](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/how-snaplock-works.html)、2026-12-30 に確認）。NetApp の KB は、オンプレミスの ONTAP では、オブジェクトストアへ階層化したボリュームで Tamperproof スナップショットを使えず、FSx for ONTAP では ONTAP とオブジェクトストアが完全にマネージドで利用者が触れられないので使える、と書いています（[NetApp KB](https://kb.netapp.com/on-prem/ontap/DP/SnapLock/SnapLock-KBs/Why_is_TPS_supported_on_fabricpool_volumes_in_FSx_but_not_on-prem_ONTAP)、2026-12-30 に確認）。そのため、保管料を下げる階層化と、改ざんや削除からの保護を、同じボリュームで組み合わせられます。
+
+FSx for Windows のユーザーガイドのデータ保護のページは、Amazon FSx のバックアップ、AWS Backup、シャドウコピー、AWS DataSync による別のファイルシステムへの複製を挙げています（[Protecting your data](https://docs.aws.amazon.com/fsx/latest/WindowsGuide/data-protection.html)）。バックアップを WORM にするなら、AWS Backup のボールトに Vault Lock をかけます（[AWS Backup Vault Lock](https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html)）。
+
+表の「保護の手段」は、ユーザーガイドの記述から導いた配置案で、この検証では SnapLock も Tamperproof スナップショットも有効にしていません。
+
+| 置くもの | 階層化ポリシーの案 | 保護の手段の案（FSx for ONTAP） | その理由 | FSx for Windows での手段 |
+|---|---|---|---|---|
+| FSLogix のプロファイルコンテナー（VHDX） | `None`（ログオンのたびに読む） | Tamperproof スナップショット | VHDX はサインインのたびに書き換わるので、ファイルを WORM にすると使えなくなる。ロックするのはスナップショットにする | シャドウコピー、AWS Backup（Vault Lock） |
+| ホームフォルダー、リダイレクトしたフォルダー | `Auto` | Tamperproof スナップショット | 利用者がファイルを更新するので、ファイルではなくスナップショットをロックする。ロックしたスナップショットは期限まで削除できないので、ファイルが暗号化されても、その時点の内容が残る | シャドウコピー、AWS Backup（Vault Lock） |
+| 退職者のプロファイル、保存期間のある文書 | `All` | SnapLock（Enterprise か Compliance）の別ボリューム | 書き換えないファイルなので WORM にできる。容量プールに置いたまま保護できる | AWS Backup（Vault Lock）。ファイルを WORM にする機能は、上のデータ保護のページにない |
+
+有効にする前に決めることが 3 つあります。
+
+1. **保持期間と対象のボリューム。** SnapLock の Compliance のファイルは、保持期間が終わるまで削除できません（How SnapLock works）。ロックしたスナップショットも期限まで削除できず、期限の残るスナップショットがあるボリュームは削除できません（[NetApp Docs: Lock an ONTAP snapshot](https://docs.netapp.com/us-en/ontap/snaplock/snapshot-lock-concept.html)）。保持期間中の保管料もかかります。同じページは、オンプレミスの ONTAP の制約として、FabricPool と併用できないと書いています。FSx for ONTAP での扱いは、上の NetApp KB のとおりです。
+2. **SnapLock の監査ログボリュームの要否。** Enterprise の特権削除の有効化と、Compliance のリーガルホールドには、同じ SVM に監査ログボリュームが要ります。監査ログボリュームの保持期間は最短 6 か月で、その間は、そのボリュームと SVM とファイルシステムを削除できません（同じ How SnapLock works のページ）。
+3. **SSD の縮小を使わないこと。** SnapLock のボリュームがあるファイルシステムでは、SSD の容量を減らす要求が拒否されます（同じページ）。
+
+不可逆な選択の順序は、[SnapLock は有効化とロックが別](../../../docs/ja/domains/data-protection/notes/snaplock-and-layered-ransomware-readiness.md)のノートにあります。
 
 ## 5. データの移し方
 
