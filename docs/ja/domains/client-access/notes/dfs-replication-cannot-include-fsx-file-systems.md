@@ -3,7 +3,7 @@ title: DFS-R のレプリケーショングループには、FSx for ONTAP の S
 lifecycle: [design, migrate]
 domains: [client-access, data-protection]
 evidence: verified
-verified_on: 2026-12-27
+verified_on: 2026-12-29
 region: ap-northeast-1
 ontap_version: 9.19.1P4D3
 deployment_type: MULTI_AZ_1
@@ -12,7 +12,7 @@ lang: ja
 
 # DFS-R のレプリケーショングループに、FSx for ONTAP や FSx for Windows を追加できるか？
 
-試験では、できませんでした。FSx for ONTAP の SVM も FSx for Windows File Server の Multi-AZ、Single-AZ 1、Single-AZ 2 も、追加の操作がエラーで止まりました。仕様では、FSx for Windows の Single-AZ 1 だけが DFS-R に対応します。Single-AZ 1 の失敗は仕様と食い違い、原因は確かめていません（確かめる条件: Single-AZ 1 を作り直し、AD の計算機名で、同じ追加を試す）。
+FSx for ONTAP の SVM と、FSx for Windows File Server の Multi-AZ と Single-AZ 2 は、追加の操作がエラーで止まりました。仕様では、FSx for Windows の Single-AZ 1 だけが DFS-R に対応します。Single-AZ 1 は、DFS の委任グループのユーザーでは追加できず、ドメインの Admin では追加できました。ただし、60 分待っても、複製されたファイルは届きませんでした（2026-12-29、1 回）。
 
 ## このノートで学べること
 
@@ -21,7 +21,7 @@ lang: ja
 
 ## このノートが答えないこと
 
-- 仕様では対応する FSx for Windows の Single-AZ 1 で、追加が失敗した原因（権限、渡した名前の形、手順のどれか。理由: 予算。環境は削除済みで、作り直しに費用がかかる）
+- 仕様では対応する FSx for Windows の Single-AZ 1 で、メンバーに追加した後に複製が届かなかった原因（理由: 技術的に難しい。ファイルサーバーの DFSR サービスの状態とイベントログを、利用者の側から読めなかった）
 - SnapMirror や AWS DataSync で、DFS-R と同じ双方向の複製を作れるか。作れないことは仕組みの記述から分かり、試していません
 
 ## 前提レベル
@@ -52,9 +52,11 @@ DFS の委任グループに入れた試験用のユーザーで、Windows Serve
 | FSx for Windows（Multi-AZ） | 「Could not add the computer to the replication group ... The RPC server is unavailable」。続く接続と内容のパスの設定も失敗した | なし（`Get-Service DFSR` が「Cannot find any service」） |
 | FSx for Windows（Single-AZ 2、2026-12-27） | 「The RPC server is unavailable」（Multi-AZ と同じ文面）。メンバーに追加できなかった | なし（`Get-Service DFSR` が「Cannot find any service」） |
 | FSx for Windows（Single-AZ 1、2026-12-27） | COM クラスの取得が 80070005（アクセス拒否）で失敗。メンバーに追加できなかった | なし（同上） |
+| FSx for Windows（Single-AZ 1、2026-12-29、DFS の委任グループのユーザー） | AD の計算機名でも `fs-…` の形の名前でも、リモートの COM クラスの取得で失敗した | なし（同上） |
+| FSx for Windows（Single-AZ 1、2026-12-29、ドメインの Admin） | メンバーへの追加、接続、内容のパスの設定が成功した。dfsn01 をプライマリにして置いた印のファイルは、60 分待っても届かなかった。`Update-DfsrConfigurationFromAD` は、dfsn01 とファイルサーバーの 2 台のどちらかで失敗した（エラーは、昇格した PowerShell と、宛先のローカルの Administrators のメンバーであることを確かめるよう求める文面） | なし（同上） |
 | FSx for ONTAP の SVM のコンピューターアカウント | 「The member is running a down level operating system」。続く接続と内容のパスの設定も失敗した | なし（同上） |
 
-どの回も、作ったレプリケーショングループは最後に削除しました。2026-12-27 の 2 つは、32 GiB の SSD、8 MBps、同じ VPC と同じディレクトリで、DFS の委任グループのユーザーが `Target=custom` で試しました。Single-AZ 1 は、`fs-…` の形の名前で渡しました（実際の計算機名とは違う形）。名前の形が結果を変えたかは分かりません（確かめる条件: Single-AZ 1 を作り直し、AD の計算機名で同じ追加を試す）。80070005 は、サーバーに届いたうえでの拒否で、権限不足でも起きます。Single-AZ 1 は、ユーザーガイドの機能の表が DFS-R に対応すると書いているので、この失敗を機能の不在の証拠にはしません。`Get-Service` が DFSR を見つけなかったことも、委任グループのユーザーの権限で見える範囲の結果で、サービスがないことの証拠にはしていません。
+どの回も、作ったレプリケーショングループは最後に削除しました。2026-12-27 の 2 つは、32 GiB の SSD、8 MBps、同じ VPC と同じディレクトリで、DFS の委任グループのユーザーが `Target=custom` で試しました。Single-AZ 1 は、`fs-…` の形の名前で渡しました（実際の計算機名とは違う形）。2026-12-29 に作り直した Single-AZ 1 では、DFS の委任グループのユーザーは名前の形によらず失敗し、ドメインの Admin は名前の形によらず追加できました。名前の形ではなく、操作したユーザーの権限で結果が変わりました。2026-12-29 の試験では、dfsn01 に DFS レプリケーションの役割を入れてから、60 分待ちました。80070005 は、サーバーに届いたうえでの拒否で、権限不足でも起きます。Single-AZ 1 は、ユーザーガイドの機能の表が DFS-R に対応すると書いているので、この失敗を機能の不在の証拠にはしません。`Get-Service` が DFSR を見つけなかったことも、委任グループのユーザーの権限で見える範囲の結果で、サービスがないことの証拠にはしていません。
 
 ---
 
@@ -86,7 +88,8 @@ DFS-R は、複数のサーバーが同じフォルダーに書き込み、変�
 | ONTAP バージョン | 9.19.1P4D3 |
 | リージョン | ap-northeast-1 |
 | 構成 | FSx for ONTAP 第 1 世代 `MULTI_AZ_1`（256 MBps、SSD 1,024 GiB、AD に参加した SVM）、FSx for Windows `MULTI_AZ_1`（256 MBps、SSD 1,024 GiB）、AWS Managed Microsoft AD（Standard）、Windows Server 2025 の名前空間サーバー 2 台 |
-| 検証日 | 2026-12-12、2026-12-13、2026-12-27（日本時間） |
+| 構成（2026-12-29） | FSx for Windows `SINGLE_AZ_1` と `SINGLE_AZ_2`（どちらも SSD 32 GiB、8 MBps）、新しく作った AWS Managed Microsoft AD、Windows Server 2025 の名前空間サーバー 1 台 |
+| 検証日 | 2026-12-12、2026-12-13、2026-12-27、2026-12-29（日本時間） |
 
 > **注意**: 上記はこの環境での 1 回ずつの実測で、一般的なサービス上限や本番環境での再現を保証するものではありません。
 
