@@ -884,6 +884,26 @@
         {"path": "docs/en/reference/vdi-scenario-map.md", "anchor": "protection-against-ransomware-and-ai-agents"}
       ],
       "rationale": "The threat table by path (SMB, S3 Access Points, management plane, AWS API) is the Hub page that treats changes by AI agents as its own topic."
+    },
+    {
+      "id": "wl-devops-agent-readonly-review",
+      "question": "Can AWS DevOps Agent (Ops Agent) review my FSx for ONTAP file system read-only, and how far can I trust its answers?",
+      "keywords": [
+        {
+          "en": ["DevOps Agent", "Ops Agent"],
+          "ja": ["DevOps Agent", "Ops Agent"]
+        },
+        {
+          "en": ["review", "alarm", "agent space"],
+          "ja": ["レビュー", "アラーム", "Agent Space"]
+        }
+      ],
+      "category": "workload",
+      "scope": "hub",
+      "targets": [
+        {"path": "docs/ja/domains/observability/notes/devops-agent-reviews-fsx-for-ontap-read-only.md"}
+      ],
+      "rationale": "The note records one read-only review run, the checks that catch a wrong first reply, and links the runnable example in examples/devops-agent/."
     }
   ]
 }

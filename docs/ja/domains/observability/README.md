@@ -104,7 +104,7 @@ graph TD
 | `field-observation` | 現場で一度観測。再現確認は未実施。一般化しないこと |
 | `hypothesis` | 未検証の推論 |
 
-**このモジュールのノートは、[EMS 通知の到達範囲のノート](notes/ems-notifications-stay-in-the-preferred-subnet.md)と[EMS の経路とユースケースのノート](notes/ems-event-routes-by-use-case.md)（どちらも `verified`）を除いて `documented` です。** `documented` のノートは一次情報での確認は済んでいますが、**著者による実測は含みません。** 各ノートの「自環境での確認手順」は読者が実行する手順として書いてあります。
+**このモジュールのノートは、[EMS 通知の到達範囲のノート](notes/ems-notifications-stay-in-the-preferred-subnet.md)と[EMS の経路とユースケースのノート](notes/ems-event-routes-by-use-case.md)（どちらも `verified`）と、[AWS DevOps Agent による読み取り専用レビューのノート](notes/devops-agent-reviews-fsx-for-ontap-read-only.md)（`field-observation`）を除いて `documented` です。** `documented` のノートは一次情報での確認は済んでいますが、**著者による実測は含みません。** 各ノートの「自環境での確認手順」は読者が実行する手順として書いてあります。
 
 判断基準の詳細は [知見の分類ポリシー](../../evidence-policy.md) を参照してください。
 
