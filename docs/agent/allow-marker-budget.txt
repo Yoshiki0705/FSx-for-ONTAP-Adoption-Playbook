@@ -47,6 +47,7 @@ docs/ja/reference/glossary/README.md	naming	1
 docs/ja/reference/limits/README.md	naming	1
 docs/ja/reference/netapp-primary-sources-map.md	sales-vocabulary	1
 docs/ja/workshop-studio/module-mapping.md	pii	1
+examples/fsx-alarm-to-ops-agent/template.yaml	naming	1
 examples/multiprotocol-ad/README.md	sales-vocabulary	1
 examples/multiprotocol-ad/fsxontap-multiprotocol-ad.yaml	naming	1
 examples/vdi-fslogix/docs/rds-sal-setup.md	sales-vocabulary	1

@@ -75,6 +75,20 @@ intermediate
 4. `alarm_plan.py` のしきい値は出発点で、測定値ではない。ファイルシステム自身の履歴で調整してから通知先につなぐ。
 5. エージェントの回答は `.private/` など追跡対象外に置く。アカウント ID とリソース ID を含みます。
 
+### CloudWatch のアラームから調査を始める形
+
+AWS Ops Agent は、CloudWatch のアラームが ALARM になっても、自分では調査を始めません。AWS の公開サンプル（[Automating AWS DevOps Agent investigation from Incident Detection and Response alarms](https://repost.aws/articles/ARnrvREIynRsKAdzRwYVF1_A/automating-aws-devops-agent-investigation-from-incident-detection-and-response-alarms)）と同じく、Amazon EventBridge のルールでアラームの状態変化を拾い、Lambda から `CreateBacklogTask` で調査を作りました。テンプレートは [`examples/fsx-alarm-to-ops-agent/`](../../../../../examples/fsx-alarm-to-ops-agent/README.md) にあります。
+
+試験では、SSD の使用率（約 6.6%）より低い 1% をしきい値にして、わざと ALARM にしました（2026-12-31、ap-northeast-1、1 回）。
+
+| 時刻（UTC） | 出来事 |
+|---|---|
+| 20:07:09 | 最初の版で、アラームが ALARM になった。ルールの作成完了は 20:07:37 で、この状態変化は Lambda に届かなかった |
+| 20:09:42 | アラームを手で OK に戻した後、次の評価で ALARM。Lambda が調査を作成 |
+| 20:12:18 | 調査が完了（約 2 分 34 秒）。「1% のしきい値で作った試験用のアラームで、容量の問題はない」と判定。読み取り専用の MCP サーバーで ONTAP の集約の値（925.3 GB 中 61.1 GB 使用）を読み、7 日間の CloudWatch の推移と合わせた |
+| 20:17:34 | 直した版（アラームをルールと呼び出し許可の後に作る）を作成 |
+| 20:18:21 | 最初の ALARM から Lambda が調査を作成 |
+
 ### 他の AI エージェントから MCP で呼ぶ形
 
 AWS Ops Agent は、自身を MCP のリモートサーバー（`https://connect.aidevops.<リージョン>.api.aws/mcp`）として公開しています。AWS のドキュメントの手順どおり、`mcp-proxy-for-aws` を `--service aidevops` で起動し、手元の AWS の認証情報で SigV4 の署名を付けてつなぎました（2026-12-31、ap-northeast-1、1 回）。`tools/list` は 49 のツールを返し、`list_tasks` は Agent Space のタスク一覧を返しました。
