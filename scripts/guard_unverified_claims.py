@@ -86,7 +86,7 @@ def _load_spoke_search():
 ss = _load_spoke_search()
 
 #: A line that says something has not been verified. Japanese first: that is what is written.
-MARKER_PATTERNS = (
+LEGACY_MARKER_PATTERNS = (
     r"未(?:確認|検証|測定|実測|実施|調査|評価|試験)",
     r"(?:確認|検証|測定|実測|調査|試験)(?:して|でき(?:て)?)(?:い)?(?:ない|ません)",
     r"(?:試|調べ)て(?:い)?(?:ない|ません)",
@@ -97,7 +97,38 @@ MARKER_PATTERNS = (
     r"\bto be (?:verified|confirmed|measured)\b",
     r"\bwe have not (?:verified|measured|tested)\b",
 )
+
+#: Wording that says a check was never run, or that a statement is only a hypothesis. Each form
+#: names the missing run or the hypothesis status. The bare word "hypothesis" is not listed: it is
+#: also the name of an evidence tier (`evidence: hypothesis`, the tier definitions), and
+#: 仮説検定 or 仮説を立てる says nothing about verification. A bare "not run" is not listed either,
+#: because "do not run the teardown" is an instruction; it counts only at the start of a line or
+#: table cell, or as "not run here" / "not run yet".
+NOT_RUN_MARKER_PATTERNS = (
+    r"未実行",
+    r"実行(?:して|でき(?:て)?)(?:い)?(?:ない|ません)",
+    r"仮説(?:として|のまま|段階)",
+    r"\bnot (?:yet )?been run\b",
+    r"\bnot yet run\b",
+    r"\bnot run (?:here|yet)\b",
+    r"(?:^|[|(])\s*not run\b",
+    r"\b(?:has|have|had) not been run\b",
+    r"\btreat(?:ed|s)?(?: it| this| them)? as (?:a )?hypothes[ie]s\b",
+    r"\bremains? (?:a )?hypothesis\b",
+    r"\bis (?:a )?hypothesis\b",
+)
+MARKER_PATTERNS = LEGACY_MARKER_PATTERNS + NOT_RUN_MARKER_PATTERNS
 MARKER = re.compile("|".join(MARKER_PATTERNS), re.IGNORECASE)
+LEGACY_MARKER = re.compile("|".join(LEGACY_MARKER_PATTERNS), re.IGNORECASE)
+NOT_RUN_MARKER = re.compile("|".join(NOT_RUN_MARKER_PATTERNS), re.IGNORECASE)
+
+#: A line that names the evidence tiers (a definition table, a list of the allowed values). The
+#: not-run wording on such a line describes the vocabulary, not a claim about a feature.
+TIER_VOCABULARY = re.compile(
+    r"\bhypothesis\b.*\b(?:documented|verified|field-observation)\b"
+    r"|\b(?:documented|verified|field-observation)\b.*\bhypothesis\b",
+    re.IGNORECASE,
+)
 
 TABLE_ROW = re.compile(r"^\s*\|")
 HEADING = re.compile(r"^\s{0,3}#{1,6}\s")
@@ -306,14 +337,27 @@ def added_marker_lines(change: Change) -> list[int]:
         line.strip() for line in change.old_text.splitlines() if line.strip()
     )
     found: list[int] = []
-    for index, line in enumerate(change.new_text.splitlines()):
+    lines = change.new_text.splitlines()
+    # A file that opens with `---` has frontmatter up to the next `---`. Its lines are metadata
+    # (`evidence: hypothesis`), so the not-run wording is not read there. The older wording still
+    # is, so a title that says 未確認 keeps being checked as before.
+    frontmatter_end = -1
+    if lines and lines[0].strip() == "---":
+        frontmatter_end = next(
+            (i for i in range(1, len(lines)) if lines[i].strip() == "---"), -1
+        )
+    for index, line in enumerate(lines):
         stripped = line.strip()
         if not stripped:
             continue
         if remaining[stripped] > 0:
             remaining[stripped] -= 1
             continue
-        if MARKER.search(line):
+        if LEGACY_MARKER.search(line):
+            found.append(index)
+        elif NOT_RUN_MARKER.search(line):
+            if index <= frontmatter_end or TIER_VOCABULARY.search(line):
+                continue
             found.append(index)
     return found
 
@@ -824,6 +868,97 @@ def selftest() -> int:
             True,
             "an override for a different term does not cover this one",
             write(MARKER_JA + "\n<!-- spoke-checked: quuxlib -->\n"),
+            repos=repos,
+            root=hub,
+        )
+
+        print("not-run and hypothesis wording, block:")
+        for label, text in (
+            ("未実行", "HealthOmics のアクセスポイント経由の読み取りは未実行です。"),
+            (
+                "実行していません",
+                "HealthOmics のアクセスポイント経由の読み取りは実行していません。",
+            ),
+            (
+                "Not run here",
+                "Reading from HealthOmics through the access point: Not run here.",
+            ),
+            (
+                "has not been run",
+                "Reading from HealthOmics through the access point has not been run.",
+            ),
+            (
+                "仮説として扱う",
+                "HealthOmics のアクセスポイント経由の読み取りは仮説として扱います。",
+            ),
+            (
+                "treated as a hypothesis",
+                "Reading from HealthOmics through the access point is treated as a hypothesis.",
+            ),
+        ):
+            expect(
+                True,
+                f"a Spoke-recorded term with '{label}'",
+                write(text),
+                repos=repos,
+                root=hub,
+            )
+
+        print("not-run and hypothesis wording, allow:")
+        expect(
+            False,
+            "a frontmatter line that carries the wording",
+            write(
+                "---\ntitle: HealthOmics の読み取りは仮説として扱う\n"
+                "evidence: hypothesis\n---\n\n本文。\n"
+            ),
+            repos=repos,
+            root=hub,
+        )
+        expect(
+            False,
+            "a row that lists the evidence tiers",
+            write(
+                "| HealthOmics の区分 | documented / verified / hypothesis のうち、仮説として扱う |\n"
+            ),
+            repos=repos,
+            root=hub,
+        )
+        expect(
+            False,
+            "仮説検定 is not a claim about verification",
+            write("HealthOmics のデータに仮説検定を行います。"),
+            repos=repos,
+            root=hub,
+        )
+        expect(
+            False,
+            "仮説を立てる is not a claim about verification",
+            write("HealthOmics の挙動について仮説を立てます。"),
+            repos=repos,
+            root=hub,
+        )
+        expect(
+            False,
+            "an instruction not to run something",
+            write("Do not run the teardown against HealthOmics resources."),
+            repos=repos,
+            root=hub,
+        )
+        expect(
+            False,
+            "the wording in a document the guard exempts",
+            write(
+                "HealthOmics のアクセスポイント経由の読み取りは未実行です。",
+                path=str(hub / "docs/agent/pitfalls.md"),
+            ),
+            repos=repos,
+            root=hub,
+        )
+        expect(
+            False,
+            "the wording about a term no Spoke covers",
+            write("Zzyzxlib の挙動は未実行です。仮説として扱います。"),
             repos=repos,
             root=hub,
         )
