@@ -887,7 +887,7 @@
     },
     {
       "id": "wl-devops-agent-readonly-review",
-      "question": "Can AWS DevOps Agent (Ops Agent) review my FSx for ONTAP file system read-only, and how far can I trust its answers?",
+      "question": "Can AWS Ops Agent (formerly AWS DevOps Agent) review my FSx for ONTAP file system read-only, and how far can I trust its answers?",
       "keywords": [
         {
           "en": ["DevOps Agent", "Ops Agent"],

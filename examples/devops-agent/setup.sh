@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Create an AWS DevOps Agent space for read-only FSx for ONTAP review. Idempotent.
+# Create an AWS Ops Agent (formerly AWS DevOps Agent) agent space for read-only FSx for ONTAP review. Idempotent.
 # Usage: REGION=ap-northeast-1 ./setup.sh [space-name]
 # Prints the agent space id on the last line. Needs IAM role-creation rights.
 set -euo pipefail
