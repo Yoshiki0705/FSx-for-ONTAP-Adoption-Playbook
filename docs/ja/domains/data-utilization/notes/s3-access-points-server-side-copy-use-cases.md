@@ -80,6 +80,7 @@ Amazon Athena、AWS Glue、Amazon Bedrock Knowledge Bases のように Access Po
 | 確認日（2026-11-24） | 次の 2 行に書いた分を除く、すべてのコピー、復元の要求、ボリュームへの戻し、SHA-256 の比較。標準取り出しで復元した 8 MiB のオブジェクトの戻しを含む |
 | 確認日（2026-11-25） | S3 Glacier Deep Archive の標準取り出しで復元した 1 KiB と 6 GiB のオブジェクトの、ボリュームへの戻しと SHA-256 の比較。Price List API の再取得（容量プールのリクエスト料金。値は「[容量プールに置いたままにするか、バケットへ移すかの判断](#容量プールに置いたままにするかバケットへ移すかの判断)」にある。ほかの単価は、取り直した範囲を記録していないので、2026-11-24 の取得として扱う）。`CopyObject` の API リファレンスと NetApp のドキュメントの記述の確認 |
 | 確認日（2026-11-26） | S3 Glacier Deep Archive の大容量取り出しで復元した 8 MiB のオブジェクトの、ボリュームへの戻しと SHA-256 の比較 |
+| 確認日（2026-12-31） | 作成から 37 日（UTC の日付）の S3 Intelligent-Tiering のオブジェクト（S3 Inventory で `INFREQUENT` を確認）の、ボリュームへの戻しと SHA-256 の比較 |
 | 日付の基準 | 日本時間 |
 
 | # | 確かめたこと | 結果 |
@@ -135,7 +136,7 @@ Amazon Athena、AWS Glue、Amazon Bedrock Knowledge Bases のように Access Po
 - 6 GiB の「バケット → Access Point」で 2 つの値があるのは、2 回実行した結果です。S3 Standard-IA は 130〜223 秒と幅がありました。回数が少ないので、クラスによる差とは読めません
 - S3 Standard-IA、S3 One Zone-IA、S3 Glacier Instant Retrieval は、128 KB 未満のオブジェクトも 128 KB として課金されます（[Amazon S3 のストレージクラスの比較](https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html)）。1 KiB のファイルも写せましたが、料金は 128 KB 分です
 - S3 Reduced Redundancy は、AWS が使わないよう勧めているクラスです（[Amazon S3 のストレージクラスの比較](https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html)）。写せることを確かめただけで、勧めるものではありません
-- S3 Intelligent-Tiering で試したのは、すぐに読める層にあるオブジェクトです。アーカイブ用の層（Archive Access、Deep Archive Access）へ移るには 90 日以上アクセスがないことが要るので、試していません
+- S3 Intelligent-Tiering は、すぐに読める層（高頻度アクセス）にあるオブジェクトと、作成から 30 日を過ぎて低頻度アクセスの層へ移ったオブジェクトを試しました。低頻度アクセスの層のオブジェクトは、ボリュームの Access Point へ 1 回の `CopyObject` で戻せ、SHA-256 が記録と一致しました（2026-12-31、1 MiB、1 回。コピー先は AD に参加した SVM の WINDOWS タイプの Access Point で、上の表の UNIX タイプとは別）。アーカイブ用の層（Archive Access、Deep Archive Access）と、90 日で移るアーカイブインスタントアクセスの層は、移るまでの日数が足りないので、まだ試していません
 - 大きなファイルを写す前に、コピー先のボリュームの空き容量を確かめます。空きが足りないと、`CompleteMultipartUpload` が `InsufficientCapacity` で失敗します。`CompleteMultipartUpload` が `ServiceUnavailable` を返すこともあります
 
 S3 の API が定義するストレージクラスの値のうち、このノートが扱うのは 13 個です（`CopyObject` の `x-amz-storage-class`）。汎用バケットに置けない値も含めて、確かめた範囲を次に並べます。
