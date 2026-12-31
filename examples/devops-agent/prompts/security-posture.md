@@ -1,0 +1,3 @@
+Read-only review. Do not change, create or delete any resource. Target: Amazon FSx for NetApp ONTAP file system {FS_ID} in {REGION}. Start by calling the Amazon FSx for NetApp ONTAP describe APIs and state the file system name, deployment type and volume count you actually found, before any analysis. Mark every statement as OBSERVED (from an API call or metric you made) or INFERRED.
+
+Review security posture: security groups on the file system ENIs, KMS key, backup and snapshot policies, SVM Active Directory settings, whether administrator credentials live in Secrets Manager, and CloudTrail coverage of FSx for ONTAP API calls. Rank findings by severity and name the evidence.

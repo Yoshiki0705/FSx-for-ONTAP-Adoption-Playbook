@@ -1,0 +1,3 @@
+Read-only review. Do not change, create or delete any resource. Target: Amazon FSx for NetApp ONTAP file system {FS_ID} in {REGION}. Start by calling the Amazon FSx for NetApp ONTAP describe APIs and state the file system name, deployment type and volume count you actually found, before any analysis. Mark every statement as OBSERVED (from an API call or metric you made) or INFERRED.
+
+List volumes whose lifecycle is not CREATED, and every SVM whose lifecycle or Active Directory status is not healthy. For each, quote the lifecycle details message verbatim, say when it started if CloudTrail, EventBridge or metrics show it, and give the documented recovery path with its URL.

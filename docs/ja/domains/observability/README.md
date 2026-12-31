@@ -21,6 +21,7 @@ Amazon FSx for NetApp ONTAP を監視するときの**収集経路の選定**を
 | **まだ監視を組んでいない** | [監視経路の選択 決定木](../../reference/decision-trees/observability-route.md) | **経路は 1 つではなく、認証とデータ所在で先に狭まります** |
 | **オンプレの Grafana を持ち込みたい** | [オンプレのダッシュボードはそのまま移らない](notes/on-prem-dashboards-do-not-transfer.md) | 移らない理由と、移すために必要になるもの |
 | **複数アカウント・複数拠点に広げたい** | [クロスアカウントは IAM ではなくネットワークの問題](notes/cross-account-is-a-network-problem.md) | **IAM を直しても届きません。** 詰まる場所が違います |
+| **AWS DevOps Agent に FSx for ONTAP を読み取り専用でレビューさせたい** | [AWS DevOps Agent による読み取り専用レビュー](notes/devops-agent-reviews-fsx-for-ontap-read-only.md) | **回答は API の事実と突き合わせてから使います。** 手順、実機との照合結果、スクリプト（`examples/devops-agent/`） |
 | **EMS のイベントで監視や自動化を組みたい（どのイベント名で、どの経路か）** | [EMS の経路とユースケース](notes/ems-event-routes-by-use-case.md) | **EMS は Amazon FSx の API には出てきません。** 読む方法と送る方法の一覧、ユースケースごとのイベント名、CloudWatch Logs への送り方 |
 | **ARP/AI の検知などの EMS イベントを、メールや Webhook で外へ通知したい** | [EMS 通知は優先サブネットの外へ直接は出ない](notes/ems-notifications-stay-in-the-preferred-subnet.md) | **ファイルシステムの優先サブネットにリレーかプロキシが要ります。** 構成図、Multi-AZ・TLS・SMTP 認証の制約 |
 | **経路 1（CloudWatch）を選び、構成を Terraform で管理している** | [Terraform モジュール fsxn-monitoring-dashboard の README](https://github.com/Yoshiki0705/FSx-for-ONTAP-Observability-integrations/blob/main/terraform/fsxn-monitoring-dashboard/README.ja.md)（最新） | 取得方法、必要な IAM 権限、デプロイから削除までの手順。取得時はリリースタグ `terraform-fsxn-monitoring-dashboard-v0.1.1` に固定します。**検証済みの範囲は第 1 世代・HA ペア 1 つのファイルシステムです** |
