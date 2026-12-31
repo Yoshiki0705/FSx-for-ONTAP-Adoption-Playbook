@@ -18,6 +18,7 @@ lang: ja
 - EMS の通知（push）を使わずに、EMS の読み取り（pull）で ARP/AI の検知を通知する構成と、その実機の結果
 - AWS Ops Agent の Webhook から始まる調査が、何を調べ、何を調べられなかったか
 - 認証の失敗、二重通知、TLS、プロンプトインジェクションへの備え
+- ONTAP を読める状態にした 2 回目の調査で、調べられた範囲がどう変わったか
 - 同じ構成を作り直すための CloudFormation テンプレートと関数（[`examples/arp-ems-pull-ops-agent/`](../../../../../examples/arp-ems-pull-ops-agent/README.md)）
 
 ## このノートが答えないこと
@@ -102,7 +103,27 @@ Webhook の本文のうち、調査に渡るのは `title`、`description`、`pr
 | 調べられなかったこと | ONTAP の EMS、ボリュームごとの ARP の状態、ONTAP 側のスナップショット一覧（ONTAP への読み取り手段がない）。S3 Access Points のデータイベント（CloudTrail の検索では見えない）。Parameter Store の状態。関数のコード |
 | 対処として出した結論 | 変更は不要。実際の検知なら、既存のボリュームに `Anti_ransomware_attack_backup` のスナップショットが伴う |
 
-Ops Agent は、調べられなかったことを調査の記録に自分で列挙しました。ONTAP 側を調べさせるには、読み取り専用のツールを持つ MCP サーバーを VPC 内に置き、Private connection でつなぎます（[Secure MCP integrations for AWS DevOps Agent with Amazon Bedrock AgentCore](https://aws.amazon.com/blogs/devops/secure-mcp-integrations-for-aws-devops-agent-with-amazon-bedrock-agentcore/)）。この検証では作っていません。
+Ops Agent は、調べられなかったことを調査の記録に自分で列挙しました。
+
+### ONTAP を読める状態での 2 回目の調査
+
+1 回目に挙がった「ONTAP への読み取り手段がない」を埋めるため、ONTAP REST API を読み取り専用で呼ぶ MCP サーバーを Agent Space につなぎ（[読み取り専用の MCP サーバーのノート](ops-agent-reads-ontap-through-a-readonly-mcp-server.md)）、同じ日の 18:31（UTC）に PoC のスタックを作り直して、同じ手順を繰り返しました。
+
+| 時刻（UTC） | 操作 | 結果 |
+|---|---|---|
+| 18:35:32 | 1 回目の `poll` | 1 回目の試験の仮のイベントが EMS に 1 件残っていた。基準として記録し、送らなかった |
+| 18:35:35 | `event generate` | EMS に 1 件記録 |
+| 18:35:56 | 2 回目の `poll` | 新しい 1 件だけを検出し、SNS と Webhook（HTTP 200）へ送った |
+| 18:35:58 | AWS Ops Agent | 調査を作成 |
+| 18:39:53 | AWS Ops Agent | 調査を完了（約 3 分 55 秒） |
+
+| 項目 | 調査の記録 |
+|---|---|
+| ONTAP から得た根拠 | ONTAP REST が `SVM probesvm does not exist`（code 2621462）を返した。ARP が有効なボリュームは 1 つだけで、そのボリュームには定期の `Anti_ransomware_periodic_backup` しかない。重大度 alert の EMS には、仮のイベント 2 件のほかに、別の SVM の LDAP の警告 `secd.strong.auth.required` が 2 件あった |
+| 結論 | 1 回目と同じく、PoC の仮のイベント。1 回目の試験のイベントも同じスタックの以前の配置によるものと判定した |
+| 調べられなかったこと | Parameter Store の状態、関数のコード、CloudTrail のデータイベント。ONTAP への読み取り手段の不在は、一覧から消えた |
+
+LDAP の警告は、仮のイベントとは関係のない、実在の EMS イベントです。ONTAP を読める状態の調査は、依頼した範囲の外にある異常も拾いました。
 
 ---
 

@@ -924,6 +924,26 @@
         {"path": "docs/ja/domains/observability/notes/arp-detection-can-be-polled-from-any-subnet.md"}
       ],
       "rationale": "The note records a run that reads EMS from another subnet, notifies through SNS and hands triage to AWS Ops Agent."
+    },
+    {
+      "id": "wl-ops-agent-reads-ontap",
+      "question": "Can AWS Ops Agent read the ONTAP side of FSx for ONTAP, such as EMS, ARP state and routes, and does that make its diagnosis correct?",
+      "keywords": [
+        {
+          "en": ["Ops Agent", "DevOps Agent"],
+          "ja": ["Ops Agent", "DevOps Agent"]
+        },
+        {
+          "en": ["MCP", "ONTAP REST", "skill"],
+          "ja": ["MCP", "ONTAP REST", "Skill", "読み取り専用"]
+        }
+      ],
+      "category": "workload",
+      "scope": "hub",
+      "targets": [
+        {"path": "docs/ja/domains/observability/notes/ops-agent-reads-ontap-through-a-readonly-mcp-server.md"}
+      ],
+      "rationale": "The note records the read-only MCP server, the investigation it enabled, and the five-condition comparison of one diagnosis."
     }
   ]
 }

@@ -1,0 +1,7 @@
+{
+  "name": "fsx-ontap-ems-and-arp",
+  "description": "Use when investigating Amazon FSx for NetApp ONTAP EMS notifications that do not arrive, EMS event routing, or ARP/AI (Autonomous Ransomware Protection) ransomware detections on an FSx for ONTAP file system. Covers which ONTAP routes EMS uses, which EMS event means a detection, and which snapshot confirms one.",
+  "agent_types": [
+    "GENERIC"
+  ]
+}

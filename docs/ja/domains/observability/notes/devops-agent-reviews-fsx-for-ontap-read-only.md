@@ -75,6 +75,11 @@ intermediate
 4. `alarm_plan.py` のしきい値は出発点で、測定値ではない。ファイルシステム自身の履歴で調整してから通知先につなぐ。
 5. エージェントの回答は `.private/` など追跡対象外に置く。アカウント ID とリソース ID を含みます。
 
+### 続きの検証
+
+- [EMS を読みに行く Lambda による ARP/AI の検知の通知](arp-detection-can-be-polled-from-any-subnet.md) — Webhook から AWS Ops Agent の調査を始める構成
+- [読み取り専用の MCP サーバーで AWS Ops Agent に ONTAP を読ませる](ops-agent-reads-ontap-through-a-readonly-mcp-server.md) — ONTAP 側の事実を調査に入れる構成と、Skill の有無で変わった回答
+
 ### サービス名と識別子
 
 AWS Ops Agent は、2026-12 まで AWS DevOps Agent という名前でした。What's New の 2026-12 の告知は「formerly known as AWS DevOps Agent」と書いています（[ドメインの専門知識の追加](https://aws.amazon.com/about-aws/whats-new/2026/12/aws-ops-agent-adds-domain-expertise/)）。変わったのは表示名で、識別子は旧称のままです。CLI と SDK のサービス名は `devops-agent`、エンドポイントとサービスプリンシパルは `aidevops`、管理ポリシーは `AIDevOpsAgentAccessPolicy` です。このノートのファイル名と `examples/devops-agent/` も識別子として残しています。
