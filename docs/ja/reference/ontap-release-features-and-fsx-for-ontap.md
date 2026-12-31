@@ -28,6 +28,7 @@ NetApp の What's new in ONTAP に載る機能のうち、Amazon FSx for NetApp 
 - SnapMirror active sync について、NetApp の文書 [SnapMirror active sync](https://docs.netapp.com/us-en/ontap/snapmirror-active-sync/index.html)（2026-12-27 に読んだ）は、サイト間でボリュームを同期して複製する機能と説明しています。対応するクラスターは AFF、ASA、ASA r2 で、ONTAP 9.19.1 の NAS では AFF（2 ノードのみ）と AFX（4 ノードのみ）です。この NetApp の文書は FSx for ONTAP を名指ししていません。
 - AWS のユーザーガイドは、FSx for ONTAP が同期型の SnapMirror に対応しないと書きます（SnapMirror のページ）。対応する SnapMirror のポリシーは非同期型だけだとも書きます（[Creating a SnapMirror policy](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/creating-snapmirror-policies.html)、2026-12-27 に読んだ）。どちらのページも active sync を名指ししていません。
 - 上の 3 つ（NetApp の active sync の説明、AWS の同期型の非対応、AWS の非同期型だけの記述）から、active sync も非対応の範囲に入ると読めます。ただし、AWS の文書が名指ししていないので、active sync の行は「未確認」のままにします（確かめる条件は[測っていないこと](#測っていないこと)の表）。
+- 2026-12-31 に、NetApp の [FIPS を使ったネットワークセキュリティの設定](https://docs.netapp.com/us-en/ontap/networking/configure_network_security_using_federal_information_processing_standards_fips.html)と [IPsec の設定](https://docs.netapp.com/us-en/ontap/networking/ipsec-configure.html)の文書、AWS の [PSK 認証での IPsec の設定](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/config-ipsec-psk-auth.html)のページを読み直しました。
 - 確認した環境は、ap-northeast-1 の第 1 世代（`SINGLE_AZ_1`）の ONTAP 9.19.1P4 が中心です。第 2 世代と第 3 世代は、まだ確かめていません。
 - 9.20.1 を FSx for ONTAP が提供しているかは、確認していません。
 - 取り直しの手順は、[ファイルシステムを作り直すたびの世代と版の確認](../playbooks/04-build/checklists/rebuild-version-and-generation-checks.md)にあります。
@@ -45,7 +46,7 @@ NetApp の What's new in ONTAP に載る機能のうち、Amazon FSx for NetApp 
 | セキュリティ | ARP/AI が SAN ボリュームに対応する | SAN | FSx for ONTAP の LUN で有効化できるか | 未確認 |
 | セキュリティ | ARP が Hyper-V、KVM、OpenStack に対応する | 9.17.1P5 以降 | 対象のワークロードが FSx for ONTAP にあるか | 未確認 |
 | セキュリティ | HTTP Strict Transport Security（HSTS） | | 管理 Web サービスの設定を読み取る | 未確認 |
-| セキュリティ | LAG への IPsec ハードウェアオフロード、IPsec のポスト量子事前共有鍵 | | FSx for ONTAP で IPsec を設定できるか、ハードウェアオフロードの対象か | 未確認 |
+| セキュリティ | LAG への IPsec ハードウェアオフロード、IPsec のポスト量子事前共有鍵 | | `fsxadmin` と `vsadmin` のロールに IPsec のポリシーのコマンドがある（9.18.1P6 のカタログ）。AWS の PSK 設定のページは PPK に触れていない（2026-12-31 に読んだ）。PPK のパラメータが使えるかは測っていない（確かめる条件は[測っていないこと](#測っていないこと)の表） | 未確認（確かめる条件は[測っていないこと](#測っていないこと)の表） |
 | セキュリティ | RBAC の一時的な権限昇格（JIT） | | `fsxadmin` から設定できるか | 未確認 |
 | セキュリティ | SAML の IdP として Entra を使う、IdP のグループをロールに対応づける | | 同上 | 未確認 |
 | セキュリティ | クロスクラスターの要求を、実行側のクラスターでも監査する | ピア接続したクラスター | SnapMirror のピアで監査ログを取れるか | 未確認 |
@@ -59,7 +60,7 @@ NetApp の What's new in ONTAP に載る機能のうち、Amazon FSx for NetApp 
 | 領域 | 機能 | 条件 | FSx for ONTAP での確認 | 状態 |
 |---|---|---|---|---|
 | ネットワーク | IPsec ハードウェアオフロードの IPv6 対応 | | FSx for ONTAP の IPsec の対応範囲 | 未確認 |
-| ネットワーク | SSL のポスト量子暗号アルゴリズム | SSL FIPS モードが無効なとき | 管理エンドポイントで使えるか | 未確認 |
+| ネットワーク | SSL のポスト量子暗号アルゴリズム | SSL FIPS モードが無効なとき | 管理エンドポイントで使えるか | 確認。管理エンドポイントの REST が `X25519MLKEM768` で確立した（9.19.1P4D3、FIPS 無効、1 回、2026-12-31）。SSH は ML-KEM を含む鍵交換を提示しなかった。[まとめ](https://github.com/Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns/blob/main/docs/data-protection/post-quantum-cryptography.md)。FIPS を有効にした場合の挙動、他の ONTAP 版、他のクライアントは測っていない（確かめる条件は[測っていないこと](#測っていないこと)の表） |
 | ネットワーク | バックエンドのクラスターネットワークの TLS 暗号化、HA ペア間通信の暗号化 | | マネージドサービスの内部構成なので、利用者が設定できるかを確認する | 未確認 |
 | SAN | NVMe コピーオフロード | NVMe | FSx for ONTAP の NVMe/TCP で使えるか | 未確認 |
 | S3 | S3 スナップショットの時点復元（単一オブジェクト、複数、バケット全体） | ONTAP S3 | S3 Access Points での扱いを確認する | 未確認 |
@@ -156,6 +157,8 @@ NetApp の What's new in ONTAP に載る機能のうち、Amazon FSx for NetApp 
 | 同期型のポリシーで SnapMirror の関係を作れるか（AWS の文書が非対応と書く内容の確認） | 範囲外 | 関係の作成と削除は変更操作なので、承認を得るまで実行しない。条件は、検証用の 2 つ目のファイルシステム、または同一ファイルシステム内の 2 つのボリュームで、関係の作成と削除をしてよいという承認。宛先は DP タイプのボリューム | `snapmirror create -source-path <svm>:<src-vol> -destination-path <svm>:<dst-vol> -policy Sync` を `fsxadmin` で実行し、結果を `snapmirror show` で読む。確認後に関係を削除する |
 | SVM-DR の関係を作れるか（AWS の文書が非対応と書く内容の確認） | 範囲外 | SVM と関係の作成は変更操作なので、承認を得るまで実行しない。条件は、検証用の SVM 2 つと、関係の作成と削除をしてよいという承認。宛先 SVM は、Amazon FSx の API で作る。ONTAP CLI で作った SVM は、Amazon FSx の管理面に数分遅れて反映されるか、反映されない（AWS の文書）。`-subtype dp-destination` の SVM を Amazon FSx の API で作れない場合は、この手順は実行できない。その事実が確認の結果になる | `snapmirror create -source-path <svm>: -destination-path <dst-svm>: -identity-preserve true` を実行し、結果を読む。確認後に関係と宛先 SVM を削除する |
 | FSx for ONTAP での SnapMirror active sync の提供 | 範囲外 | 関係の作成は変更操作なので、承認を得るまで実行しない。AWS のユーザーガイドは、StrictSync を含む同期型の SnapMirror を非対応と書くが、active sync を名指ししていない。条件は、AWS のユーザーガイドが active sync の対応を公開するか、検証用のボリュームで関係の作成と削除をしてよいという承認 | AWS の SnapMirror のページを読み直し、active sync の記載を探す。`snapmirror mediator show` は空だった（上の箇条書き）ので、関係を試すなら、先に Mediator を構成できるかを確かめる。記載が出ないときは、`automated-failover` の種類のポリシーを使う関係を、検証用のボリュームで作る |
+| FSx for ONTAP で IPsec の PPK を使えるか | 範囲外 | 検証用の SVM 1 つへのポリシー作成の承認と、RFC 8784 の PPK に対応する IPsec クライアント 1 台、後片付けの手順 | `security ipsec policy create` に `-ppk-identity` を指定し、クライアントから接続して `security ipsec show-ikesa` を読む |
+| SSL の FIPS モードを有効にしたときに、ポスト量子の群が使われなくなるか | 範囲外 | 検証用ファイルシステムでの `security config modify -is-fips-enabled true` の承認と、元に戻す手順 | 有効化の前後で `openssl s_client -groups X25519MLKEM768` を実行する |
 
 ---
 

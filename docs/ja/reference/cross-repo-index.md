@@ -586,6 +586,7 @@ lang: ja
 | `docs/ja/domains/performance/notes/smb-s3-access-points-and-s3-standard-first-read-from-one-windows-client.md` | `S3-Burst-on-ONTAP-Files` | `docs/ja/verification/throughput-iops-concurrency.md` | `読み取りは約 600 req/s で頭打ちに` | `reread` | 小さい読み取りの req/s の上限（c5n.9xlarge、Linux）。並列度 32 以上のセルを「S3 の上限ではなく、このクライアントの値」と読む根拠。測定が増えると数値が書き換わりうるので `reread` |
 | `docs/ja/domains/performance/notes/smb-s3-access-points-and-s3-standard-first-read-from-one-windows-client.md` | `S3-Burst-on-ONTAP-Files` | `docs/ja/verification/perf-matrix-results.md` | `権限評価の一部を迂回するので、代表的な値にならない` | `retraction` | Domain Admins ではなく、非特権のドメインユーザーで測る理由。**SMB と S3 Access Points の値が管理者権限で測った値ではない**という前提の所在 |
 | `docs/ja/domains/performance/notes/smb-s3-access-points-and-s3-standard-first-read-from-one-windows-client.md` | `S3-Burst-on-ONTAP-Files` | `docs/ja/verification/fsx-ontap-tier-latency-in-vpc-measured.md` | `ALL ボリュームの読みが capacity pool に届いたバッチだけを、capacity pool の遅延として読む` | `retraction` | 指標で読んだ層を分類してから値を読む方針の出典。この測定のキャッシュの分類（`DiskReadBytes` と `DataReadBytes` の比）が従う考え方 |
+| `docs/ja/reference/ontap-release-features-and-fsx-for-ontap.md` | `FSx-for-ONTAP-Cyber-Resilience-Patterns` | `docs/data-protection/post-quantum-cryptography.md` | `のみを提示したクライアントと確立した` | `retraction` | ONTAP 9.18.1 の SSL のポスト量子暗号アルゴリズムの行の根拠。FSx for ONTAP の管理エンドポイントの REST がハイブリッド鍵交換で確立した 1 回の測定を、そちらが測定条件と再測定の手順つきで持っています。probe はその測定結果の文を指すので、再測定で結果が変われば発火します |
 <!-- cross-repo-table:end -->
 
 ---
