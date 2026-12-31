@@ -62,6 +62,7 @@ FSx-for-ONTAP-Cyber-Resilience-Patterns	docs/data-protection/deletion-requests-a
 FSx-for-ONTAP-Cyber-Resilience-Patterns	docs/data-protection/deletion-requests-and-retained-copies.md	retraction	The "Gone when" column is the condition under which the deleted file's data leaves that copy.
 FSx-for-ONTAP-Cyber-Resilience-Patterns	docs/data-protection/deletion-requests-and-retained-copies.md	retraction	のキーで `GetObject` すると読めた
 FSx-for-ONTAP-Cyber-Resilience-Patterns	docs/data-protection/deletion-requests-and-retained-copies.md	retraction	削除したファイルのデータがそのコピーから消えるための条件である
+FSx-for-ONTAP-Cyber-Resilience-Patterns	docs/data-protection/post-quantum-cryptography.md	retraction	のみを提示したクライアントと確立した
 FSx-for-ONTAP-Cyber-Resilience-Patterns	docs/en/cyber-resilience-framework-mapping.md	retraction	Protects the availability and integrity of files and recovery points; does not stop exfiltration through authorised reads
 FSx-for-ONTAP-Cyber-Resilience-Patterns	docs/en/cyber-resilience-programme.md	retraction	This document puts three pillars in one place: software supply chain visibility and response, RTO/RPO with SLA/SLO/SLI, and forensics.
 FSx-for-ONTAP-Cyber-Resilience-Patterns	docs/en/cyber-resilience-programme.md	retraction	is one pattern for that.
