@@ -1,12 +1,12 @@
 ---
-title: AWS DevOps Agent は FSx for ONTAP の読み取り専用レビューに使えるが、回答は API の事実と突き合わせてから使う
+title: AWS Ops Agent（旧称 AWS DevOps Agent）は FSx for ONTAP の読み取り専用レビューに使えるが、回答は API の事実と突き合わせてから使う
 lifecycle: [operate, optimize]
 domains: [observability, security-governance]
 evidence: field-observation
 lang: ja
 ---
 
-# AWS DevOps Agent に FSx for ONTAP を読ませると何が分かるか
+# AWS Ops Agent に FSx for ONTAP を読ませると何が分かるか
 
 読み取り専用の権限で 1 つのファイルシステムをレビューさせると、アラームの抜け、状態が異常なボリュームと SVM、バックアップの不在まで拾えました。ただし最初の返答は別のファイルシステムの内容でした。
 
@@ -33,7 +33,7 @@ intermediate
 
 ### 結論
 
-**読み取り専用の AWS DevOps Agent は、アラーム・バックアップ・SVM の状態のレビューを人の手より速く出しますが、回答の冒頭を API の事実と照合するまでは使えません。** 1 回の実行（2026-12-31、ap-northeast-1、FSx for ONTAP の 1 ファイルシステム）で、最初の返答はファイルシステム名、ボリューム数、存在しない CloudWatch メトリクスを誤っていました。最終の返答は実機と一致しました。
+**読み取り専用の AWS Ops Agent は、アラーム・バックアップ・SVM の状態のレビューを人の手より速く出しますが、回答の冒頭を API の事実と照合するまでは使えません。** 1 回の実行（2026-12-31、ap-northeast-1、FSx for ONTAP の 1 ファイルシステム）で、最初の返答はファイルシステム名、ボリューム数、存在しない CloudWatch メトリクスを誤っていました。最終の返答は実機と一致しました。
 
 これは 1 回の観測です。再現は確認していません（確かめる条件は[測っていないこと](#測っていないこと)の表）。
 
@@ -75,6 +75,10 @@ intermediate
 4. `alarm_plan.py` のしきい値は出発点で、測定値ではない。ファイルシステム自身の履歴で調整してから通知先につなぐ。
 5. エージェントの回答は `.private/` など追跡対象外に置く。アカウント ID とリソース ID を含みます。
 
+### サービス名と識別子
+
+AWS Ops Agent は、2026-12 まで AWS DevOps Agent という名前でした。What's New の 2026-12 の告知は「formerly known as AWS DevOps Agent」と書いています（[ドメインの専門知識の追加](https://aws.amazon.com/about-aws/whats-new/2026/12/aws-ops-agent-adds-domain-expertise/)）。変わったのは表示名で、識別子は旧称のままです。CLI と SDK のサービス名は `devops-agent`、エンドポイントとサービスプリンシパルは `aidevops`、管理ポリシーは `AIDevOpsAgentAccessPolicy` です。このノートのファイル名と `examples/devops-agent/` も識別子として残しています。
+
 ### CLI の制約
 
 AWS CLI 2.38 は `send-message` を表示しません。`create-chat` までは CLI で通りますが、質問の送信は boto3 の `send_message` を使います。回答は 2 段階で届きます。サブエージェントの完了前に出る予備の返答と、完了後の最終の返答です。`ask.py` は最終の返答が一定時間変わらなくなるまで待ちます。
@@ -85,7 +89,7 @@ AWS CLI 2.38 は `send-message` を表示しません。`create-chat` までは 
 |---|---|
 | 同じ質問を繰り返したときの回答の安定性 | 同じプロンプトを同じ構成に 3 回以上送り、`ground-truth.sh` との一致項目を回ごとに比べる |
 | 評価（EVALUATION）タスクの出力品質 | Agent Space にゴールを作成し、`goal_id` を含む JSON を説明に入れて `create-backlog-task` を実行する |
-| 利用時間あたりの料金 | `get-account-usage` の利用時間が 0 でなくなってから、同じ期間の Cost Explorer の DevOps Agent 行と突き合わせる |
+| 利用時間あたりの料金 | `get-account-usage` の利用時間が 0 でなくなってから、同じ期間の Cost Explorer の Ops Agent の行と突き合わせる |
 
 ### 自環境での確認手順
 

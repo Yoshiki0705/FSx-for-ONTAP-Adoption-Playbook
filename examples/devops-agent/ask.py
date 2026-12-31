@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ask an AWS DevOps Agent space a question and save the final answer.
+"""Ask an AWS Ops Agent (formerly AWS DevOps Agent) agent space a question and save the final answer.
 
 The AWS CLI (2.38) hides send-message, so this uses boto3 (>= the release that
 ships the devops-agent client). The agent answers in two phases: a preliminary

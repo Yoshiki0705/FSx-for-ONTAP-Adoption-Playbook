@@ -58,7 +58,7 @@ rest gives a reading order.
 | Already running, tuning performance | [Performance](domains/performance/) | [Optimize](playbooks/06-optimize/) |
 | Already running, reviewing cost | [Cost](domains/cost/) | [Optimize](playbooks/06-optimize/) |
 | **Deciding how to set up monitoring** | [Monitoring route decision tree](../ja/reference/decision-trees/observability-route.md) (日本語) | [Observability](domains/observability/) |
-| **Letting AWS DevOps Agent (Ops Agent) review FSx for ONTAP read-only** | [Read-only review with AWS DevOps Agent](../ja/domains/observability/notes/devops-agent-reviews-fsx-for-ontap-read-only.md) (日本語) | [Monitoring route decision tree](../ja/reference/decision-trees/observability-route.md) (日本語) |
+| **Letting AWS Ops Agent (formerly AWS DevOps Agent) review FSx for ONTAP read-only** | [Read-only review with AWS Ops Agent](../ja/domains/observability/notes/devops-agent-reviews-fsx-for-ontap-read-only.md) (日本語) | [Monitoring route decision tree](../ja/reference/decision-trees/observability-route.md) (日本語) |
 | **Working out what to decide, starting from your industry** | [Industry resource map — reading order](../ja/reference/industry-resource-map.md#業種から入ったときの読む順序) (日本語) | [Industry index](../ja/reference/industry-resource-map.md#業種別索引) (日本語) |
 | **Picking the notes to read first, starting from your workload** | [Workload entry map](reference/workload-entry-map.md) | [Entry points by workload](reference/workload-entry-map.md#entry-points-by-workload) |
 | **Combining a product you already run with FSx for ONTAP** | [ISV and SaaS solution map by problem](reference/isv-solution-map.md) | [Candidates that did not meet the bar](reference/isv-solution-map.md#candidates-that-did-not-meet-the-bar) |
