@@ -21,7 +21,7 @@ Amazon FSx for NetApp ONTAP を監視するときの**収集経路の選定**を
 | **まだ監視を組んでいない** | [監視経路の選択 決定木](../../reference/decision-trees/observability-route.md) | **経路は 1 つではなく、認証とデータ所在で先に狭まります** |
 | **オンプレの Grafana を持ち込みたい** | [オンプレのダッシュボードはそのまま移らない](notes/on-prem-dashboards-do-not-transfer.md) | 移らない理由と、移すために必要になるもの |
 | **複数アカウント・複数拠点に広げたい** | [クロスアカウントは IAM ではなくネットワークの問題](notes/cross-account-is-a-network-problem.md) | **IAM を直しても届きません。** 詰まる場所が違います |
-| **AWS DevOps Agent に FSx for ONTAP を読み取り専用でレビューさせたい** | [AWS DevOps Agent による読み取り専用レビュー](notes/devops-agent-reviews-fsx-for-ontap-read-only.md) | **回答は API の事実と突き合わせてから使います。** 手順、実機との照合結果、スクリプト（`examples/devops-agent/`） |
+| **AWS Ops Agent（旧称 AWS DevOps Agent）に FSx for ONTAP を読み取り専用でレビューさせたい** | [AWS Ops Agent による読み取り専用レビュー](notes/devops-agent-reviews-fsx-for-ontap-read-only.md) | **回答は API の事実と突き合わせてから使います。** 手順、実機との照合結果、スクリプト（`examples/devops-agent/`） |
 | **EMS のイベントで監視や自動化を組みたい（どのイベント名で、どの経路か）** | [EMS の経路とユースケース](notes/ems-event-routes-by-use-case.md) | **EMS は Amazon FSx の API には出てきません。** 読む方法と送る方法の一覧、ユースケースごとのイベント名、CloudWatch Logs への送り方 |
 | **ARP/AI の検知などの EMS イベントを、メールや Webhook で外へ通知したい** | [EMS 通知は優先サブネットの外へ直接は出ない](notes/ems-notifications-stay-in-the-preferred-subnet.md) | **ファイルシステムの優先サブネットにリレーかプロキシが要ります。** 構成図、Multi-AZ・TLS・SMTP 認証の制約 |
 | **優先サブネットにリレーを置かずに、ARP/AI の検知を通知したい / 初動の調査を AI エージェントに任せたい** | [EMS を読みに行く Lambda による ARP/AI の検知の通知](notes/arp-detection-can-be-polled-from-any-subnet.md) | **EMS を読み取る形なら、Lambda は別のサブネットに置けます。** 実機の結果、AWS Ops Agent の調査の中身、認証の失敗と二重通知への備え。作り直せる構成は [`examples/arp-ems-pull-ops-agent/`](../../../../examples/arp-ems-pull-ops-agent/README.md) |
@@ -105,7 +105,7 @@ graph TD
 | `field-observation` | 現場で一度観測。再現確認は未実施。一般化しないこと |
 | `hypothesis` | 未検証の推論 |
 
-**このモジュールのノートは、[EMS 通知の到達範囲のノート](notes/ems-notifications-stay-in-the-preferred-subnet.md)と[EMS の経路とユースケースのノート](notes/ems-event-routes-by-use-case.md)（どちらも `verified`）と、[AWS DevOps Agent による読み取り専用レビューのノート](notes/devops-agent-reviews-fsx-for-ontap-read-only.md)（`field-observation`）を除いて `documented` です。** `documented` のノートは一次情報での確認は済んでいますが、**著者による実測は含みません。** 各ノートの「自環境での確認手順」は読者が実行する手順として書いてあります。
+**このモジュールのノートは、[EMS 通知の到達範囲のノート](notes/ems-notifications-stay-in-the-preferred-subnet.md)と[EMS の経路とユースケースのノート](notes/ems-event-routes-by-use-case.md)（どちらも `verified`）と、[AWS Ops Agent による読み取り専用レビューのノート](notes/devops-agent-reviews-fsx-for-ontap-read-only.md)（`field-observation`）を除いて `documented` です。** `documented` のノートは一次情報での確認は済んでいますが、**著者による実測は含みません。** 各ノートの「自環境での確認手順」は読者が実行する手順として書いてあります。
 
 判断基準の詳細は [知見の分類ポリシー](../../evidence-policy.md) を参照してください。
 

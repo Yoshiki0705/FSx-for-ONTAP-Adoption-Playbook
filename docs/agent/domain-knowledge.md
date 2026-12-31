@@ -64,7 +64,7 @@ worktrees, where the gitignored `.kiro/` of the main tree does not exist.
 | Program | Hook | What it does |
 |---|---|---|
 | `tools/spoke_search.py --digest` | Prompt submitted | Picks the product and feature names out of the prompt and prints where the Spokes hold records on them. Silent when nothing matches |
-| `scripts/guard_unverified_claims.py` | Before `fs_write`, `str_replace`, `fs_append` | Blocks a Markdown write that **adds** a "not verified / not measured" sentence over material a Spoke recorded, unless that paragraph names the Spoke. A measurement claim about performance must name the evidence map or a Spoke |
+| `scripts/guard_unverified_claims.py` | Before `fs_write`, `str_replace`, `fs_append` | Blocks a Markdown write that **adds** a "not verified / not measured / not run / treated as a hypothesis" sentence over material a Spoke recorded, unless that paragraph names the Spoke. A measurement claim about performance must name the evidence map or a Spoke |
 
 The guard names product-shaped terms (CamelCase, digit-bearing, capitalised mid-sentence) found in a
 record of a conclusion in a Spoke: an evidence ledger, a feature request, a limits or pitfalls page, a
