@@ -1,0 +1,3 @@
+Read-only review. Do not change, create or delete any resource. Target: Amazon FSx for NetApp ONTAP file system {FS_ID} in {REGION}. Start by calling the Amazon FSx for NetApp ONTAP describe APIs and state the file system name, deployment type and volume count you actually found, before any analysis. Mark every statement as OBSERVED (from an API call or metric you made) or INFERRED.
+
+Review event routing and tagging: which Amazon EventBridge rules, SNS topics or CloudWatch Logs groups receive FSx for ONTAP events, whether Amazon FSx lifecycle changes (volume or SVM leaving CREATED) would notify anyone today, and which resources lack Name, owner and environment tags. Propose the smallest set of EventBridge rules and tag policy that closes each gap.

@@ -56,6 +56,7 @@ graph TD
 | すでに稼働中で、性能を詰めたい | [性能](domains/performance/) | [最適化](playbooks/06-optimize/) |
 | すでに稼働中で、コストを見直したい | [コスト](domains/cost/) | [最適化](playbooks/06-optimize/) |
 | **監視をどう構成するか決めたい** | [監視経路の選択 決定木](reference/decision-trees/observability-route.md) | [可観測性](domains/observability/) |
+| **AWS DevOps Agent（Ops Agent）に FSx for ONTAP を読み取り専用でレビューさせたい** | [AWS DevOps Agent による読み取り専用レビュー](domains/observability/notes/devops-agent-reviews-fsx-for-ontap-read-only.md) | [監視経路の選択 決定木](reference/decision-trees/observability-route.md) |
 | **手元の Windows / Mac / WSL2 から使いたい** | [端末からデータに届く経路の決定木](reference/decision-trees/client-access-route.md) | [クライアントアクセス](domains/client-access/) |
 | **端末からマウントできない / VPN は繋がっているのに届かない** | [端末の到達経路の比較](reference/comparison/endpoint-reachability-options.md) | [端末別にできることの比較](reference/comparison/client-endpoint-capabilities.md) |
 | **自分の業種から、何を決めればよいか調べたい** | [業種別リソースマップ — 読む順序](reference/industry-resource-map.md#業種から入ったときの読む順序) | [業種別索引](reference/industry-resource-map.md#業種別索引) |

@@ -1,0 +1,3 @@
+Read-only review. Do not change, create or delete any resource. Target: Amazon FSx for NetApp ONTAP file system {FS_ID} in {REGION}. Start by calling the Amazon FSx for NetApp ONTAP describe APIs and state the file system name, deployment type and volume count you actually found, before any analysis. Mark every statement as OBSERVED (from an API call or metric you made) or INFERRED.
+
+Using the last 30 days of CloudWatch metrics and Cost Explorer for this account, report SSD utilization, capacity pool tiering, throughput and IOPS headroom, idle or unmounted volumes, backup storage, and concrete right-sizing options with numbers and the metric each number came from.

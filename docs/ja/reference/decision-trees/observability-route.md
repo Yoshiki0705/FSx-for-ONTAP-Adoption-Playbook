@@ -173,6 +173,7 @@ graph TD
 - [監視は平均値で失敗する](../../playbooks/05-operate/notes/monitoring-fails-on-averages.md) — 経路を選んだ後の閾値設計
 - [監視設計（FSx-for-ONTAP-Observability-integrations）](https://github.com/Yoshiki0705/FSx-for-ONTAP-Observability-integrations/blob/main/docs/ja/monitoring-design.md) — 経路 1（CloudWatch）を選んだ後の実装インデックス
 - [Terraform モジュール fsxn-monitoring-dashboard（FSx-for-ONTAP-Observability-integrations）](https://github.com/Yoshiki0705/FSx-for-ONTAP-Observability-integrations/blob/main/terraform/fsxn-monitoring-dashboard/README.ja.md) — 経路 1 のダッシュボードとアラームを Terraform で作る場合の入口（リンク先は最新の README）。取得時はリリースタグ `terraform-fsxn-monitoring-dashboard-v0.1.1` に固定します。検証済みの範囲は第 1 世代・HA ペア 1 つのファイルシステムです
+- [AWS DevOps Agent による読み取り専用レビュー](../../domains/observability/notes/devops-agent-reviews-fsx-for-ontap-read-only.md) — 経路を選んだ後の、アラームの抜けや異常状態のレビュー（1 回の観測）
 - [知見の分類ポリシー](../../evidence-policy.md)
 
 ---
