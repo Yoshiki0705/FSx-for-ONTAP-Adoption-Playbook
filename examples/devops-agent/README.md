@@ -19,7 +19,7 @@ FSx for ONTAP resources; it uses the AWS managed policy `AIDevOpsAgentAccessPoli
 | `ground-truth.sh` | Prints the file system name, deployment type, volume and SVM counts, unhealthy volumes and SVMs, and alarm count from the FSx for ONTAP and CloudWatch APIs | Nothing |
 | `alarm_plan.py` | Prints `put-metric-alarm` commands for a baseline alarm set. Runs nothing | Nothing |
 | `teardown.sh` | Deletes the agent space; with `--roles` also the two roles | IAM, DevOps Agent |
-| `prompts/*.md` | Six review prompts: alarm coverage, unhealthy volumes and SVMs, cost, security, resilience, recent features | Nothing |
+| `prompts/*.md` | Seven review prompts: alarm coverage, unhealthy volumes and SVMs, cost, security, resilience, recent features, event routing and tags | Nothing |
 
 ## Run it
 
