@@ -24,6 +24,7 @@ Amazon FSx for NetApp ONTAP を監視するときの**収集経路の選定**を
 | **AWS DevOps Agent に FSx for ONTAP を読み取り専用でレビューさせたい** | [AWS DevOps Agent による読み取り専用レビュー](notes/devops-agent-reviews-fsx-for-ontap-read-only.md) | **回答は API の事実と突き合わせてから使います。** 手順、実機との照合結果、スクリプト（`examples/devops-agent/`） |
 | **EMS のイベントで監視や自動化を組みたい（どのイベント名で、どの経路か）** | [EMS の経路とユースケース](notes/ems-event-routes-by-use-case.md) | **EMS は Amazon FSx の API には出てきません。** 読む方法と送る方法の一覧、ユースケースごとのイベント名、CloudWatch Logs への送り方 |
 | **ARP/AI の検知などの EMS イベントを、メールや Webhook で外へ通知したい** | [EMS 通知は優先サブネットの外へ直接は出ない](notes/ems-notifications-stay-in-the-preferred-subnet.md) | **ファイルシステムの優先サブネットにリレーかプロキシが要ります。** 構成図、Multi-AZ・TLS・SMTP 認証の制約 |
+| **優先サブネットにリレーを置かずに、ARP/AI の検知を通知したい / 初動の調査を AI エージェントに任せたい** | [EMS を読みに行く Lambda による ARP/AI の検知の通知](notes/arp-detection-can-be-polled-from-any-subnet.md) | **EMS を読み取る形なら、Lambda は別のサブネットに置けます。** 実機の結果、AWS Ops Agent の調査の中身、認証の失敗と二重通知への備え。作り直せる構成は [`examples/arp-ems-pull-ops-agent/`](../../../../examples/arp-ems-pull-ops-agent/README.md) |
 | **経路 1（CloudWatch）を選び、構成を Terraform で管理している** | [Terraform モジュール fsxn-monitoring-dashboard の README](https://github.com/Yoshiki0705/FSx-for-ONTAP-Observability-integrations/blob/main/terraform/fsxn-monitoring-dashboard/README.ja.md)（最新） | 取得方法、必要な IAM 権限、デプロイから削除までの手順。取得時はリリースタグ `terraform-fsxn-monitoring-dashboard-v0.1.1` に固定します。**検証済みの範囲は第 1 世代・HA ペア 1 つのファイルシステムです** |
 
 ---

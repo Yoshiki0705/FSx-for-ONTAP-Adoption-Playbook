@@ -904,6 +904,26 @@
         {"path": "docs/ja/domains/observability/notes/devops-agent-reviews-fsx-for-ontap-read-only.md"}
       ],
       "rationale": "The note records one read-only review run, the checks that catch a wrong first reply, and links the runnable example in examples/devops-agent/."
+    },
+    {
+      "id": "wl-arp-notice-without-preferred-subnet-relay",
+      "question": "EMS notifications only reach the preferred subnet. How can I get ARP/AI ransomware detections notified, and can an AI agent do the first triage?",
+      "keywords": [
+        {
+          "en": ["ARP", "ransomware"],
+          "ja": ["ARP", "ランサムウェア"]
+        },
+        {
+          "en": ["notify", "notification", "preferred subnet", "Ops Agent"],
+          "ja": ["通知", "優先サブネット", "Ops Agent"]
+        }
+      ],
+      "category": "workload",
+      "scope": "hub",
+      "targets": [
+        {"path": "docs/ja/domains/observability/notes/arp-detection-can-be-polled-from-any-subnet.md"}
+      ],
+      "rationale": "The note records a run that reads EMS from another subnet, notifies through SNS and hands triage to AWS Ops Agent."
     }
   ]
 }
