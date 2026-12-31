@@ -1,0 +1,135 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Start an AWS Ops Agent investigation when an Amazon FSx for NetApp ONTAP CloudWatch alarm
+  enters ALARM. One SSD capacity alarm, an EventBridge rule on its state change, and a Lambda
+  function that calls CreateBacklogTask. AWS Ops Agent does not start investigations from
+  CloudWatch alarms on its own.
+
+Parameters:
+  FileSystemId:
+    Type: String
+    AllowedPattern: "^fs-[0-9a-f]{17}$"
+  AgentSpaceId:
+    Type: String
+  SsdUtilizationThreshold:
+    Type: Number
+    Default: 75
+    MinValue: 1
+    MaxValue: 100
+    Description: Percent. Use a low value only to test the path
+
+Resources:
+  # Created after the rule and its permission: an alarm that enters ALARM before the rule exists
+  # emits a state-change event nobody receives (seen in testing).
+  SsdAlarm:
+    Type: AWS::CloudWatch::Alarm
+    DependsOn: [AlarmRule, RuleInvokePermission]
+    Properties:
+      AlarmName: !Sub "${AWS::StackName}-${FileSystemId}-ssd-capacity"
+      AlarmDescription: SSD capacity utilization of an FSx for ONTAP file system
+      Namespace: "AWS/FSx"  # <!-- allow:naming -- CloudWatch namespace identifier -->
+      MetricName: StorageCapacityUtilization
+      Dimensions:
+        - {Name: FileSystemId, Value: !Ref FileSystemId}
+        - {Name: StorageTier, Value: SSD}
+        - {Name: DataType, Value: All}
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: !Ref SsdUtilizationThreshold
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  FunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: create-investigation
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: aidevops:CreateBacklogTask
+                Resource: !Sub "arn:${AWS::Partition}:aidevops:${AWS::Region}:${AWS::AccountId}:agentspace/${AgentSpaceId}"
+
+  Function:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: python3.13
+      Handler: index.handler
+      Role: !GetAtt FunctionRole.Arn
+      Timeout: 30
+      Environment:
+        Variables:
+          AGENT_SPACE_ID: !Ref AgentSpaceId
+          FILE_SYSTEM_ID: !Ref FileSystemId
+      Code:
+        ZipFile: |
+          # Turn one CloudWatch alarm state change into one AWS Ops Agent investigation.
+          import os
+          import boto3
+
+          agent = boto3.client("devops-agent")
+
+
+          def handler(event, _context):
+              d = event["detail"]
+              metric = d.get("configuration", {}).get("metrics", [{}])[0]
+              stat = metric.get("metricStat", {}).get("metric", {})
+              fs = os.environ["FILE_SYSTEM_ID"]
+              description = (
+                  f"CloudWatch alarm {d['alarmName']} entered ALARM at {d['state']['timestamp']}. "
+                  f"Reason from CloudWatch: {d['state'].get('reason', '')[:600]} "
+                  f"Metric {stat.get('namespace')}/{stat.get('name')} on FSx for ONTAP file system "
+                  f"{fs} in {event['region']}. Investigate read-only: what grew, which volumes "
+                  "drive it, whether capacity pool tiering applies, and how much headroom is left. "
+                  "Do not change any resource."
+              )
+              task = agent.create_backlog_task(
+                  agentSpaceId=os.environ["AGENT_SPACE_ID"],
+                  taskType="INVESTIGATION",
+                  priority="HIGH",
+                  title=f"FSx for ONTAP alarm {d['alarmName']}"[:200],
+                  description=description,
+                  clientToken=event["id"][:64],
+              )["task"]
+              print({"taskId": task["taskId"], "status": task["status"]})
+              return task["taskId"]
+
+  AlarmRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Description: ALARM state changes of the FSx for ONTAP SSD capacity alarm
+      EventPattern:
+        source: [aws.cloudwatch]
+        detail-type: [CloudWatch Alarm State Change]
+        resources:
+          - !Sub "arn:${AWS::Partition}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:${AWS::StackName}-${FileSystemId}-ssd-capacity"
+        detail:
+          state:
+            value: [ALARM]
+      Targets:
+        - Arn: !GetAtt Function.Arn
+          Id: create-investigation
+
+  RuleInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Function
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt AlarmRule.Arn
+
+Outputs:
+  AlarmName:
+    Value: !Ref SsdAlarm
+  FunctionName:
+    Value: !Ref Function

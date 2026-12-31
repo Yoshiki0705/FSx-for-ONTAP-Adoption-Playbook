@@ -1,0 +1,132 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Read-only MCP server for AWS Ops Agent that reads ONTAP on an Amazon FSx for NetApp ONTAP
+  file system (EMS, ARP/AI state, snapshots, SnapMirror, aggregate space). Lambda function URL
+  with AWS_IAM auth, signed by AWS Ops Agent with SigV4. Reuses an existing VPC, subnets and
+  fsxadmin secret.
+
+Parameters:
+  ManagementHost:
+    Type: String
+    Description: Cluster management DNS name, management.<fs-id>.fsx.<region>.amazonaws.com
+  TlsSha256:
+    Type: String
+    AllowedPattern: "^[0-9a-f]{64}$"
+    Description: SHA-256 of the management endpoint certificate
+  OntapSecretArn:
+    Type: String
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+  SubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: Subnets with a route to Secrets Manager and SSM, and to the management endpoint
+
+Resources:
+  StateParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub "/${AWS::StackName}/state"
+      Type: String
+      Value: "{}"
+
+  FunctionSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Egress only, HTTPS to the ONTAP management endpoint and AWS APIs
+      VpcId: !Ref VpcId
+      SecurityGroupEgress:
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+          Description: ONTAP management endpoint, Secrets Manager, SSM
+
+  FunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
+      Policies:
+        - PolicyName: read-ontap-credential
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref OntapSecretArn
+              - Effect: Allow
+                Action: [ssm:GetParameter, ssm:PutParameter]
+                Resource: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${AWS::StackName}/state"
+
+  Function:
+    Type: AWS::Lambda::Function
+    Metadata:
+      # Code is a local path that `aws cloudformation package` uploads.
+      cfn-lint:
+        config:
+          ignore_checks: [W3002]
+    Properties:
+      Runtime: python3.13
+      Handler: mcp_server.lambda_handler
+      Code: ./mcp_server.py
+      Role: !GetAtt FunctionRole.Arn
+      Timeout: 60
+      MemorySize: 256
+      ReservedConcurrentExecutions: 5
+      VpcConfig:
+        SubnetIds: !Ref SubnetIds
+        SecurityGroupIds: [!Ref FunctionSecurityGroup]
+      Environment:
+        Variables:
+          MGMT_HOST: !Ref ManagementHost
+          TLS_SHA256: !Ref TlsSha256
+          ONTAP_SECRET_ARN: !Ref OntapSecretArn
+          STATE_PARAMETER: !Ref StateParameter
+
+  FunctionUrl:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !GetAtt Function.Arn
+      AuthType: AWS_IAM
+
+  # The role AWS Ops Agent assumes to sign requests (SigV4, service "lambda").
+  SigningRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: aidevops.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: {aws:SourceAccount: !Ref AWS::AccountId}
+              ArnLike:
+                aws:SourceArn: !Sub "arn:${AWS::Partition}:aidevops:${AWS::Region}:${AWS::AccountId}:service/*"
+      Policies:
+        - PolicyName: invoke-mcp-url
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunctionUrl
+                Resource: !GetAtt Function.Arn
+                Condition:
+                  StringEquals: {lambda:FunctionUrlAuthType: AWS_IAM}
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt Function.Arn
+
+Outputs:
+  McpEndpoint:
+    Value: !GetAtt FunctionUrl.FunctionUrl
+  SigningRoleArn:
+    Value: !GetAtt SigningRole.Arn
+  FunctionName:
+    Value: !Ref Function

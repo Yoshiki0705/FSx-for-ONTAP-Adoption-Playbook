@@ -1,0 +1,173 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Poll Amazon FSx for NetApp ONTAP EMS for ARP/AI detections (callhome.arw.activity.seen)
+  from a subnet of your choice, then notify through Amazon SNS and, optionally, an
+  AWS Ops Agent webhook. Reuses an existing VPC, subnets and fsxadmin secret.
+
+Parameters:
+  FileSystemId:
+    Type: String
+    AllowedPattern: "^fs-[0-9a-f]{17}$"
+  FileSystemName:
+    Type: String
+    Default: ""
+  ManagementHost:
+    Type: String
+    Description: Cluster management DNS name, management.<fs-id>.fsx.<region>.amazonaws.com
+  TlsSha256:
+    Type: String
+    Default: ""
+    Description: SHA-256 of the management endpoint certificate (run the fingerprint action first)
+  OntapSecretArn:
+    Type: String
+    Description: Secrets Manager secret with username and password, tagged with this FileSystemId
+  WebhookSecretArn:
+    Type: String
+    Default: ""
+    Description: Optional. Secret holding {"url":..., "secret":...} of an AWS Ops Agent HMAC webhook
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+  SubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: Subnets with a route to Secrets Manager, SNS, SSM and (for the webhook) the internet
+  ScheduleExpression:
+    Type: String
+    Default: rate(5 minutes)
+  AllowTestEvent:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+
+Conditions:
+  HasWebhook: !Not [!Equals [!Ref WebhookSecretArn, ""]]
+
+Resources:
+  Topic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub "${AWS::StackName}-arp"
+      KmsMasterKeyId: alias/aws/sns
+
+  StateParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub "/${AWS::StackName}/state"
+      Type: String
+      Value: "{}"
+
+  FunctionSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Egress only, HTTPS to the ONTAP management endpoint and AWS APIs
+      VpcId: !Ref VpcId
+      SecurityGroupEgress:
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+          Description: ONTAP management endpoint, Secrets Manager, SNS, SSM, Ops Agent webhook
+
+  FunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
+      Policies:
+        - PolicyName: poll-and-notify
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !If
+                  - HasWebhook
+                  - [!Ref OntapSecretArn, !Ref WebhookSecretArn]
+                  - [!Ref OntapSecretArn]
+              - Effect: Allow
+                Action: [ssm:GetParameter, ssm:PutParameter]
+                Resource: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${AWS::StackName}/state"
+              - Effect: Allow
+                Action: sns:Publish
+                Resource: !Ref Topic
+
+  Function:
+    Type: AWS::Lambda::Function
+    Metadata:
+      # Code is a local path that `aws cloudformation package` uploads (see deploy.sh).
+      cfn-lint:
+        config:
+          ignore_checks: [W3002]
+    Properties:
+      Runtime: python3.13
+      Handler: handler.lambda_handler
+      Code: ./handler.py
+      Role: !GetAtt FunctionRole.Arn
+      Timeout: 60
+      MemorySize: 256
+      ReservedConcurrentExecutions: 1
+      VpcConfig:
+        SubnetIds: !Ref SubnetIds
+        SecurityGroupIds: [!Ref FunctionSecurityGroup]
+      Environment:
+        Variables:
+          FILE_SYSTEM_ID: !Ref FileSystemId
+          FILE_SYSTEM_NAME: !Ref FileSystemName
+          MGMT_HOST: !Ref ManagementHost
+          TLS_SHA256: !Ref TlsSha256
+          ONTAP_SECRET_ARN: !Ref OntapSecretArn
+          WEBHOOK_SECRET_ARN: !Ref WebhookSecretArn
+          STATE_PARAMETER: !Ref StateParameter
+          TOPIC_ARN: !Ref Topic
+          ALLOW_TEST_EVENT: !Ref AllowTestEvent
+
+  FunctionInvokeConfig:
+    Type: AWS::Lambda::EventInvokeConfig
+    Properties:
+      FunctionName: !Ref Function
+      Qualifier: $LATEST
+      MaximumRetryAttempts: 0
+
+  SchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: scheduler.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: {aws:SourceAccount: !Ref AWS::AccountId}
+      Policies:
+        - PolicyName: invoke
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt Function.Arn
+
+  Schedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      ScheduleExpression: !Ref ScheduleExpression
+      FlexibleTimeWindow: {Mode: "OFF"}
+      State: ENABLED
+      Target:
+        Arn: !GetAtt Function.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        RetryPolicy: {MaximumRetryAttempts: 0}
+
+Outputs:
+  FunctionName:
+    Value: !Ref Function
+  TopicArn:
+    Value: !Ref Topic
+  StateParameter:
+    Value: !Ref StateParameter
