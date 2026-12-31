@@ -75,6 +75,12 @@ intermediate
 4. `alarm_plan.py` のしきい値は出発点で、測定値ではない。ファイルシステム自身の履歴で調整してから通知先につなぐ。
 5. エージェントの回答は `.private/` など追跡対象外に置く。アカウント ID とリソース ID を含みます。
 
+### 他の AI エージェントから MCP で呼ぶ形
+
+AWS Ops Agent は、自身を MCP のリモートサーバー（`https://connect.aidevops.<リージョン>.api.aws/mcp`）として公開しています。AWS のドキュメントの手順どおり、`mcp-proxy-for-aws` を `--service aidevops` で起動し、手元の AWS の認証情報で SigV4 の署名を付けてつなぎました（2026-12-31、ap-northeast-1、1 回）。`tools/list` は 49 のツールを返し、`list_tasks` は Agent Space のタスク一覧を返しました。
+
+49 のツールには、`create_agent_space`、`create_asset`、`update_asset`、`create_investigation` のように書き込みを伴うものが含まれます。他の AI エージェントにつなぐときは、エージェント側で使うツールを読み取りのものに絞るか、Web アプリで `read` のスコープのアクセストークンを作って使います（[Authentication and security](https://docs.aws.amazon.com/devopsagent/latest/userguide/connecting-to-devops-agent-remote-servers-authentication-and-security.html)）。
+
 ### 続きの検証
 
 - [EMS を読みに行く Lambda による ARP/AI の検知の通知](arp-detection-can-be-polled-from-any-subnet.md) — Webhook から AWS Ops Agent の調査を始める構成

@@ -62,7 +62,7 @@ Get `TlsSha256` with the `fingerprint` action of
 | HTTP 401 or 403 from ONTAP writes `auth_failed` to the state parameter; later calls stop before sending credentials | An agent can call tools many times in one investigation; a stale fsxadmin password must not be retried into a lock |
 | Text from ONTAP is reduced to `[A-Za-z0-9 _.,:;/()[]=@%+-]` and a length limit | Volume names, file names and EMS text can carry attacker-chosen strings that the agent reads |
 | Name arguments must match `^[A-Za-z0-9_.:-]{1,203}$` | The agent's arguments become ONTAP query values |
-| Reserved concurrency 2 | One investigation cannot open many parallel ONTAP sessions |
+| Reserved concurrency 5 | One investigation cannot open many parallel ONTAP sessions. At 2, a custom agent's parallel tool calls failed with HTTP 429 |
 
 Not built in: an ONTAP role narrower than fsxadmin. A read-only REST role would limit what the
 stored credential can do if the function is misused; it was not tested here.

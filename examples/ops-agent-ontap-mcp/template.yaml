@@ -78,7 +78,7 @@ Resources:
       Role: !GetAtt FunctionRole.Arn
       Timeout: 60
       MemorySize: 256
-      ReservedConcurrentExecutions: 2
+      ReservedConcurrentExecutions: 5
       VpcConfig:
         SubnetIds: !Ref SubnetIds
         SecurityGroupIds: [!Ref FunctionSecurityGroup]
