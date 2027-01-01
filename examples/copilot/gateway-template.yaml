@@ -1,0 +1,271 @@
+AWSTemplateFormatVersion: "2010-09-09"
+# A tool endpoint (Model Context Protocol, MCP) in front of the knowledge base from template.yaml,
+# so that an assistant outside AWS, such as Microsoft Copilot Studio, can search the documents
+# on the FSx for ONTAP volume.
+#
+#   caller --(OAuth 2.0 access token)--> AgentCore Gateway --> request interceptor --> tool Lambda
+#                                                                                       |
+#                                                                          Retrieve on the knowledge base
+#
+# Who may see what is decided here, not in the knowledge base. The knowledge base returns whatever
+# matches; it does not read file permissions. The interceptor reads the group names from the
+# verified access token and writes them into the tool call, replacing anything the caller sent. The
+# tool Lambda turns the groups into a metadata filter. The groups come from Amazon Cognito here;
+# mapping a Microsoft Entra ID user to them is a separate step this stack does not take.
+#
+# The stack creates test users only by script (verify-gateway.sh), never in this template, so no
+# password is stored in it.
+Description: >-
+  AgentCore Gateway with a Cognito authorizer, a request interceptor that derives the caller's
+  groups from the token, and a Lambda tool that searches the knowledge base (Copilot connection
+  verification, AWS side, route C).
+Parameters:
+  NamePrefix:
+    Type: String
+    Default: copilot
+    AllowedPattern: "^[a-z][a-z0-9]{2,15}$"
+  KnowledgeBaseId:
+    Type: String
+    AllowedPattern: "^[0-9A-Za-z]{10}$"
+    Description: Output KnowledgeBaseId of the template.yaml stack.
+  CallbackUrl:
+    Type: String
+    Default: https://localhost/callback
+    Description: >-
+      OAuth redirect URL. Copilot Studio shows its own URL after you create the connection; replace
+      this value with it (update the stack) before you sign in from Copilot Studio.
+Resources:
+  # ---------------------------------------------------------------- Sign-in (Amazon Cognito)
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub "${NamePrefix}-users"
+      AdminCreateUserConfig: {AllowAdminCreateUserOnly: true}
+      Policies:
+        PasswordPolicy: {MinimumLength: 14}
+  GroupAllStaff:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      UserPoolId: !Ref UserPool
+      GroupName: all-staff
+  GroupFinance:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      UserPoolId: !Ref UserPool
+      GroupName: finance
+  UserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      UserPoolId: !Ref UserPool
+      Domain: !Sub "${NamePrefix}-${AWS::AccountId}"
+  ResourceServer:
+    Type: AWS::Cognito::UserPoolResourceServer
+    Properties:
+      UserPoolId: !Ref UserPool
+      Identifier: mcp
+      Name: MCP tool access
+      Scopes:
+        - {ScopeName: invoke, ScopeDescription: Invoke the document search tool}
+  AppClient:
+    Type: AWS::Cognito::UserPoolClient
+    DependsOn: ResourceServer
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: !Sub "${NamePrefix}-mcp-client"
+      GenerateSecret: true
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, email, profile, mcp/invoke]
+      CallbackURLs: [!Ref CallbackUrl]
+      SupportedIdentityProviders: [COGNITO]
+      # Used by verify-gateway.sh only, to get a token without a browser.
+      ExplicitAuthFlows: [ALLOW_ADMIN_USER_PASSWORD_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+  # ---------------------------------------------------------------- Tool Lambda
+  ToolRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - {Effect: Allow, Principal: {Service: lambda.amazonaws.com}, Action: "sts:AssumeRole"}
+      ManagedPolicyArns:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+      Policies:
+        - PolicyName: retrieve
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: bedrock:Retrieve
+                Resource: !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:knowledge-base/${KnowledgeBaseId}"
+  ToolFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "${NamePrefix}-search-tool"
+      Runtime: python3.12
+      Handler: index.handler
+      Role: !GetAtt ToolRole.Arn
+      Timeout: 30
+      Environment:
+        Variables:
+          KNOWLEDGE_BASE_ID: !Ref KnowledgeBaseId
+      Code:
+        ZipFile: |
+          import json
+          import os
+          import boto3
+
+          # Which values of the document attribute "access" each group may read. A group that is
+          # not listed reads nothing. The sidecar files written by generate-sample-data.sh carry
+          # the attribute.
+          ALLOWED = {"all-staff": ["all-staff"], "finance": ["all-staff", "finance-only"]}
+          client = boto3.client("bedrock-agent-runtime")
+
+
+          def handler(event, context):
+              query = (event.get("query") or "").strip()
+              groups = event.get("groups")
+              if not query:
+                  return {"error": "query is required"}
+              # The interceptor always sets groups. If it is missing, something bypassed it: deny.
+              if not isinstance(groups, list):
+                  return {"error": "caller groups are missing", "results": []}
+              values = sorted({v for g in groups for v in ALLOWED.get(g, [])})
+              if not values:
+                  return {"results": [], "note": "no group of the caller may read any document"}
+              flt = {"orAll": [{"equals": {"key": "access", "value": v}} for v in values]}
+              if len(values) == 1:
+                  flt = {"equals": {"key": "access", "value": values[0]}}
+              res = client.retrieve(
+                  knowledgeBaseId=os.environ["KNOWLEDGE_BASE_ID"],
+                  retrievalQuery={"text": query},
+                  retrievalConfiguration={"vectorSearchConfiguration": {"numberOfResults": 5, "filter": flt}},
+              )
+              out = []
+              for r in res.get("retrievalResults", []):
+                  uri = (r.get("location", {}).get("s3Location", {}) or {}).get("uri", "")
+                  out.append({"text": r["content"]["text"], "source": uri.split("/", 3)[-1], "score": r.get("score")})
+              return {"results": out}
+  # ---------------------------------------------------------------- Request interceptor
+  InterceptorFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "${NamePrefix}-gateway-interceptor"
+      Runtime: python3.12
+      Handler: index.handler
+      Role: !GetAtt ToolRole.Arn
+      Timeout: 5
+      Code:
+        ZipFile: |
+          import base64
+          import json
+
+
+          def groups_from_token(headers):
+              # The gateway has already verified the token. This only reads it.
+              auth = next((v for k, v in (headers or {}).items() if k.lower() == "authorization"), "")
+              token = auth.split(" ", 1)[-1]
+              try:
+                  payload = token.split(".")[1]
+                  payload += "=" * (-len(payload) % 4)
+                  claims = json.loads(base64.urlsafe_b64decode(payload))
+              except (IndexError, ValueError):
+                  return []
+              groups = claims.get("cognito:groups", [])
+              return groups if isinstance(groups, list) else []
+
+
+          def handler(event, context):
+              req = event["mcp"]["gatewayRequest"]
+              body = req.get("body") or {}
+              if body.get("method") == "tools/call":
+                  args = body.setdefault("params", {}).setdefault("arguments", {})
+                  # Replace, never merge: a caller must not choose its own groups.
+                  args["groups"] = groups_from_token(req.get("headers"))
+              return {"interceptorOutputVersion": "1.0", "mcp": {"transformedGatewayRequest": {"body": body}}}
+  # ---------------------------------------------------------------- Gateway
+  GatewayRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: bedrock-agentcore.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: {"aws:SourceAccount": !Ref "AWS::AccountId"}
+      Policies:
+        - PolicyName: invoke-lambdas
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: [!GetAtt ToolFunction.Arn, !GetAtt InterceptorFunction.Arn]
+  Gateway:
+    Type: AWS::BedrockAgentCore::Gateway
+    Properties:
+      Name: !Sub "${NamePrefix}-gateway"
+      RoleArn: !GetAtt GatewayRole.Arn
+      ProtocolType: MCP
+      ProtocolConfiguration:
+        Mcp:
+          SupportedVersions: ["2025-03-26"]
+      AuthorizerType: CUSTOM_JWT
+      AuthorizerConfiguration:
+        CustomJWTAuthorizer:
+          DiscoveryUrl: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}/.well-known/openid-configuration"
+          AllowedClients: [!Ref AppClient]
+      InterceptorConfigurations:
+        - InterceptionPoints: [REQUEST]
+          Interceptor:
+            Lambda:
+              Arn: !GetAtt InterceptorFunction.Arn
+          InputConfiguration:
+            PassRequestHeaders: true
+  GatewayTarget:
+    Type: AWS::BedrockAgentCore::GatewayTarget
+    Properties:
+      GatewayIdentifier: !GetAtt Gateway.GatewayIdentifier
+      Name: docs
+      CredentialProviderConfigurations:
+        - CredentialProviderType: GATEWAY_IAM_ROLE
+      TargetConfiguration:
+        Mcp:
+          Lambda:
+            LambdaArn: !GetAtt ToolFunction.Arn
+            ToolSchema:
+              InlinePayload:
+                - Name: search_documents
+                  Description: Search the company documents and return the matching passages with their source file.
+                  InputSchema:
+                    Type: object
+                    Properties:
+                      query: {Type: string, Description: "What to look for, in natural language"}
+                    Required: [query]
+  GatewayInvokePermissionTool:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ToolFunction
+      Action: lambda:InvokeFunction
+      Principal: bedrock-agentcore.amazonaws.com
+      SourceAccount: !Ref AWS::AccountId
+  GatewayInvokePermissionInterceptor:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref InterceptorFunction
+      Action: lambda:InvokeFunction
+      Principal: bedrock-agentcore.amazonaws.com
+      SourceAccount: !Ref AWS::AccountId
+Outputs:
+  GatewayUrl:
+    Value: !GetAtt Gateway.GatewayUrl
+  UserPoolId:
+    Value: !Ref UserPool
+  AppClientId:
+    Value: !Ref AppClient
+  TokenEndpoint:
+    Value: !Sub "https://${UserPoolDomain}.auth.${AWS::Region}.amazoncognito.com/oauth2/token"
+  AuthorizeEndpoint:
+    Value: !Sub "https://${UserPoolDomain}.auth.${AWS::Region}.amazoncognito.com/oauth2/authorize"

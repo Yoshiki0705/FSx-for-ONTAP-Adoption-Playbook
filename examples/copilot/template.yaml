@@ -1,0 +1,191 @@
+AWSTemplateFormatVersion: "2010-09-09"
+# Smallest environment that answers one question: can documents that live on an Amazon FSx for
+# NetApp ONTAP volume be searched by an AI assistant without first copying them into Amazon S3?
+#
+# It builds the AWS side that every route to Microsoft Copilot in this example starts from:
+#
+#   * One small volume on an EXISTING storage virtual machine (SVM), and an S3 Access Point on it.
+#   * An Amazon S3 Vectors index and an Amazon Bedrock knowledge base whose data source is the
+#     access point alias. This is the path the Amazon FSx user guide documents in its RAG tutorial.
+#
+# What is deliberately NOT here:
+#
+#   * A file system, an SVM or a network. The stack reuses an existing SVM; it creates none.
+#   * The Microsoft side (Microsoft Fabric, Azure AI Search, Copilot Studio, Microsoft 365). Those are
+#     set up in the browser; docs/ja/domains/data-utilization/notes/copilot-step-by-step.md walks
+#     through them. No CloudFormation resource type covers them.
+#   * An IAM user or access key. A long-lived key is needed only for the Microsoft Fabric shortcut,
+#     which accepts nothing else; that user is created by hand for the length of one check.
+#
+# The access point has network origin Internet because Amazon Bedrock must reach it. The origin
+# cannot be changed after creation.
+Description: >-
+  Amazon FSx for NetApp ONTAP volume with an S3 Access Point, an Amazon S3 Vectors index and an
+  Amazon Bedrock knowledge base over the access point (Copilot connection verification, AWS side).
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label:
+          default: Naming
+        Parameters:
+          - NamePrefix
+      - Label:
+          default: Existing storage virtual machine
+        Parameters:
+          - SvmId
+          - VolumeSizeMiB
+          - AccessPointUserName
+      - Label:
+          default: Embedding model
+        Parameters:
+          - EmbeddingModelId
+Parameters:
+  NamePrefix:
+    Type: String
+    Default: copilot
+    AllowedPattern: "^[a-z][a-z0-9]{2,15}$"
+    ConstraintDescription: 3 to 16 lower-case letters and digits, starting with a letter.
+    Description: Prefix for every resource name. Also the volume name, with an underscore suffix.
+  SvmId:
+    Type: String
+    AllowedPattern: "^svm-[0-9a-f]{17}$"
+    Description: The existing SVM (svm-...) that gets the new volume. It must be on ONTAP 9.17.1 or later.
+  VolumeSizeMiB:
+    Type: Number
+    Default: 1024
+    MinValue: 20
+    MaxValue: 102400
+    Description: Size of the new volume in MiB. The sample data is a few kilobytes.
+  AccessPointUserName:
+    Type: String
+    Default: root
+    AllowedPattern: "^[A-Za-z0-9_.-]{1,64}$"
+    Description: UNIX user the access point authorizes requests as. The SVM must be a UNIX SVM.
+  EmbeddingModelId:
+    Type: String
+    Default: amazon.titan-embed-text-v2:0
+    AllowedValues:
+      - amazon.titan-embed-text-v2:0
+    Description: Embedding model. The vector index dimension (1024) is tied to this model.
+Resources:
+  # ---------------------------------------------------------------- Storage
+  Volume:
+    Type: AWS::FSx::Volume
+    Properties:
+      Name: !Sub "${NamePrefix}_docs"
+      VolumeType: ONTAP
+      OntapConfiguration:
+        StorageVirtualMachineId: !Ref SvmId
+        JunctionPath: !Sub "/${NamePrefix}_docs"
+        SizeInMegabytes: !Ref VolumeSizeMiB
+        SecurityStyle: UNIX
+        StorageEfficiencyEnabled: "true"
+        SnapshotPolicy: none
+        TieringPolicy: {Name: NONE}
+      Tags:
+        - {Key: Name, Value: !Sub "${NamePrefix}_docs"}
+        - {Key: Purpose, Value: copilot-paths-verify}
+  AccessPoint:
+    Type: AWS::FSx::S3AccessPointAttachment
+    Properties:
+      Name: !Sub "${NamePrefix}-ap"
+      Type: ONTAP
+      OntapConfiguration:
+        VolumeId: !Ref Volume
+        FileSystemIdentity:
+          Type: UNIX
+          UnixUser: {Name: !Ref AccessPointUserName}
+  # ---------------------------------------------------------------- Vector store
+  VectorBucket:
+    Type: AWS::S3Vectors::VectorBucket
+    Properties:
+      VectorBucketName: !Sub "${NamePrefix}-${AWS::AccountId}-${AWS::Region}-vec"
+  VectorIndex:
+    Type: AWS::S3Vectors::Index
+    Properties:
+      VectorBucketArn: !GetAtt VectorBucket.VectorBucketArn
+      IndexName: kb-index
+      DataType: float32
+      Dimension: 1024
+      DistanceMetric: cosine
+      MetadataConfiguration:
+        NonFilterableMetadataKeys: [AMAZON_BEDROCK_METADATA, AMAZON_BEDROCK_TEXT]
+  # ---------------------------------------------------------------- Knowledge base
+  KbRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: bedrock.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: {"aws:SourceAccount": !Ref "AWS::AccountId"}
+      Policies:
+        - PolicyName: kb-access
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: Embedding
+                Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource: !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/${EmbeddingModelId}"
+              # The access point ARN, not the alias: a bucket-style ARN built from the alias
+              # does not match (Amazon FSx troubleshooting guide, access point issues).
+              - Sid: AccessPoint
+                Effect: Allow
+                Action: [s3:GetObject, s3:ListBucket]
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:s3:${AWS::Region}:${AWS::AccountId}:accesspoint/${NamePrefix}-ap"
+                  - !Sub "arn:${AWS::Partition}:s3:${AWS::Region}:${AWS::AccountId}:accesspoint/${NamePrefix}-ap/object/*"
+              - Sid: Vectors
+                Effect: Allow
+                Action:
+                  - s3vectors:GetIndex
+                  - s3vectors:PutVectors
+                  - s3vectors:GetVectors
+                  - s3vectors:ListVectors
+                  - s3vectors:DeleteVectors
+                  - s3vectors:QueryVectors
+                Resource:
+                  - !GetAtt VectorBucket.VectorBucketArn
+                  - !Sub "${VectorBucket.VectorBucketArn}/index/*"
+  KnowledgeBase:
+    Type: AWS::Bedrock::KnowledgeBase
+    Properties:
+      Name: !Sub "${NamePrefix}-kb"
+      RoleArn: !GetAtt KbRole.Arn
+      KnowledgeBaseConfiguration:
+        Type: VECTOR
+        VectorKnowledgeBaseConfiguration:
+          EmbeddingModelArn: !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/${EmbeddingModelId}"
+      StorageConfiguration:
+        Type: S3_VECTORS
+        S3VectorsConfiguration:
+          IndexArn: !GetAtt VectorIndex.IndexArn
+      Tags:
+        Purpose: copilot-paths-verify
+  DataSource:
+    Type: AWS::Bedrock::DataSource
+    Properties:
+      KnowledgeBaseId: !Ref KnowledgeBase
+      Name: !Sub "${NamePrefix}-fsx-ap"
+      DataDeletionPolicy: DELETE
+      DataSourceConfiguration:
+        Type: S3
+        S3Configuration:
+          BucketArn: !Sub "arn:${AWS::Partition}:s3:::${AccessPoint.S3AccessPoint.Alias}"
+Outputs:
+  VolumeId:
+    Value: !Ref Volume
+  AccessPointName:
+    Value: !Sub "${NamePrefix}-ap"
+  AccessPointAlias:
+    Value: !GetAtt AccessPoint.S3AccessPoint.Alias
+  KnowledgeBaseId:
+    Value: !Ref KnowledgeBase
+  DataSourceId:
+    Value: !GetAtt DataSource.DataSourceId
+  VectorBucketName:
+    Value: !Sub "${NamePrefix}-${AWS::AccountId}-${AWS::Region}-vec"
