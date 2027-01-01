@@ -91,6 +91,12 @@ LEGACY_MARKER_PATTERNS = (
     r"(?:確認|検証|測定|実測|調査|試験)(?:して|でき(?:て)?)(?:い)?(?:ない|ません)",
     r"(?:試|調べ)て(?:い)?(?:ない|ません)",
     r"要(?:検証|確認)",
+    # A claim that no record exists is the same claim in other words. "no SnapLock verification
+    # record (根拠なし)" passed this guard on 2027-01-01 because only the forms above were read.
+    r"根拠(?:が)?(?:なし|ない|見つから)",
+    r"記録(?:が|は)?(?:なし|ない|ありません|見つから)",
+    r"検証(?:記録|結果)(?:が|は)?(?:なし|ない|ありません)",
+    r"\bno (?:record|evidence) of\b",
     r"\bun(?:verified|tested|measured|confirmed|validated)\b",
     r"\bnot (?:yet )?(?:been )?(?:verified|measured|tested|confirmed|validated|investigated)\b",
     r"\b(?:has|have|had) not been (?:verified|measured|tested|confirmed|validated)\b",
@@ -200,6 +206,22 @@ TOPIC_ROUTES = (
         "performance-evidence-map",
         only_measurement=True,
         index_pages=("performance-evidence-map.md", "cross-repo-index.md"),
+    ),
+    # Irreversible retention features are never verified on live resources, so a missing record
+    # is a decision and not a gap (2026-08-06: a verification made a file system undeletable for
+    # six months). The list is short on purpose. Any marker line routes here, not only a
+    # measurement marker, because "no record" is how the absence was written.
+    Route(
+        "immutability",
+        re.compile(
+            r"SnapLock|Object ?Lock|\bWORM\b|Vault ?Lock|Tamperproof|Snapshot ?lock|"
+            r"PERMANENTLY_DISABLED|監査ログボリューム",
+            re.IGNORECASE,
+        ),
+        "docs/agent/irreversible-features-not-verified.md",
+        "irreversible-features-not-verified",
+        index_pages=("irreversible-features-not-verified.md", "cross-repo-index.md"),
+        in_spokes=True,
     ),
     # The three routes below send "unverified" claims about words too common to search for (SMB
     # appears in hundreds of Spoke files) to one locator page. They fire on any marker line, not
@@ -574,6 +596,10 @@ def selftest() -> int:
         (hub / "docs/ja/reference/verification-evidence-locator.md").write_text(
             "# Locator\n", encoding="utf-8"
         )
+        (hub / "docs/agent").mkdir(parents=True)
+        (hub / "docs/agent/irreversible-features-not-verified.md").write_text(
+            "# Not verified\n", encoding="utf-8"
+        )
         spoke = ss._clone(
             base,
             ss._remote(base, "acme", "Serverless-Patterns"),
@@ -594,6 +620,37 @@ def selftest() -> int:
             return Change(path, text, old)
 
         print("routes:")
+        expect(
+            True,
+            "a SnapLock claim that no record exists (the 2027-01-01 wording)",
+            write("このSpokeには SnapLock の検証記録なし（根拠なし）。"),
+            repos=repos,
+            root=hub,
+        )
+        expect(
+            True,
+            "an Object Lock claim that no record exists, in English",
+            write("There is no record of an Object Lock verification here."),
+            repos=repos,
+            root=hub,
+        )
+        expect(
+            False,
+            "the same claim once the page is linked",
+            write(
+                "SnapLock の検証記録はありません。実機では検証しない方針です"
+                "（[irreversible-features-not-verified](irreversible-features-not-verified.md)）。"
+            ),
+            repos=repos,
+            root=hub,
+        )
+        expect(
+            False,
+            "absence wording about a term no Spoke covers and no route names",
+            write("Foobarlib の検証記録なし。"),
+            repos=repos,
+            root=hub,
+        )
         expect(
             True,
             "an SMB claim of 'not confirmed'",

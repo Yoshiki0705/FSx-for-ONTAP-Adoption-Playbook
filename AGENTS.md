@@ -367,9 +367,7 @@ listed all four, so ten documented block cases were silently permitted.
 `scripts/tests/test_hook_wiring.py` fails when no hook runs the tracked script, and
 `scripts/tests/test_guard_irreversible_ops.py` fails when a listed feature area has no block case.
 
-The cases live inside the script deliberately. Once the hook is active, **passing a sample locking command
-on the command line gets the verification run itself blocked** — which happened during development. Keeping
-them internal means checking the guard never requires a matching string to cross the shell.
+Why the cases live inside the script: [details](docs/agent/irreversible-features-not-verified.md#testing-the-guard).
 
 ## Task-specific references (not loaded every turn)
 
@@ -384,6 +382,7 @@ Material for one kind of work lives in tracked documents; `.kiro/` only records 
 | [`docs/agent/verification.md`](docs/agent/verification.md) | before reporting a change as done: which check exercises it |
 | [`docs/agent/domain-knowledge.md`](docs/agent/domain-knowledge.md) | writing a technical claim about FSx for ONTAP specs, limits or performance (read the AWS Quotas and Performance pages first), AD integration, S3 Access Points, or documented constraints |
 | [`docs/agent/support-reply-handling.md`](docs/agent/support-reply-handling.md) | a claim would otherwise be sourced to what a vendor's support desk said |
+| [`docs/agent/irreversible-features-not-verified.md`](docs/agent/irreversible-features-not-verified.md) | "no record" about SnapLock, Object Lock or Vault Lock, or verifying one |
 | [`docs/agent/documentation-design.md`](docs/agent/documentation-design.md) | creating or restructuring a README, a module hub, or a technical reference document |
 | [`docs/agent/writing-quality.md`](docs/agent/writing-quality.md) | judging prose, or an `ai-style` audit finding (日本語) |
 
