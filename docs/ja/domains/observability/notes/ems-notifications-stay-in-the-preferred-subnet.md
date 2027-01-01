@@ -231,6 +231,8 @@ Squid の既定の許可範囲（`localnet`）には、Multi-AZ の接続元（`
 
 | ドキュメント | 関係 |
 |---|---|
+| [EMS を読みに行く Lambda による ARP/AI の検知の通知](arp-detection-can-be-polled-from-any-subnet.md) | 通知を送らせずに `GET /api/support/ems/events` で読む形。受け手を優先サブネットに置けないときの代わり |
+| [読み取り専用の MCP サーバーで AWS Ops Agent に ONTAP を読ませる](ops-agent-reads-ontap-through-a-readonly-mcp-server.md) | EMS と経路を AI エージェントに読ませたときに分かったこと（経路 0 本を観測しても原因を取り違えた） |
 | [ARP/AI の検知を通知する EMS イベント](../../data-protection/notes/arp-detection-is-notified-by-callhome-arw-activity-seen.md) | 何を通知するか（このノートは、通知がどこまで到達するか） |
 | [EMS の経路とユースケース](ems-event-routes-by-use-case.md) | 読む方法と送る方法の一覧、ユースケースごとのイベント名、CloudWatch Logs の syslog 取り込み、SNMP |
 | [ONTAP 9.19.1P4 の第 1 世代では、新規ボリュームの ARP/AI は既定で無効](../../data-protection/notes/new-volumes-start-with-arp-disabled-on-first-generation.md) | 通知の前に、ボリュームごとの有効化が要ること |

@@ -246,6 +246,8 @@ flowchart TD
 
 | ドキュメント | 関係 |
 |---|---|
+| [EMS を読みに行く Lambda による ARP/AI の検知の通知](arp-detection-can-be-polled-from-any-subnet.md) | 通知を送らせずに `GET /api/support/ems/events` で読む形。受け手を優先サブネットに置けないときの代わり |
+| [読み取り専用の MCP サーバーで AWS Ops Agent に ONTAP を読ませる](ops-agent-reads-ontap-through-a-readonly-mcp-server.md) | EMS と経路を AI エージェントに読ませたときに分かったこと（経路 0 本を観測しても原因を取り違えた） |
 | [EMS 通知は優先サブネットの外へ直接は出ない](ems-notifications-stay-in-the-preferred-subnet.md) | 到達範囲、TLS、SMTP 認証、Multi-AZ、再送、リレーとプロキシの構成図 |
 | [ARP/AI の検知を通知する EMS イベント](../../data-protection/notes/arp-detection-is-notified-by-callhome-arw-activity-seen.md) | 検知のイベントと、検知の試し方 |
 | [監視経路の選択 決定木](../../../reference/decision-trees/observability-route.md) | メトリクスの収集経路（EMS とは別） |
