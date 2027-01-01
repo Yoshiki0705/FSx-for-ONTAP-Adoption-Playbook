@@ -50,7 +50,7 @@
 8	docs/ja/domains/data-protection/notes/console-snapmirror-needs-the-svm-peer-on-the-destination-side.md
 8	docs/ja/domains/data-protection/notes/cross-region-backup-copy-cost-model-and-recovery-details.md
 5	docs/ja/domains/data-protection/notes/snaplock-and-layered-ransomware-readiness.md
-4	docs/ja/domains/data-protection/notes/snapmirror-snapshot-clone-use-cases-and-ontap-parameters.md
+3	docs/ja/domains/data-protection/notes/snapmirror-snapshot-clone-use-cases-and-ontap-parameters.md
 1	docs/ja/domains/data-protection/notes/snapshots-are-not-a-recovery-plan.md
 2	docs/ja/domains/data-protection/notes/third-party-backup-reaches-it-by-another-route.md
 1	docs/ja/domains/data-utilization/README.md

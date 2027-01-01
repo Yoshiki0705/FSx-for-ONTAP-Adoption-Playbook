@@ -43,7 +43,8 @@ lang: ja
 | 3 | **export policy / SMB 暗号化の強制 / inode 上限 / 階層化ポリシーか** | **ONTAP 側。** テンプレート後に別経路で入れます | [構築後検証の自動化](../../playbooks/04-build/notes/what-iac-cannot-reach.md#構築後検証の自動化) |
 | 4 | **SVM のルートボリュームのセキュリティスタイルか** | **テンプレートで作れますが、更新は置き換えです。** 先に決めます | [テンプレートで扱えるものと、その更新挙動](../../playbooks/04-build/notes/what-iac-cannot-reach.md#テンプレートで扱えるものとその更新挙動) |
 | 5 | **AD 参加か** | **テンプレートで指定できますが、成否は AD 側の状態に依存します。** 参加状態は SVM のライフサイクル状態で確認します | [Active Directory 連携の自動化](../../playbooks/04-build/notes/what-iac-cannot-reach.md#active-directory-連携の自動化) |
-| 6 | **上のどれでもない AWS リソースの属性か** | **テンプレートで作れます。** ただし反映は非同期です | 次節 |
+| 6 | **ボリュームのクローン（FlexClone）の作成か** | **Amazon FSx 側。** `CreateVolume` の `CloneConfiguration`、CloudFormation、コンソール。ONTAP の CLI・REST でも作れますが、AWS 側に現れるまで待ちます | [FlexClone を作る 4 つの窓口](../../domains/data-protection/notes/flexclone-creation-routes-and-workloads.md) |
+| 7 | **上のどれでもない AWS リソースの属性か** | **テンプレートで作れます。** ただし反映は非同期です | 次節 |
 
 ---
 
@@ -77,7 +78,10 @@ graph TD
     C -->|はい| REPL[テンプレートで作れるが<br/>更新は置き換え。先に決める]
     C -->|いいえ| D{AD 参加か}
     D -->|はい| AD[テンプレートで指定可<br/>成否は AD 側の状態に依存]
-    D -->|いいえ| TPL[テンプレートで作れる<br/>反映は非同期]
+    D -->|いいえ| E{ボリュームのクローンか}
+    E -->|はい| CL[Amazon FSx の API・CloudFormation・<br/>コンソールで作れる<br/>ONTAP 側で作ると現れるまで待つ]
+    E -->|いいえ| TPL[テンプレートで作れる<br/>反映は非同期]
+    CL --> V
     TPL --> V[読み直して確認する<br/>200 は判定条件にしない]
     AD --> V
     REPL --> V
@@ -94,7 +98,7 @@ graph TD
 | 本番前に何を試すか | [本番投入前レビュー](../../playbooks/04-build/checklists/pre-production-review.md) |
 | セキュリティスタイルをどう選ぶか | [セキュリティスタイルが権限評価のモデルを決める](../../domains/multiprotocol-identity/notes/security-style-and-permission-evaluation.md) |
 
-**網羅した一覧ではありません。** 上の 6 段は実測で境界を確認したものと、既定値が経路で変わるものです。**ここに無い設定は、どちらの面にあるか未確認**として扱ってください。
+**網羅した一覧ではありません。** 上の 7 段は実測で境界を確認したものと、既定値が経路で変わるものです。**ここに無い設定は、どちらの面にあるか未確認**として扱ってください。
 
 ---
 

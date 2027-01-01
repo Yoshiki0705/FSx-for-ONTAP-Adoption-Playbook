@@ -166,6 +166,7 @@ lang: ja
 | 技術資料 | [Kiro for Life Sciences — 100+ 公開 DB への統合 AI インターフェース](https://aws.amazon.com/jp/blogs/news/accelerating-life-sciences-research-with-kiro-a-unified-ai-interface-to-100-open-source-databases/) | 研究者が公開 DB を横断する MCP。**ストレージは主役ではなく、自前の解析データと突き合わせる文脈で参照** |
 | ノート | [ゲノム・HPC パイプラインのデータは 3 か所に分かれる](../domains/data-utilization/notes/where-genomics-pipeline-data-lives.md) | Sequence Store / S3・S3 Tables / POSIX 共有ファイルシステムの役割の違い |
 | ノート | [エージェントに渡す研究データセットは Snapshot の UUID で再現する](../domains/data-utilization/notes/reproducible-research-datasets-for-agents.md) | 版ごとの Snapshot、実験ごとの FlexClone、クローンに付けた S3 Access Points と、実験の記録に残す識別子 |
+| ノート | [FlexClone を作る 4 つの窓口と、ワークロード別の選び方](../domains/data-protection/notes/flexclone-creation-routes-and-workloads.md) | 実験ごとのクローンを、API か CloudFormation で作る。S3 Access Points を付けるときの順序 |
 | ノート | [Snapshot があることと復旧できることは別](../domains/data-protection/notes/snapshots-are-not-a-recovery-plan.md) | データ保護設計 |
 
 ### 通信
@@ -252,6 +253,7 @@ lang: ja
 | ノート | [容量は 3 か所で数えられる](../domains/block-storage/notes/capacity-is-counted-in-three-places.md) | 予約付き LUN は書き込み 0 でも容量を食います |
 | パターン | [ファイルポータル UI (Amplify Gen2)](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/amplify-portal) | NAS にブラウザアクセス + AI 処理。VPN 不要。Nextcloud との併用可。[解説記事](https://hakobiya.hatenablog.com/entry/fsxn-file-portal-1-browser-access) |
 | 技術資料 | [SaaS デプロイのコスト・TTM 削減](https://aws.amazon.com/blogs/apn/reduce-saas-deployment-costs-and-time-to-market-with-amazon-fsx-for-netapp-ontap/) | FlexClone によるテナント展開 |
+| ノート | [FlexClone を作る 4 つの窓口と、ワークロード別の選び方](../domains/data-protection/notes/flexclone-creation-routes-and-workloads.md) | テナントごとの環境を API や CloudFormation で作る。ONTAP の資格情報を持たずに済む |
 | ノート | [IaC の境界は API の表面で決まる](../playbooks/04-build/notes/what-iac-cannot-reach.md) | テンプレートが成功しても構成は完成しない |
 
 ### サイバーレジリエンス（業種横断）

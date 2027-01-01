@@ -41,6 +41,7 @@ Snapshot、SnapMirror、SnapLock、バックアップ、ランサムウェア対
 | 12 | コンソールの SnapMirror やスナップショットポリシーは AWS CLI から使えるか | [追加された API 操作](notes/console-snapmirror-and-snapshot-policies-use-unpublished-api-operations.md#追加された-api-操作) |
 | 13 | コンソールで SnapMirror をつなぐ手順と、断られる条件は何か | [作る順序](notes/console-snapmirror-needs-the-svm-peer-on-the-destination-side.md#作る順序) |
 | 14 | オンプレミスの ONTAP や既存の FSx for ONTAP 利用者は、SnapMirror・スナップショット・クローンをどの場面で使い分けるか | [3 つの出発点と 6 組のパラメーター](notes/snapmirror-snapshot-clone-use-cases-and-ontap-parameters.md) |
+| 15 | FlexClone を作る窓口は何があり、開発・テスト・実験・復旧点の検証ごとに、どれから読み始めるか | [FlexClone を作る 4 つの窓口と、ワークロード別の選び方](notes/flexclone-creation-routes-and-workloads.md) |
 | 15 | AWS Backup の論理エアギャップボールトを隔離方式として選ぶとき、何が不可逆で何を先に決めるか | [4 つの隔離方式の置き場所と制約](notes/aws-backup-air-gapped-vault-as-isolation-option.md#4-つの隔離方式の置き場所と制約) |
 | 16 | 新しく作ったボリュームの ARP/AI は既定で有効か | [新規ボリュームの ARP/AI は既定で無効だった](notes/new-volumes-start-with-arp-disabled-on-first-generation.md) |
 | 17 | バックアップコピーは、どの規模で常時起動の宛先より高くなるか。10 TB のリストアは何時間かかるか | [バックアップコピーの月額は約 4.8 TB で常時起動の宛先より高くなる](notes/cross-region-backup-copy-cost-model-and-recovery-details.md) |

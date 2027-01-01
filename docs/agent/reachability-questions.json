@@ -944,6 +944,26 @@
         {"path": "docs/ja/domains/observability/notes/ops-agent-reads-ontap-through-a-readonly-mcp-server.md"}
       ],
       "rationale": "The note records the read-only MCP server, the investigation it enabled, and the five-condition comparison of one diagnosis."
+    },
+    {
+      "id": "wl-flexclone-creation-routes",
+      "question": "Which ways create a FlexClone on FSx for ONTAP (console, AWS CLI and API, CloudFormation, ONTAP CLI and REST), and where do I start for dev/test refresh, CI/CD, AI experiments, recovery-point checks or database test copies?",
+      "keywords": [
+        {
+          "en": ["FlexClone", "volume clone", "clone"],
+          "ja": ["FlexClone", "クローン"]
+        },
+        {
+          "en": ["CloudFormation", "CloneConfiguration", "console", "API"],
+          "ja": ["CloudFormation", "CloneConfiguration", "コンソール", "API"]
+        }
+      ],
+      "category": "workload",
+      "scope": "hub",
+      "targets": [
+        {"path": "docs/ja/domains/data-protection/notes/flexclone-creation-routes-and-workloads.md"}
+      ],
+      "rationale": "The note compares the four creation routes (credentials, CloudTrail, how long the clone takes to appear in the Amazon FSx API) and maps workloads to the route and the first note to read; it carries no measured value of its own."
     }
   ]
 }

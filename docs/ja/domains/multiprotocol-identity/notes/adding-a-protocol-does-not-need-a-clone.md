@@ -196,7 +196,7 @@ export-policy rule show -vserver <svm> -policyname <policy>
 
 | # | 操作 | 確認できること |
 |---|---|---|
-| 1 | `volume clone create` で対象ボリュームのクローンを作る | 親を触らずに複製が得られること |
+| 1 | `volume clone create`（または Amazon FSx の API の `CloneConfiguration`）で対象ボリュームのクローンを作る | 親を触らずに複製が得られること |
 | 2 | クローンを SVM の名前空間にマウントし、export policy を付ける | NFS から到達できること |
 | 3 | クローン側で `volume modify -security-style` を実行する | 変更が通ること |
 | 4 | **管理者グループに属さない**一般ユーザーで、NFS と SMB の両方から読み書きする | 変更後の権限評価の実際 |

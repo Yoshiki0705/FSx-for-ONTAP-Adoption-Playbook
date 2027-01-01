@@ -88,7 +88,7 @@ S3-Burst on ONTAP Files の [S3 Access Points の相互運用の記録](https://
 
 S3 Access Points Serverless Patterns の [ボリュームのライフサイクルの落とし穴](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/blob/main/docs/agent/pitfalls-volume-lifecycle.md) が、次を記録しています（2026-08-15 に測った記録）。
 
-- ONTAP REST でクローンを作るときは、`clone.is_flexclone: true` が要ります
+- ONTAP REST でクローンを作るときは、`clone.is_flexclone: true` が要ります。Amazon FSx の API（`CreateVolume` の `CloneConfiguration`）で作るときは、この指定はありません（[窓口の比較](../../data-protection/notes/flexclone-creation-routes-and-workloads.md)）
 - 分割していないクローンを消すと、削除済みのクローンは recovery queue に残ります。既定は 12 時間です。その間、親ボリュームを削除できません
 
 アクセスポイントを外してからクローンを消し、親ボリュームを消す予定があるなら、recovery queue の残留を見込んで順序を組みます。
