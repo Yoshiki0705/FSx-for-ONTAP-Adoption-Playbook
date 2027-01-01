@@ -100,6 +100,25 @@ CloudTrail には、同じ秒の前後で 2 つの呼び出しが残ります。
 - この測定では、アクセスポイントが `CREATED` の前に `AVAILABLE` になることはありませんでした。`CREATED` の前の状態が `CREATING` のままの間に、ボリュームのどの処理を待っているかは、API の結果から分かりません
 - 測り直しの記録は、各確認の UTC 時刻を含む JSONL で非公開の場所にあります
 
+### Snapshot の ID を指定して API で作る（2027-01-01）
+
+Snapshot を指定してクローンを作れるかを、使い捨ての親ボリュームで 1 回測りました。同じファイルシステムと SVM（`ap-northeast-1`、第 1 世代 `SINGLE_AZ_1`）に、2 GiB のボリュームを、既定の Snapshot ポリシー（`default`）で作り、ポリシーが最初に取った Snapshot を使いました。クローンの要求と、アクセスポイントのアタッチは、前の節と同じ順序（クローンの直後）で、一覧を見る処理を先に別のスレッドで動かしました。起点は `CreateVolume` の呼び出しです。
+
+| 項目 | 結果 |
+|---|---|
+| Snapshot の一覧 | Amazon FSx の API（`describe-snapshots`、`volume-id` で絞り込み）が、ポリシーが取った Snapshot（`hourly.2027-01-01_2005`）を `fsvolsnap-…` の ID で返した。`CloneConfiguration` の `SnapshotId` と同じ形式 |
+| クローンの要求 | `CloneConfiguration` に `ParentVolumeId` と `SnapshotId` を指定して成功 |
+| `describe-volumes` に `CREATING` で現れる | 0.3 秒 |
+| ボリュームが `CREATED` | 54.4 秒 |
+| アクセスポイントが一覧に `CREATING` で現れる | 1.1 秒 |
+| アクセスポイントが `AVAILABLE` | 73.7 秒（`CreateVolume` から。最後の確認は 74.5 秒） |
+| `ListObjectsV2` が成功 | `AVAILABLE` の 3.1 秒後。最初の確認は `ServiceUnavailable` |
+
+- **API が返す Snapshot の範囲**: 同じファイルシステムの 35 ボリュームを読むと、ポリシーが取った Snapshot（`hourly`、`daily`、`weekly`）に加えて、SnapMirror の Snapshot、`incident_response`、ARP が取る `Anti_ransomware_periodic_backup.…` も、`fsvolsnap-…` の ID つきで返りました（読み取りだけ。ARP の Snapshot を指定してクローンを作る操作は、この環境では行っていません）
+- **クローンの関係**: クローンの `describe-volumes` の `OntapConfiguration` には、`CloneConfiguration` のキーがありましたが、値は `null` でした（1 回）。親と元の Snapshot は、API の応答から読めませんでした
+- **所要時間**: `CREATED` までは、前の節の 43.7〜55.3 秒の範囲に入りました。Snapshot を指定しても、指定しなくても、待ちの差は、この 1 回では見えません
+- **後片付け**: アクセスポイントとクローンを削除しました。親ボリュームは、クローンを削除した直後は削除できなかったので、残しています（前回と同じ理由です）
+
 ### この観測の範囲
 
 | 項目 | 条件 |
