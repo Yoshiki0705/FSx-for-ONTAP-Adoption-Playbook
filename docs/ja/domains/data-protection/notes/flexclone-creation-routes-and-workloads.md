@@ -66,7 +66,7 @@ intermediate
 | 開発とテストの環境を、本番のコピーで更新する | コンソール、API。繰り返すなら API か CloudFormation | [アプリの作業用ボリュームを FlexClone で払い出す](snapmirror-snapshot-clone-use-cases-and-ontap-parameters.md#アプリの作業用ボリュームを-flexclone-で払い出す選択肢と1-ボリューム固定との比較) | 元のボリュームの削除が止まる、split に容量が要る、ボリューム数の上限 |
 | CI/CD で短命の環境を作って消す | API（VPC 外の Lambda から。Step Functions の Amazon FSx 連携は、2026-11-29 の記録で `CloneConfiguration` を受け付けませんでした） | [Serverless Patterns の 2026-11 アップデート](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/blob/main/docs/ja/fsx-ontap-2026-11-updates.md) | ONTAP の資格情報と VPC 内の Lambda を、クローン作成のためだけに持つ |
 | AI エージェントの実験ごとに、データを分岐する | API か CloudFormation。S3 Access Points を付けるなら [クローンの直後に付ける](../../data-utilization/notes/a-console-clone-attaches-s3-access-points-in-minutes.md) | [データセットの版と実験ブランチ](../../data-utilization/notes/dataset-versions-and-experiment-branches.md#実験ブランチ--flexclone-の効果と-3-つの制約)、[研究データセットの再現](../../data-utilization/notes/reproducible-research-datasets-for-agents.md) | ボリューム数の上限、QoS を引き継がないこと、実験の記録に残す識別子 |
-| 障害やランサムウェアの後に、復旧点を検証する | 復旧点の Snapshot を指定して、API で作る。検証の自動化は、作成の待ちに注意 | [データ保護方式の比較 — リストアテスト](../../../reference/comparison/data-protection-methods.md#リストアテスト) | 検証用クローンが、親の削除を止めたまま残る |
+| 障害やランサムウェアの後に、復旧点を検証する | 復旧点の Snapshot を、Amazon FSx の API で ID に引いてから指定して作る（Snapshot の ID を指定して作れた実測が 1 回ある） | [データ保護方式の比較 — リストアテスト](../../../reference/comparison/data-protection-methods.md#リストアテスト) | 検証用クローンが、親の削除を止めたまま残る |
 | LUN を含むデータベースのテストコピー | クローンの作成は AWS 側でも可。LUN のマッピングは ONTAP 側 | [LUN を含むデータベースは静止せずに戻せる](../../block-storage/notes/a-database-on-luns-recovers-without-quiescing.md) | クローンの中の LUN は、親と別のディスクとして見えること |
 | プロトコルやセキュリティスタイルを変える前の試験 | どの窓口でも。`volume modify` は ONTAP 側 | [プロトコルを足すのにクローンは要らない](../../multiprotocol-identity/notes/adding-a-protocol-does-not-need-a-clone.md) | 本番のボリュームで先に変えてしまう |
 | 移行の切り替えの直前の確認 | 移行ツールが ONTAP 側で作るので、窓口は選べない | [ATX のクローンの容量](../../../playbooks/03-migrate/notes/atx-finalize-flexclone-capacity.md) | split の後の容量の見込み違い |
@@ -84,6 +84,7 @@ intermediate
 | CloudFormation でクローンを作った実測。AWS 側に現れるまでの秒数と、CloudTrail の `CreateVolume` の記録を含む | 範囲外 | `AWS::FSx::Volume` に `CloneConfiguration` を書いたスタックを作り、削除まで 1 回通せること |
 | CloudFormation でクローンを作ったあとの、テンプレートの更新 | 範囲外 | 作ったスタックのテンプレートを更新し、`describe-volumes` でクローンと親の関係が保たれていること |
 | API での split | 範囲外 | 親から切り離す操作が、Amazon FSx の API にあるかを、API リファレンスで確かめること |
+| ARP が取る Snapshot を `SnapshotId` に指定してクローンを作る操作 | 範囲外。一覧には出るが、ARP の Snapshot を使う操作は行っていない | ARP の Snapshot を持つボリュームで、その `SnapshotId` を指定して `CreateVolume` を 1 回実行できること。ARP の Snapshot は、削除の順序に制約があるので、使い捨てのボリュームで行う |
 | 窓口の違いによる、クローンの性能や容量の差 | 範囲外 | 同じ親から、AWS 側と ONTAP 側でクローンを作り、同じ負荷をかけられること |
 
 ## 自環境での確認手順
