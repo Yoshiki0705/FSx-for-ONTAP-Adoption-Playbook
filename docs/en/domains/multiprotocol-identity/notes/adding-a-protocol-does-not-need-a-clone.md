@@ -198,7 +198,7 @@ export-policy rule show -vserver <svm> -policyname <policy>
 
 | # | Operation | What it establishes |
 |---|---|---|
-| 1 | `volume clone create` against the target volume | That a copy is available without touching the parent |
+| 1 | `volume clone create` (or `CloneConfiguration` of the Amazon FSx API) against the target volume | That a copy is available without touching the parent |
 | 2 | Mount the clone into the SVM namespace and attach an export policy | That NFS can reach it |
 | 3 | Run `volume modify -security-style` on the clone | That the change goes through |
 | 4 | Read and write from both NFS and SMB as an ordinary user **who is not in the administrators group** | What permission evaluation actually does after the change |

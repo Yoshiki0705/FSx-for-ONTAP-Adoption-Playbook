@@ -102,7 +102,7 @@ vserver consistency-group snapshot create -vserver <svm> -consistency-group cg_p
 
 ### クローンの受け渡し
 
-Snapshot からボリュームをクローンし、**別ホストの igroup に割り当てました。**
+Snapshot からボリュームをクローンし、**別ホストの igroup に割り当てました。** クローンの作成は ONTAP の CLI で行いました。Amazon FSx の API の `CloneConfiguration` でも作れます（[窓口の比較](../../data-protection/notes/flexclone-creation-routes-and-workloads.md)）。LUN のマッピングは ONTAP 側です。
 
 ```text
 volume clone create -vserver <svm> -flexclone clone_pgdata \

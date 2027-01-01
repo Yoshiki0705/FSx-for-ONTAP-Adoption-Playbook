@@ -112,8 +112,8 @@ FSx for ONTAP では 1 つのファイルシステムが ONTAP の 1 クラス�
 |---|---|---|---|---|---|
 | LUN copy | 同じファイルシステム内（SVM をまたげる） | LUN | ONTAP の CLI・REST | 1 回 | LUN の中身。マッピングは引き継がない |
 | file copy | 同じファイルシステム内（SVM をまたげる） | ファイル（LUN は不可） | ONTAP の CLI・REST | 1 回 | ファイルの中身。更新日時は引き継がなかった（1 回の観測） |
-| FlexClone、`volume file clone create` | 同じファイルシステム内。ファイルのクローンは同じボリューム内 | ボリューム、ファイル、LUN | ONTAP の CLI・REST（ボリュームのクローンは FSx for ONTAP のコンソールにも画面がある） | 1 回。全量のコピーを待たない | 親とブロックを共有する |
-| SnapMirror | ファイルシステム、リージョン、オンプレミスの ONTAP との間 | ボリューム | ONTAP の CLI・REST | 継続（最短 5 分間隔） | Snapshot と効率化の状態 |
+| FlexClone、`volume file clone create` | 同じファイルシステム内。ファイルのクローンは同じボリューム内 | ボリューム、ファイル、LUN | ボリュームのクローンは Amazon FSx のコンソール・API・CloudFormation と ONTAP の CLI・REST。ファイルのクローンと LUN は ONTAP の CLI・REST | 1 回。全量のコピーを待たない | 親とブロックを共有する |
+| SnapMirror | ファイルシステム、リージョン、オンプレミスの ONTAP との間 | ボリューム | Amazon FSx のコンソール・API・CloudFormation と ONTAP の CLI・REST | 継続（最短 5 分間隔） | Snapshot と効率化の状態 |
 | AWS DataSync | ファイルシステム、リージョン、他のストレージとの間 | NFS（v3）と SMB で見えるファイル。iSCSI は対象外 | AWS のコンソール・API | 1 回か、スケジュール（最短 1 時間） | NFS は時刻・UID/GID・POSIX 権限、SMB は所有者 SID・DACL・SACL など。プロトコルをまたぐと ACL は引き継がない |
 | バックアップのコピー（`CopyBackup`、AWS Backup） | リージョン、アカウントの間 | ボリューム（FlexGroup は不可） | AWS のコンソール・API | 1 回か、AWS Backup のスケジュール | ボリューム全体。使うには新しいボリュームへ復元する |
 

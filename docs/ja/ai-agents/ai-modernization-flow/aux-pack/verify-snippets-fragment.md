@@ -38,6 +38,8 @@ curl -ku <user>:<password> -X POST \
   -d '{"name": "integration-run-clone", "clone": {"parent_volume": {"name": "<volume>"}, "parent_snapshot": {"name": "integration-baseline"}, "is_flexclone": true}}'
 ```
 
+この例は ONTAP の REST API です。Amazon FSx の API でも、`CreateVolume` の `OntapConfiguration` に `CloneConfiguration`（`ParentVolumeId` と、任意で `SnapshotId`）を指定して作れます。ONTAP の資格情報を持たずに済み、AWS 側に現れるまで待ちません（[窓口の比較](../../../domains/data-protection/notes/flexclone-creation-routes-and-workloads.md)）。
+
 FlexClone でテストデータを配るときに決める 3 点（認可・資源・寿命）は Hub の該当ノートにあります。本文はここに複製しません。
 
 - 認可と資源（ストレージ管理者を介さずに配れる範囲）: [ストレージ管理者なしのセルフサービス](../../../domains/security-governance/notes/self-service-without-storage-admin.md)

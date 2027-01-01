@@ -54,12 +54,12 @@ advanced
 | 手段 | 何をするか | コピーの有無 | 管理経路 |
 |---|---|---|---|
 | S3 Access Point | S3 API でボリュームのデータにアクセスします | コピーしません | Amazon FSx API |
-| FlexClone | 元データを参照するボリュームを作ります | 参照するだけです | ONTAP CLI |
+| FlexClone | 元データを参照するボリュームを作ります | 参照するだけです | Amazon FSx のコンソール・API・CloudFormation、ONTAP CLI |
 | FlexCache | **必要な分だけ**元ボリュームから取得する疎なキャッシュ | 必要な範囲のみ | **ONTAP CLI** |
 
 **3 つとも「データを 1 か所に置いたまま届かせる」手段です。** 分析のためにデータレイクへ全量コピーする設計と比べたときの差はコストだけではありません。**コピーを作ると、そのコピーの権限・保持・削除を別に管理することになります。**
 
-FlexCache と FlexClone は **ONTAP CLI で作成・管理します。** テンプレートでは届きません。境界の考え方は [IaC の境界は API の表面で決まる](../../../playbooks/04-build/notes/what-iac-cannot-reach.md) にあります。
+**FlexCache は ONTAP CLI で作成・管理します。** テンプレートでは届きません。**FlexClone は、2026-11-23 以降、Amazon FSx のコンソール・API・CloudFormation でも作れます。** 窓口ごとの違いと、用途別の読み始めは [FlexClone を作る 4 つの窓口と、ワークロード別の選び方](../../data-protection/notes/flexclone-creation-routes-and-workloads.md) にあります。境界の考え方は [IaC の境界は API の表面で決まる](../../../playbooks/04-build/notes/what-iac-cannot-reach.md) にあります。
 
 **FlexClone を実験や検証の分岐として繰り返し作る場合は、容量ではなくボリューム数の上限と QoS の継承が効いてきます。** 制約は [学習データセットの版をスケジュール Snapshot に載せると消える](dataset-versions-and-experiment-branches.md#実験ブランチ--flexclone-の効果と-3-つの制約) にあります。
 
@@ -372,7 +372,7 @@ graph TD
 | リネームはメタデータ操作なので安い | **write-back では Cache から退避され、ダーティデータを流し切るまで他の操作ができません** |
 | 収集層の ONTAP 版だけ決めれば足りる | **write-back は 9.17.1P1 以降を両側で強く推奨されています。** 層ごとに決めると足りません |
 | キャッシュサイズは元ボリュームと同じにする | 小さくできます。**ヒット率を見て決めます** |
-| FlexCache と FlexClone はテンプレートで作れる | **ONTAP CLI で作成・管理します** |
+| FlexCache と FlexClone はテンプレートで作れない | **FlexCache は ONTAP CLI で作成・管理します。** FlexClone は、2026-11-23 以降、CloudFormation の `AWS::FSx::Volume` でも作れます |
 | コピーを作れば管理は単純になる | コピーの権限・保持・削除を別に管理することになります |
 | Cache は一定時間ごとに Origin を見直して整合を取る | **接続中は Origin が委任を取り消して無効化します**（TR-4743）。TTL が出てくるのは切断時です |
 | 切断中も Cache からは書ける | **Cache への書き込みはハングします**（TR-4743「Disconnected mode」）。Origin 側でも、切断された Cache に委任が残るファイルへの書き込みは TTL まで止まります |
@@ -408,7 +408,7 @@ graph TD
 - [FSx for ONTAP S3 AP は「S3 として使える」わけではない](s3-access-point-constraints.md) — 前提条件とボリューム数上限
 - [保存時の暗号化は自動、転送時は方式ごとに条件が異なる](../../security-governance/notes/what-the-platform-gives-and-what-stays-yours.md) — 監査と最小権限
 - [Domain — マルチプロトコル・ID](../../multiprotocol-identity/) — AD 参加済み SVM の前提
-- [IaC の境界は API の表面で決まる](../../../playbooks/04-build/notes/what-iac-cannot-reach.md) — FlexCache / FlexClone が届かない理由
+- [IaC の境界は API の表面で決まる](../../../playbooks/04-build/notes/what-iac-cannot-reach.md) — FlexCache が届かない理由と、FlexClone が届くようになった経緯
 - [課金は「確保した量」と「使った量」に分かれる](../../cost/notes/provisioned-versus-consumed.md) — コピーを作らない設計のコスト面
 - [FlexGroup は新しいファイルを作るときに分散し、置いた後は動かさない](../../performance/notes/flexgroup-balances-at-file-creation-not-afterward.md) — Cache も FlexGroup であることの前提になる配置の性質
 - [階層化ポリシーの比較](../../../reference/comparison/tiering-policies.md) — Cache が階層化の対象外であることと、Origin 側の階層化

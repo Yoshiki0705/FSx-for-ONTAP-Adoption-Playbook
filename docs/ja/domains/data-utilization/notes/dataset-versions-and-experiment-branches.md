@@ -233,7 +233,7 @@ graph TD
 | FlexClone は容量を使わないので本数は自由 | 容量ではなく**ボリューム数の上限**（500 / HA ペア、合計 1,000）に当たります |
 | クローンには親の QoS 制限が効く | **継承しません。** 実験ブランチが本番の帯域を食いえます |
 | QoS ポリシーは後から共有型に変えられる | **`is-shared` は既存ポリシーで変更できません。** 作り直して差し替えます |
-| クローンはテンプレートで作れる | ONTAP CLI / ONTAP REST API です |
+| クローンは ONTAP の CLI か REST API でしか作れない | 2026-11-23 以降は、Amazon FSx のコンソール・API・CloudFormation でも作れます（[FlexClone を作る 4 つの窓口と、ワークロード別の選び方](../../data-protection/notes/flexclone-creation-routes-and-workloads.md)）。ONTAP の CLI と REST API で作ると、AWS 側に現れるまで待ちます |
 | FlexGroup は広げるだけなので影響がない | **追加前の Snapshot がすべて partial になり、バックアップと SnapMirror の増分が切れます。** コンスティチュエントは削除できません |
 | partial Snapshot は使えない | ボリューム全体の復元には使えませんが、**個別ファイルの復元・新ボリュームの作成・SnapMirror の複製には使えます** |
 | 容量が足りなくなったらコンスティチュエントを追加する | AWS の推奨は、**既存がすべて最大サイズに達しているか HA ペアを追加したとき**に限る運用です |

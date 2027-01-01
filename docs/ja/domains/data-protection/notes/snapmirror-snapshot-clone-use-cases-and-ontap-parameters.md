@@ -102,8 +102,8 @@ appdata を 1 つのボリュームに固定するのは、アプリの移行の
 | 元のボリュームへの依存 | なし | クローンが存在する間は、元のボリュームを削除できません（[ONTAP: FlexClone の作成](https://docs.netapp.com/us-en/ontap/volumes/create-flexclone-task.html)）。split は取り消せず、split 中は、そのクローンの新しい Snapshot を作れません |
 | 削除後の残り方 | 該当なし | 別のリポジトリ（S3-Burst-on-ONTAP-Files）の 1 回の観測です（2026-08-26、ONTAP 9.18.1P3D1、ap-northeast-1、UNIX スタイルの 1 GiB ボリューム）。ONTAP で消したクローンが回復キューに残り、そのクローンの元のボリュームの削除が失敗して、purge で解消しました。このリポジトリでは再測定していません |
 | ボリューム数 | 1 | FSx for ONTAP のボリューム数の上限は、ファイルシステムあたり 500（第 1 世代と、HA ペア 1 つの第 2 世代）または 1,000（HA ペア 2 つ以上の第 2 世代）で、S3 Access Points を使うと、それぞれ 491 と 975（HA ペア 2 つの場合。HA ペアが増えると減ります）です（[AWS: 上限](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/limits.html)）。クローンがこの数に数えられるかは、そのページに書かれていません。2026-12-22 に読み直すと、491 と 975 は同じで、第 3 世代と HA ペア 12 組の場合（903）の行が加わっていました |
-| AWS 側の見え方 | 該当なし | ONTAP 側で作った変更は、AWS のコンソール・CLI・API に反映されるまで数分かかることがあります（[AWS: ONTAP アプリでの管理](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-resources-ontap-apps.html)）。上の「削除後の残り方」の行の別の観測では、クローンが AWS 側の一覧に出るまで 1,177 秒（20 秒間隔の観測、1 回）で、別の回は 1,258 秒でも出ていませんでした（引用で、このリポジトリでは再測定していません）。コンソールで作ったクローンの場合は、[クローンから S3 Access Points まで](../../data-utilization/notes/a-console-clone-attaches-s3-access-points-in-minutes.md)に記録があります |
-| 作成の窓口 | 該当なし | ONTAP の CLI と REST API です（[ONTAP REST: ボリュームの作成](https://docs.netapp.com/us-en/ontap-restapi/post-storage-volumes.html)）。元の記事は、AWS の API のボリューム作成設定にクローンを指定する項目は載っていないと書いていました。2026-12-22 に読み直すと、[CreateOntapVolumeConfiguration](https://docs.aws.amazon.com/fsx/latest/APIReference/API_CreateOntapVolumeConfiguration.html) は `CloneConfiguration`（読み書き可能な時点コピーとして作成）を載せています。追加された日は確認していません |
+| AWS 側の見え方 | 該当なし | ONTAP 側で作った変更は、AWS のコンソール・CLI・API に反映されるまで数分かかることがあります（[AWS: ONTAP アプリでの管理](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-resources-ontap-apps.html)）。上の「削除後の残り方」の行の別の観測では、クローンが AWS 側の一覧に出るまで 1,177 秒（20 秒間隔の観測、1 回）で、別の回は 1,258 秒でも出ていませんでした（引用で、このリポジトリでは再測定していません）。Amazon FSx のコンソールと API で作ったクローンは、作成の要求の直後から一覧に現れました（コンソールは約 7 秒、1 回。API は 1.4 秒以内、6 回）。記録は[クローンから S3 Access Points まで](../../data-utilization/notes/a-console-clone-attaches-s3-access-points-in-minutes.md)にあります |
+| 作成の窓口 | 該当なし | Amazon FSx のコンソール、AWS CLI と API（`CreateVolume` の `CloneConfiguration`）、CloudFormation、ONTAP の CLI と REST API（[ONTAP REST: ボリュームの作成](https://docs.netapp.com/us-en/ontap-restapi/post-storage-volumes.html)）です。AWS 側の窓口は 2026-11-23 の告知で加わりました（[最近の更新](../../../reference/recent-updates.md)）。元の記事は、AWS の API のボリューム作成設定にクローンを指定する項目は載っていないと書いていました。2026-12-22 に読み直すと、[CreateOntapVolumeConfiguration](https://docs.aws.amazon.com/fsx/latest/APIReference/API_CreateOntapVolumeConfiguration.html) は `CloneConfiguration`（読み書き可能な時点コピーとして作成）を載せています。窓口ごとの違いは[FlexClone を作る 4 つの窓口](flexclone-creation-routes-and-workloads.md)にあります |
 | バックアップとの関係 | 該当なし | AWS Transform の VMware 移行の例（.NET の変換とは別の機能）では、FSx for ONTAP のバックアップが作るロック済みの Snapshot が split を妨げうるとされています（[AWS: VMware の移行](https://aws.amazon.com/jp/blogs/storage/migrate-vmware-storage-to-amazon-fsx-for-netapp-ontap-using-aws-transform/)）。データ保護関係にあるクローンは split できません |
 
 FlexClone を更にクローンすることもできます（[ONTAP: 効率的なコピー](https://docs.netapp.com/us-en/ontap/volumes/flexclone-efficient-copies-concept.html)）。上の表のうち、NTFS ボリュームのクローンの挙動とバックアップとの関係は、確認していません。
@@ -111,7 +111,7 @@ FlexClone を更にクローンすることもできます（[ONTAP: 効率的�
 #### FlexClone を足すか、通常のコピーで足りるかの選び方
 
 - **向く場面**: appdata の中身を保ったまま、利用者や用途ごとに書き込める作業用のコピーが要り、コピー全体を作る時間と容量が負担になる場面です
-- **別の手段も考える場面**: 作業用のコピーが少数で短期間なら、通常のコピーでも足ります。長く残して書き込みが増える場合は、クローンの使用量が増え、元のボリュームの削除が止まる期間も延びます。ボリューム数が上限に近い場合や、ONTAP の CLI・REST API を運用に組み込めない場合も、別の手段を考えます。バックアップからの復元（[AWS: バックアップの復元](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/to-restore-backups.html)）も、別のボリュームを作る手段です。取得した文書は、復元でブロックを共有するかを述べていません
+- **別の手段も考える場面**: 作業用のコピーが少数で短期間なら、通常のコピーでも足ります。長く残して書き込みが増える場合は、クローンの使用量が増え、元のボリュームの削除が止まる期間も延びます。ボリューム数が上限に近い場合も、別の手段を考えます。ONTAP の CLI・REST API を運用に組み込めない場合は、Amazon FSx の API か CloudFormation でもクローンを作れます。バックアップからの復元（[AWS: バックアップの復元](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/to-restore-backups.html)）も、別のボリュームを作る手段です。取得した文書は、復元でブロックを共有するかを述べていません
 
 **決められること**: appdata を 1 つに固定したまま、作業用のボリュームを FlexClone で足す進め方を採るかどうかと、採る場合に、上の表の運用上の費用（元のボリュームの削除、split、ボリューム数、AWS 側の反映）を許容できるかどうかです。
 
@@ -173,3 +173,5 @@ FSx for ONTAP では、これらを ONTAP の CLI や REST API で扱う場面�
 ## Read next
 
 [コンソールの SnapMirror は、宛先側に SVM ピアがないと関係を作れない](console-snapmirror-needs-the-svm-peer-on-the-destination-side.md)
+
+[FlexClone を作る 4 つの窓口と、ワークロード別の選び方](flexclone-creation-routes-and-workloads.md)
