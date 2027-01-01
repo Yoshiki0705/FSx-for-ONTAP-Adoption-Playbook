@@ -39,6 +39,7 @@ lang: ja
 | 0. 評価 | 移行対象と形の棚卸し | [評価](../playbooks/01-assess/) | — | ファイル数の棚卸し。容量が余っていても書けなくなります |
 | 1. 移行（入口） | VMware → EC2 + FSx for ONTAP | [移行](../playbooks/03-migrate/) / [移行方式の決定木](decision-trees/migration-method.md) | [VMware-Migration-EC2-ONTAP](https://github.com/Yoshiki0705/VMware-Migration-EC2-ONTAP) | 切り戻せる時点がいつ閉じるか。ブートは常に Amazon EBS |
 | 2. アプリケーションのモダナイゼーション | データを FSx for ONTAP に置いたまま、アプリケーションの実行環境とプロトコルを変える | [マルチプロトコル・ID](../domains/multiprotocol-identity/) | [App-Modernization-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-App-Modernization-Patterns) | SMB で使っているボリュームに NFS を足すのに複製は要らないこと。届かない原因はセキュリティスタイルの外側にあります |
+| 2. アプリケーションのモダナイゼーション（経路ごとの読み先） | 移行先の経路ごとに、コスト、性能、アクセス性、データ保護、データ活用を読む場所 | [マルチプロトコル・ID](../domains/multiprotocol-identity/) | [App-Modernization-Patterns の設計マップ](https://github.com/Yoshiki0705/FSx-for-ONTAP-App-Modernization-Patterns/blob/main/docs/ja/design-map.md) | 1 つの経路の記録を別の経路の根拠にすること。経路ごとに根拠の場所が違います |
 | 3. コンテナ化 | ECS / EKS へ replatform、データ層を継続 | [データストア選択の決定木](decision-trees/container-datastore-selection.md) / [ブロックストレージ](../domains/block-storage/) | [Container-Datastore-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-Container-Datastore-Patterns) | 実行環境（EC2 / Fargate）で到達形態が決まること。Trident PV のボリューム数上限 |
 | 4. サーバーレス / 分析 / AI | S3 Access Points 経由でデータを活用 | [クライアント到達経路の決定木](decision-trees/client-access-route.md) / [データ活用](../domains/data-utilization/) | [Serverless-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns) / [Lakehouse-Integrations](https://github.com/Yoshiki0705/FSx-for-ONTAP-Lakehouse-Integrations) / [S3-Burst](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files) / [Agentic-RAG](https://github.com/Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG) | S3 Access Points は「S3 として使える」わけではないこと。元の ACL は引き継がれません |
 | 5. DR / レジリエンス | 複製・Snapshot・ランサムウェア対策 | [データ保護](../domains/data-protection/) / [セキュリティ・ガバナンス](../domains/security-governance/) | [Cyber-Resilience-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns) | 有効化とロックが別だという点。不可逆な選択が 3 段あります |
@@ -80,6 +81,7 @@ lang: ja
 |------|----------|------|
 | パターン | [App-Modernization-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-App-Modernization-Patterns) | データを同じボリュームに置いたまま、アプリケーションを段階的にモダナイズする |
 | ノート | [SMB で運用中のボリュームに NFS を足すのに複製は要らない](../domains/multiprotocol-identity/notes/adding-a-protocol-does-not-need-a-clone.md) | 届かない原因はセキュリティスタイルの外側にあります |
+| パターン | [App-Modernization-Patterns の設計マップ](https://github.com/Yoshiki0705/FSx-for-ONTAP-App-Modernization-Patterns/blob/main/docs/ja/design-map.md) | 移行先の経路ごとに、コスト、性能、アクセス性、データ保護、データ活用を読む場所 |
 
 > アプリ側は [AI Modernization Flow](../ai-agents/ai-modernization-flow/README.md)、データ側はこのリポジトリ、という分担です。
 
