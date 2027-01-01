@@ -4782,6 +4782,71 @@ def cause_candidate(
     )
 
 
+class PilotStatementThatExcludesNothing(unittest.TestCase):
+    """An ``affected`` or ``under_investigation`` statement excludes no Finding, so it is found by the Issue itself."""
+
+    VULN = "CVE-2021-0001"
+    PURL = "pkg:npm/lodash@4.17.20"
+    PATH = ".vex/example.openvex.json"
+
+    def counts(
+        self,
+        status: str,
+        *,
+        excluded: bool = False,
+        purls: tuple[str, ...] = (PURL,),
+        statement_repo: Repo = REPO,
+        by_repo: bool = False,
+    ) -> dict[str, int]:
+        plan = dataclasses.replace(
+            plan_with(),
+            vex_exclusions=((signal_finding(self.VULN), self.PATH),)
+            if excluded
+            else (),
+        )
+        justification = (
+            "vulnerable_code_not_in_execute_path" if status == "not_affected" else None
+        )
+        decisions = {(self.PATH, self.VULN, self.PURL): (status, justification)}
+        pilot, notes = aggregator.build_pilot(
+            observation_text(),
+            policy_repos=[REPO],
+            candidates=[cause_candidate(1, *purls, vuln=self.VULN)],
+            plan=plan,
+            decisions=decisions,
+            decisions_by_repo={statement_repo: decisions} if by_repo else None,
+            lines=[],
+            managed_repos=frozenset(),
+            now=NOW,
+        )
+        self.assertEqual(notes, [])
+        return pilot["counts"]
+
+    def test_affected_counts_as_affected_not_undecided(self) -> None:
+        counts = self.counts("affected")
+        self.assertEqual((counts["affected"], counts["undecided"]), (1, 0))
+
+    def test_under_investigation_stays_undecided(self) -> None:
+        counts = self.counts("under_investigation")
+        self.assertEqual((counts["affected"], counts["undecided"]), (0, 1))
+
+    def test_fixed_and_not_affected_still_come_from_the_exclusion(self) -> None:
+        self.assertEqual(self.counts("fixed", excluded=True)["fixed"], 1)
+        counts = self.counts("not_affected", excluded=True)
+        self.assertEqual((counts["not_affected_other"], counts["undecided"]), (1, 0))
+
+    def test_an_issue_without_purls_is_not_matched(self) -> None:
+        counts = self.counts("affected", purls=())
+        self.assertEqual((counts["affected"], counts["undecided"]), (0, 1))
+
+    def test_a_statement_of_another_repository_is_not_used(self) -> None:
+        other = Repo("example-org", "other-repo")
+        counts = self.counts("affected", statement_repo=other, by_repo=True)
+        self.assertEqual((counts["affected"], counts["undecided"]), (0, 1))
+        counts = self.counts("affected", by_repo=True)
+        self.assertEqual((counts["affected"], counts["undecided"]), (1, 0))
+
+
 class PurlComponent(unittest.TestCase):
     """The component of a cause: the name and the version of a purl, without qualifiers and subpath."""
 
