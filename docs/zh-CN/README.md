@@ -1,5 +1,7 @@
 # Amazon FSx for NetApp ONTAP — Adoption Playbook
 
+这是一套知识集，用于判断是否采用 FSx for ONTAP，以及如何配置、迁移和运维。每条知识都会写明测量所用的环境和证据等级（[知识分类政策](evidence-policy.md)）。
+
 ## 目标读者
 
 - 判断是否采用 FSx for ONTAP 以及如何配置的架构师
@@ -17,7 +19,7 @@
 - 针对具体环境的采用或采购决策
 - 最终的法律、合规或监管判断
 
-基于公开资料的决策输入仍在范围内；与文档事实明确区分的构建者观察或设计观点也在范围内。
+本仓库涵盖基于公开资料的判断依据，以及构建者的观察和设计观点。观察和观点与文档化的事实分开撰写。
 
 ## 翻译状态
 
@@ -53,8 +55,8 @@ Tier 1 首次访问指南提供 8 种语言。Tier 2 模块枢纽提供日语与
 
 </details>
 
-> 文件存储决策树让读者在确认 FSx for ONTAP 不适用时即可停止阅读。
-> 各模块 README 列出其回答的问题和对应资料；暂无答案的问题标为 `_未追加_`。
+> **阅读方式**：文件存储决策树的设计是，一旦判断 FSx for ONTAP 不适合，即可停止阅读。
+> 各模块 README 列出该模块回答的问题及相应笔记。尚无答案的问题标记为 `_未追加_`（日语，意为“尚未添加”）。
 
 <details>
 <summary><strong>按症状查找与现有内容</strong></summary>
@@ -73,6 +75,7 @@ Tier 1 首次访问指南提供 8 种语言。Tier 2 模块枢纽提供日语与
 | **想限制访问但手段太多** | [access-restriction-options.md](../ja/reference/comparison/access-restriction-options.md) (日本語) — 这些手段并不处于同一层 |
 | **盘点得到的值无法用于判断** | [inventory-sources.md](../ja/reference/comparison/inventory-sources.md) (日本語) — 由配置信息生成的清单与实际不一致 |
 | **尚未决定如何触及 ONTAP 侧配置** | [ontap-configuration-routes.md](../ja/reference/comparison/ontap-configuration-routes.md) (日本語) — 任何路径都会脱离模板管理 |
+| **想降低卷的使用量（把访问频率低的文件迁到 S3 Glacier 系列）** | [Archiveless：把文件迁到 S3 Glacier 系列的归档处理的用途与对接对象](../ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) (日本語)。从 S3 导入的处理参见[导入文件的所有者、ACL 与审计](../en/domains/security-governance/notes/access-point-authorization-layers.md#owner-acl-and-audit-for-files-created-by-ingest-copyobject) (English)。被移除的文件无法再从原路径打开，因此只适合可以等待恢复的数据 |
 
 ---
 
@@ -237,23 +240,29 @@ make all           # 以上全部
 
 ## 相关仓库
 
-**本仓库负责判断，实现与实测在下列仓库中。** 同一事实放在两处，其中一处必然过时。
+本仓库是 **Hub**，下表中的仓库是 **Spoke**（相关仓库）。**Hub 记录选择哪种配置、哪些操作不可逆、各数值是在什么条件下测得的。Spoke 持有模板、脚本、测量原始数据和部署步骤。** 同一事实放在两处，其中一处会过时，因此这样分工。
 
-**接下来去哪里，取决于你已经决定了什么。**
+**决定使用 FSx for ONTAP 并进入实际构建阶段后，请阅读 Spoke。** 构建之前想确认该配置是否合适时，请回到 Hub。下表根据你的情况指向相应的 Spoke。
 
-| 在此已决定 | 前往 | 那里有什么 |
+**请在部署前阅读所跳转的代码，并固定提交。** 各 Spoke 各自更新，Hub 不保证其内容。Hub 的链接指向默认分支（`main`），因此阅读时与部署时的内容可能不同。请亲自阅读模板和 Lambda 代码，确定要部署的提交，并获取同一提交。Spoke 的模板会以你部署所在账户的权限创建资源（可能包含 IAM 角色）。部署前请确认将创建什么。使用容器镜像的 Spoke，请按其步骤确认镜像的来源。
+
+**Hub 只检查所引用的主张是否仍在被引用处。** Hub 从 Spoke 引用的主张列在[引用索引](../ja/reference/cross-repo-index.md) (日本語)中，检查能代表所引语句的字符串是否仍在被引用的文件里。被引用代码是否安全、正确、可部署，不在检查范围内。
+
+| 你的情况 | 应阅读的 Spoke | Spoke 中有什么 |
 |---|---|---|
-| **正本在 Amazon S3，以读取为主** | [S3-Burst-on-ONTAP-Files](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files) | 判断是否采用该架构的决策树、**文件协议实测值**，以及块存储（iSCSI / NVMe/TCP）与 S3 Access Points 的实测值 |
-| **通过 S3 接入点提供数据并以无服务器方式处理** | [FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns) | 处理模式实现、文件系统运维模式，以及经由 S3 Access Points 的延迟实测值 |
+| **正本在 Amazon S3，以读取为主** | [S3-Burst-on-ONTAP-Files](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files) | 判断是否采用该配置的决策树、Hub 中性能相关内容主要引用的**文件协议实测值**，以及块（iSCSI / NVMe/TCP）和 S3 Access Points 的实测值（[引用索引](../ja/reference/cross-repo-index.md) (日本語)） |
+| **通过 S3 接入点提供数据并以无服务器方式处理** | [FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns) | 处理模式的实现、文件系统的运维模式，以及经由 S3 Access Points 的延迟实测值。模式数量以其 README 为准。Archiveless（把文件迁到 S3 Glacier 系列、检查副本并经批准后删除原件的归档处理，以及把 S3 中的对象导入卷的处理）的可复用代码是 [archive-verify-delete](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete)。使用前，请在 Hub 的[用途与对接对象笔记](../ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) (日本語)中确认是否适合你的数据 |
 | **用于 AI / RAG，并保留原有权限** | [FSx-for-ONTAP-Agentic-Access-Aware-RAG](https://github.com/Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG) | 基于 Amazon Bedrock 与 AWS CDK 的实现。**权限被重建为独立索引，在检索时判定** |
-| **汇聚分散的边缘 / IoT 数据后再分析** | [ONTAP-Edge-to-Cloud-AI](https://github.com/Yoshiki0705/ONTAP-Edge-to-Cloud-AI) | 汇聚到 ONTAP，再经 S3 接入点交给 Bedrock / Athena / SageMaker。**仅包含 IoT 特有差异，存储层选择以本仓库为准** |
-| **勒索软件防护置于哪一层** | [FSx-for-ONTAP-Cyber-Resilience-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns) | ONTAP ARP、基于 FPolicy 的事件驱动响应、第三方集成 |
-| **已确定监控路径** | [FSx-for-ONTAP-Observability-integrations](https://github.com/Yoshiki0705/FSx-for-ONTAP-Observability-integrations) | 指标、告警与自动响应，以及按存储层级的 S3 Access Points 读取实测值 |
+| **汇聚分散的边缘 / IoT 数据后再分析** | [ONTAP-Edge-to-Cloud-AI](https://github.com/Yoshiki0705/ONTAP-Edge-to-Cloud-AI) | 汇聚到 ONTAP 后，经由 S3 接入点使用 Bedrock / Athena / SageMaker。**只涵盖 IoT 特有的内容，存储层请参阅 Hub 的文档。** |
+| **勒索软件防护置于哪一层** | [FSx-for-ONTAP-Cyber-Resilience-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns) | ONTAP ARP、基于 FPolicy 的事件驱动响应、SnapLock 与 Tamperproof Snapshot 的不可变设置、AWS Backup 的逻辑隔离保管库、基于 FlexClone 与 SnapMirror 的恢复步骤，以及第三方集成 |
+| **已确定监控路径** | [FSx-for-ONTAP-Observability-integrations](https://github.com/Yoshiki0705/FSx-for-ONTAP-Observability-integrations) | 把审计日志、EMS 事件和 FPolicy 文件操作转发到监控平台的实现、指标与告警，以及按存储层分类的 S3 Access Points 读取实测值 |
 | **接入分析平台** | [FSx-for-ONTAP-Lakehouse-Integrations](https://github.com/Yoshiki0705/FSx-for-ONTAP-Lakehouse-Integrations) | Databricks / Snowflake / Athena / Glue / EMR 集成 |
 | **从 VMware 迁移** | [VMware-Migration-EC2-ONTAP](https://github.com/Yoshiki0705/VMware-Migration-EC2-ONTAP) | 迁移到 Amazon EC2 与 FSx for ONTAP |
-| **用作 ECS / EKS 容器的数据存储** | [FSx-for-ONTAP-Container-Datastore-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-Container-Datastore-Patterns) | 五种配置及 CloudFormation 模板：ECS on EC2 的 NFS/SMB 挂载、EKS on EC2 的 NetApp Trident 持久卷、Fargate 经由 S3 接入点。**驱动选择与卷数量上限等通用 ONTAP 知识以本仓库为准** |
-| **数据保留在 FSx for ONTAP 上，现代化应用程序** | [FSx-for-ONTAP-App-Modernization-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-App-Modernization-Patterns) | 在持续使用同一卷的前提下，将 Windows 上的 .NET Framework 应用程序分阶段现代化为 Linux 上的 .NET，再将部分处理现代化为无服务器的步骤及 CloudFormation 模板 |
-| **从客户端工具（AWS CLI、rclone、Mountpoint for Amazon S3、MCP 客户端等）使用 FSx for ONTAP 的 S3 Access Points** | [FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns) | 按工具划分的设置步骤、手动检查清单、兼容性矩阵和测量记录。**目前是尚未确认的雏形，没有测量值。** S3 Access Points 的规格和上限，按分工参照本仓库 |
+| **用作 ECS / EKS 容器的数据存储** | [FSx-for-ONTAP-Container-Datastore-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-Container-Datastore-Patterns) | 五种配置及 CloudFormation 模板：ECS on EC2 的 NFS/SMB 挂载、EKS on EC2 的 NetApp Trident 持久卷、Fargate 经由 S3 Access Points。**驱动选择与卷数量上限等通用 ONTAP 知识，请参阅 Hub 的文档。** |
+| **数据保留在 FSx for ONTAP 上，现代化应用程序** | [FSx-for-ONTAP-App-Modernization-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-App-Modernization-Patterns) | 在数据保留在 FSx for ONTAP 上的前提下现代化遗留应用程序的模式集（不限定语言）。目前在实际环境中确认过的示例是 1 个 .NET 案例（Windows 上的 .NET Framework 迁到 Linux 上的 .NET，部分无服务器化），提供步骤和 CloudFormation 模板 |
+| **从客户端工具（AWS CLI、rclone、Mountpoint for Amazon S3、MCP 客户端等）使用 FSx for ONTAP 的 S3 Access Points** | [FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns) | 各工具的设置步骤、手动检查清单、兼容性矩阵和测量记录。**目前是尚未确认的框架，没有测量值。** S3 Access Points 的规格与上限请参阅 Hub 的文档。 |
+
+**两个步骤的先后顺序重要时，决策树中有说明。** [文件存储决策树](../ja/reference/decision-trees/file-storage-selection.md#この決定木が送り出す先) (日本語)不涵盖终点 5 之后的内容，并写明了移交给 Spoke 决策树的顺序。[容器数据存储决策树](../en/reference/decision-trees/container-datastore-selection.md) (English)同样在确定运行环境和驱动后，移交给持有五种配置的 Spoke。
 
 ---
 

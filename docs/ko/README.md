@@ -1,5 +1,7 @@
 # Amazon FSx for NetApp ONTAP — Adoption Playbook
 
+FSx for ONTAP을 도입할지, 어떻게 구성하고 마이그레이션하고 운영할지를 판단하기 위한 지식 모음입니다. 각 지식은 측정한 환경과 증거 등급([지식 분류 정책](evidence-policy.md))을 함께 밝힙니다.
+
 ## 대상 독자
 
 - FSx for ONTAP 도입 여부와 구성을 결정하는 아키텍트
@@ -17,7 +19,7 @@
 - 개별 환경의 도입 또는 조달 결정
 - 법률, 컴플라이언스, 규제에 관한 최종 판단
 
-공개 자료에 근거한 판단 자료와, 문서화된 사실에서 명확히 구분한 구축자의 관찰 또는 설계 관점은 범위에 포함됩니다.
+이 리포지토리가 다루는 것은 공개 자료에 근거한 판단 자료와 구축자의 관찰 및 설계 관점입니다. 관찰과 관점은 문서화된 사실과 구분해서 씁니다.
 
 ## 번역 상태
 
@@ -53,8 +55,8 @@ Tier 1 첫 안내는 8개 언어로, Tier 2 모듈 허브는 일본어와 Englis
 
 </details>
 
-> 파일 스토리지 결정 트리는 FSx for ONTAP이 적합하지 않다고 판단되는 즉시 읽기를 중단할 수 있도록 구성되어 있습니다.
-> 각 모듈 README는 답하는 질문과 관련 자료를 나열합니다. 답이 없는 질문은 `_未追加_`로 표시됩니다.
+> **읽는 방법**: 파일 스토리지 결정 트리는 FSx for ONTAP이 적합하지 않다고 판단되는 즉시 읽기를 중단할 수 있습니다.
+> 각 모듈 README는 답하는 질문과 관련 자료를 나열합니다. 답이 없는 질문은 `_未追加_`(일본어로 '아직 추가되지 않음')로 표시됩니다.
 
 <details>
 <summary><strong>증상별 경로와 수록 내용</strong></summary>
@@ -73,6 +75,7 @@ Tier 1 첫 안내는 8개 언어로, Tier 2 모듈 허브는 일본어와 Englis
 | **액세스를 제한하려는데 수단이 너무 많다** | [access-restriction-options.md](../ja/reference/comparison/access-restriction-options.md) (日本語) — 수단은 하나의 계층에 나열되어 있지 않습니다 |
 | **인벤토리 값을 판단에 쓸 수 없다** | [inventory-sources.md](../ja/reference/comparison/inventory-sources.md) (日本語) — 설정 정보로 만든 목록은 실태와 일치하지 않습니다 |
 | **ONTAP 쪽 설정에 어떻게 도달할지 정해지지 않는다** | [ontap-configuration-routes.md](../ja/reference/comparison/ontap-configuration-routes.md) (日本語) — 어떤 경로든 템플릿 관리 밖으로 나갑니다 |
+| **볼륨 사용량을 줄이고 싶다(접근 빈도가 낮은 파일을 S3 Glacier 계열로 옮기고 싶다)** | [Archiveless: 파일을 S3 Glacier 계열로 옮기는 아카이브 처리의 용도와 연계처](../ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) (日本語). S3에서 가져오는 처리는 [가져온 파일의 소유자·ACL·감사](../en/domains/security-governance/notes/access-point-authorization-layers.md#owner-acl-and-audit-for-files-created-by-ingest-copyobject) (English)를 참조하세요. 제거한 파일은 원래 경로로 열 수 없으므로, 복원을 기다릴 수 있는 데이터에 한정됩니다 |
 
 ---
 
@@ -237,23 +240,29 @@ Issue / Pull Request를 환영합니다. 집필 규약은 [CONTRIBUTING.md](../.
 
 ## 관련 리포지토리
 
-**이 리포지토리는 판단을 다룹니다. 구현과 실측은 아래 리포지토리에 있습니다.** 같은 사실을 두 곳에 두면 한쪽이 오래된 상태로 남기 때문입니다.
+이 리포지토리는 **Hub**이고, 아래 표의 리포지토리는 **Spoke**(관련 리포지토리)입니다. **Hub는 어떤 구성을 선택할지, 무엇을 되돌릴 수 없는지, 각 값이 어떤 조건에서 측정되었는지를 적습니다. Spoke는 템플릿, 스크립트, 측정 원본 데이터, 배포 절차를 가집니다.** 같은 사실을 두 곳에 두면 한쪽이 오래된 상태로 남기 때문에 역할을 나누었습니다.
 
-**다음에 갈 곳은 이미 무엇을 결정했는지로 정해집니다.**
+**FSx for ONTAP을 쓰기로 정하고 실제로 구축하는 단계에 들어갔다면 Spoke를 읽습니다.** 구축하기 전에 그 구성이 맞는지 확인하고 싶을 때는 Hub로 돌아옵니다. 아래 표는 상황에 맞는 Spoke를 안내합니다.
 
-| 여기서 결정한 것 | 이동할 곳 | 그곳에 있는 것 |
+**이동한 곳의 코드는 배포하기 전에 읽고, 커밋을 고정하세요.** 각 Spoke는 따로 갱신되며 Hub는 그 내용을 보증하지 않습니다. Hub에서의 링크는 기본 브랜치(`main`)를 가리키므로, 읽은 시점과 배포하는 시점에 내용이 달라질 수 있습니다. 템플릿과 Lambda 코드를 직접 읽고, 배포할 커밋을 정해 같은 커밋을 가져옵니다. Spoke의 템플릿은 배포한 자신의 계정 권한으로 리소스(IAM 역할을 포함할 수 있습니다)를 만듭니다. 만들어지는 것을 배포 전에 확인하세요. 컨테이너 이미지를 쓰는 Spoke는 그 절차에 따라 이미지의 출처를 확인하세요.
+
+**Hub가 검사하는 것은 인용한 주장이 인용처에 남아 있는지뿐입니다.** Hub가 Spoke에서 인용한 주장은 [인용 색인](../ja/reference/cross-repo-index.md) (日本語)에 나열되며, 인용한 문장을 특징짓는 문자열이 인용처 파일에 아직 있는지 검사합니다. 인용처 코드의 안전성, 정확성, 배포 가능 여부는 검사하지 않습니다.
+
+| 상황 | 읽을 Spoke | Spoke에 있는 것 |
 |---|---|---|
-| **정본은 Amazon S3이고 읽기 중심으로 사용** | [S3-Burst-on-ONTAP-Files](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files) | 이 구성을 채택할지 판단하는 결정 트리, **파일 프로토콜 실측값**, 블록(iSCSI / NVMe/TCP)과 S3 Access Points 실측값 |
-| **S3 액세스 포인트로 데이터를 내보내 서버리스로 처리** | [FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns) | 처리 패턴 구현과 파일 시스템 운영 패턴, S3 Access Points 경유 레이턴시 실측값 |
+| **정본은 Amazon S3이고 읽기 중심으로 사용** | [S3-Burst-on-ONTAP-Files](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files) | 이 구성을 채택할지 판단하는 결정 트리, Hub의 성능 관련 내용이 주로 인용하는 **파일 프로토콜 실측값**, 블록(iSCSI / NVMe/TCP)과 S3 Access Points 실측값([인용 색인](../ja/reference/cross-repo-index.md) (日本語)) |
+| **S3 액세스 포인트로 데이터를 내보내 서버리스로 처리** | [FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns) | 처리 패턴 구현, 파일 시스템 운영 패턴, S3 Access Points 경유 레이턴시 실측값. 패턴 수는 해당 README가 기준입니다. Archiveless(파일을 S3 Glacier 계열로 옮기고, 복사본을 확인하고 승인을 받은 뒤 원본을 제거하는 아카이브 처리와, S3의 객체를 볼륨으로 가져오는 처리)의 재사용 가능한 코드는 [archive-verify-delete](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete)입니다. 사용하기 전에 Hub의 [용도와 연계처 노트](../ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) (日本語)에서 자신의 데이터에 맞는지 확인하세요 |
 | **AI / RAG에서 사용하며 원래 권한을 적용** | [FSx-for-ONTAP-Agentic-Access-Aware-RAG](https://github.com/Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG) | Amazon Bedrock과 AWS CDK 구현. **권한을 별도 인덱스로 재구성해 검색 시점에 판정합니다** |
-| **흩어진 엣지 / IoT 데이터를 모아 분석** | [ONTAP-Edge-to-Cloud-AI](https://github.com/Yoshiki0705/ONTAP-Edge-to-Cloud-AI) | ONTAP로 집계한 뒤 S3 액세스 포인트를 통해 Bedrock / Athena / SageMaker. **IoT 고유의 차이만 다루며 스토리지 계층 선택은 이곳 기준입니다** |
-| **랜섬웨어 대응을 어느 계층에서 가질지** | [FSx-for-ONTAP-Cyber-Resilience-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns) | ONTAP ARP, FPolicy 기반 이벤트 대응, 서드파티 통합 |
-| **모니터링 경로를 결정** | [FSx-for-ONTAP-Observability-integrations](https://github.com/Yoshiki0705/FSx-for-ONTAP-Observability-integrations) | 메트릭, 알림, 자동 대응, 스토리지 티어별 S3 Access Points 읽기 실측값 |
+| **흩어진 엣지 / IoT 데이터를 모아 분석** | [ONTAP-Edge-to-Cloud-AI](https://github.com/Yoshiki0705/ONTAP-Edge-to-Cloud-AI) | ONTAP에 집계한 뒤 S3 액세스 포인트를 통해 Bedrock / Athena / SageMaker. **IoT 고유의 내용만 다룹니다. 스토리지 계층은 Hub의 문서를 참조합니다.** |
+| **랜섬웨어 대응을 어느 계층에서 가질지** | [FSx-for-ONTAP-Cyber-Resilience-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns) | ONTAP ARP, FPolicy 기반 이벤트 대응, SnapLock과 Tamperproof Snapshot에 의한 불변성 설정, AWS Backup의 논리적 에어 갭 볼트, FlexClone과 SnapMirror에 의한 복구 절차, 서드파티 통합 |
+| **모니터링 경로를 결정** | [FSx-for-ONTAP-Observability-integrations](https://github.com/Yoshiki0705/FSx-for-ONTAP-Observability-integrations) | 감사 로그, EMS 이벤트, FPolicy 파일 작업을 모니터링 플랫폼으로 전달하는 구현, 메트릭과 알림, 스토리지 티어별 S3 Access Points 읽기 실측값 |
 | **분석 플랫폼에 올리기** | [FSx-for-ONTAP-Lakehouse-Integrations](https://github.com/Yoshiki0705/FSx-for-ONTAP-Lakehouse-Integrations) | Databricks / Snowflake / Athena / Glue / EMR 통합 |
 | **VMware에서 이전** | [VMware-Migration-EC2-ONTAP](https://github.com/Yoshiki0705/VMware-Migration-EC2-ONTAP) | Amazon EC2와 FSx for ONTAP로의 마이그레이션 |
-| **ECS / EKS 컨테이너의 데이터스토어로 사용** | [FSx-for-ONTAP-Container-Datastore-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-Container-Datastore-Patterns) | ECS on EC2의 NFS/SMB 마운트, EKS on EC2의 NetApp Trident 영구 볼륨, Fargate의 S3 액세스 포인트 경유 등 5가지 구성과 CloudFormation 템플릿. **드라이버 선택과 볼륨 수 상한 같은 일반적인 ONTAP 지식은 이 리포지토리를 참조합니다** |
-| **데이터를 FSx for ONTAP에 둔 채 애플리케이션을 현대화** | [FSx-for-ONTAP-App-Modernization-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-App-Modernization-Patterns) | Windows의 .NET Framework 애플리케이션을 같은 볼륨을 계속 사용하면서 Linux의 .NET, 나아가 일부 서버리스로 단계적으로 현대화하는 절차와 CloudFormation 템플릿 |
-| **클라이언트 도구(AWS CLI, rclone, Mountpoint for Amazon S3, MCP 클라이언트 등)에서 FSx for ONTAP의 S3 Access Points 사용** | [FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns) | 도구별 설정 절차, 수동 체크리스트, 호환성 매트릭스, 측정 기록. **현재는 확인 전의 뼈대이며 측정값은 없습니다.** S3 Access Points의 사양과 한도는 이 저장소를 참조하는 분담입니다 |
+| **ECS / EKS 컨테이너의 데이터스토어로 사용** | [FSx-for-ONTAP-Container-Datastore-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-Container-Datastore-Patterns) | ECS on EC2의 NFS/SMB 마운트, EKS on EC2의 NetApp Trident 영구 볼륨, Fargate의 S3 Access Points 경유 등 5가지 구성과 CloudFormation 템플릿. **드라이버 선택과 볼륨 수 상한 같은 일반적인 ONTAP 지식은 Hub의 문서를 참조합니다.** |
+| **데이터를 FSx for ONTAP에 둔 채 애플리케이션을 현대화** | [FSx-for-ONTAP-App-Modernization-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-App-Modernization-Patterns) | 데이터를 FSx for ONTAP에 둔 채 레거시 애플리케이션을 현대화하는 패턴 모음(언어에 의존하지 않는 범위). 현재 실제 환경에서 확인한 예는 .NET 1건(Windows의 .NET Framework에서 Linux의 .NET으로, 일부 서버리스)이며, 절차와 CloudFormation 템플릿을 제공합니다 |
+| **클라이언트 도구(AWS CLI, rclone, Mountpoint for Amazon S3, MCP 클라이언트 등)에서 FSx for ONTAP의 S3 Access Points 사용** | [FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns) | 도구별 설정 절차, 수동 체크리스트, 호환성 매트릭스, 측정 기록. **현재는 확인 전의 뼈대이며 측정값은 없습니다.** S3 Access Points의 사양과 한도는 Hub의 문서를 참조합니다. |
+
+**두 단계의 순서가 중요한 경우는 결정 트리에 적혀 있습니다.** [파일 스토리지 결정 트리](../ja/reference/decision-trees/file-storage-selection.md#この決定木が送り出す先) (日本語)는 종단 5 이후를 다루지 않고, Spoke의 결정 트리로 넘기는 순서를 명시합니다. [컨테이너 데이터스토어 결정 트리](../en/reference/decision-trees/container-datastore-selection.md) (English)도 실행 환경과 드라이버를 정한 뒤 5가지 구성을 가진 Spoke로 넘깁니다.
 
 ---
 

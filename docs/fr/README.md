@@ -1,5 +1,7 @@
 # Amazon FSx for NetApp ONTAP — Adoption Playbook
 
+Un recueil de connaissances pour décider s'il faut adopter FSx for ONTAP, et comment le configurer, y migrer et l'exploiter. Chaque constat indique l'environnement de mesure et son niveau de preuve ([politique de preuves](evidence-policy.md)).
+
 ## Public visé
 
 - Architectes qui décident si et comment adopter FSx for ONTAP
@@ -17,7 +19,7 @@ Ce dépôt ne remplace pas les travaux ou décisions suivants :
 - Décisions d'adoption ou d'achat propres à un environnement
 - Décisions juridiques, réglementaires ou de conformité finales
 
-Les éléments de décision fondés sur des sources publiques restent inclus, tout comme les observations de mise en œuvre et les vues de conception clairement séparées des faits documentés.
+Ce dépôt couvre des éléments de décision fondés sur des sources publiques, ainsi que des observations et des points de vue de conception du constructeur. Les observations et les points de vue sont écrits séparément des faits documentés.
 
 ## État des traductions
 
@@ -53,8 +55,8 @@ Les guides de premier accès Tier 1 sont disponibles en huit langues. Les hubs d
 
 </details>
 
-> L'arbre de décision du stockage de fichiers permet de s'arrêter dès que FSx for ONTAP ne convient pas.
-> Chaque README de module liste ses questions et les documents associés ; une réponse absente est marquée `_未追加_`.
+> **Comment lire** : l'arbre de décision du stockage de fichiers permet d'arrêter la lecture dès que FSx for ONTAP ne convient pas.
+> Le README de chaque module liste les questions auxquelles il répond et les notes correspondantes. Les questions sans réponse sont marquées `_未追加_` (« pas encore ajouté » en japonais).
 
 <details>
 <summary><strong>Parcours par symptôme et contenu disponible</strong></summary>
@@ -73,6 +75,7 @@ Les guides de premier accès Tier 1 sont disponibles en huit langues. Les hubs d
 | **Trop de moyens pour restreindre l'accès** | [access-restriction-options.md](../ja/reference/comparison/access-restriction-options.md) (日本語) — Ils ne se situent pas dans une seule couche |
 | **Une valeur d'inventaire inutilisable pour décider** | [inventory-sources.md](../ja/reference/comparison/inventory-sources.md) (日本語) — Une liste bâtie sur la configuration ne correspond pas au réel |
 | **Pas de décision sur l'accès à la configuration ONTAP** | [ontap-configuration-routes.md](../ja/reference/comparison/ontap-configuration-routes.md) (日本語) — Toute route sort de la gestion par modèle |
+| **Je veux réduire l'utilisation du volume (déplacer les fichiers rarement consultés vers les classes de stockage S3 Glacier)** | [Archiveless : usages et intégrations du déplacement de fichiers vers les classes de stockage S3 Glacier](../ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) (日本語). Pour l'ingestion depuis S3, voir [propriétaire, ACL et audit des fichiers ingérés](../en/domains/security-governance/notes/access-point-authorization-layers.md#owner-acl-and-audit-for-files-created-by-ingest-copyobject) (English). Les fichiers retirés ne s'ouvrent plus à leur chemin d'origine : cela ne convient qu'aux données qui peuvent attendre une restauration |
 
 ---
 
@@ -237,23 +240,29 @@ Les Issues et Pull Requests sont bienvenues. Voir [CONTRIBUTING.md](../../CONTRI
 
 ## Dépôts liés
 
-**Ce dépôt traite des décisions. Les implémentations et les mesures se trouvent dans les dépôts ci-dessous.** Un même fait présent à deux endroits finit par être obsolète à l'un des deux.
+Ce dépôt est le **Hub** ; les dépôts du tableau ci-dessous sont des **Spokes** (dépôts liés). **Le Hub consigne quelle configuration choisir, ce qui est irréversible et dans quelles conditions chaque valeur a été mesurée. Un Spoke contient les modèles, les scripts, les mesures brutes et les étapes de déploiement.** Ce partage existe parce qu'un même fait présent à deux endroits finit par être obsolète à l'un des deux.
 
-**La destination suivante dépend de ce qui est déjà décidé.**
+**Une fois que vous avez décidé d'utiliser FSx for ONTAP et que vous passez à la construction, lisez le Spoke.** Pour vérifier qu'une configuration convient avant de la construire, revenez au Hub. Le tableau ci-dessous oriente vers un Spoke selon votre situation.
 
-| Décidé ici | Aller vers | Ce qu'on y trouve |
+**Lisez le code vers lequel vous êtes envoyé, et figez le commit, avant de le déployer.** Chaque Spoke évolue à son propre rythme et le Hub n'en garantit pas le contenu. Les liens du Hub pointent vers la branche par défaut (`main`) ; ce que vous lisez peut donc différer de ce que vous déployez plus tard. Lisez vous-même les modèles et le code Lambda, choisissez le commit à déployer et récupérez ce même commit. Les modèles d'un Spoke créent des ressources (éventuellement des rôles IAM) avec les droits du compte dans lequel vous les déployez ; vérifiez ce qu'ils créent avant le déploiement. Pour un Spoke qui utilise des images de conteneur, suivez ses étapes et vérifiez l'origine de l'image.
+
+**La seule vérification du Hub porte sur la présence d'une affirmation citée dans sa source.** Les affirmations que le Hub cite d'un Spoke figurent dans l'[index des citations](../ja/reference/cross-repo-index.md) (日本語) ; la vérification cherche, dans le fichier cité, une chaîne qui caractérise la phrase citée. Elle n'établit ni que le code cité est sûr, ni qu'il est correct, ni qu'il est déployable.
+
+| Votre situation | Spoke à lire | Ce que contient le Spoke |
 |---|---|---|
-| **La source de vérité est Amazon S3, usage principalement en lecture** | [S3-Burst-on-ONTAP-Files](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files) | Un arbre de décision sur l'adoption de cette architecture, **les mesures des protocoles de fichiers**, et les mesures du bloc (iSCSI / NVMe/TCP) et de S3 Access Points |
-| **Exposer les données via un point d'accès S3 et les traiter en serverless** | [FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns) | Implémentations de motifs de traitement, motifs d'exploitation du système de fichiers et mesures de latence via S3 Access Points |
+| **La source de vérité est Amazon S3, usage principalement en lecture** | [S3-Burst-on-ONTAP-Files](https://github.com/Yoshiki0705/S3-Burst-on-ONTAP-Files) | Un arbre de décision pour savoir s'il faut adopter cette forme, **les mesures des protocoles de fichiers** que cite l'essentiel du contenu de performance du Hub, et des mesures de bloc (iSCSI / NVMe/TCP) et de S3 Access Points ([index des citations](../ja/reference/cross-repo-index.md) (日本語)) |
+| **Exposer les données via un point d'accès S3 et les traiter en serverless** | [FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns) | Des implémentations de modèles de traitement, des modèles d'exploitation du système de fichiers et des mesures de latence via S3 Access Points. Le nombre de modèles est celui indiqué par son README. Le code réutilisable pour Archiveless (déplacer des fichiers vers les classes de stockage S3 Glacier, vérifier les copies et supprimer les originaux après approbation, et ingérer des objets S3 dans le volume) est [archive-verify-delete](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/tree/main/solutions/data-lifecycle/archive-verify-delete). Avant de l'utiliser, vérifiez dans la [note sur les usages et intégrations](../ja/domains/data-utilization/notes/archive-use-cases-and-integrations.md) (日本語) du Hub qu'il convient à vos données |
 | **Alimenter une chaîne IA / RAG en respectant les permissions d'origine** | [FSx-for-ONTAP-Agentic-Access-Aware-RAG](https://github.com/Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG) | Une implémentation sur Amazon Bedrock et AWS CDK. **Les permissions sont reconstruites dans un index distinct et évaluées à la recherche** |
-| **Agréger des données edge / IoT dispersées avant analyse** | [ONTAP-Edge-to-Cloud-AI](https://github.com/Yoshiki0705/ONTAP-Edge-to-Cloud-AI) | Agrégation dans ONTAP puis Bedrock / Athena / SageMaker via des points d'accès S3. **Uniquement les écarts propres à l'IoT ; le choix de la couche de stockage vient d'ici** |
-| **À quelle couche placer la défense contre les rançongiciels** | [FSx-for-ONTAP-Cyber-Resilience-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns) | ONTAP ARP, réponse événementielle via FPolicy, intégrations tierces |
-| **La route de supervision est choisie** | [FSx-for-ONTAP-Observability-integrations](https://github.com/Yoshiki0705/FSx-for-ONTAP-Observability-integrations) | Métriques, alertes et réponse automatisée, et mesures de lecture via S3 Access Points par niveau de stockage |
+| **Agréger des données edge / IoT dispersées avant analyse** | [ONTAP-Edge-to-Cloud-AI](https://github.com/Yoshiki0705/ONTAP-Edge-to-Cloud-AI) | Agrégation dans ONTAP, puis Bedrock / Athena / SageMaker via des points d'accès S3. **Il ne couvre que ce qui est propre à l'IoT ; pour la couche de stockage, il renvoie aux documents du Hub.** |
+| **À quelle couche placer la défense contre les rançongiciels** | [FSx-for-ONTAP-Cyber-Resilience-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns) | ONTAP ARP, réponse pilotée par les événements via FPolicy, paramètres d'immuabilité avec SnapLock et Tamperproof Snapshot, coffre logiquement isolé d'AWS Backup, procédures de restauration avec FlexClone et SnapMirror, et intégrations tierces |
+| **La route de supervision est choisie** | [FSx-for-ONTAP-Observability-integrations](https://github.com/Yoshiki0705/FSx-for-ONTAP-Observability-integrations) | Transfert des journaux d'audit, des événements EMS et des opérations de fichiers FPolicy vers des plateformes de supervision, métriques et alertes, et mesures de lecture S3 Access Points par niveau de stockage |
 | **Poser les données sur une plateforme analytique** | [FSx-for-ONTAP-Lakehouse-Integrations](https://github.com/Yoshiki0705/FSx-for-ONTAP-Lakehouse-Integrations) | Intégrations Databricks / Snowflake / Athena / Glue / EMR |
 | **Migrer depuis VMware** | [VMware-Migration-EC2-ONTAP](https://github.com/Yoshiki0705/VMware-Migration-EC2-ONTAP) | Migration vers Amazon EC2 avec FSx for ONTAP |
-| **L'utiliser comme datastore pour des conteneurs ECS / EKS** | [FSx-for-ONTAP-Container-Datastore-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-Container-Datastore-Patterns) | Cinq configurations avec des modèles CloudFormation : montages NFS/SMB sur ECS on EC2, volumes persistants NetApp Trident sur EKS on EC2 et points d'accès S3 depuis Fargate. **Les connaissances ONTAP générales — choix du pilote, plafond du nombre de volumes — renvoient à ce Hub** |
-| **Moderniser une application en gardant ses données sur FSx for ONTAP** | [FSx-for-ONTAP-App-Modernization-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-App-Modernization-Patterns) | Modernisation par étapes d'une application .NET Framework sous Windows vers .NET sous Linux, puis en partie vers le serverless, avec des modèles CloudFormation. Le volume reste le même tout au long |
-| **Utiliser les S3 Access Points de FSx for ONTAP depuis des outils clients (AWS CLI, rclone, Mountpoint for Amazon S3, clients MCP et autres)** | [FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns) | Procédures de configuration par outil, listes de contrôle manuelles, matrice de compatibilité et enregistrements de mesures. **Pour l'instant, une ébauche non confirmée, sans valeur mesurée.** Les spécifications et limites des S3 Access Points sont renvoyées à ce dépôt |
+| **L'utiliser comme datastore pour des conteneurs ECS / EKS** | [FSx-for-ONTAP-Container-Datastore-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-Container-Datastore-Patterns) | Cinq configurations avec des modèles CloudFormation : montages NFS/SMB sur ECS on EC2, volumes persistants NetApp Trident sur EKS on EC2 et S3 Access Points depuis Fargate. **Les connaissances générales sur ONTAP, comme le choix du pilote et le plafond du nombre de volumes, renvoient aux documents du Hub.** |
+| **Moderniser une application en gardant ses données sur FSx for ONTAP** | [FSx-for-ONTAP-App-Modernization-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-App-Modernization-Patterns) | Modèles pour moderniser des applications existantes tout en gardant leurs données sur FSx for ONTAP (périmètre indépendant du langage). L'exemple actuellement confirmé sur un environnement réel est une tranche .NET (.NET Framework sous Windows vers .NET sous Linux, en partie serverless), avec les procédures et les modèles CloudFormation |
+| **Utiliser les S3 Access Points de FSx for ONTAP depuis des outils clients (AWS CLI, rclone, Mountpoint for Amazon S3, clients MCP et autres)** | [FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Client-Access-Patterns) | Étapes de configuration par outil, listes de contrôle manuelles, matrice de compatibilité et relevés de mesures. **Pour l'instant, un squelette non testé : aucune mesure.** Les spécifications et limites de S3 Access Points renvoient aux documents du Hub. |
+
+**Lorsque l'ordre de deux étapes compte, les arbres de décision l'indiquent.** L'[arbre de décision du stockage de fichiers](../ja/reference/decision-trees/file-storage-selection.md#この決定木が送り出す先) (日本語) ne couvre rien au-delà de la terminaison 5 et indique l'ordre du passage à l'arbre de décision d'un Spoke. L'[arbre de décision du datastore de conteneurs](../en/reference/decision-trees/container-datastore-selection.md) (English) passe de même la main au Spoke qui contient les cinq configurations, une fois l'environnement d'exécution et le pilote choisis.
 
 ---
 
