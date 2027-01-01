@@ -3,7 +3,7 @@ title: ARP/AI の検知は、EMS を読みに行く Lambda で優先サブネッ
 lifecycle: [design, build, operate]
 domains: [observability, data-protection]
 evidence: verified
-verified_on: 2026-12-31
+verified_on: 2027-01-01
 region: ap-northeast-1
 ontap_version: 9.19.1P4D3
 lang: ja
@@ -19,11 +19,12 @@ lang: ja
 - AWS Ops Agent の Webhook から始まる調査が、何を調べ、何を調べられなかったか
 - 認証の失敗、二重通知、TLS、プロンプトインジェクションへの備え
 - ONTAP を読める状態にした 2 回目の調査で、調べられた範囲がどう変わったか
+- ダミーデータの暗号化で ARP/AI の実際の検知を起こし、通知と調査までを通した結果と、後片付けの手順
 - 同じ構成を作り直すための CloudFormation テンプレートと関数（[`examples/arp-ems-pull-ops-agent/`](../../../../../examples/arp-ems-pull-ops-agent/README.md)）
 
 ## このノートが答えないこと
 
-- ARP/AI の実際の検知で通知されるか。試したのは `event generate` で作った仮のイベントだけです（確かめる条件は[測っていないこと](#測っていないこと)の表）
+- 誤検知と判定しないまま、攻撃時のスナップショットが残ったボリュームを削除できるか（確かめる条件は[測っていないこと](#測っていないこと)の表）
 - Multi-AZ のフェイルオーバー中に読み取りが続くか（確かめる条件は[測っていないこと](#測っていないこと)の表）
 - AWS Ops Agent の調査 1 回あたりの料金（確かめる条件は[測っていないこと](#測っていないこと)の表）
 - どの EMS イベントが検知を示すか。[ARP/AI の検知を通知する EMS イベントのノート](../../data-protection/notes/arp-detection-is-notified-by-callhome-arw-activity-seen.md)にあります
@@ -127,6 +128,45 @@ LDAP の警告は、仮のイベントとは関係のない、実在の EMS イ�
 
 ---
 
+### ARP/AI の実際の検知での通し（2027-01-01）
+
+`event generate` の仮のイベントではなく、ARP/AI の実際の検知で同じ経路を通しました。既存の検証用ファイルシステムに検証用のボリュームを 1 つ作り（4 GiB、UNIX、スナップショットポリシーは `none`）、そのボリュームだけで ARP/AI を有効にしました。有効にする前に、そのボリュームでスナップショットのロックが無効であることを ONTAP REST で読み直しています。ダミーデータと暗号化の手順は [`examples/arp-ems-mail-notification/`](../../../../../examples/arp-ems-mail-notification/README.md) の `p2-run` と同じです（4 KiB のテキスト 3,000 個を 30 のディレクトリに書き、120 秒待ってから `openssl enc -aes-256-cbc` で暗号化し、拡張子を `.arpx7` に変える）。マルウェアは使っていません。書き込みは優先サブネットの踏み台から NFS 4.1 で行い、pull の Lambda は 2 分ごとに動かしました。
+
+| 時刻（UTC） | 出来事 |
+|---|---|
+| 01:55:14 | 検証用のボリュームで ARP/AI を有効化（ジョブで、数秒後に `enabled`） |
+| 01:56:12 | ダミーデータ 3,000 個の書き込みが完了 |
+| 01:58:12 | 暗号化を開始（01:59:08 に完了、56 秒） |
+| 02:11:32 | EMS に `callhome.arw.activity.seen`（「POSSIBLE RANSOMWARE ACTIVITY DETECTED」、検証用のボリューム）。同じ時刻に `Anti_ransomware_attack_backup` のスナップショットが作られた。暗号化の開始から 13 分 20 秒後 |
+| 02:12:29 | pull の Lambda が検出し、SNS へ発行して Webhook へ送った。同じ秒に AWS Ops Agent の調査が始まった |
+| 02:16:57 | 調査が完了（約 4 分 28 秒） |
+
+検知のイベントは、それまでの仮のイベント（ノード `-02`）と別のノード（`-01`）に記録されました。関数は前回読んだ位置をノードごとに持っているので、初めて見るノードのイベントも取りこぼしませんでした。SNS の `NumberOfMessagesPublished` は、この時間帯で 1 でした。
+
+ARP/AI が記録した内容は次のとおりです。
+
+| 項目 | 値 |
+|---|---|
+| 攻撃の可能性（`anti_ransomware.attack_probability`） | `moderate` |
+| 検知の方法（`attack_detected_by`） | `file_analysis` |
+| 疑わしいファイル | `.arpx7` のファイル。理由は `High Entropy`。最初の記録は暗号化を始めた 01:58:12 |
+| スナップショット | 定期の `Anti_ransomware_periodic_backup` と、攻撃時の `Anti_ransomware_attack_backup`。どちらも `expiry_time` が作成の 20 日後 |
+
+AWS Ops Agent の調査は、「運用者の試験スクリプトが起こした検知で、実際の攻撃ではない」と判定しました。根拠には、CloudTrail の SSM のコマンド履歴（ARP を有効にした時刻、暗号化の時刻、拡張子）と、MCP のツールで読んだ ONTAP の EMS、ARP の状態、スナップショットを挙げています。疑わしいファイルの判定（誤検知にするか、ボリュームを消すか）は、所有者が決めることとして残しました。
+
+### 検知の後の後片付け
+
+AWS Storage Blog の [ARP の記事](https://aws.amazon.com/blogs/storage/protecting-data-using-autonomous-ransomware-protection-on-amazon-fsx-for-netapp-ontap/)によると、攻撃が疑われると ARP のスナップショットはロックされ、誤検知と判定するまで削除できません。この検証では、次の順で片付けました。
+
+| 手順 | 結果 |
+|---|---|
+| REST の `DELETE /api/security/anti-ransomware/suspects/{volume.uuid}?false_positive=true` | HTTP 400。`false_positive` は `Unexpected argument` |
+| CLI パススルーの `POST /api/private/cli/security/anti-ransomware/volume/attack/clear-suspect`（`false_positive: true`） | 受け付けられ、非同期で実行された。その後、疑わしいファイルは 0 件、攻撃の可能性は `none` になった |
+| スナップショットの一覧 | 数分後も、攻撃時のスナップショットは `expiry_time` 付きで残っていた |
+| Amazon FSx の API の `DeleteVolume`（`SkipFinalBackup=true`） | 約 1 分で削除された。ONTAP 側からもボリュームが消えた |
+
+fsxadmin の権限は、データ用の SVM に対する `security anti-ransomware volume` 配下がすべて許可されていました。Multi-Admin Verify の状態は、fsxadmin では読めませんでした（HTTP 403）。
+
 ### 安全のための設計
 
 | 設計 | 理由 |
@@ -160,7 +200,8 @@ LDAP の警告は、仮のイベントとは関係のない、実在の EMS イ�
 
 | 測っていないこと | 理由 | 確かめる条件 |
 |---|---|---|
-| ARP/AI の実際の検知での通知 | 時間（検知まで 8〜17 分かかり、暗号化の準備が要る） | 検証用のボリュームで ARP を有効にし、ダミーデータを暗号化して、`callhome.arw.activity.seen` が次の `poll` で通知されるかを見る |
+| 誤検知と判定しないまま、攻撃時のスナップショットが残ったボリュームを削除できるか | 範囲外（共有のファイルシステムで削除できない状態を作らないため、判定を先にした） | 専用のファイルシステムで検知を起こし、`clear-suspect` をせずに `DeleteVolume` を呼び、応答とライフサイクルを見る |
+| 攻撃時のスナップショットの `expiry_time` がロックの期限か | 時間 | 誤検知と判定する前後で、そのスナップショットを ONTAP から削除して、応答を比べる |
 | Multi-AZ のフェイルオーバー中の読み取り | 範囲外（Single-AZ だけで試した） | Multi-AZ のファイルシステムでフェイルオーバーを起こし、その間と直後の `poll` の結果と、間に出たイベントの取りこぼしを見る |
 | `auth_failed` の動作 | 共有の fsxadmin をロックするおそれ | 専用のファイルシステムか、読み取り専用の ONTAP ユーザーで、誤ったパスワードを 1 回だけ与える |
 | SNS のメール配信 | 範囲外（購読を作っていない） | トピックにメールを購読させ、2 回目の `poll` のあとに受信を見る |

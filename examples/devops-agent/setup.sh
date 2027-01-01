@@ -38,8 +38,24 @@ SPACE="$(aws devops-agent list-agent-spaces --region "$REGION" \
 if [ -z "$SPACE" ] || [ "$SPACE" = None ]; then
   SPACE="$(aws devops-agent create-agent-space --name "$NAME" --region "$REGION" \
     --description "FSx for ONTAP read-only review" --query agentSpace.agentSpaceId --output text)"
-  aws devops-agent associate-service --agent-space-id "$SPACE" --service-id aws --region "$REGION" \
-    --configuration "{\"aws\":{\"assumableRoleArn\":\"arn:aws:iam::${ACCT}:role/DevOpsAgentRole-AgentSpace\",\"accountId\":\"${ACCT}\",\"accountType\":\"monitor\"}}" >/dev/null
+fi
+
+# Associate the account and enable the operator app when missing, not only on creation: a role
+# created seconds earlier can fail the trust check ("Invalid STS role configuration"), and a rerun
+# must finish the job. Retry while IAM propagates.
+has_aws="$(aws devops-agent list-associations --agent-space-id "$SPACE" --region "$REGION" \
+  --query 'length(associations[?configuration.aws])' --output text)"
+if [ "$has_aws" = 0 ]; then
+  for attempt in 1 2 3 4 5 6; do
+    if aws devops-agent associate-service --agent-space-id "$SPACE" --service-id aws --region "$REGION" \
+      --configuration "{\"aws\":{\"assumableRoleArn\":\"arn:aws:iam::${ACCT}:role/DevOpsAgentRole-AgentSpace\",\"accountId\":\"${ACCT}\",\"accountType\":\"monitor\"}}" >/dev/null; then
+      break
+    fi
+    [ "$attempt" = 6 ] && { echo "associate-service kept failing" >&2; exit 1; }
+    sleep 10
+  done
+fi
+if ! aws devops-agent get-operator-app --agent-space-id "$SPACE" --region "$REGION" >/dev/null 2>&1; then
   aws devops-agent enable-operator-app --agent-space-id "$SPACE" --auth-flow iam --region "$REGION" \
     --operator-app-role-arn "arn:aws:iam::${ACCT}:role/DevOpsAgentRole-WebappAdmin" >/dev/null
 fi
