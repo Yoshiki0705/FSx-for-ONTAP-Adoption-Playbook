@@ -2421,11 +2421,18 @@ def _classify_pilot(
     candidates: Sequence[PilotCandidate],
     plan: models.Plan,
     decisions: Mapping[tuple[str, str, str], tuple[str, str | None]],
+    decisions_by_repo: Mapping[
+        Repo, Mapping[tuple[str, str, str], tuple[str, str | None]]
+    ]
+    | None = None,
 ) -> tuple[list[_PilotRow], int, int]:
     """The Issues the pilot counts, in order, and how many were left out as outside the observation or as tests.
 
     The status and justification of an Issue come from the statement that excludes its Finding
-    (``plan.vex_exclusions``). ``counted_as_error`` is the test of ``compute_pilot_rates`` for a detector error.
+    (``plan.vex_exclusions``). A statement that excludes nothing (``affected``, ``under_investigation``) is
+    found by the Issue's vulnerability id and the purls of its state block instead, in the statements of the
+    Issue's own repository when ``decisions_by_repo`` is given and in ``decisions`` otherwise.
+    ``counted_as_error`` is the test of ``compute_pilot_rates`` for a detector error.
     """
     observed = observation.observed_repos or frozenset(policy_repos)
     exclusions: dict[tuple[Repo, str], list[tuple[str, str, str]]] = {}
@@ -2453,6 +2460,17 @@ def _classify_pilot(
             excluded_purls.add(purl)
             if status is None and (path, vuln_id, purl) in decisions:
                 status, justification = decisions[(path, vuln_id, purl)]
+        if status is None and cand.vuln_id and cand.purls:
+            scope = (
+                decisions_by_repo.get(cand.repo, {})
+                if decisions_by_repo is not None
+                else decisions
+            )
+            for found in sorted(
+                k for k in scope if k[1] == cand.vuln_id and k[2] in cand.purls
+            ):
+                status, justification = scope[found]
+                break
         detector_error = key in observation.detector_error_issues
         # The same test as ``compute_pilot_rates``: an Issue it counts as a detector error.
         counted_as_error = detector_error or (
@@ -2480,6 +2498,10 @@ def detector_error_candidates(
     candidates: Sequence[PilotCandidate],
     plan: models.Plan,
     decisions: Mapping[tuple[str, str, str], tuple[str, str | None]],
+    decisions_by_repo: Mapping[
+        Repo, Mapping[tuple[str, str, str], tuple[str, str | None]]
+    ]
+    | None = None,
 ) -> list[ResolvedIssue]:
     """The Issues whose cause ``config_pr_causes`` is asked about: the ones ``build_pilot`` counts as a detector
     error, that were closed as resolved, with a closing time and an opening time.
@@ -2493,7 +2515,7 @@ def detector_error_candidates(
     except ObservationError:
         return []
     rows, _outside, _tests = _classify_pilot(
-        observation, policy_repos, candidates, plan, decisions
+        observation, policy_repos, candidates, plan, decisions, decisions_by_repo
     )
     return [
         ResolvedIssue(
@@ -2519,6 +2541,10 @@ def build_pilot(
     now: datetime,
     error_kinds: Mapping[tuple[Repo, int], str] | None = None,
     cause_keys: Mapping[tuple[Repo, int], str] | None = None,
+    decisions_by_repo: Mapping[
+        Repo, Mapping[tuple[str, str, str], tuple[str, str | None]]
+    ]
+    | None = None,
 ) -> tuple[dict[str, Any], list[str]]:
     """The ``pilot`` of the extra record, and the warnings. Feeds ``metrics``; it counts nothing itself.
 
@@ -2527,9 +2553,10 @@ def build_pilot(
     to start the next batch is the maintainer's, from these counts and a reading of each Issue.
 
     The status and justification of an Issue come from the statement that excludes its Finding
-    (``plan.vex_exclusions``), so an ``affected`` or ``under_investigation`` statement, which excludes nothing,
-    is not seen: such an Issue counts as undecided. An Issue whose Finding is no longer reported has no
-    exclusion either.
+    (``plan.vex_exclusions``). An ``affected`` or ``under_investigation`` statement excludes nothing, so it is
+    found by the Issue's vulnerability id and the purls of its state block (``_classify_pilot``): ``affected``
+    counts as affected, and ``under_investigation`` stays undecided. An Issue whose Finding is no longer
+    reported has no exclusion, and is found the same way.
 
     Args:
         observation_text: The observation input, ``None`` for no file.
@@ -2548,7 +2575,9 @@ def build_pilot(
             (``config-pr:<owner>/<name>#<number>``). It is read first: an Issue it names gets that value, and the
             Issues that share it are one cause. Used only for an Issue that counts as a detector error; an Issue
             it does not name falls back to ``error_kinds``, and then to being its own cause.
-
+        decisions_by_repo: The statements of ``decisions`` per repository, for an Issue whose statement excludes
+            nothing. Without it that Issue is looked up in ``decisions``, which does not say which repository a
+            path is in.
     Returns:
         ``(pilot, warnings)``. ``pilot`` is ``{"error": reason}`` when the input cannot be used or a count
         cannot be made; the reason is also the one warning.
@@ -2558,7 +2587,7 @@ def build_pilot(
     except ObservationError as exc:
         return _pilot_error(f"observation input unusable: {exc}")
     rows, outside, tests = _classify_pilot(
-        observation, policy_repos, candidates, plan, decisions
+        observation, policy_repos, candidates, plan, decisions, decisions_by_repo
     )
     observed = observation.observed_repos or frozenset(policy_repos)
     duplicates = {(repo, number) for repo, number, _rep in plan.duplicate_of}
@@ -3784,6 +3813,9 @@ def run(
     # one of them. A rate limit is recorded like the others above; the Issues then have no cause this run.
     pilot_candidate_list = pilot_candidates(issues, raw, actions, results, now)
     pilot_decisions = _vex_decisions(vex_docs)
+    pilot_decisions_by_repo = {
+        repo: _vex_decisions({repo: repo_docs}) for repo, repo_docs in vex_docs.items()
+    }
     config_causes: dict[tuple[Repo, int], str] = {}
     config_notes: list[str] = []
     asked = detector_error_candidates(
@@ -3792,6 +3824,7 @@ def run(
         candidates=pilot_candidate_list,
         plan=plan,
         decisions=pilot_decisions,
+        decisions_by_repo=pilot_decisions_by_repo,
     )
     if asked:
         try:
@@ -3860,6 +3893,7 @@ def run(
         candidates=pilot_candidate_list,
         plan=plan,
         decisions=pilot_decisions,
+        decisions_by_repo=pilot_decisions_by_repo,
         lines=[t for t in lines if t.repo in fetch_ok],
         managed_repos=frozenset(i.repo for i in issues),
         now=now,
