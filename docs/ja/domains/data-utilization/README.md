@@ -15,6 +15,7 @@ NAS 上のデータを、コピーを増やさずに分析・AI・アプリケ�
 | **S3 API で読み書きしたい** | [FSx for ONTAP S3 AP は「S3 として使える」わけではない](notes/s3-access-point-constraints.md) | **同一アカウント・同一リージョンなどの前提が設計段階の制約になります** |
 | **AI / RAG に載せたい** | [権限が平坦化されることの意味](notes/reaching-data-without-copies.md#権限が平坦化されることの意味) | **元の ACL は引き継がれません。** 判定を索引側に設計する必要があります（メタデータフィルタは呼び出し側が付ける条件で、権限の強制ではありません） |
 | **FSx for ONTAP の文書を AWS Context に入れたい** | [FSx for ONTAP の文書を、コピーせずに AWS Context へ入れられるか？](notes/aws-context-paths-from-fsx-for-ontap.md) | **custom connector で、文書と ACL を自分で送れます。** ACL に使われるのは利用者のメールアドレスで、ONTAP のファイル ACL は読まれません |
+| **FSx for ONTAP の文書を Microsoft Copilot から使いたい** | [FSx for ONTAP の文書を、Microsoft Copilot から使える形で AWS 側に用意できるか？](notes/copilot-paths-from-fsx-for-ontap.md) | **AWS 側は用意できます。** Knowledge Bases は ONTAP の権限を見ないので、利用者ごとの絞り込みは Gateway の前処理で持ちます。Copilot 側は未実行 |
 | **コピーを増やしたくない** | [コピーを増やさない 3 つの手段](notes/reaching-data-without-copies.md#コピーを増やさない-3-つの手段) | 3 つの手段と、それぞれが引き受ける制約 |
 | **複製先を分析基盤から読みたい** | [SnapMirror の宛先は break せずに S3 API で読める](notes/serving-a-replication-destination-over-s3.md) | **break は不要です。** 止めているのは junction path であってボリューム種別ではありません |
 | **クローンをすぐ S3 Access Points につなぎたい** | [コンソールで作ったクローンは API に即座に現れ、S3 Access Points まで 1 回の観測で約 93 秒](notes/a-console-clone-attaches-s3-access-points-in-minutes.md) | **遅れるのは ONTAP 側で作ったクローンです。** コンソールで作る経路は、クローンと S3 アクセスを 1 回の操作で指定できます |
@@ -61,6 +62,7 @@ NAS 上のデータを、コピーを増やさずに分析・AI・アプリケ�
 | 19 | Azure NetApp Files が同じファイルデータに用意する入口は何で、FSx for ONTAP のどの機能が近いか | [Azure NetApp Files の 3 つの入口と FSx for ONTAP の対応する機能](notes/azure-netapp-files-entrances-and-fsx-ontap-equivalents.md) |
 | 20 | FSx for ONTAP の文書は、コピーせずに AWS Context へ入れられるか。ACL はどう扱われるか | [FSx for ONTAP の文書を、コピーせずに AWS Context へ入れられるか？](notes/aws-context-paths-from-fsx-for-ontap.md) |
 | 21 | Access Point から汎用バケットへのサーバー側コピーが `403 AccessDenied` になるとき、何が分かっていて、代わりに何が通るか | [Access Point をコピー元にしたサーバー側コピーが 403 になる事象の記録](notes/access-point-to-bucket-copy-denied.md) |
+| 22 | FSx for ONTAP の文書を、Microsoft Copilot から使えるように AWS 側へ用意できるか。利用者ごとの絞り込みはどこで持つか | [FSx for ONTAP の文書を、Microsoft Copilot から使える形で AWS 側に用意できるか？](notes/copilot-paths-from-fsx-for-ontap.md) |
 
 ---
 
