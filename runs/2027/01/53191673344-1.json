@@ -1,0 +1,1787 @@
+{
+  "aggregator_commit": "d9223e1fa8ee0d2e3d5ab7d7d3180707fcab0457",
+  "deferred_by_feed": [],
+  "end_state": "success",
+  "epss": {
+    "fetched_on": "2027-01-01",
+    "model_version": "v2026.06.15"
+  },
+  "failure_notice_error": null,
+  "failure_reason": null,
+  "feeds": {
+    "failed": [],
+    "fetched": [
+      {
+        "at": "2027-01-01T20:00:32Z",
+        "catalog_version": "2026.12.31",
+        "entry_count": 1883,
+        "http_date": "Fri, 01 Jan 2027 20:01:21 GMT",
+        "name": "kev",
+        "payload_sha256": "a931a62022f81f7c6b89cbfc12ab7bd191e261ff6453c699990927950e33eb1e",
+        "released_at": "2026-12-31T16:00:17Z",
+        "source_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+      },
+      {
+        "at": "2027-01-01T20:00:32Z",
+        "catalog_version": "v2026.06.15",
+        "entry_count": 437499,
+        "http_date": "Fri, 01 Jan 2027 19:32:17 GMT",
+        "name": "epss",
+        "payload_sha256": "795ecf9e86a3e7ec892f5c39327a9e77242596b658c851254611d1b3d16b966a",
+        "released_at": null,
+        "source_url": "https://epss.empiricalsecurity.com/epss_scores-2027-01-01.csv.gz"
+      },
+      {
+        "at": "2027-01-01T20:00:32Z",
+        "catalog_version": null,
+        "entry_count": 0,
+        "http_date": "Fri, 01 Jan 2027 20:01:22 GMT",
+        "name": "malicious",
+        "payload_sha256": "6d60379ed9645604e627585fdad765b2d0667bbecaf9f2fa34b869b2e9ec6f0e",
+        "released_at": null,
+        "source_url": "https://api.osv.dev/v1/querybatch"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "component_first_seen_sha": "d056cd032c62dc0e85a895ddbb11cd28c684be5a",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00707",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@11.0.12",
+      "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "vuln_id": "CVE-2026-162207"
+    },
+    {
+      "component_first_seen_sha": "d056cd032c62dc0e85a895ddbb11cd28c684be5a",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00707",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@11.0.22",
+      "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "vuln_id": "CVE-2026-162207"
+    },
+    {
+      "component_first_seen_sha": "d056cd032c62dc0e85a895ddbb11cd28c684be5a",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00707",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@3.1.5",
+      "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "vuln_id": "CVE-2026-162207"
+    },
+    {
+      "component_first_seen_sha": "d056cd032c62dc0e85a895ddbb11cd28c684be5a",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.01011",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/%40isaacs/nonrecursive-glob-match@1.1.0",
+      "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "vuln_id": "CVE-2026-162208"
+    },
+    {
+      "component_first_seen_sha": "d056cd032c62dc0e85a895ddbb11cd28c684be5a",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.01011",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/%40isaacs/nonrecursive-glob-match@1.1.10",
+      "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "vuln_id": "CVE-2026-162208"
+    },
+    {
+      "component_first_seen_sha": "141ef7563c9fba6663d2deb05726c69814fb9f61",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.01011",
+      "first_seen_run_id": "53191673344-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@11.0.12",
+      "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "vuln_id": "CVE-2026-162208"
+    },
+    {
+      "component_first_seen_sha": "141ef7563c9fba6663d2deb05726c69814fb9f61",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.01011",
+      "first_seen_run_id": "53191673344-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@11.0.22",
+      "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "vuln_id": "CVE-2026-162208"
+    },
+    {
+      "component_first_seen_sha": "141ef7563c9fba6663d2deb05726c69814fb9f61",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.01011",
+      "first_seen_run_id": "53191673344-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@3.1.5",
+      "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "vuln_id": "CVE-2026-162208"
+    },
+    {
+      "component_first_seen_sha": "141ef7563c9fba6663d2deb05726c69814fb9f61",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00693",
+      "first_seen_run_id": "53191673344-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@11.0.12",
+      "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "vuln_id": "CVE-2026-162209"
+    },
+    {
+      "component_first_seen_sha": "141ef7563c9fba6663d2deb05726c69814fb9f61",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00693",
+      "first_seen_run_id": "53191673344-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@11.0.22",
+      "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "vuln_id": "CVE-2026-162209"
+    },
+    {
+      "component_first_seen_sha": "141ef7563c9fba6663d2deb05726c69814fb9f61",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00693",
+      "first_seen_run_id": "53191673344-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@3.1.5",
+      "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "vuln_id": "CVE-2026-162209"
+    },
+    {
+      "component_first_seen_sha": "30e995f3e9e612a6de13ddf417d70845ca571dc2",
+      "cvss_severity": "LOW",
+      "epss": "0.003",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/katex@0.16.47",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook",
+      "vuln_id": "CVE-2026-103923"
+    },
+    {
+      "component_first_seen_sha": "30e995f3e9e612a6de13ddf417d70845ca571dc2",
+      "cvss_severity": "LOW",
+      "epss": "0.003",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/katex@0.18.10",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook",
+      "vuln_id": "CVE-2026-103923"
+    },
+    {
+      "component_first_seen_sha": "3a9e4431c0957620bcd32af8f582765e5574a46f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00707",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@11.0.12",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG",
+      "vuln_id": "CVE-2026-162207"
+    },
+    {
+      "component_first_seen_sha": "3a9e4431c0957620bcd32af8f582765e5574a46f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00707",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@11.0.22",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG",
+      "vuln_id": "CVE-2026-162207"
+    },
+    {
+      "component_first_seen_sha": "3a9e4431c0957620bcd32af8f582765e5574a46f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00707",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@3.1.5",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG",
+      "vuln_id": "CVE-2026-162207"
+    },
+    {
+      "component_first_seen_sha": "3a9e4431c0957620bcd32af8f582765e5574a46f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.01011",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/%40isaacs/nonrecursive-glob-match@1.1.0",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG",
+      "vuln_id": "CVE-2026-162208"
+    },
+    {
+      "component_first_seen_sha": "3a9e4431c0957620bcd32af8f582765e5574a46f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.01011",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/%40isaacs/nonrecursive-glob-match@1.1.10",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG",
+      "vuln_id": "CVE-2026-162208"
+    },
+    {
+      "component_first_seen_sha": "d93811f5eb75a940b7944e9f8b06a4ee325a745f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.01011",
+      "first_seen_run_id": "53191673344-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@11.0.12",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG",
+      "vuln_id": "CVE-2026-162208"
+    },
+    {
+      "component_first_seen_sha": "d93811f5eb75a940b7944e9f8b06a4ee325a745f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.01011",
+      "first_seen_run_id": "53191673344-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@11.0.22",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG",
+      "vuln_id": "CVE-2026-162208"
+    },
+    {
+      "component_first_seen_sha": "d93811f5eb75a940b7944e9f8b06a4ee325a745f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.01011",
+      "first_seen_run_id": "53191673344-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@3.1.5",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG",
+      "vuln_id": "CVE-2026-162208"
+    },
+    {
+      "component_first_seen_sha": "3a9e4431c0957620bcd32af8f582765e5574a46f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00693",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@11.0.12",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG",
+      "vuln_id": "CVE-2026-162209"
+    },
+    {
+      "component_first_seen_sha": "3a9e4431c0957620bcd32af8f582765e5574a46f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00693",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@11.0.22",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG",
+      "vuln_id": "CVE-2026-162209"
+    },
+    {
+      "component_first_seen_sha": "3a9e4431c0957620bcd32af8f582765e5574a46f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00693",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@3.1.5",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG",
+      "vuln_id": "CVE-2026-162209"
+    },
+    {
+      "component_first_seen_sha": "d93811f5eb75a940b7944e9f8b06a4ee325a745f",
+      "cvss_severity": "LOW",
+      "epss": "0.00371",
+      "first_seen_run_id": "53191673344-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/glob@14.0.9",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG",
+      "vuln_id": "CVE-2026-162268"
+    },
+    {
+      "component_first_seen_sha": "d93811f5eb75a940b7944e9f8b06a4ee325a745f",
+      "cvss_severity": "LOW",
+      "epss": "0.00371",
+      "first_seen_run_id": "53191673344-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/glob@7.2.3",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG",
+      "vuln_id": "CVE-2026-162268"
+    },
+    {
+      "component_first_seen_sha": "d93811f5eb75a940b7944e9f8b06a4ee325a745f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00462",
+      "first_seen_run_id": "53191673344-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/glob@14.0.9",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG",
+      "vuln_id": "CVE-2026-162270"
+    },
+    {
+      "component_first_seen_sha": "d93811f5eb75a940b7944e9f8b06a4ee325a745f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00462",
+      "first_seen_run_id": "53191673344-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/glob@7.2.3",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG",
+      "vuln_id": "CVE-2026-162270"
+    },
+    {
+      "component_first_seen_sha": "1cf5128b0df16bd6673e51b8aadeb5ca4e445f3d",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00235",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:pypi/pillow@13.0.0",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Container-Datastore-Patterns",
+      "vuln_id": "CVE-2026-137940"
+    },
+    {
+      "component_first_seen_sha": "f40466007701876965e6a7b9edc1387f6f5bf675",
+      "cvss_severity": "CRITICAL",
+      "epss": "0.99999",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": true,
+      "malicious": false,
+      "meets_threshold": true,
+      "purl": "pkg:pypi/pyarrow",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Lakehouse-Integrations",
+      "vuln_id": "CVE-2026-111497"
+    },
+    {
+      "component_first_seen_sha": "f40466007701876965e6a7b9edc1387f6f5bf675",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00235",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:pypi/pillow@13.0.0",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Lakehouse-Integrations",
+      "vuln_id": "CVE-2026-137940"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "CRITICAL",
+      "epss": "0.99999",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": true,
+      "malicious": false,
+      "meets_threshold": true,
+      "purl": "pkg:pypi/pyarrow@26.0.0",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-111497"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00409",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@10.2.3",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-118764"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00409",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@10.2.6",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-118764"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00409",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@11.0.9",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-118764"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00409",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@3.1.5",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-118764"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00409",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@5.1.9",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-118764"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00409",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@9.0.9",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-118764"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "HIGH",
+      "epss": "0.01099",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": true,
+      "purl": "pkg:npm/cross-spawn@7.0.6",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-137197"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "HIGH",
+      "epss": "0.00904",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": true,
+      "purl": "pkg:npm/cross-spawn@7.0.6",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-137198"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "CRITICAL",
+      "epss": "0.01091",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": true,
+      "purl": "pkg:npm/cross-spawn@7.0.6",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-137199"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00235",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:pypi/pillow@13.0.0",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-137940"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "HIGH",
+      "epss": "0.00741",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": true,
+      "purl": "pkg:npm/mysql2@3.23.4",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-139877"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.0043",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@10.2.3",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-140006"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.0043",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@10.2.6",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-140006"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.0043",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@11.0.9",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-140006"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.0043",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@3.1.5",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-140006"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.0043",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@5.1.9",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-140006"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.0043",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@9.0.9",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-140006"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00912",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/fast-xml-parser@5.12.0",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-141469"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "LOW",
+      "epss": "0.00576",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@10.2.3",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-141514"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "LOW",
+      "epss": "0.00576",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@10.2.6",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-141514"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "LOW",
+      "epss": "0.00576",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@11.0.9",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-141514"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "LOW",
+      "epss": "0.00576",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@3.1.5",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-141514"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "LOW",
+      "epss": "0.00576",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@5.1.9",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-141514"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "LOW",
+      "epss": "0.00576",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@9.0.9",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-141514"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "HIGH",
+      "epss": "0.01158",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": true,
+      "purl": "pkg:npm/dompurify@3.4.18",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-144292"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00707",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@10.2.3",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-162207"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00707",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@10.2.6",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-162207"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00707",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@11.0.9",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-162207"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00707",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@3.1.5",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-162207"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00707",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@5.1.9",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-162207"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00707",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@9.0.9",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-162207"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "LOW",
+      "epss": "0.00484",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@10.2.3",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-162211"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "LOW",
+      "epss": "0.00484",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@10.2.6",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-162211"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "LOW",
+      "epss": "0.00484",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@11.0.9",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-162211"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "LOW",
+      "epss": "0.00484",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@3.1.5",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-162211"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "LOW",
+      "epss": "0.00484",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@5.1.9",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-162211"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "LOW",
+      "epss": "0.00484",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@9.0.9",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-162211"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "LOW",
+      "epss": "0.0073",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@10.2.3",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-162249"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "LOW",
+      "epss": "0.0073",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@10.2.6",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-162249"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "LOW",
+      "epss": "0.0073",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@11.0.9",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-162249"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "LOW",
+      "epss": "0.0073",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@3.1.5",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-162249"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "LOW",
+      "epss": "0.0073",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@5.1.9",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-162249"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "LOW",
+      "epss": "0.0073",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/minimatch@9.0.9",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-162249"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00462",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/glob@10.5.0",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-162270"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00462",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/glob@11.1.0",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-162270"
+    },
+    {
+      "component_first_seen_sha": "575b04a5ff6b50a14cc51c00506713c6c4ee063f",
+      "cvss_severity": "MEDIUM",
+      "epss": "0.00462",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": false,
+      "malicious": false,
+      "meets_threshold": false,
+      "purl": "pkg:npm/glob@7.2.3",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-162270"
+    },
+    {
+      "component_first_seen_sha": "46dd85970b85273bb9d958d7adb2a5f38c2e2f42",
+      "cvss_severity": "CRITICAL",
+      "epss": "0.99999",
+      "first_seen_run_id": "53105259405-1",
+      "kev_listed": true,
+      "malicious": false,
+      "meets_threshold": true,
+      "purl": "pkg:pypi/pyarrow@23.0.1",
+      "repo": "Yoshiki0705/ONTAP-Edge-to-Cloud-AI",
+      "vuln_id": "CVE-2026-111497"
+    }
+  ],
+  "finished_at": "2027-01-01T20:02:57Z",
+  "held_unscored": [],
+  "issues": [
+    {
+      "number": 220,
+      "ok": true,
+      "op": "update",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Lakehouse-Integrations",
+      "vuln_id": "CVE-2026-111497"
+    },
+    {
+      "number": 653,
+      "ok": true,
+      "op": "update",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-111497"
+    },
+    {
+      "number": 618,
+      "ok": true,
+      "op": "update",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-137197"
+    },
+    {
+      "number": 619,
+      "ok": true,
+      "op": "update",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-137198"
+    },
+    {
+      "number": 605,
+      "ok": true,
+      "op": "update",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-137199"
+    },
+    {
+      "number": 636,
+      "ok": true,
+      "op": "update",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-139877"
+    },
+    {
+      "number": 617,
+      "ok": true,
+      "op": "update",
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-144292"
+    },
+    {
+      "number": 62,
+      "ok": true,
+      "op": "update",
+      "repo": "Yoshiki0705/ONTAP-Edge-to-Cloud-AI",
+      "vuln_id": "CVE-2026-111497"
+    }
+  ],
+  "kev_fetched_on": "2027-01-01",
+  "malicious_withdrawn_unconfirmed": [],
+  "policy_commit": "4c107407def730e9e80c14b00010b96e9fe48fd8",
+  "prev_record_sha256": "d3c036befbb1f0fd867cb22341946d195e99bac45cc4f0ee9424493eac397cea",
+  "pull_requests": [
+    {
+      "created_at": "2026-12-24T18:51:26Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns",
+      "vuln_id": "CVE-2021-26813"
+    },
+    {
+      "created_at": "2026-11-15T05:56:23Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns",
+      "vuln_id": "GHSA-537c-gmf6-5ccf"
+    },
+    {
+      "created_at": "2026-11-15T05:56:23Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns",
+      "vuln_id": "CVE-2026-69249"
+    },
+    {
+      "created_at": "2026-11-15T05:56:22Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns",
+      "vuln_id": "CVE-2026-26007"
+    },
+    {
+      "created_at": "2026-12-24T18:51:24Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook",
+      "vuln_id": "CVE-2019-6690"
+    },
+    {
+      "created_at": "2026-12-23T06:17:02Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook",
+      "vuln_id": "CVE-2026-144776"
+    },
+    {
+      "created_at": "2026-12-06T07:49:44Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook",
+      "vuln_id": "CVE-2026-144292"
+    },
+    {
+      "created_at": "2026-11-15T05:02:16Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook",
+      "vuln_id": "GHSA-mrv2-3pqr-j5jr"
+    },
+    {
+      "created_at": "2026-11-15T05:02:15Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook",
+      "vuln_id": "GHSA-cg2g-xh64-v4q7"
+    },
+    {
+      "created_at": "2026-12-30T19:44:58Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/ONTAP-Edge-to-Cloud-AI",
+      "vuln_id": "CVE-2026-111497"
+    },
+    {
+      "created_at": "2026-12-30T19:44:50Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Lakehouse-Integrations",
+      "vuln_id": "CVE-2026-111497"
+    },
+    {
+      "created_at": "2026-12-23T14:05:34Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Observability-integrations",
+      "vuln_id": "CVE-2026-137199"
+    },
+    {
+      "created_at": "2026-12-13T21:56:56Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Observability-integrations",
+      "vuln_id": "CVE-2026-137197"
+    },
+    {
+      "created_at": "2026-12-10T23:06:31Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Observability-integrations",
+      "vuln_id": "CVE-2026-137198"
+    },
+    {
+      "created_at": "2026-11-15T05:02:20Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Observability-integrations",
+      "vuln_id": "CVE-2026-96639"
+    },
+    {
+      "created_at": "2026-11-15T05:02:20Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Observability-integrations",
+      "vuln_id": "CVE-2026-112900"
+    },
+    {
+      "created_at": "2026-11-15T05:02:19Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Observability-integrations",
+      "vuln_id": "CVE-2026-112403"
+    },
+    {
+      "created_at": "2026-11-15T05:02:19Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Observability-integrations",
+      "vuln_id": "CVE-2026-112400"
+    },
+    {
+      "created_at": "2026-11-15T05:02:18Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Observability-integrations",
+      "vuln_id": "CVE-2026-112399"
+    },
+    {
+      "created_at": "2026-11-15T05:02:18Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Observability-integrations",
+      "vuln_id": "CVE-2026-112398"
+    },
+    {
+      "created_at": "2026-11-15T05:02:18Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Observability-integrations",
+      "vuln_id": "CVE-2026-112397"
+    },
+    {
+      "created_at": "2026-11-15T05:02:17Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Observability-integrations",
+      "vuln_id": "CVE-2026-112393"
+    },
+    {
+      "created_at": "2026-11-15T05:02:17Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Observability-integrations",
+      "vuln_id": "CVE-2026-112392"
+    },
+    {
+      "created_at": "2026-11-15T05:02:16Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Observability-integrations",
+      "vuln_id": "CVE-2026-112390"
+    },
+    {
+      "created_at": "2026-12-30T19:44:54Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-111497"
+    },
+    {
+      "created_at": "2026-12-22T14:22:10Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-139877"
+    },
+    {
+      "created_at": "2026-12-07T08:34:23Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-137198"
+    },
+    {
+      "created_at": "2026-12-07T08:34:22Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-137197"
+    },
+    {
+      "created_at": "2026-12-06T20:43:47Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-144292"
+    },
+    {
+      "created_at": "2026-12-02T03:01:44Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-137199"
+    },
+    {
+      "created_at": "2026-11-15T05:02:23Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-59880"
+    },
+    {
+      "created_at": "2026-11-15T05:02:23Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-59879"
+    },
+    {
+      "created_at": "2026-11-15T05:02:23Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-4800"
+    },
+    {
+      "created_at": "2026-11-15T05:02:22Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-29063"
+    },
+    {
+      "created_at": "2026-11-15T05:02:22Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-106446"
+    },
+    {
+      "created_at": "2026-11-15T05:02:22Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-106445"
+    },
+    {
+      "created_at": "2026-11-15T05:02:21Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "vuln_id": "CVE-2026-104852"
+    },
+    {
+      "created_at": "2026-12-15T14:11:23Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "vuln_id": "CVE-2026-137199"
+    },
+    {
+      "created_at": "2026-12-13T21:56:52Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "vuln_id": "CVE-2026-137197"
+    },
+    {
+      "created_at": "2026-12-10T23:06:28Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "vuln_id": "CVE-2026-137198"
+    },
+    {
+      "created_at": "2026-11-15T05:02:14Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "vuln_id": "CVE-2026-18446"
+    },
+    {
+      "created_at": "2026-11-15T05:02:14Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "vuln_id": "CVE-2026-16221"
+    },
+    {
+      "created_at": "2026-11-15T05:02:14Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "vuln_id": "CVE-2026-14257"
+    },
+    {
+      "created_at": "2026-11-15T05:02:13Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "vuln_id": "CVE-2026-13760"
+    },
+    {
+      "created_at": "2026-11-15T05:02:13Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "vuln_id": "CVE-2026-13676"
+    },
+    {
+      "created_at": "2026-11-15T05:02:12Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "vuln_id": "CVE-2026-13149"
+    },
+    {
+      "created_at": "2026-11-15T05:02:12Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "vuln_id": "CVE-2026-106446"
+    },
+    {
+      "created_at": "2026-11-15T05:02:11Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "vuln_id": "CVE-2026-106445"
+    },
+    {
+      "created_at": "2026-11-15T05:02:11Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "vuln_id": "CVE-2026-102278"
+    },
+    {
+      "created_at": "2026-11-15T05:02:10Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "vuln_id": "CVE-2026-102276"
+    },
+    {
+      "created_at": "2026-12-17T06:07:42Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG",
+      "vuln_id": "CVE-2026-140097"
+    },
+    {
+      "created_at": "2026-12-24T01:40:22Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG",
+      "vuln_id": "CVE-2026-140097"
+    },
+    {
+      "created_at": "2026-12-13T21:56:54Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG",
+      "vuln_id": "CVE-2026-137197"
+    },
+    {
+      "created_at": "2026-12-10T23:06:30Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG",
+      "vuln_id": "CVE-2026-137198"
+    },
+    {
+      "created_at": "2026-12-06T20:43:46Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG",
+      "vuln_id": "CVE-2026-144292"
+    },
+    {
+      "created_at": "2026-11-18T07:43:24Z",
+      "merged_at": null,
+      "repo": "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG",
+      "vuln_id": "CVE-2026-112366"
+    }
+  ],
+  "rate_limit": {
+    "processed": [
+      "Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns",
+      "Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook",
+      "Yoshiki0705/FSx-for-ONTAP-App-Modernization-Patterns",
+      "Yoshiki0705/FSx-for-ONTAP-Container-Datastore-Patterns",
+      "Yoshiki0705/S3-Burst-on-ONTAP-Files",
+      "Yoshiki0705/VMware-Migration-EC2-ONTAP",
+      "Yoshiki0705/ONTAP-Edge-to-Cloud-AI",
+      "Yoshiki0705/FSx-for-ONTAP-Lakehouse-Integrations",
+      "Yoshiki0705/FSx-for-ONTAP-Observability-integrations",
+      "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG"
+    ],
+    "unprocessed": []
+  },
+  "rejected_vex": [],
+  "repositories": {
+    "fetch_failed": [
+      {
+        "layer": "B",
+        "reason": "sbom artifact: no sbom-* artifact built from the default branch",
+        "repo": "Yoshiki0705/FSx-for-ONTAP-App-Modernization-Patterns"
+      },
+      {
+        "layer": "B",
+        "reason": "sbom artifact: no sbom-* artifact built from the default branch",
+        "repo": "Yoshiki0705/FSx-for-ONTAP-Container-Datastore-Patterns"
+      },
+      {
+        "layer": "B",
+        "reason": "sbom artifact: no sbom-* artifact built from the default branch",
+        "repo": "Yoshiki0705/S3-Burst-on-ONTAP-Files"
+      },
+      {
+        "layer": "B",
+        "reason": "sbom artifact: no sbom-* artifact built from the default branch",
+        "repo": "Yoshiki0705/VMware-Migration-EC2-ONTAP"
+      },
+      {
+        "layer": "B",
+        "reason": "sbom artifact: no sbom-* artifact built from the default branch",
+        "repo": "Yoshiki0705/ONTAP-Edge-to-Cloud-AI"
+      },
+      {
+        "layer": "B",
+        "reason": "sbom artifact: no sbom-* artifact built from the default branch",
+        "repo": "Yoshiki0705/FSx-for-ONTAP-Lakehouse-Integrations"
+      },
+      {
+        "layer": "B",
+        "reason": "sbom artifact: no sbom-* artifact built from the default branch",
+        "repo": "Yoshiki0705/FSx-for-ONTAP-Observability-integrations"
+      },
+      {
+        "layer": "B",
+        "reason": "sbom artifact: no sbom-* artifact built from the default branch",
+        "repo": "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns"
+      },
+      {
+        "layer": "B",
+        "reason": "sbom artifact: no sbom-* artifact built from the default branch",
+        "repo": "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase"
+      }
+    ],
+    "required_checks": {
+      "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase": null,
+      "Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook": null,
+      "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG": null,
+      "Yoshiki0705/FSx-for-ONTAP-App-Modernization-Patterns": null,
+      "Yoshiki0705/FSx-for-ONTAP-Container-Datastore-Patterns": null,
+      "Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns": null,
+      "Yoshiki0705/FSx-for-ONTAP-Lakehouse-Integrations": null,
+      "Yoshiki0705/FSx-for-ONTAP-Observability-integrations": null,
+      "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns": null,
+      "Yoshiki0705/ONTAP-Edge-to-Cloud-AI": null,
+      "Yoshiki0705/S3-Burst-on-ONTAP-Files": null,
+      "Yoshiki0705/VMware-Migration-EC2-ONTAP": null
+    },
+    "scanned": [
+      "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase",
+      "Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook",
+      "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG",
+      "Yoshiki0705/FSx-for-ONTAP-App-Modernization-Patterns",
+      "Yoshiki0705/FSx-for-ONTAP-Container-Datastore-Patterns",
+      "Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns",
+      "Yoshiki0705/FSx-for-ONTAP-Lakehouse-Integrations",
+      "Yoshiki0705/FSx-for-ONTAP-Observability-integrations",
+      "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns",
+      "Yoshiki0705/ONTAP-Edge-to-Cloud-AI",
+      "Yoshiki0705/S3-Burst-on-ONTAP-Files",
+      "Yoshiki0705/VMware-Migration-EC2-ONTAP"
+    ],
+    "scanned_detail": {
+      "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase": {
+        "head_sha": null,
+        "sbom_artifact_id": null,
+        "sbom_sha256": "51effad1b07e6fd93649ed9d258cd568dda444ad52d5d7e872a931863273124e",
+        "sbom_source": "A"
+      },
+      "Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook": {
+        "head_sha": "d9223e1fa8ee0d2e3d5ab7d7d3180707fcab0457",
+        "sbom_artifact_id": 18417406077,
+        "sbom_sha256": "be7bc47b9dede6294d7a31b699a6e4d1c5f062524785c7fc6877f9613fcc7e91",
+        "sbom_source": "B"
+      },
+      "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG": {
+        "head_sha": "d93811f5eb75a940b7944e9f8b06a4ee325a745f",
+        "sbom_artifact_id": 18417374663,
+        "sbom_sha256": "3b3bba3d9a25f5f6ee6c3d3c819ffe1f93fcf26ffa8e80959ba6818e58141842",
+        "sbom_source": "B"
+      },
+      "Yoshiki0705/FSx-for-ONTAP-App-Modernization-Patterns": {
+        "head_sha": null,
+        "sbom_artifact_id": null,
+        "sbom_sha256": "dbc4bfa78475e062e1b16953b575306256c91b2dde2608967b814eb015ef1112",
+        "sbom_source": "A"
+      },
+      "Yoshiki0705/FSx-for-ONTAP-Container-Datastore-Patterns": {
+        "head_sha": null,
+        "sbom_artifact_id": null,
+        "sbom_sha256": "5e0898ce6c06fc73b3ddb4936ba471a5f6bc6c8b46885473fb5be022cdf315f5",
+        "sbom_source": "A"
+      },
+      "Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns": {
+        "head_sha": "8824959a27818719269a66a25142a0d30a0ae1d2",
+        "sbom_artifact_id": 18407433830,
+        "sbom_sha256": "3d11f560f5aabef2d6c506e6179e6deb2956397554f0e0da40892c47baa76bf0",
+        "sbom_source": "B"
+      },
+      "Yoshiki0705/FSx-for-ONTAP-Lakehouse-Integrations": {
+        "head_sha": null,
+        "sbom_artifact_id": null,
+        "sbom_sha256": "db2c4eab3e31ed92a855f87328089b7867c148b448a838724453bd817772d675",
+        "sbom_source": "A"
+      },
+      "Yoshiki0705/FSx-for-ONTAP-Observability-integrations": {
+        "head_sha": null,
+        "sbom_artifact_id": null,
+        "sbom_sha256": "f0ad9025131dd9ce757d3624df8cc954a9be24ea7b1e3c44afb15991b08f1a85",
+        "sbom_source": "A"
+      },
+      "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns": {
+        "head_sha": null,
+        "sbom_artifact_id": null,
+        "sbom_sha256": "9329ff5ee41baec8c70d2b9650f85e97dd8a3140f7d42c4756a29b9fda40bb03",
+        "sbom_source": "A"
+      },
+      "Yoshiki0705/ONTAP-Edge-to-Cloud-AI": {
+        "head_sha": null,
+        "sbom_artifact_id": null,
+        "sbom_sha256": "3059515a2acfd9dadeb79b5a21d2e09c529a83bd6c8fd83e671bc5123d1590c9",
+        "sbom_source": "A"
+      },
+      "Yoshiki0705/S3-Burst-on-ONTAP-Files": {
+        "head_sha": null,
+        "sbom_artifact_id": null,
+        "sbom_sha256": "3e45a0602e75b3817853bb2f5d50d04585d0a3cb8d14832239ade5280c72382d",
+        "sbom_source": "A"
+      },
+      "Yoshiki0705/VMware-Migration-EC2-ONTAP": {
+        "head_sha": null,
+        "sbom_artifact_id": null,
+        "sbom_sha256": "55aca494507b688139e6172bfeb9e4b15ad14dfaf6951b436b41c51f873ee101",
+        "sbom_source": "A"
+      }
+    }
+  },
+  "response_metrics": {
+    "Yoshiki0705/BLEA-FSx-for-ONTAP-Usecase": {
+      "detect_over_24h": 0,
+      "detect_to_open_hours": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "open_to_pr_hours": [
+        0.01,
+        0.01,
+        0.01,
+        0.01,
+        0.01,
+        0.01,
+        0.01,
+        0.02,
+        0.02,
+        0.02,
+        0.03,
+        0.04,
+        0.04
+      ],
+      "origin_unknown_excluded": 0,
+      "overdue_open": 0,
+      "pr_to_merge_hours": []
+    },
+    "Yoshiki0705/FSx-for-ONTAP-Adoption-Playbook": {
+      "detect_over_24h": 0,
+      "detect_to_open_hours": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "open_to_pr_hours": [
+        0.02,
+        0.02,
+        0.04,
+        0.04,
+        0.04
+      ],
+      "origin_unknown_excluded": 0,
+      "overdue_open": 0,
+      "pr_to_merge_hours": []
+    },
+    "Yoshiki0705/FSx-for-ONTAP-Agentic-Access-Aware-RAG": {
+      "detect_over_24h": 0,
+      "detect_to_open_hours": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "open_to_pr_hours": [
+        0.03,
+        0.04,
+        0.04,
+        0.04,
+        0.04
+      ],
+      "origin_unknown_excluded": 0,
+      "overdue_open": 0,
+      "pr_to_merge_hours": []
+    },
+    "Yoshiki0705/FSx-for-ONTAP-App-Modernization-Patterns": {
+      "detect_over_24h": 0,
+      "detect_to_open_hours": [],
+      "open_to_pr_hours": [],
+      "origin_unknown_excluded": 0,
+      "overdue_open": 0,
+      "pr_to_merge_hours": []
+    },
+    "Yoshiki0705/FSx-for-ONTAP-Container-Datastore-Patterns": {
+      "detect_over_24h": 0,
+      "detect_to_open_hours": [],
+      "open_to_pr_hours": [],
+      "origin_unknown_excluded": 0,
+      "overdue_open": 0,
+      "pr_to_merge_hours": []
+    },
+    "Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns": {
+      "detect_over_24h": 0,
+      "detect_to_open_hours": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "open_to_pr_hours": [
+        0.02,
+        0.02,
+        0.02,
+        0.04
+      ],
+      "origin_unknown_excluded": 0,
+      "overdue_open": 0,
+      "pr_to_merge_hours": []
+    },
+    "Yoshiki0705/FSx-for-ONTAP-Lakehouse-Integrations": {
+      "detect_over_24h": 0,
+      "detect_to_open_hours": [
+        0.0
+      ],
+      "open_to_pr_hours": [],
+      "origin_unknown_excluded": 0,
+      "overdue_open": 0,
+      "pr_to_merge_hours": []
+    },
+    "Yoshiki0705/FSx-for-ONTAP-Observability-integrations": {
+      "detect_over_24h": 0,
+      "detect_to_open_hours": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "open_to_pr_hours": [
+        0.02,
+        0.02,
+        0.02,
+        0.02,
+        0.02,
+        0.02,
+        0.02,
+        0.02,
+        0.02,
+        0.02,
+        0.04,
+        0.04,
+        0.04
+      ],
+      "origin_unknown_excluded": 0,
+      "overdue_open": 0,
+      "pr_to_merge_hours": []
+    },
+    "Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns": {
+      "detect_over_24h": 0,
+      "detect_to_open_hours": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "open_to_pr_hours": [
+        0.02,
+        0.02,
+        0.02,
+        0.02,
+        0.02,
+        0.02,
+        0.02
+      ],
+      "origin_unknown_excluded": 0,
+      "overdue_open": 4,
+      "pr_to_merge_hours": []
+    },
+    "Yoshiki0705/ONTAP-Edge-to-Cloud-AI": {
+      "detect_over_24h": 0,
+      "detect_to_open_hours": [
+        0.0
+      ],
+      "open_to_pr_hours": [],
+      "origin_unknown_excluded": 0,
+      "overdue_open": 0,
+      "pr_to_merge_hours": []
+    },
+    "Yoshiki0705/S3-Burst-on-ONTAP-Files": {
+      "detect_over_24h": 0,
+      "detect_to_open_hours": [],
+      "open_to_pr_hours": [],
+      "origin_unknown_excluded": 0,
+      "overdue_open": 0,
+      "pr_to_merge_hours": []
+    },
+    "Yoshiki0705/VMware-Migration-EC2-ONTAP": {
+      "detect_over_24h": 0,
+      "detect_to_open_hours": [],
+      "open_to_pr_hours": [],
+      "origin_unknown_excluded": 0,
+      "overdue_open": 0,
+      "pr_to_merge_hours": []
+    }
+  },
+  "run_id": "53191673344-1",
+  "schema_version": 2,
+  "started_at": "2027-01-01T20:00:32Z",
+  "summary_overflow": {},
+  "unscored": [],
+  "vex_exclusions": []
+}
