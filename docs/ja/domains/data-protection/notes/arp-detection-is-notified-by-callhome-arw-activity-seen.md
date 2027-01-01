@@ -138,6 +138,8 @@ NetApp と AWS の公開ドキュメントに、ARP/AI の検知を試すため�
 | ドキュメント | 関係 |
 |---|---|
 | [EMS 通知は優先サブネットの外へ直接は出ない](../../observability/notes/ems-notifications-stay-in-the-preferred-subnet.md) | 通知がどこまで到達するか、リレーとプロキシの構成 |
+| [EMS を読みに行く Lambda による ARP/AI の検知の通知](../../observability/notes/arp-detection-can-be-polled-from-any-subnet.md) | 優先サブネットにリレーを置かずに通知する形。実際の検知（暗号化から 13 分 20 秒）、AWS Ops Agent の調査、誤検知の判定（`clear-suspect`）とボリュームの削除 |
+| [読み取り専用の MCP サーバーで AWS Ops Agent に ONTAP を読ませる](../../observability/notes/ops-agent-reads-ontap-through-a-readonly-mcp-server.md) | 検知の後の調査で、ONTAP の EMS、ARP の状態、スナップショットを AI エージェントに読ませる形 |
 | [ONTAP 9.19.1P4 の第 1 世代では、新規ボリュームの ARP/AI は既定で無効](new-volumes-start-with-arp-disabled-on-first-generation.md) | 検知の前に、ボリュームごとの有効化が要ること |
 | [SnapLock は有効化とロックが別](snaplock-and-layered-ransomware-readiness.md) | ARP の世代と学習期間の、版とボリューム種別による違い |
 | [`examples/arp-ems-mail-notification/`](../../../../../examples/arp-ems-mail-notification/) | 検証環境を作り直すテンプレートと、検知を起こすスクリプト |
