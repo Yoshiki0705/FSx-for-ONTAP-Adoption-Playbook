@@ -20,6 +20,9 @@ Safety:
     an account lock. Clear the parameter after fixing the secret.
   - The first poll records the current newest event per node as the baseline and sends
     nothing, so old detections are not re-announced.
+  - Each notified event is also written, reduced the same way, as one JSON line to this
+    function's own log group. The webhook description names that log group and the
+    incident ID, so the Ops Agent can read the details with a log query.
   - EMS values are copied into notifications only after reducing them to a small
     character set and length: an attacker can influence file names and extensions,
     and the webhook text is read by an AI agent.
@@ -154,17 +157,54 @@ def _events() -> list[dict]:
 
 
 def _summary(ev: dict) -> dict:
-    params = [
+    every = [
         f"{_clean(p.get('name'), 24)}={_clean(p.get('value'))}"
-        for p in (ev.get("parameters") or [])[:6]
+        for p in (ev.get("parameters") or [])[:20]
     ]
     return {
         "node": _clean((ev.get("node") or {}).get("name")),
         "index": int(ev.get("index", 0)),
         "time": _clean(ev.get("time"), 40),
         "severity": _clean((ev.get("message") or {}).get("severity"), 16),
-        "params": params,
+        "params": every[:6],
+        "all_params": every,
     }
+
+
+def _incident_id(fs_id: str, s: dict) -> str:
+    return f"arp-{fs_id}-{s['node']}-{s['index']}"
+
+
+def _log_details(fs_id: str, s: dict) -> None:
+    """Write the reduced event as one JSON line to this function's own log group.
+
+    The webhook text carries a short summary; the Ops Agent reads the rest from the log
+    group named in the description. Only values reduced by _clean() are written.
+    """
+    print(
+        json.dumps(
+            {
+                "incidentId": _incident_id(fs_id, s),
+                "file_system": fs_id,
+                "event": EVENT_NAME,
+                "node": s["node"],
+                "index": s["index"],
+                "time": s["time"],
+                "severity": s["severity"],
+                "parameters": s["all_params"],
+            }
+        )
+    )
+
+
+def _log_reference(fs_id: str, s: dict) -> str:
+    group = os.environ.get("AWS_LAMBDA_LOG_GROUP_NAME")
+    if not group:
+        return ""
+    return (
+        f" The full reduced event (JSON, one line) is in the CloudWatch Logs log group {group} "
+        f"in {os.environ.get('AWS_REGION')}; filter for the text {_incident_id(fs_id, s)}."
+    )
 
 
 def _post_webhook(fs_id: str, fs_name: str, s: dict) -> int:
@@ -175,7 +215,7 @@ def _post_webhook(fs_id: str, fs_name: str, s: dict) -> int:
     payload = json.dumps(
         {
             "eventType": "incident",
-            "incidentId": f"arp-{fs_id}-{s['node']}-{s['index']}",
+            "incidentId": _incident_id(fs_id, s),
             "action": "created",
             "priority": "HIGH",
             "title": f"ARP/AI detection on FSx for ONTAP {fs_id} ({fs_name})",
@@ -186,6 +226,7 @@ def _post_webhook(fs_id: str, fs_name: str, s: dict) -> int:
                 f"{', '.join(s['params']) or 'none'}. Investigate read-only: which volume and SVM, "
                 "whether an Anti_ransomware_attack_backup snapshot exists, recent FSx API calls "
                 "in CloudTrail, and access through S3 Access Points. Do not change any resource."
+                + _log_reference(fs_id, s)
             ),
             "timestamp": now,
             "service": "fsx-for-ontap-arp",
@@ -238,6 +279,7 @@ def _poll() -> dict:
     fs_id, fs_name = _env("FILE_SYSTEM_ID"), _env("FILE_SYSTEM_NAME", "")
     sent = []
     for s in sorted(fresh, key=lambda x: (x["node"], x["index"])):
+        _log_details(fs_id, s)
         msg = _sns.publish(
             TopicArn=_env("TOPIC_ARN"),
             Subject=f"ARP/AI detection on {fs_id}"[:100],
