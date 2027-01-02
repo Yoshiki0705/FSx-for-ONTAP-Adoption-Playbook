@@ -3,7 +3,7 @@ title: FSx for ONTAP の EMS を監視と自動化に使うとき、読み方・
 lifecycle: [design, build, operate]
 domains: [observability, data-protection]
 evidence: verified
-verified_on: 2026-12-29
+verified_on: 2027-01-02
 region: ap-northeast-1
 lang: ja
 ---
@@ -116,13 +116,39 @@ TLS は DNS 名で指定したときだけ届きました。CloudWatch Logs の 
 |---|---|---|---|
 | ランサムウェア検知 | `callhome.arw.activity.seen`（alert） | 届いた | 確かめた（ダミーデータの暗号化で 15 ボリューム） |
 | ボリュームの容量 | `monitor.volume.full`（alert）、`monitor.volume.nearlyFull`（error）、`wafl.vol.full`（alert） | 届いた | 確かめた（2 GiB のボリュームを満杯にした。`monitor.volume.full` と `wafl.vol.full`。ゆっくり書くと `monitor.volume.nearlyFull` が約 1,840 MiB で出た。速く書くと出なかった）。使用率は Snapshot の予約の 5% を含み、約 95% で満杯になった |
-| ボリュームの自動拡張 | `wafl.vol.autoSize.done`（notice）、`wafl.vol.autoSize.fail`（notice） | 届いた | `wafl.vol.autoSize.done` は確かめた（自動拡張を有効にした 2 GiB のボリュームで 2 回）。`fail` は確かめていない（[測っていないこと](#測っていないこと)） |
+| ボリュームの自動拡張 | `wafl.vol.autoSize.done`（notice）、`wafl.vol.autoSize.fail`（notice） | 届いた | 確かめた。`done` は自動拡張を有効にしたボリュームで何度も出た。`fail` は、書き込みで最大サイズ（1,200 MB）に達したときに「Volume cannot be grown beyond maximum growth limit」で 1 回出た（後の節） |
 | クォータ | `quota.softlimit.exceeded`（notice） | 届いた | 確かめた（ツリークォータのソフト 100 MiB、ハード 200 MiB。`quota.softlimit.exceeded` と、ハードの `wafl.quota.qtree.exceeded`） |
-| アグリゲートの容量 | `aggr.full`（alert） | 届いた | 確かめていない（[測っていないこと](#測っていないこと)） |
-| 認証の問題 | `secd.cifsAuth.problem`（error）、`secd.nfsAuth.problem`（error）、`iscsi.loginFailure`（notice） | 届いた | 確かめていない（[測っていないこと](#測っていないこと)） |
-| パスワードの変更 | `passwd.changed`（notice） | 届いた | 確かめていない（[測っていないこと](#測っていないこと)） |
-| SnapMirror の失敗 | `snapmirror.copy.FailedErr`（error）、`snapmirror.src.markedCorrupt`（alert） | 届いた | 確かめていない（[測っていないこと](#測っていないこと)） |
+| アグリゲートの容量 | `aggr.full`（alert）、`monitor.volume.nearlyFull`（error）、`monitor.volume.full`（alert）、`wafl.vol.full`（alert） | `aggr.full` は届いた | アグリゲートを 100% 近くまで使ったが、`aggr.full` は出なかった。代わりに `monitor.volume.nearlyFull`（93%）、`monitor.volume.full`（96%）、`wafl.vol.full` が出た（後の節） |
+| 認証の問題 | `secd.cifsAuth.problem`（error）、`secd.nfsAuth.problem`（error）、`iscsi.loginFailure`（notice） | 届いた | `iscsi.loginFailure` は、存在しないターゲット名でのログインで出た。`secd.cifsAuth.problem` と `secd.nfsAuth.problem` は、試した操作では出なかった（後の節） |
+| パスワードの変更 | `passwd.changed`（notice） | 届いた | fsxadmin のパスワードを Amazon FSx の API で変更したときに出た。SVM 管理者のパスワード変更では出なかった（後の節） |
+| SnapMirror の失敗 | `snapmirror.copy.FailedErr`（error）、`snapmirror.src.markedCorrupt`（alert） | 届いた | 転送の失敗を 4 通り起こしたが、どちらのイベントも出なかった（後の節） |
 | ARP の状態変化 | `arw.volume.state`（notice） | 届いた | 確かめた（有効化と無効化） |
+
+#### 2027-01-02 に実際の操作で起こした結果
+
+条件は次のとおりです。2027-01-02（UTC）、`ap-northeast-1`、ONTAP 9.19.1P4D3、第 1 世代 `SINGLE_AZ_1`（1024 GiB、128 MBps）の検証用ファイルシステム。この検証専用の SVM とボリュームを作って試し、終わったあとに削除しました。EMS の記録（`GET /api/support/ems/events`）で見ました。時刻は UTC です。各 1 回の観測です。
+
+| 起こした操作 | 出たイベント | 出なかったイベント |
+|---|---|---|
+| fsxadmin のパスワードを Amazon FSx の API（`update-file-system`）で変更（13:48:52 に要求） | 37 秒後（13:49:29）に `passwd.changed`（「passwd for user 'fsxadmin' changed」） | |
+| SVM 管理者（vsadmin）のパスワードを Amazon FSx の API、ONTAP REST の `PATCH /api/security/accounts`、CLI パススルーで変更 | なし（3 通りとも、変更は受け付けられた） | `passwd.changed` |
+| アグリゲート（925 GB）に、約 800 GB の書き込みで使用率を 11% から 99% まで上げた（書き込みは 1 分あたり約 8 GB） | 90% 超（空きが 10% 未満）で `wafl.ca.migrate.aggr.nospace`（notice、15:47:56）、93% で `monitor.volume.nearlyFull`（error、15:53:19、本文は「Aggregate aggr1 is nearly full」）、96% で `monitor.volume.full`（alert、15:57:08、本文は「Aggregate "aggr1" is full」）、空きがなくなった書き込みで `wafl.vol.full`（alert、16:02:42、「Insufficient space on aggregate aggr1」） | `aggr.full`（アグリゲートの空きが 0.4 GB まで減っても出なかった） |
+| 自動拡張の最大サイズを 1,200 MB にしたボリュームに、圧縮されないデータを 2 GB 書いた | `wafl.vol.autoSize.done`、続けて `wafl.vol.autoSize.fail`（16:15:31、「Volume cannot be grown beyond maximum growth limit」）、`monitor.volume.full`、`wafl.vol.full` | |
+| 自動拡張の最大サイズを 20 GB にしたボリュームに、空きのないアグリゲートで書き込み | `wafl.vol.autoSize.done` が約 30 回、アグリゲートの空きがなくなると `wafl.vol.full` | `wafl.vol.autoSize.fail`（アグリゲートの空き不足では出なかった） |
+| iSCSI で、存在しないターゲット名にログイン | `iscsi.loginFailure`（notice、「Invalid TargetName ... from Initiator ...」） | |
+| iSCSI で、CHAP のパスワードを間違えてログイン | `iscsi.warning`（notice、「Authentication failed for initiator ...」） | `iscsi.loginFailure` |
+| NFS で、エクスポートポリシーのクライアント不一致、Kerberos だけを許可、全拒否のポリシーにして、NFSv3 と NFSv4.1 で接続 | なし（クライアントは「access denied」などで失敗した） | `secd.nfsAuth.problem` |
+| NFS のユーザー名の解決を、到達できない LDAP サーバーに向けて、非 root のユーザーでアクセス | `secd.ldap.bindDn.missing`、`secd.unixLookupFailure`、`secd.ldap.noServers`、`secd.conn.auth.failure` | `secd.nfsAuth.problem` |
+| NFSv4.1 のマウントと、他の SVM の S3 の匿名アクセス（意図して起こしたものではない） | `secd.nfsAuth.noNameMap`（error、「Cannot map UNIX name to CIFS name」）。数分おきに繰り返し出た | |
+| SMB で、Active Directory のユーザーを、パスワード間違い、無効化、アカウントの期限切れ、次回ログオン時のパスワード変更にして接続（クライアントのエラーは 86、86、86、1907） | なし | `secd.cifsAuth.problem` |
+| SnapMirror（同じ SVM 内のボリューム）を、転送先のオフライン、転送元のオフライン、関係の解除、解除後の更新で失敗させた | なし（関係は `healthy: false`、エラー 6620145 と 6619546 になった）。更新するものがないときの `sm.xfer.no.new.snap`（informational）だけ出た | `snapmirror.copy.FailedErr`、`snapmirror.src.markedCorrupt` |
+
+この結果から、次の点が分かります。
+
+- アグリゲートの満杯の通知は、`aggr.full` ではなく、ボリュームと同じ名前の `monitor.volume.nearlyFull` と `monitor.volume.full` で届きます。本文の「Aggregate」で、ボリュームの満杯と見分けます。93% と 96% は、この ONTAP の設定で出た値です。アグリゲートの `full_threshold_percent` は 96 でした。
+- `passwd.changed` は、SVM のパスワードの変更では出ません。fsxadmin の変更は、Amazon FSx の API 経由で出ました。
+- エクスポートポリシーによる拒否と、SMB の認証の失敗は、EMS に出ません。監視するなら、クライアント側のログか、ONTAP の監査を使います。
+- ファイルシステムは、検証後に元の状態へ戻しました。アグリゲートの空きの回復は、ボリュームの削除後、ボリューム復旧キューから対象のボリュームだけを消すまで進みませんでした（削除したボリュームがキューに残る間は、使用率が 99% のままだった）。
 
 **一覧になかったイベント名**: 次の名前は、ほかの資料で FSx for ONTAP の監視例として挙がっていますが、試験したファイルシステムの一覧にはありませんでした。フィルターに入れても何も届きません。
 
@@ -192,7 +218,7 @@ flowchart TD
 
 | 項目 | 確かめる条件 |
 |---|---|
-| アグリゲートの容量、`wafl.vol.autoSize.fail`、認証、パスワード変更、SnapMirror のイベントが、実際の事象で出るか（ボリュームの満杯、自動拡張の成功、クォータの超過は 2027-01-02 に確かめた） | アグリゲートを満杯に近づける、自動拡張の上限を超えて書く、誤ったパスワードで SMB に接続する、`passwd.changed` を起こすパスワードの変更をする、SnapMirror の宛先を壊すなどの操作をして、EMS の記録と Syslog の受け手を見る |
+| `aggr.full`、`secd.nfsAuth.problem`、`secd.cifsAuth.problem`、`snapmirror.copy.FailedErr`、`snapmirror.src.markedCorrupt` が、実際の事象で出るか（上の節の操作では出なかった） | NetApp の EMS の説明（「Aggregate is full」「NFS authorization attempt fails」など）に載った条件を特定し、その条件を起こす。例: SMB の認証は、ドメインコントローラーに到達できない状態で接続する。SnapMirror は、転送先に空きがない状態で更新する |
 | 第 2 世代と第 3 世代で、同じ経路と同じイベント名が使えるか | テンプレートの `DeploymentType` を `_2` か `_3` にして同じフェーズを実行する（Issue で追跡） |
 | EC2 のプライベート DNS 名が拒否され、VPC エンドポイントの DNS 名が受け付けられた理由 | ONTAP が名前の解決に使う DNS サーバーを特定し、VPC の内部の名前と公開の名前をそれぞれ引けるかを確かめる |
 | TLS を IP アドレスで指定すると届かなかった理由 | TLS の受け手で証明書の検証の失敗が記録されるか、ONTAP 側のパケットで TLS のハンドシェイクを見る |
@@ -208,7 +234,7 @@ flowchart TD
 | ONTAP バージョン | 記録していません（2026-12-29 に作成したときの既定） |
 | リージョン | `ap-northeast-1` |
 | 構成 | 第 1 世代の `SINGLE_AZ_1` と `MULTI_AZ_1`、1024 GiB、128 MBps。検証専用の VPC（NAT ゲートウェイ経由）、受け手は同じサブネットの Amazon EC2 |
-| 検証日 | 2026-12-29（UTC） |
+| 検証日 | 2026-12-29（UTC、`event generate` と経路の試験）、2027-01-02（UTC、実際の操作で起こしたイベント。ONTAP 9.19.1P4D3） |
 
 > **注意**: 上記はこの環境での実測であり、一般的なサービス上限や本番環境での再現を
 > 保証するものではありません。各条件 1 回の観測です。
