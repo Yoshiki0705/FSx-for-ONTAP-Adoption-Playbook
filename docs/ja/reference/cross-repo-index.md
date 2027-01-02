@@ -591,6 +591,8 @@ lang: ja
 | `docs/ja/reference/ontap-release-features-and-fsx-for-ontap.md` | `FSx-for-ONTAP-Cyber-Resilience-Patterns` | `docs/data-protection/post-quantum-cryptography.md` | `のみを提示したクライアントと確立した` | `retraction` | ONTAP 9.18.1 の SSL のポスト量子暗号アルゴリズムの行の根拠。FSx for ONTAP の管理エンドポイントの REST がハイブリッド鍵交換で確立した 1 回の測定を、そちらが測定条件と再測定の手順つきで持っています。probe はその測定結果の文を指すので、再測定で結果が変われば発火します |
 | `docs/ja/reference/modernization-journey-map.md` | `FSx-for-ONTAP-App-Modernization-Patterns` | `docs/ja/design-map.md` | `このページは数値を写しません。` | `retraction` | 設計マップが、コスト・性能などの数値を写さず、リンク先の区分に従う索引であること。**Hub は設計マップへの導線を引くだけで、測定を持ちません。** この文が消えるか書き換わると発火し、旅程マップの設計マップへの導線を読み直します |
 | `docs/en/reference/modernization-journey-map.md` | `FSx-for-ONTAP-App-Modernization-Patterns` | `docs/en/design-map.md` | `This page copies no figures.` | `retraction` | 同上（EN 版）。設計マップが数値を写さない索引であること。Hub は引くだけで測定を持たない |
+| `docs/ja/reference/workload-entry-map.md` | `FSx-for-ONTAP-App-Modernization-Patterns` | `docs/ja/design-map.md` | `このページは数値を写しません。` | `retraction` | 入口マップの「データを置いたまま実行環境とプロトコルを変える」行が次に読む先として引く設計マップが、数値を写さず、リンク先の区分に従う索引であること。**Hub は設計マップへの導線を引くだけで、測定を持ちません。** この文が消えるか書き換わると発火し、入口マップの行を読み直します |
+| `docs/en/reference/workload-entry-map.md` | `FSx-for-ONTAP-App-Modernization-Patterns` | `docs/en/design-map.md` | `This page copies no figures.` | `retraction` | 同上（EN 版）。入口マップの同じ行が引く設計マップが数値を写さない索引であること。Hub は引くだけで測定を持たない |
 <!-- cross-repo-table:end -->
 
 ---
