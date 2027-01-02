@@ -943,6 +943,26 @@
       "rationale": "The note records a run that reads EMS from another subnet, notifies through SNS and hands triage to AWS Ops Agent."
     },
     {
+      "id": "wl-ems-events-from-real-operations",
+      "question": "Which EMS event does FSx for ONTAP raise when an aggregate fills up, a volume reaches its autosize maximum, a password changes or an NFS or SMB login is refused, and which of these raise no event?",
+      "keywords": [
+        {
+          "en": ["EMS"],
+          "ja": ["EMS"]
+        },
+        {
+          "en": ["aggregate", "autosize", "passwd.changed"],
+          "ja": ["アグリゲート", "自動拡張", "passwd.changed"]
+        }
+      ],
+      "category": "workload",
+      "scope": "hub",
+      "targets": [
+        {"path": "docs/ja/domains/observability/notes/ems-event-routes-by-use-case.md"}
+      ],
+      "rationale": "The note records which events real operations produced on a test file system and which operations raised none."
+    },
+    {
       "id": "wl-ops-agent-reads-ontap",
       "question": "Can AWS Ops Agent read the ONTAP side of FSx for ONTAP, such as EMS, ARP state and routes, and does that make its diagnosis correct?",
       "keywords": [
