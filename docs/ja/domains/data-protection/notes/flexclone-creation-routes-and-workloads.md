@@ -8,6 +8,7 @@ lang: ja
 ---
 # FlexClone を作る 4 つの窓口と、ワークロード別の選び方
 
+FlexClone は、ONTAP の CLI と REST API のほかに、AWS 側の 3 つの窓口でも作れます。用途で窓口を選び、クローンを消した後に親をまだ消せない期間に備えます。
 [🏠 リポジトリトップ](../../../../../README.md) | [Domain: データ保護](../README.md)
 
 ## このノートで学べること
@@ -54,7 +55,7 @@ intermediate
 
 ### AWS 側の窓口で作るときの条件
 
-- 親は、同じファイルシステムの FlexVol か FlexGroup のボリュームです。クローンは、親と同じ SVM に作られます
+- 親は、同じファイルシステムの FlexVol か FlexGroup のボリュームです。クローンは、親と同じ SVM に作られます。別の SVM を指定すると、`IncompatibleParameterError`（親と同じ SVM である必要がある）で拒否されます（2027-01-02 に確認）。ONTAP の REST API では、`clone.parent_svm` を指定して別の SVM にクローンを作れました（[測定の記録](../../performance/notes/clone-analytics-isolation-and-qos.md)）
 - クローンがある間は、親のボリュームと、クローンの元になった Snapshot を削除できません
 - 親から切り離す split は、クローンが親と共有していたデータを、クローン自身の容量にコピーする操作です。ユーザーガイドが手順を示すのは、コンソールです
 - クローンのボリュームを削除しても、削除したクローンは ONTAP の回復キューに 12 時間以上残り、その間は親を削除できません。確認と解消の手順は、下の「クローンを消しても親を消せない期間」にあります
@@ -123,3 +124,7 @@ CloudTrail: AWS 側の窓口の CreateVolume が残る。ONTAP 側は残らな�
 ## Read next
 
 [コンソールで作ったクローンは API に即座に現れ、S3 Access Points まで 1 回の観測で約 93 秒](../../data-utilization/notes/a-console-clone-attaches-s3-access-points-in-minutes.md)
+
+<!-- lang-switcher:start -->
+🌐 [日本語](flexclone-creation-routes-and-workloads.md) | [English](../../../../en/domains/data-protection/notes/flexclone-creation-routes-and-workloads.md) | [🏠 リポジトリトップ](../../../../../README.md)
+<!-- lang-switcher:end -->
