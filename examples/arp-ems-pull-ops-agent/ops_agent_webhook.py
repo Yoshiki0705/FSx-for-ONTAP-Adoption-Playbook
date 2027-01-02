@@ -37,9 +37,19 @@ def main() -> None:
                 "this agent space already has an HMAC webhook; rotate it in the console"
             )
 
-    service_id = agent.register_service(
-        service="eventChannel", serviceDetails={"eventChannel": {"type": "webhook"}}
-    )["serviceId"]
+    # The event channel service is registered once per account; a second agent space reuses it.
+    existing = [
+        s["serviceId"]
+        for s in agent.list_services().get("services", [])
+        if s.get("serviceType") == "eventChannel"
+    ]
+    service_id = (
+        existing[0]
+        if existing
+        else agent.register_service(
+            service="eventChannel", serviceDetails={"eventChannel": {"type": "webhook"}}
+        )["serviceId"]
+    )
     resp = agent.associate_service(
         agentSpaceId=a.space, serviceId=service_id, configuration={"eventChannel": {}}
     )

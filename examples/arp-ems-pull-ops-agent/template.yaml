@@ -30,6 +30,20 @@ Parameters:
   SubnetIds:
     Type: List<AWS::EC2::Subnet::Id>
     Description: Subnets with a route to Secrets Manager, SNS, SSM and (for the webhook) the internet
+  FileSystemSecurityGroupId:
+    Type: String
+    Default: ""
+    Description: >-
+      Optional. Security group on the file system's network interfaces. When set, the stack adds an
+      ingress rule that lets this function reach the management endpoint on TCP 443. Leave empty
+      when that group already allows the function's subnets.
+  WebhookCooldownMinutes:
+    Type: Number
+    Default: 20
+    MinValue: 0
+    Description: >-
+      After an Ops Agent webhook, detections within this many minutes go to SNS only (0 = every detection
+      posts a webhook). Each incident linked to a running investigation makes the agent work again.
   ScheduleExpression:
     Type: String
     Default: rate(5 minutes)
@@ -40,6 +54,7 @@ Parameters:
 
 Conditions:
   HasWebhook: !Not [!Equals [!Ref WebhookSecretArn, ""]]
+  AddFsIngress: !Not [!Equals [!Ref FileSystemSecurityGroupId, ""]]
 
 Resources:
   Topic:
@@ -67,6 +82,16 @@ Resources:
           CidrIp: 0.0.0.0/0
           Description: ONTAP management endpoint, Secrets Manager, SNS, SSM, Ops Agent webhook
 
+  FsIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Condition: AddFsIngress
+    Properties:
+      GroupId: !Ref FileSystemSecurityGroupId
+      IpProtocol: tcp
+      FromPort: 443
+      ToPort: 443
+      SourceSecurityGroupId: !Ref FunctionSecurityGroup
+      Description: EMS poller to the ONTAP management endpoint
   FunctionRole:
     Type: AWS::IAM::Role
     Properties:
@@ -125,6 +150,7 @@ Resources:
           STATE_PARAMETER: !Ref StateParameter
           TOPIC_ARN: !Ref Topic
           ALLOW_TEST_EVENT: !Ref AllowTestEvent
+          WEBHOOK_COOLDOWN_MINUTES: !Ref WebhookCooldownMinutes
 
   FunctionInvokeConfig:
     Type: AWS::Lambda::EventInvokeConfig

@@ -59,14 +59,25 @@ Subscribe an email address or another endpoint to the `TopicArn` output to recei
 |---|---|
 | HTTP 401 or 403 from ONTAP writes `auth_failed` to the state parameter; later runs stop before sending credentials, and one SNS message says so | Retrying a stale fsxadmin password every few minutes can lock the account. Clear the parameter after fixing the secret |
 | The first poll records the newest event per node and sends nothing | Detections already in the EMS log are not announced again |
-| TLS is pinned to the certificate's SHA-256 | The earlier scripts in this repository connected with certificate verification off. Pinning detects a replaced certificate instead. Whether the endpoint's certificate verifies against the default trust store was not checked |
+| TLS is pinned to the certificate's SHA-256 | The earlier scripts in this repository connected with certificate verification off. Pinning detects a replaced certificate instead. The endpoint's certificate verifies against the AWS CA bundle and fails against the default trust store (curl verify error 19), and the package is only `handler.py`, so the pin stays |
 | EMS values are reduced to `[A-Za-z0-9_.:@/-]`, 64 characters, before they go into a notice | File names and extensions in ARP data can be chosen by an attacker, and the webhook text is read by an AI agent |
 | Each notified event is also written, reduced the same way, as one JSON line to the function's log group, and the webhook text names that log group and the incident ID | The webhook passes only the title and description to the agent; the rest reaches it through a log query. Five detections sent within 18 minutes were handled as one investigation with four links, and the linked one read this log line (one run, placeholder events) |
 | Lambda and scheduler retries are 0; reserved concurrency is 1 | One failed run does not become several logins, and two runs never race on the state |
 | `generate_test` is refused unless `ALLOW_TEST_EVENT` is `true` | A production deployment cannot create placeholder detections |
 
-Not built in: an ONTAP role narrower than fsxadmin. A read-only REST role for
-`/api/support/ems/events` would reduce what the stored credential can do; it was not tested here.
+Not built in: an ONTAP role narrower than fsxadmin. fsxadmin could not create one: a REST
+`POST /api/security/roles` (HTTP 403), the CLI passthrough `security login rest-role create`
+(HTTP 403) and an SSH `security login create -role readonly` were all refused (2027-01-02).
+
+### Settings worth knowing
+
+| Setting | Default | Effect |
+|---|---|---|
+| `WEBHOOK_COOLDOWN_MINUTES` (template `WebhookCooldownMinutes`) | 0 in the handler, 20 in the template | After a webhook, detections inside this window go to SNS only; the next webhook's description says how many were held. Linked incidents resume the agent each time, so ten spaced links cost about 950 agent-seconds against 319 with the cooldown. A detection held back reaches the agent only if a later one arrives |
+| `LOG_REFERENCE` | `true` | `false` leaves the log group and incident ID out of the webhook text. The agent found the log group either way (one run each) |
+| `FS_SG_ID` (template `FileSystemSecurityGroupId`) | empty | Adds TCP 443 from the function's security group to the file system's. Without it the first `fingerprint` timed out |
+
+Each `poll` also logs a `{"poll": ...}` JSON line with the counts.
 
 ## Cleanup
 
