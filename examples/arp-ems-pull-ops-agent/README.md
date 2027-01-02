@@ -61,6 +61,7 @@ Subscribe an email address or another endpoint to the `TopicArn` output to recei
 | The first poll records the newest event per node and sends nothing | Detections already in the EMS log are not announced again |
 | TLS is pinned to the certificate's SHA-256 | The earlier scripts in this repository connected with certificate verification off. Pinning detects a replaced certificate instead. Whether the endpoint's certificate verifies against the default trust store was not checked |
 | EMS values are reduced to `[A-Za-z0-9_.:@/-]`, 64 characters, before they go into a notice | File names and extensions in ARP data can be chosen by an attacker, and the webhook text is read by an AI agent |
+| Each notified event is also written, reduced the same way, as one JSON line to the function's log group, and the webhook text names that log group and the incident ID | The webhook passes only the title and description to the agent; the rest reaches it through a log query. Five detections sent within 18 minutes were handled as one investigation with four links, and the linked one read this log line (one run, placeholder events) |
 | Lambda and scheduler retries are 0; reserved concurrency is 1 | One failed run does not become several logins, and two runs never race on the state |
 | `generate_test` is refused unless `ALLOW_TEST_EVENT` is `true` | A production deployment cannot create placeholder detections |
 
