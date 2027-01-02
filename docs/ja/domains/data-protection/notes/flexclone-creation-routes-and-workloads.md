@@ -57,7 +57,23 @@ intermediate
 - 親は、同じファイルシステムの FlexVol か FlexGroup のボリュームです。クローンは、親と同じ SVM に作られます
 - クローンがある間は、親のボリュームと、クローンの元になった Snapshot を削除できません
 - 親から切り離す split は、クローンが親と共有していたデータを、クローン自身の容量にコピーする操作です。ユーザーガイドが手順を示すのは、コンソールです
-- クローンのボリュームを削除しても、ONTAP は削除したクローンを回復キューに残すことがあります。その間、親を削除できない観測があります（[削除後の残り方](snapmirror-snapshot-clone-use-cases-and-ontap-parameters.md#1-ボリューム固定との比較)の表）
+- クローンのボリュームを削除しても、削除したクローンは ONTAP の回復キューに 12 時間以上残り、その間は親を削除できません。確認と解消の手順は、下の「クローンを消しても親を消せない期間」にあります
+
+### クローンを消しても親を消せない期間
+
+クローンのボリュームを削除しても、親のボリュームをすぐには削除できないことがあります。
+
+| 出どころ | 内容 |
+|---|---|
+| AWS のユーザーガイド | 親のボリュームは、クローンがある間は削除できません。クローンを削除するか、split が先に要ります（[ボリュームの削除](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/deleting-volumes.html)、[ボリュームのクローン](https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/managing-volumes.html#volume-clones)）。この 2 ページに、回復キューの記述は見つかりませんでした（2027-01-02 に全文を読んだ） |
+| NetApp のドキュメント | `volume delete` で削除したボリュームは、部分的に削除された状態になり、既定で 12 時間以上、回復キュー（volume recovery queue）に保持されます。SVM を削除するとキューも空になります（[Protection against accidental volume deletion](https://docs.netapp.com/us-en/ontap/volumes/protection-accidental-volume-deletion-concept.html)） |
+| NetApp の CLI リファレンス | `volume recovery-queue purge -vserver <svm> -volume <キューの中の名前>` が、キューからボリュームを取り除きます。advanced 特権が要ります（[volume recovery-queue purge](https://docs.netapp.com/us-en/ontap-cli-9141/volume-recovery-queue-purge.html)） |
+| この Hub の実測 | 2027-01-02、ap-northeast-1、ONTAP 9.19.1P4D3。AWS の API で 11 本、ONTAP の REST で 1 本のクローンを削除すると、12 本すべてがキューに残り、親 6 本の削除が「クローンがある」の理由で失敗しました。キューの 12 本を purge すると、親を数分以内に削除できました（[測定の記録](../../performance/notes/clone-analytics-isolation-and-qos.md)）。同じ挙動は、LUN のクローンでも記録があります（[クローンを消しても親が消せない期間](../../block-storage/notes/lun-layout-decides-recovery-granularity.md#クローンを消しても親が消せない期間)） |
+
+- キューの中のボリュームは、`<元の名前>_<数字>` の名前になり、Amazon FSx の API の一覧には現れません。AWS 側で消すと失敗する理由は、`describe-volumes` の `LifecycleTransitionReason` に「クローンがある」と出ます
+- FSx for ONTAP では、`fsxadmin` で ONTAP の REST の private CLI を使えます。`GET /api/private/cli/volume/recovery-queue` で一覧を読み、`POST /api/private/cli/volume/recovery-queue/purge` に `vserver` と `volume`（キューの中の名前）を渡します
+- purge は戻せません。キューには、ほかの人が削除したボリュームも入ります。自分が作って消したクローンの名前だけを渡してください
+- 撤去の順序は、クローンを削除する、キューを確認して自分の分を purge する、親を削除する、の順です。自動化する場合は、この順序を撤去の手順に入れます
 
 ### ワークロード別の読み始め
 
