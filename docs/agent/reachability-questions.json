@@ -174,6 +174,23 @@
       "rationale": "Read-first column of the workload entry map row for governing and auditing the admin plane."
     },
     {
+      "id": "wl-modernize-app-read-by-path",
+      "question": "I chose how to modernize an application that keeps its data on FSx for ONTAP. Where do I read cost, performance, accessibility, data protection, and data use for that path?",
+      "keywords": [
+        {
+          "en": ["modernize", "modernization", "application", "design map", "path", "route", "App-Modernization"],
+          "ja": ["モダナイゼーション", "モダナイズ", "アプリケーション", "設計マップ", "経路"]
+        }
+      ],
+      "category": "workload",
+      "scope": "hub",
+      "targets": [
+        {"path": "docs/ja/reference/modernization-journey-map.md", "anchor": "2-アプリケーションのモダナイゼーション"},
+        {"path": "docs/en/reference/modernization-journey-map.md", "anchor": "2-modernize-the-application"}
+      ],
+      "rationale": "Read-first column of the workload entry map row for changing the application runtime and protocol while the data stays on FSx for ONTAP."
+    },
+    {
       "id": "tr-high-file-count",
       "question": "Where are the Hub's findings from the NetApp technical report on high file count NAS workloads?",
       "keywords": [
