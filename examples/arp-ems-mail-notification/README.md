@@ -116,6 +116,12 @@ These reproduce the [EMS routes and use cases note](../../docs/ja/domains/observ
 | `ems-snmp` | Tries to add an SNMP traphost and an `snmp` destination (both were refused for fsxadmin) |
 | `ems-hostname` | A syslog destination given as the EC2 private DNS name instead of an IP address |
 | `role-cmds <word...>` | The fsxadmin role's command directories that contain the given words |
+| `ro-role <secret>` | Tries to create a read-only ONTAP role three ways (REST, CLI passthrough, SSH); all three were refused for fsxadmin |
+| `lif-watch <minutes>` | Logs the node that holds the management LIF, to time a failover |
+| `gen-events <count> <seconds>` | Generates placeholder events at an interval, for the poller tests |
+| `real-capacity` | Fills volumes `capa` (autosize on), `capb` (autosize off) and `capc` (tree quota) to raise capacity and quota events; create the three volumes first |
+| `nearly-full` | Fills `capb` slowly, to see `monitor.volume.nearlyFull` before `monitor.volume.full` |
+| `attack-snapshot-delete <volume> <yes\|no>` | Tries to delete the attack snapshot over REST, with or without `clear-suspect` first |
 
 CloudWatch Logs syslog ingestion runs from the operator machine:
 

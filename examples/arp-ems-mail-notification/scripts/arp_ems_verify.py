@@ -17,7 +17,7 @@ Sub-commands:
   | wh-node <MAIL_HOST_IP|STANDBY_IP> | dest-check | host-capture | ems-cleanup | ems-reset-probe
   cli-get accepts ^ in place of & in a query, because & would split the SSM shell line
 """
-import base64, datetime, email, glob, imaplib, json, os, random, re, socket, ssl
+import base64, collections, datetime, email, glob, imaplib, json, os, random, re, socket, ssl
 import subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request
 
 EVID = "/var/tmp/evidence"
@@ -1483,6 +1483,300 @@ def phase_ems_cleanup(o):
     o.call("GET", "event/config", "fields=mail-server,mail-from,proxy-url")
 
 
+def _fill(path, mib, chunk=64):
+    """Append mib MiB of random data to path; return the MiB written before ENOSPC or the end."""
+    import errno
+
+    done = 0
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND)
+    try:
+        while done < mib:
+            n = min(chunk, mib - done)
+            try:
+                os.write(fd, os.urandom(n * 1024 * 1024))
+                os.fsync(fd)
+            except OSError as e:
+                if e.errno in (errno.ENOSPC, errno.EDQUOT):
+                    return done, "errno %s" % errno.errorcode.get(e.errno)
+                raise
+            done += n
+    finally:
+        os.close(fd)
+    return done, "ok"
+
+
+def _vol_space(o, name):
+    c, j = o.call("GET", "NATIVE:storage/volumes", "name=%s&svm.name=%s&fields=uuid,space.size,space.used,space.available" % (name, SVM), show=False)
+    r = (j.get("records") or [{}])[0]
+    sp = r.get("space") or {}
+    size, used = sp.get("size") or 0, sp.get("used") or 0
+    return r.get("uuid"), size, used, (100.0 * used / size if size else 0.0)
+
+
+def _attack_snapshots(o, volume):
+    c, j = o.call("GET", "NATIVE:storage/volumes", "name=%s&svm.name=%s&fields=uuid" % (volume, SVM), show=False)
+    vu = (j.get("records") or [{}])[0].get("uuid")
+    c, j = o.call("GET", "NATIVE:storage/volumes/%s/snapshots" % vu, "fields=name,uuid,expiry_time,create_time", show=False)
+    return vu, [r for r in j.get("records", []) if r["name"].startswith("Anti_ransomware_attack_backup")]
+
+
+def phase_attack_snapshot_delete(o, volume, clear_first):
+    """Delete the attack-time snapshot of a volume through ONTAP REST, with or without clear-suspect first."""
+    out("ATTACK_SNAPSHOT_DELETE %s volume=%s clear_first=%s" % (ts(), volume, clear_first))
+    vu, snaps = _attack_snapshots(o, volume)
+    for s in snaps:
+        out("SNAP %s expiry=%s created=%s" % (s["name"], s.get("expiry_time"), s.get("create_time")))
+    c, j = o.call("GET", "NATIVE:security/anti-ransomware/suspects", "volume.uuid=%s&fields=*&max_records=3" % vu, show=False)
+    out("SUSPECTS before http=%s count=%s" % (c, j.get("num_records")))
+    if clear_first == "yes":
+        c, j = o.call("POST", "security/anti-ransomware/volume/attack/clear-suspect", body={"vserver": SVM, "volume": volume, "false_positive": True}, show=False)
+        out("CLEAR_SUSPECT http=%s" % c)
+        time.sleep(30)
+        vu, snaps = _attack_snapshots(o, volume)
+        for s in snaps:
+            out("SNAP after clear %s expiry=%s" % (s["name"], s.get("expiry_time")))
+    for s in snaps:
+        c, j = o.call("DELETE", "NATIVE:storage/volumes/%s/snapshots/%s" % (vu, s["uuid"]), show=False)
+        out("DELETE snapshot %s http=%s %s" % (s["name"], c, "" if c in (200, 202) else json.dumps(j)[:220]))
+        if c == 202:
+            time.sleep(15)
+            job = (j.get("job") or {}).get("uuid")
+            c2, jj = o.call("GET", "NATIVE:cluster/jobs/%s" % job, "fields=state,message,code", show=False)
+            out("  job state=%s code=%s message=%s" % (jj.get("state"), jj.get("code"), str(jj.get("message"))[:240]))
+    vu, left = _attack_snapshots(o, volume)
+    out("SNAPSHOTS left %s" % [s["name"] for s in left])
+
+
+def phase_nearly_full(o):
+    """Rewrite the capb volume slowly toward full and list the capacity events ONTAP raises on the way."""
+    out("NEARLY_FULL %s" % ts())
+    c, j = o.call("GET", "network/interface", "vserver=%s&fields=lif,address,service-policy" % SVM, show=False)
+    nfs = [r["address"] for r in j.get("records", []) if r.get("service_policy") == "default-data-files"][0]
+    os.makedirs("/mnt/capb", exist_ok=True)
+    subprocess.run(["mount", "-t", "nfs", "-o", "vers=4.1", "%s:/%s" % (nfs, "capb"), "/mnt/capb"], capture_output=True)
+    if os.path.exists("/mnt/capb/fill.bin"):
+        os.remove("/mnt/capb/fill.bin")
+    time.sleep(60)
+    t0 = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    for step, mib in (("1500MiB", 1500), ("+200MiB", 200), ("+100MiB", 100), ("+40MiB", 40), ("+40MiB", 40), ("+40MiB", 40)):
+        done, why = _fill("/mnt/capb/fill.bin", mib)
+        uuid_b, size_b, used_b, pct_b = _vol_space(o, "capb")
+        out("NF %s wrote=%sMiB %s used=%.1f%% at %s" % (step, done, why, pct_b, ts()))
+        time.sleep(150)
+        c, j = o.call("GET", "event/log", "severity=*&message-name=monitor.volume.*|wafl.vol.full&time=>%s&fields=time,severity,message-name" % t0, show=False)
+        out("  EMS so far: %s" % json.dumps(sorted((r["time"][11:19], r["message_name"]) for r in j.get("records", []))))
+        if why != "ok":
+            break
+    subprocess.run(["umount", "/mnt/capb"], capture_output=True)
+
+
+def phase_real_capacity(o):
+    """Fill real volumes (capa: autosize, capb: full, capc: tree quota) and see which EMS events ONTAP raises.
+
+    Volumes capa, capb and capc must exist (2 GiB each, unencrypted, no efficiency) and are mounted here.
+    A UDP syslog destination on this host receives a filter on monitor.volume.*, wafl.vol.* and quota.*.
+    """
+    out("REAL_CAPACITY %s" % ts())
+    c, j = o.call("GET", "network/interface", "vserver=%s&fields=lif,address,service-policy" % SVM, show=False)
+    nfs = [r["address"] for r in j.get("records", []) if r.get("service_policy") == "default-data-files"][0]
+    for v in ("capa", "capb", "capc"):
+        os.makedirs("/mnt/" + v, exist_ok=True)
+        r = subprocess.run(["mount", "-t", "nfs", "-o", "vers=4.1", "%s:/%s" % (nfs, v), "/mnt/" + v], capture_output=True, text=True)
+        out("mount %s rc=%s %s" % (v, r.returncode, r.stderr.strip()[:80]))
+    got, stop = start_sinks([514])
+    t0 = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    o.call("POST", "event/filter", body={"filter_name": "rc-f"}, show=False)
+    for pat in ("monitor.volume.*", "wafl.vol.*", "quota.*", "wafl.quota.*"):
+        o.call("POST", "event/filter/rule/add", body={"filter_name": "rc-f", "type": "include", "message_name": pat}, show=False)
+    o.call("POST", "event/notification/destination", body={"name": "rc-udp", "syslog": ENV["MAIL_HOST_IP"], "syslog_transport": "udp-unencrypted", "syslog_message_format": "rfc-5424"}, show=False)
+    c, j = o.call("POST", "event/notification", body={"filter_name": "rc-f", "destinations": ["rc-udp"]}, show=False)
+    nid = j.get("ID")
+
+    # capb: no autosize, fill to full
+    uuid_b, size_b, used_b, pct_b = _vol_space(o, "capb")
+    out("CAPB start size=%s used=%s pct=%.1f" % (size_b, used_b, pct_b))
+    c, j = o.call("PATCH", "NATIVE:storage/volumes/%s" % uuid_b, body={"autosize": {"mode": "off"}}, show=False)
+    out("CAPB autosize off http=%s" % c)
+    for step, mib in (("to ~85%", 1700), ("to ~96%", 260), ("to full", 400)):
+        done, why = _fill("/mnt/capb/fill.bin", mib)
+        time.sleep(45)
+        u, size_b, used_b, pct_b = _vol_space(o, "capb")
+        out("CAPB %s wrote=%sMiB %s used=%.1f%% at %s" % (step, done, why, pct_b, ts()))
+
+    # capa: autosize grow
+    uuid_a, size_a, used_a, pct_a = _vol_space(o, "capa")
+    out("CAPA start size=%s used=%s" % (size_a, used_a))
+    c, j = o.call("PATCH", "NATIVE:storage/volumes/%s" % uuid_a, body={"autosize": {"mode": "grow", "maximum": 4294967296, "grow_threshold": 85}}, show=False)
+    out("CAPA autosize grow http=%s %s" % (c, "" if c == 200 else json.dumps(j)[:150]))
+    done, why = _fill("/mnt/capa/fill.bin", 1850)
+    time.sleep(60)
+    u, size_a2, used_a2, pct_a2 = _vol_space(o, "capa")
+    out("CAPA wrote=%sMiB %s size %s -> %s used=%.1f%% at %s" % (done, why, size_a, size_a2, pct_a2, ts()))
+
+    # capc: tree quota, soft 100 MiB, hard 200 MiB
+    uuid_c, size_c, used_c, pct_c = _vol_space(o, "capc")
+    c, j = o.call("POST", "NATIVE:storage/qtrees", body={"svm": {"name": SVM}, "volume": {"name": "capc"}, "name": "q1"}, show=False)
+    out("QTREE create http=%s %s" % (c, "" if c in (200, 201) else json.dumps(j)[:150]))
+    c, j = o.call("POST", "NATIVE:storage/quota/rules", body={"svm": {"name": SVM}, "volume": {"name": "capc"}, "type": "tree",
+                  "qtree": {"name": "q1"}, "space": {"hard_limit": 200 * 1024 * 1024, "soft_limit": 100 * 1024 * 1024}}, show=False)
+    out("QUOTA rule http=%s %s" % (c, "" if c in (200, 201) else json.dumps(j)[:150]))
+    c, j = o.call("PATCH", "NATIVE:storage/volumes/%s" % uuid_c, body={"quota": {"enabled": True}}, show=False)
+    out("QUOTA on http=%s %s" % (c, "" if c in (200, 201, 202) else json.dumps(j)[:150]))
+    time.sleep(40)
+    os.makedirs("/mnt/capc/q1", exist_ok=True)
+    for step, mib in (("150MiB (over soft)", 150), ("100MiB more (over hard)", 100)):
+        done, why = _fill("/mnt/capc/q1/fill.bin", mib)
+        time.sleep(40)
+        out("CAPC %s wrote=%sMiB %s at %s" % (step, done, why, ts()))
+
+    time.sleep(20)
+    c, j = o.call("GET", "event/log", "severity=*&message-name=monitor.volume.*|wafl.vol.*|quota.*|wafl.quota.*&time=>%s&fields=time,node,seqnum,severity,message-name" % t0, show=False)
+    names = collections.Counter(r["message_name"] for r in j.get("records", []))
+    out("EMS_LOGGED since %s: %s" % (t0, json.dumps(dict(names))))
+    for r in sorted(j.get("records", []), key=lambda r: r["time"])[:40]:
+        out("  EMS %s %s %s" % (r["time"], r["severity"], r["message_name"]))
+    udp = collections.Counter()
+    for g in got[514]:
+        m = re.search(r"\s((?:monitor|wafl|quota)\.[A-Za-z0-9._]+)", g[2].decode("utf-8", "replace"))
+        if m:
+            udp[m.group(1)] += 1
+    out("UDP_RECEIVED: %s" % json.dumps(dict(udp)))
+    if nid is not None:
+        o.call("DELETE", "event/notification", "ID=%s" % nid, show=False)
+    o.call("DELETE", "event/notification/destination", "name=rc-udp", show=False)
+    o.call("DELETE", "event/filter", "filter-name=rc-f", show=False)
+    stop.set()
+    for v in ("capa", "capb", "capc"):
+        subprocess.run(["umount", "/mnt/" + v], capture_output=True)
+
+
+def phase_gen_events(o, count, interval):
+    """Raise one placeholder callhome.arw.activity.seen per interval, from this host (not from the poller)."""
+    out("GEN_EVENTS %s count=%s interval=%ss" % (ts(), count, interval))
+    for i in range(int(count)):
+        t0 = time.time()
+        gen_callhome(o, "ge%d" % (i + 1))
+        time.sleep(max(1, int(interval) - (time.time() - t0)))
+    out("GEN_EVENTS_END %s" % ts())
+
+
+def phase_lif_watch(o, minutes):
+    """Print the node that holds the management LIF every 10 seconds, with the HTTP result of the read."""
+    out("LIF_WATCH %s minutes=%s" % (ts(), minutes))
+    cvs = cluster_vserver(o)
+    end = time.time() + int(minutes) * 60
+    last = None
+    while time.time() < end:
+        t0 = time.time()
+        code, j = o.call("GET", "network/interface", "vserver=%s&lif=fsxadmin&fields=curr-node" % cvs, show=False)
+        node = ((j.get("records") or [{}])[0].get("curr_node") or "?")[-3:] if code == 200 else "http%s" % code
+        if node != last:
+            out("LIF %s node=%s http=%s" % (ts(), node, code))
+            last = node
+        time.sleep(max(1, 10 - (time.time() - t0)))
+    out("LIF_WATCH_END %s" % ts())
+
+
+def ssh_cli(o, command, answers):
+    """Run one ONTAP CLI command over SSH as fsxadmin, answering password prompts. Returns (exit status, text).
+
+    answers maps a prompt fragment to the text to send; the fsxadmin password is read from the secret
+    and sent when "assword:" first appears. Nothing sent is printed.
+    """
+    import pty
+    import select
+
+    raw = subprocess.check_output(["aws", "secretsmanager", "get-secret-value", "--secret-id", ENV["SECRET_ID"],
+                                   "--region", ENV["AWS_REGION"], "--query", "SecretString", "--output", "text"])
+    admin_pw = json.loads(raw)["password"]
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.execvp("ssh", ["ssh", "-tt", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
+                          "-o", "LogLevel=ERROR", "fsxadmin@" + ENV["MGMT_DNS"], command])
+    buf, sent_admin, used = "", False, set()
+    end = time.time() + 90
+    while time.time() < end:
+        r, _, _ = select.select([fd], [], [], 2)
+        if not r:
+            continue
+        try:
+            chunk = os.read(fd, 4096).decode("utf-8", "replace")
+        except OSError:
+            break
+        if not chunk:
+            break
+        buf += chunk
+        tail = buf[-300:]
+        if not sent_admin and "assword:" in tail:
+            os.write(fd, (admin_pw + "\n").encode())
+            sent_admin = True
+            buf += "\n<admin password sent>\n"
+            continue
+        for frag, reply in answers.items():
+            if frag in tail and frag not in used:
+                used.add(frag)
+                os.write(fd, (reply + "\n").encode())
+                buf += "\n<answer sent for: %s>\n" % frag
+    try:
+        _, status = os.waitpid(pid, 0)
+    except ChildProcessError:
+        status = -1
+    return status, buf
+
+
+def phase_ro_role(o, secret_name):
+    """Create an ONTAP account that can only read, over SSH, and test what it can do over REST.
+
+    The documented REST endpoints for roles and accounts, and `security login rest-role create` through
+    the CLI passthrough, were refused for fsxadmin (HTTP 403). `security login create` is allowed but
+    asks for the password interactively, so it is run over SSH. The role is ONTAP's built-in
+    `readonly`. The password is generated here and written straight to the named Secrets Manager
+    secret as {"username", "password"}; it is never printed.
+    """
+    import secrets as _secrets
+
+    out("RO_ROLE %s" % ts())
+    code, j = o.call("POST", "NATIVE:security/roles", body={"name": "ems_reader", "privileges": [
+        {"path": "/api/support/ems/events", "access": "readonly"}]}, show=False)
+    out("NATIVE_ROLE_CREATE http=%s" % code)
+    code, j = o.call("POST", "security/login/rest-role", body={"role": "ems_reader", "api": "/api/support/ems/events", "access": "readonly"}, show=False)
+    out("REST_ROLE_CREATE http=%s" % code)
+    pw = _secrets.token_urlsafe(18)
+    status, text = ssh_cli(o, "security login create -user-or-group-name emsro -application http "
+                              "-authentication-method password -role readonly",
+                           {"new password": pw, "Please enter a password": pw, "again": pw, "Retype": pw})
+    cleaned = text.replace(pw, "<pw>")
+    out("SSH_LOGIN_CREATE status=%s" % status)
+    for line in cleaned.splitlines():
+        if line.strip():
+            out("  ssh> " + line.strip()[:160])
+    auth = "Basic " + base64.b64encode(("emsro:" + pw).encode()).decode()
+
+    def call(method, path, body=None):
+        req = urllib.request.Request("https://%s/api/%s" % (ENV["MGMT_DNS"], path), method=method,
+                                     data=json.dumps(body).encode() if body is not None else None)
+        req.add_header("Authorization", auth)
+        req.add_header("Content-Type", "application/json")
+        try:
+            return urllib.request.urlopen(req, context=o.ctx, timeout=60).status
+        except urllib.error.HTTPError as e:
+            return e.code
+
+    out("RO_GET_EMS_EVENTS http=%s" % call("GET", "support/ems/events?max_records=1&fields=index"))
+    out("RO_GET_EMS_EVENTS_FILTERED http=%s" % call("GET", "support/ems/events?message.name=callhome.arw.activity.seen&max_records=2&order_by=index%20desc&fields=index,time,node.name,message.name,message.severity,parameters"))
+    out("RO_GET_MESSAGES http=%s" % call("GET", "support/ems/messages?max_records=1&name=callhome.arw.*"))
+    out("RO_GET_CLUSTER http=%s" % call("GET", "cluster?fields=name"))
+    out("RO_GET_VOLUMES http=%s" % call("GET", "storage/volumes?max_records=1"))
+    out("RO_GENERATE http=%s" % call("POST", "private/cli/event/generate",
+                                     {"message_name": "callhome.arw.activity.seen", "values": ["x", "v", "u", "s", "u"]}))
+    out("RO_PATCH_EVENT_CONFIG http=%s" % call("PATCH", "private/cli/event/config", {"mail_from": "x@example.com"}))
+    r = subprocess.run(["aws", "secretsmanager", "put-secret-value", "--region", ENV["AWS_REGION"],
+                        "--secret-id", secret_name, "--secret-string",
+                        json.dumps({"username": "emsro", "password": pw})],
+                       capture_output=True, text=True)
+    out("SECRET_WRITE rc=%s" % r.returncode)
+
+
 def phase_restore_attempt(o):
     out("RESTORE_ATTEMPT %s (original values: mail_server=localhost, mail_from=admin@localhost)" % ts())
     for target in ("localhost", "localhost:25"):
@@ -1535,6 +1829,12 @@ def main():
     elif cmd == "check-imap": phase_check_imap(o)
     elif cmd == "syslog-stall": phase_syslog_stall(o)
     elif cmd == "restore-attempt": phase_restore_attempt(o)
+    elif cmd == "ro-role": phase_ro_role(o, sys.argv[2])
+    elif cmd == "lif-watch": phase_lif_watch(o, sys.argv[2])
+    elif cmd == "gen-events": phase_gen_events(o, sys.argv[2], sys.argv[3])
+    elif cmd == "real-capacity": phase_real_capacity(o)
+    elif cmd == "nearly-full": phase_nearly_full(o)
+    elif cmd == "attack-snapshot-delete": phase_attack_snapshot_delete(o, sys.argv[2], sys.argv[3])
     elif cmd == "syslog-capture": phase_syslog_capture(o)
     elif cmd == "tcpdump-probe": phase_tcpdump_probe(o)
     elif cmd == "ems-rest-native": phase_ems_rest_native(o)

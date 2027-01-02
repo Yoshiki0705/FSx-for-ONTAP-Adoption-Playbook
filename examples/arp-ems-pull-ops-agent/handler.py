@@ -20,9 +20,14 @@ Safety:
     an account lock. Clear the parameter after fixing the secret.
   - The first poll records the current newest event per node as the baseline and sends
     nothing, so old detections are not re-announced.
+  - WEBHOOK_COOLDOWN_MINUTES (default 0 here, 20 in the template): after a webhook, later
+    detections within that many minutes go to SNS only, because every incident linked to a
+    running investigation makes the agent work again. The next webhook says how many were held.
   - Each notified event is also written, reduced the same way, as one JSON line to this
     function's own log group. The webhook description names that log group and the
     incident ID, so the Ops Agent can read the details with a log query.
+    Set the environment variable LOG_REFERENCE to "false" to leave the reference out of
+    the webhook text (the log line is still written).
   - EMS values are copied into notifications only after reducing them to a small
     character set and length: an attacker can influence file names and extensions,
     and the webhook text is read by an AI agent.
@@ -199,7 +204,7 @@ def _log_details(fs_id: str, s: dict) -> None:
 
 def _log_reference(fs_id: str, s: dict) -> str:
     group = os.environ.get("AWS_LAMBDA_LOG_GROUP_NAME")
-    if not group:
+    if not group or os.environ.get("LOG_REFERENCE", "true") == "false":
         return ""
     return (
         f" The full reduced event (JSON, one line) is in the CloudWatch Logs log group {group} "
@@ -207,7 +212,7 @@ def _log_reference(fs_id: str, s: dict) -> str:
     )
 
 
-def _post_webhook(fs_id: str, fs_name: str, s: dict) -> int:
+def _post_webhook(fs_id: str, fs_name: str, s: dict, held: int = 0) -> int:
     cfg = json.loads(
         _sm.get_secret_value(SecretId=_env("WEBHOOK_SECRET_ARN"))["SecretString"]
     )
@@ -227,6 +232,11 @@ def _post_webhook(fs_id: str, fs_name: str, s: dict) -> int:
                 "whether an Anti_ransomware_attack_backup snapshot exists, recent FSx API calls "
                 "in CloudTrail, and access through S3 Access Points. Do not change any resource."
                 + _log_reference(fs_id, s)
+                + (
+                    f" {held} earlier detection(s) went to SNS only, during the webhook cooldown."
+                    if held
+                    else ""
+                )
             ),
             "timestamp": now,
             "service": "fsx-for-ontap-arp",
@@ -277,6 +287,7 @@ def _poll() -> dict:
         if not baseline and s["index"] > int(last.get(s["node"], 0)):
             fresh.append(s)
     fs_id, fs_name = _env("FILE_SYSTEM_ID"), _env("FILE_SYSTEM_NAME", "")
+    cooldown = int(os.environ.get("WEBHOOK_COOLDOWN_MINUTES") or 0)
     sent = []
     for s in sorted(fresh, key=lambda x: (x["node"], x["index"])):
         _log_details(fs_id, s)
@@ -287,11 +298,24 @@ def _poll() -> dict:
                 {"file_system": fs_id, "event": EVENT_NAME, **s}, indent=2
             ),
         )
-        status = (
-            _post_webhook(fs_id, fs_name, s)
-            if os.environ.get("WEBHOOK_SECRET_ARN")
-            else None
-        )
+        status = None
+        if os.environ.get("WEBHOOK_SECRET_ARN"):
+            now = datetime.datetime.now(datetime.UTC)
+            last = state.get("last_webhook")
+            cooling = bool(
+                cooldown
+                and last
+                and now - datetime.datetime.fromisoformat(last)
+                < datetime.timedelta(minutes=cooldown)
+            )
+            if cooling:
+                # Each linked incident makes the agent work again; SNS still carries every event.
+                state["held"] = int(state.get("held", 0)) + 1
+                status = "cooldown"
+            else:
+                status = _post_webhook(fs_id, fs_name, s, int(state.get("held", 0)))
+                state["last_webhook"] = now.isoformat()
+                state["held"] = 0
         sent.append(
             {
                 "node": s["node"],
@@ -360,5 +384,8 @@ def lambda_handler(event, _context):
     if action == "generate_test":
         return _generate_test()
     if action == "poll":
-        return _poll()
+        result = _poll()
+        # A scheduled run returns its result to nobody; the log line is the record of it.
+        print(json.dumps({"poll": result}))
+        return result
     raise RuntimeError(f"unknown action {action}")

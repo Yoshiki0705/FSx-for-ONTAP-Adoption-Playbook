@@ -115,9 +115,9 @@ TLS は DNS 名で指定したときだけ届きました。CloudWatch Logs の 
 | ユースケース | イベント名（severity） | `event generate` から届いたか | 実際の事象で確かめたか |
 |---|---|---|---|
 | ランサムウェア検知 | `callhome.arw.activity.seen`（alert） | 届いた | 確かめた（ダミーデータの暗号化で 15 ボリューム） |
-| ボリュームの容量 | `monitor.volume.full`（alert）、`monitor.volume.nearlyFull`（error）、`wafl.vol.full`（alert） | 届いた | 確かめていない（[測っていないこと](#測っていないこと)） |
-| ボリュームの自動拡張 | `wafl.vol.autoSize.done`（notice）、`wafl.vol.autoSize.fail`（notice） | 届いた | 確かめていない（[測っていないこと](#測っていないこと)） |
-| クォータ | `quota.softlimit.exceeded`（notice） | 届いた | 確かめていない（[測っていないこと](#測っていないこと)） |
+| ボリュームの容量 | `monitor.volume.full`（alert）、`monitor.volume.nearlyFull`（error）、`wafl.vol.full`（alert） | 届いた | 確かめた（2 GiB のボリュームを満杯にした。`monitor.volume.full` と `wafl.vol.full`。ゆっくり書くと `monitor.volume.nearlyFull` が約 1,840 MiB で出た。速く書くと出なかった）。使用率は Snapshot の予約の 5% を含み、約 95% で満杯になった |
+| ボリュームの自動拡張 | `wafl.vol.autoSize.done`（notice）、`wafl.vol.autoSize.fail`（notice） | 届いた | `wafl.vol.autoSize.done` は確かめた（自動拡張を有効にした 2 GiB のボリュームで 2 回）。`fail` は確かめていない（[測っていないこと](#測っていないこと)） |
+| クォータ | `quota.softlimit.exceeded`（notice） | 届いた | 確かめた（ツリークォータのソフト 100 MiB、ハード 200 MiB。`quota.softlimit.exceeded` と、ハードの `wafl.quota.qtree.exceeded`） |
 | アグリゲートの容量 | `aggr.full`（alert） | 届いた | 確かめていない（[測っていないこと](#測っていないこと)） |
 | 認証の問題 | `secd.cifsAuth.problem`（error）、`secd.nfsAuth.problem`（error）、`iscsi.loginFailure`（notice） | 届いた | 確かめていない（[測っていないこと](#測っていないこと)） |
 | パスワードの変更 | `passwd.changed`（notice） | 届いた | 確かめていない（[測っていないこと](#測っていないこと)） |
@@ -192,7 +192,7 @@ flowchart TD
 
 | 項目 | 確かめる条件 |
 |---|---|
-| 容量、自動拡張、クォータ、アグリゲート、認証、パスワード変更、SnapMirror のイベントが、実際の事象で出るか | 検証用のボリュームを満杯にする、クォータを超える書き込みをする、誤ったパスワードで SMB に接続する、SnapMirror の宛先を壊すなどの操作をして、EMS の記録と Syslog の受け手を見る |
+| アグリゲートの容量、`wafl.vol.autoSize.fail`、認証、パスワード変更、SnapMirror のイベントが、実際の事象で出るか（ボリュームの満杯、自動拡張の成功、クォータの超過は 2027-01-02 に確かめた） | アグリゲートを満杯に近づける、自動拡張の上限を超えて書く、誤ったパスワードで SMB に接続する、`passwd.changed` を起こすパスワードの変更をする、SnapMirror の宛先を壊すなどの操作をして、EMS の記録と Syslog の受け手を見る |
 | 第 2 世代と第 3 世代で、同じ経路と同じイベント名が使えるか | テンプレートの `DeploymentType` を `_2` か `_3` にして同じフェーズを実行する（Issue で追跡） |
 | EC2 のプライベート DNS 名が拒否され、VPC エンドポイントの DNS 名が受け付けられた理由 | ONTAP が名前の解決に使う DNS サーバーを特定し、VPC の内部の名前と公開の名前をそれぞれ引けるかを確かめる |
 | TLS を IP アドレスで指定すると届かなかった理由 | TLS の受け手で証明書の検証の失敗が記録されるか、ONTAP 側のパケットで TLS のハンドシェイクを見る |
