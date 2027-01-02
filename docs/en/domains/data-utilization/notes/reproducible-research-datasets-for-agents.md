@@ -90,7 +90,7 @@ In the [What's New](https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-fs
 
 S3 Access Points Serverless Patterns records the following in [Volume lifecycle pitfalls](https://github.com/Yoshiki0705/FSx-for-ONTAP-S3AccessPoints-Serverless-Patterns/blob/main/docs/agent/pitfalls-volume-lifecycle.md) (a record measured on 2026-08-15).
 
-- When you create a clone with the ONTAP REST API, `clone.is_flexclone: true` is required. When you create it with the Amazon FSx API (`CloneConfiguration` in `CreateVolume`), there is no such setting ([comparison of creation routes](../../../../ja/domains/data-protection/notes/flexclone-creation-routes-and-workloads.md) (日本語))
+- When you create a clone with the ONTAP REST API, `clone.is_flexclone: true` is required. When you create it with the Amazon FSx API (`CloneConfiguration` in `CreateVolume`), there is no such setting ([comparison of creation routes](../../data-protection/notes/flexclone-creation-routes-and-workloads.md))
 - When you delete a clone that has not been split, the deleted clone stays in the recovery queue. The default is 12 hours. During that time the parent volume cannot be deleted
 
 Detach the access point, then delete the clone. If you plan to delete the parent volume, order the steps with the recovery queue residue in mind.

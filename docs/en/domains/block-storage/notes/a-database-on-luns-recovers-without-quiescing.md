@@ -102,7 +102,7 @@ The measurement.
 
 ### The handoff of the clone
 
-Cloning the volumes from the snapshot, **they were mapped to a separate host's igroup.** I created the clone with the ONTAP CLI. The Amazon FSx API can also create it with `CloneConfiguration` ([comparison of creation routes](../../../../ja/domains/data-protection/notes/flexclone-creation-routes-and-workloads.md) (日本語)). The LUN mapping is on the ONTAP side.
+Cloning the volumes from the snapshot, **they were mapped to a separate host's igroup.** I created the clone with the ONTAP CLI. The Amazon FSx API can also create it with `CloneConfiguration` ([comparison of creation routes](../../data-protection/notes/flexclone-creation-routes-and-workloads.md)). The LUN mapping is on the ONTAP side.
 
 ```text
 volume clone create -vserver <svm> -flexclone clone_pgdata \
