@@ -27,7 +27,7 @@ The contents do not change. But seven settings are lost, and the snapshot policy
 ## What this note does not answer
 
 - Five of the seven lost settings that remain unobserved, and the basis for it being a supported operation on FSx for ONTAP (not found in AWS's documentation)
-- The behavior of deleting during the ten-plus-minute window where the control planes disagree, and the split time and capacity peak (both unmeasured)
+- The behavior of deleting during the ten-plus-minute window where the control planes disagree, and the split time and capacity peak (a record from 2027-01-02 shows a 2.1 GB clone splitting in 31 seconds, in [another note (日本語)](../../../../ja/domains/performance/notes/clone-analytics-isolation-and-qos.md#結果-2-split-と-volume-rehost-でも変わらない本番への影響); the relation to size and the capacity peak are unmeasured)
 
 ## Prerequisite level
 
@@ -243,7 +243,7 @@ This is clearly longer than the first run's 13 minutes 42 seconds: the same oper
 |---|---|---|---|
 | 1 | Five of the seven lost | What could be observed is the snapshot policy (first and second runs) and the export policy (second run). QoS / antivirus / efficiency / ns-switch / user-group ID were unconfigured or unconfirmed | The completeness of the reconfiguration list |
 | 2 | Deleting during the 14 minutes before catch-up | Deletion in the window where the two control planes disagree was not tried | If a runbook enters this window, the behavior is unreadable |
-| 3 | The split time and capacity peak | It should be proportional to the volume size, but no published formula was found | If SSD fills up mid-run, the LUN drops to read-only ([Capacity is counted in three places](capacity-is-counted-in-three-places.md)) |
+| 3 | The split time and capacity peak | It should be proportional to the volume size, but no published formula was found. A record from 2027-01-02 shows a 2.1 GB clone splitting in 31 seconds and the following `volume rehost` taking 5 seconds ([another note (日本語)](../../../../ja/domains/performance/notes/clone-analytics-isolation-and-qos.md#結果-2-split-と-volume-rehost-でも変わらない本番への影響); first-generation Single-AZ, 128 MBps, ONTAP 9.19.1P4D3) | If SSD fills up mid-run, the LUN drops to read-only ([Capacity is counted in three places](capacity-is-counted-in-three-places.md)) |
 | 4 | Presence in FSx for ONTAP's public documentation | No mention of `volume rehost` could be found in AWS's documentation (searched 2026-09-11). The above is a measurement that ran with `fsxadmin`, but is not a basis that it is a supported operation | The risk of making an officially unsupported operation a runbook premise |
 
 The list of what a delegated administrator can run is held by a sibling project ([`fsxadmin-limitations.md`](https://github.com/Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns/blob/main/docs/ontap-native/fsxadmin-limitations.md)). This repository does not reproduce the list.

@@ -87,7 +87,7 @@ AWS のブログと公式資料が「コピーせずに」と書いているの�
 | Git のリポジトリを置く場合 | 別々の作業ツリーでは 30 回ずつの同時 commit がすべて成功しました。同じ作業ツリーを 2 台から使うと、半数以上の commit が `index.lock` などで失敗しました。作業ツリーを人ごと・エージェントごとに分け、統合は Git のブランチで行います。[実測記録](../../domains/data-utilization/notes/two-nfs-clients-sharing-one-volume.md) |
 | Kiro Crew のデータディレクトリ（`KIROCREW_HOME`） | Kiro Crew 0.16.1 の Gateway を、ボリューム上のディレクトリで起動できました（1 ホスト、サインインなし）。`tasks.db` はネットワークのファイルシステムを検出して WAL を使わない設定になり、ほかの SQLite（`memory.db`、`knowledge.db`）は WAL のままでした。SQLite は WAL をネットワークのファイルシステムで使えないと説明しています。Gateway は 1 台のホストの 1 つだけにします。[実測記録](../../domains/data-utilization/notes/two-nfs-clients-sharing-one-volume.md) |
 | Shared Kiro Crew の権限 | 全メンバーが同じ OS アカウントで動くので、ボリューム上の同じ UNIX／NTFS 権限になります。個人ごとの ACL が要る資料は、Shared Kiro Crew のホストにマウントしない設計が安全です |
-| AI エージェントの書き込み | Snapshot の間隔より短い時間の変更は戻せません。エージェントが書く領域は、読み取り専用の正本とは別のボリュームや FlexClone に分ける案があります |
+| AI エージェントの書き込み | Snapshot の間隔より短い時間の変更は戻せません。エージェントが書く領域は、読み取り専用の正本とは別のボリュームや FlexClone に分ける案があります。クローンは別の SVM に置いても性能を分離しないので、エージェントの読み書きが本番に影響する場合は QoS の上限を付けます（[分析用のクローンのノート](../../domains/performance/notes/clone-analytics-isolation-and-qos.md)） |
 | 不可逆な保護機能 | SnapLock、Snapshot の保持期間ロックなどは、保持期間を明示した人の指示がない限り有効にしません。[AGENTS.md の方針](../../../../AGENTS.md) に従います |
 
 ## 測っていないこと
