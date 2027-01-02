@@ -31,8 +31,10 @@ FSx-for-ONTAP-Agentic-Access-Aware-RAG	docs/en/managed-kb-migration-evaluation.m
 FSx-for-ONTAP-Agentic-Access-Aware-RAG	docs/fsxn-sizing-and-performance.md	retraction	Permission-aware RAG システムにおける FSx for ONTAP の性能・容量設計指針を提供します
 FSx-for-ONTAP-Agentic-Access-Aware-RAG	docs/mcp-external-tool-selection.md	retraction	「読み取りだけのツール」でも、検索語や URL といった引数は社外へ出ます
 FSx-for-ONTAP-Agentic-Access-Aware-RAG	llms.txt	retraction	matched against the user's SID / UID / GID **at query time**
+FSx-for-ONTAP-App-Modernization-Patterns	docs/en/design-map.md	retraction	This page copies no figures.
 FSx-for-ONTAP-App-Modernization-Patterns	docs/en/environment.md	retraction	at the domain root
 FSx-for-ONTAP-App-Modernization-Patterns	docs/en/stage-0-smb-ntfs.md	retraction	fields=discovered_servers
+FSx-for-ONTAP-App-Modernization-Patterns	docs/ja/design-map.md	retraction	このページは数値を写しません。
 FSx-for-ONTAP-App-Modernization-Patterns	docs/ja/environment.md	retraction	NetApp Release 9.19.1P2
 FSx-for-ONTAP-App-Modernization-Patterns	docs/ja/environment.md	retraction	TCP 9389
 FSx-for-ONTAP-App-Modernization-Patterns	docs/ja/reproduce.md	retraction	請求書は観測していない
