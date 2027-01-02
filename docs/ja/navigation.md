@@ -52,6 +52,7 @@ graph TD
 | **EBS で回している構成の費用と比べたい** | [EBS が安くなくなる境目は台数ではなく同じデータの複製の数](domains/block-storage/notes/when-ebs-stops-being-the-cheaper-answer.md) | [ブロックストレージを 30 分で動かす手順](domains/block-storage/quickstart.md) |
 | **ブロック（LUN）のデータを本番に影響を与えずにファイルや S3 API で分析したい** | [LUN の中身はファイルプロトコルに現れない](domains/block-storage/notes/lun-contents-do-not-reach-file-protocols.md) | [ブロックからファイルへ運ぶ経路の比較](reference/comparison/block-to-file-routes.md) |
 | **ボリュームを別の SVM へ移したい / FlexClone を移せるか調べたい** | [`volume rehost` が変えるのは所有 SVM だけで、中身は変わらない](domains/block-storage/notes/volume-rehost-changes-ownership-not-contents.md) | [ブロックからファイルへ運ぶ経路の比較](reference/comparison/block-to-file-routes.md) |
+| **クローンで分析や AI の読み取りをしたい / 本番の性能への影響を知りたい** | [分析用のクローンは SVM を分けても本番と同じファイルサーバーを使う](domains/performance/notes/clone-analytics-isolation-and-qos.md) | [FlexClone を作る 4 つの窓口](domains/data-protection/notes/flexclone-creation-routes-and-workloads.md) |
 | **測ったスループットが想定より低い** | [手元のスループット値は何を測ったのかを判定する](reference/decision-trees/measured-throughput-triage.md) | [スループットを上げる手段の比較](reference/comparison/throughput-levers.md) |
 | すでに稼働中で、性能を詰めたい | [性能](domains/performance/) | [最適化](playbooks/06-optimize/) |
 | すでに稼働中で、コストを見直したい | [コスト](domains/cost/) | [最適化](playbooks/06-optimize/) |

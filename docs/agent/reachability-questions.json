@@ -981,6 +981,47 @@
         {"path": "docs/ja/domains/data-protection/notes/flexclone-creation-routes-and-workloads.md"}
       ],
       "rationale": "The note compares the four creation routes (credentials, CloudTrail, how long the clone takes to appear in the Amazon FSx API) and maps workloads to the route and the first note to read; it carries no measured value of its own."
+    },
+    {
+      "id": "wl-analytics-clone-isolation",
+      "question": "If I run analytics or AI reads on a FlexClone in another SVM of the same FSx for ONTAP file system, does production IOPS stay protected, and what does a QoS ceiling on the clone do?",
+      "keywords": [
+        {
+          "en": ["clone", "FlexClone", "analytics"],
+          "ja": ["クローン", "FlexClone", "分析"]
+        },
+        {
+          "en": ["SVM", "QoS", "production", "IOPS"],
+          "ja": ["SVM", "QoS", "本番", "IOPS"]
+        }
+      ],
+      "category": "workload",
+      "scope": "hub",
+      "targets": [
+        {"path": "docs/ja/domains/performance/notes/clone-analytics-isolation-and-qos.md"}
+      ],
+      "rationale": "The note measures production IOPS on NFS, SMB and iSCSI with an uncapped analytics read on a clone in the same SVM, another SVM and a rehosted volume, then with a QoS ceiling; the workload entry map row points to it."
+    },
+    {
+      "id": "wl-clone-cross-svm-rehost",
+      "question": "Can I create a FlexClone in another SVM or move one with volume rehost on FSx for ONTAP, and what happens to its security style, QoS and LUNs?",
+      "keywords": [
+        {
+          "en": ["clone", "FlexClone"],
+          "ja": ["クローン", "FlexClone"]
+        },
+        {
+          "en": ["rehost", "another SVM", "split"],
+          "ja": ["rehost", "別の SVM", "split"]
+        }
+      ],
+      "category": "workload",
+      "scope": "hub",
+      "targets": [
+        {"path": "docs/ja/domains/performance/notes/clone-analytics-isolation-and-qos.md"},
+        {"path": "docs/ja/domains/block-storage/notes/volume-rehost-changes-ownership-not-contents.md"}
+      ],
+      "rationale": "The performance note records the refused clone rehost, the split time, the API refusal of a cross-SVM clone and the security-style, QoS and LUN behavior; the rehost note holds the configuration lost by a rehost."
     }
   ]
 }

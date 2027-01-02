@@ -27,7 +27,7 @@ lang: ja
 ## このノートが答えないこと
 
 - 失われる 7 種のうち未観測の 5 種、および FSx for ONTAP でサポートされた操作である根拠（AWS ドキュメント未記載）
-- 制御面が食い違う十数分の窓に削除した場合の挙動、split の所要時間と容量ピーク（いずれも未測定）
+- 制御面が食い違う十数分の窓に削除した場合の挙動、split の所要時間と容量ピーク（2027-01-02 に 2.1 GB のクローンの split が 31 秒だった記録が[別のノート](../../performance/notes/clone-analytics-isolation-and-qos.md#結果-2-split-と-volume-rehost-でも変わらない本番への影響)にあります。サイズとの関係と容量のピークは未測定）
 
 ## 前提レベル
 
@@ -242,7 +242,7 @@ POST /api/private/cli/volume/rehost
 |---|---|---|---|
 | 1 | 失われる 7 種のうち 5 種 | 観測できたのは Snapshot ポリシー（1 回目・2 回目）と export policy（2 回目）です。QoS・ウイルス対策・効率化・ns-switch・user/group ID は構成していないか未確認です | 再設定リストの網羅性 |
 | 2 | 追随前の 14 分間に削除した場合 | 両制御面が食い違っている窓での削除を試していません | 手順書がこの窓に入ると挙動が読めません |
-| 3 | split の所要時間と容量のピーク | ボリュームサイズに比例するはずですが、公開された算定式を見つけていません | 実行中に SSD が満杯になると LUN が read-only に落ちます（[容量は 3 か所で数えられる](capacity-is-counted-in-three-places.md)） |
+| 3 | split の所要時間と容量のピーク | ボリュームサイズに比例するはずですが、公開された算定式を見つけていません。2027-01-02 に、2.1 GB のクローンの split が 31 秒、続く `volume rehost` が 5 秒だった記録があります（[別のノート](../../performance/notes/clone-analytics-isolation-and-qos.md#結果-2-split-と-volume-rehost-でも変わらない本番への影響)。Single-AZ 1、128 MBps、ONTAP 9.19.1P4D3） | 実行中に SSD が満杯になると LUN が read-only に落ちます（[容量は 3 か所で数えられる](capacity-is-counted-in-three-places.md)） |
 | 4 | FSx for ONTAP の公開ドキュメントへの記載 | AWS のドキュメントに `volume rehost` の記載を見つけられませんでした（2026-09-11 調査）。上記は `fsxadmin` で実行できた実測ですが、サポートされた操作である根拠にはなりません | 公式にサポートされない操作を手順書の前提にするリスク |
 
 委任管理者で実行できる範囲の一覧は、姉妹プロジェクトが持っています（[`fsxadmin-limitations.md`](https://github.com/Yoshiki0705/FSx-for-ONTAP-Cyber-Resilience-Patterns/blob/main/docs/ontap-native/fsxadmin-limitations.md)）。このリポジトリでは一覧を再掲しません。
